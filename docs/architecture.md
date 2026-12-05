@@ -55,8 +55,9 @@ headings of one level and shifts the deeper headings in each part.
 
 **`merge.ts`** joins scribble texts (`mergeBodies`, `mergeTexts`): titles kept
 as headings one level below the target's title, or dropped. `mergeNodes` is the
-outline side: the merged scribbles' children move to the target, the merged
-scribbles to the trash.
+outline side: the children of a merged scribble nested in the target (or in
+another merged scribble) take its place, the other merged scribbles' children
+move to the end of the target, and the merged scribbles go to the trash.
 
 **`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
 over subtrees and sections and formats counts and progress.

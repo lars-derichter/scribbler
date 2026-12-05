@@ -118,11 +118,13 @@ export function mergeTexts(
 }
 
 /**
- * The outline after merging `otherIds` into `targetId`: the children of the
- * merged scribbles that are not merged themselves become the target's last
- * children, in outline order; then the merged scribbles move to the trash
- * (recording where they came from). Children that move to another section
- * are renamed when their file name is taken there.
+ * The outline after merging `otherIds` into `targetId`. A merged scribble
+ * inside the target or inside another merged scribble makes way for its
+ * children: they take its place, so the reading order stays. The children
+ * of the other merged scribbles become the target's last children, in
+ * outline order. Then the merged scribbles move to the trash (recording
+ * where they came from). Children that move to another section are renamed
+ * when their file name is taken there.
  */
 export function mergeNodes(
   sections: readonly Section[],
@@ -151,13 +153,45 @@ export function mergeNodes(
     }
   }
 
+  let current: Section[] = sections as Section[];
+  const nested: string[] = [];
+  walk(sections, ({ node, path }) => {
+    if (
+      merged.has(node.id) &&
+      path.slice(0, -1).some((up) => up.id === targetId || merged.has(up.id))
+    ) {
+      nested.push(node.id);
+    }
+  });
+  // In outline order, so a lifted merged child is lifted again in turn.
+  for (const id of nested) {
+    const location = findNode(current, id);
+    const children = location?.node.children ?? [];
+    if (!location || children.length === 0) {
+      continue;
+    }
+    const result = moveNodes(
+      current,
+      children.map((child) => child.id),
+      {
+        sectionId: location.sectionId,
+        parentId: location.parentId,
+        index: location.index + 1,
+      },
+      options,
+    );
+    if (!result.ok) {
+      return result;
+    }
+    current = result.sections;
+  }
+
   const moving: string[] = [];
-  walk(sections, ({ node, parentId }) => {
+  walk(current, ({ node, parentId }) => {
     if (parentId !== null && merged.has(parentId) && !merged.has(node.id)) {
       moving.push(node.id);
     }
   });
-  let current: Section[] = sections as Section[];
   for (const id of moving) {
     const result = moveNodes(
       current,

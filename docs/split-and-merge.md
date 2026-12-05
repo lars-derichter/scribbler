@@ -114,6 +114,11 @@ Then:
 - Their children become the last children of the first scribble, in outline
   order. A child that comes from another section moves to the first scribble's
   folder (with `-2` added when its file name is taken there).
+- A merged scribble that sits inside the first scribble, or inside another
+  merged scribble, makes way for its children: they take its place, so the
+  outline keeps its reading order. Merge `Chapter` with its child `Scene` and
+  the children of `Scene` stand where `Scene` stood among the children of
+  `Chapter`, not at the end.
 
 Scribbles does not merge scribbles from different projects, scribbles in the
 Trash, scribbles whose file is missing, or unlisted files. A message says which

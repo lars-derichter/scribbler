@@ -229,6 +229,51 @@ describe('mergeNodes', () => {
     );
   });
 
+  it('puts the children of a nested merged scribble in its place', () => {
+    const draft = (children: ScribbleNode[]): Section[] => [
+      { id: 'draft', title: 'Draft', folder: 'draft', children },
+      {
+        id: 'trash',
+        title: 'Trash',
+        folder: 'trash',
+        kind: 'trash',
+        children: [],
+      },
+    ];
+    const merge = (children: ScribbleNode[], target: string, ids: string[]) => {
+      const result = mergeNodes(draft(children), target, ids);
+      return result.ok
+        ? shape(result.sections[0]?.children ?? [])
+        : result.error;
+    };
+    // Reading order A, B, C, X, Y stays C, X, Y.
+    expect(
+      merge([node('a', [node('b', [node('c'), node('x')]), node('y')])], 'a', [
+        'b',
+      ]),
+    ).toBe('a(c x y)');
+    // A merged scribble inside another one: both make way, in place.
+    expect(
+      merge(
+        [node('t'), node('m', [node('p'), node('n', [node('q')]), node('r')])],
+        't',
+        ['m', 'n'],
+      ),
+    ).toBe('t(p q r)');
+    expect(
+      merge(
+        [
+          node('a', [
+            node('b', [node('n', [node('q')]), node('c')]),
+            node('d'),
+          ]),
+        ],
+        'a',
+        ['b', 'n'],
+      ),
+    ).toBe('a(q c d)');
+  });
+
   it('refuses unknown, trashed and ancestor scribbles', () => {
     expect(mergeNodes(sections(), 'zz', ['a'])).toMatchObject({ ok: false });
     expect(mergeNodes(sections(), 'a', ['zz'])).toMatchObject({ ok: false });
