@@ -1,6 +1,6 @@
-import { Document, isMap, parseDocument } from 'yaml';
+import { Document, isMap } from 'yaml';
 import { deepEqual, detectEol, isPlainObject } from './util';
-import { stringifyYaml } from './yamlText';
+import { parseYaml, stringifyYaml } from './yamlText';
 
 /** A markdown file split into its YAML front matter and its body. */
 export interface FrontMatter {
@@ -88,7 +88,7 @@ export function splitFrontMatter(text: string): FrontMatter {
     raw: block.raw,
     bodyOffsetLines: block.lines,
   };
-  const document = parseDocument(block.raw);
+  const document = parseYaml(block.raw);
   const error = document.errors[0];
   if (error) {
     result.error = `Invalid front matter: ${error.message.split('\n')[0] ?? ''}`;
@@ -135,7 +135,7 @@ export function setFrontMatter(
     return `${bom}---${eol}${withEol(yaml, eol)}---${eol}${text.slice(bom.length)}`;
   }
 
-  const document: Document = parseDocument(block.raw);
+  const document: Document = parseYaml(block.raw);
   if (document.errors.length > 0) {
     throw new Error(
       `Cannot update front matter: ${document.errors[0]?.message.split('\n')[0] ?? ''}`,

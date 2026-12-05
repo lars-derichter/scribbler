@@ -186,6 +186,37 @@ describe('setFrontMatter', () => {
     expect(setFrontMatter('---\na: 1\n---', { a: 2 })).toBe('---\na: 2\n---');
   });
 
+  it('keeps long lines, block scalars and number formats as written (QC repro)', () => {
+    const long =
+      'This is a very long abstract that goes on and on and on past the eighty column limit for sure yes';
+    const text = [
+      '---',
+      `synopsis: ${long}`,
+      'notes: >',
+      '  folded text',
+      '  more',
+      'poem: |',
+      '  line one',
+      '    indented',
+      'hex: 0x1F',
+      'float: 1.10',
+      'date: 2024-01-01',
+      '---',
+      'body',
+      '',
+    ].join('\n');
+    expect(setFrontMatter(text, { status: 'draft' })).toBe(
+      text.replace('date: 2024-01-01\n', 'date: 2024-01-01\nstatus: draft\n'),
+    );
+  });
+
+  it('keeps a folded block in a CRLF file', () => {
+    const text = '---\r\nnotes: >\r\n  a\r\n  b\r\n---\r\nbody\r\n';
+    expect(setFrontMatter(text, { status: 'draft' })).toBe(
+      '---\r\nnotes: >\r\n  a\r\n  b\r\nstatus: draft\r\n---\r\nbody\r\n',
+    );
+  });
+
   it('quotes values that would change type', () => {
     expect(setFrontMatter('Body', { status: 'true', title: '1984' })).toBe(
       '---\nstatus: "true"\ntitle: "1984"\n---\nBody',

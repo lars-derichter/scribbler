@@ -1,5 +1,6 @@
-import { type Document, isScalar, LineCounter, parseDocument } from 'yaml';
+import { type Document, isScalar, LineCounter } from 'yaml';
 import { isPlainObject } from '../util';
+import { parseYaml } from '../yamlText';
 import {
   type CascadingMeta,
   DEFAULT_GIT_SETTINGS,
@@ -66,7 +67,7 @@ const NO_SOURCE: SourceLocator = {
  */
 export function parseManifest(text: string): ParseResult {
   const lineCounter = new LineCounter();
-  const document = parseDocument(text, { lineCounter });
+  const document = parseYaml(text, { lineCounter });
 
   if (document.errors.length > 0) {
     return {

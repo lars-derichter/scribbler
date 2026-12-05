@@ -125,4 +125,8 @@ reports the outermost such ancestor as `excludedBy`.
   nodes with children in block style. Anything that would not fit in 80 columns,
   or contains a list of maps, is written in block style.
 - Flow spacing follows prettier: `{ a: 1 }` for maps, `[a, b]` for lists.
+- Unchanged scalars print exactly as written (`src/core/yamlText.ts`): `0012`,
+  `0x1F`, long lines and `>`/`|` blocks survive any edit elsewhere. New values
+  are never wrapped. Parse with `parseYaml` and print with `stringifyYaml` for
+  this to work; it applies to the manifest and to front matter.
 - Writes are atomic: write to a temp file in the same folder, then rename.

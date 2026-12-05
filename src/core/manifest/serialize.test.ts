@@ -204,6 +204,26 @@ describe('updateManifestDocument', () => {
     expect(output).toContain('{ id: "true", file: b.md }');
   });
 
+  it('does not refold unchanged long lines or block scalars (QC repro)', () => {
+    const long =
+      'This is a very long abstract that goes on and on and on past the eighty column limit for sure yes';
+    const text = `version: 1
+title: T
+metadata:
+  abstract: ${long}
+  summary: >
+    folded text
+    more
+sections:
+  - { id: draft, folder: draft, children: [] }
+`;
+    expect(
+      edit(text, (m) => {
+        m.title = 'U';
+      }),
+    ).toBe(text.replace('title: T', 'title: U'));
+  });
+
   it('keeps comments when changing a scalar', () => {
     const output = edit(fixture, (m) => {
       m.title = 'The Storm';
