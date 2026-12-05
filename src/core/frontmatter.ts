@@ -1,0 +1,217 @@
+import { Document, isMap, parseDocument } from 'yaml';
+import { deepEqual, detectEol, isPlainObject } from './util';
+import { stringifyYaml } from './yamlText';
+
+/** A markdown file split into its YAML front matter and its body. */
+export interface FrontMatter {
+  /** Parsed front matter; `{}` when there is none or it is malformed. */
+  data: Record<string, unknown>;
+  /** Everything after the closing fence (the whole text without a block). */
+  body: string;
+  /** YAML source between the fences, or null when there is no block. */
+  raw: string | null;
+  /** Number of lines before the body: add it to a body line to get a file line. */
+  bodyOffsetLines: number;
+  /** Set when the block exists but is not a valid YAML map. */
+  error?: string;
+}
+
+/** Per-scribble metadata read from front matter. */
+export interface ScribbleMeta {
+  title?: string;
+  synopsis?: string;
+  status?: string;
+  label?: string;
+  include?: boolean;
+  /** Word count target. */
+  target?: number;
+}
+
+interface Block {
+  bom: string;
+  /** Opening fence line including its line ending. */
+  open: string;
+  raw: string;
+  /** Closing fence line including its line ending, if any. */
+  close: string;
+  body: string;
+  lines: number;
+}
+
+const OPEN_FENCE = /^---[ \t]*$/;
+const CLOSE_FENCE = /^(?:---|\.\.\.)[ \t]*$/;
+
+/** Finds a leading `---` block closed by `---` or `...`. */
+function findBlock(text: string): Block | undefined {
+  const bom = text.startsWith('﻿') ? '﻿' : '';
+  const rest = text.slice(bom.length);
+  const lineRe = /([^\r\n]*)(\r?\n|$)/g;
+
+  const first = lineRe.exec(rest);
+  if (!first?.[2] || !OPEN_FENCE.test(first[1] ?? '')) {
+    return undefined;
+  }
+  const rawStart = lineRe.lastIndex;
+  let lines = 1;
+  for (;;) {
+    const start = lineRe.lastIndex;
+    const match = lineRe.exec(rest);
+    if (!match || start >= rest.length) {
+      return undefined;
+    }
+    lines++;
+    if (CLOSE_FENCE.test(match[1] ?? '')) {
+      return {
+        bom,
+        open: first[0],
+        raw: rest.slice(rawStart, start),
+        close: match[0],
+        body: rest.slice(lineRe.lastIndex),
+        lines,
+      };
+    }
+  }
+}
+
+/**
+ * Splits a markdown text into front matter and body. Only a block at the very
+ * start counts. Never throws: malformed YAML gives `data: {}` and `error`.
+ */
+export function splitFrontMatter(text: string): FrontMatter {
+  const block = findBlock(text);
+  if (!block) {
+    return { data: {}, body: text, raw: null, bodyOffsetLines: 0 };
+  }
+  const result: FrontMatter = {
+    data: {},
+    body: block.body,
+    raw: block.raw,
+    bodyOffsetLines: block.lines,
+  };
+  const document = parseDocument(block.raw);
+  const error = document.errors[0];
+  if (error) {
+    result.error = `Invalid front matter: ${error.message.split('\n')[0] ?? ''}`;
+    return result;
+  }
+  const data: unknown = document.toJS();
+  if (data === null || data === undefined) {
+    return result;
+  }
+  if (!isPlainObject(data)) {
+    result.error = 'Front matter must be a map of keys and values';
+    return result;
+  }
+  result.data = data;
+  return result;
+}
+
+/**
+ * Sets (or, with `undefined`, removes) front matter keys. Other keys and
+ * comments survive, the body is kept byte for byte and the file's line
+ * endings are kept. Removing the last key removes the block; a block is only
+ * created when there is something to write. Returns `text` itself when
+ * nothing changes.
+ *
+ * @throws Error when the existing front matter is not a valid YAML map; it
+ *   cannot be edited without risking the user's data.
+ */
+export function setFrontMatter(
+  text: string,
+  changes: Record<string, unknown>,
+): string {
+  const eol = detectEol(text);
+  const block = findBlock(text);
+
+  if (!block) {
+    const additions = Object.entries(changes).filter(
+      ([, value]) => value !== undefined,
+    );
+    if (additions.length === 0) {
+      return text;
+    }
+    const bom = text.startsWith('﻿') ? '﻿' : '';
+    const yaml = stringifyYaml(new Document(Object.fromEntries(additions)));
+    return `${bom}---${eol}${withEol(yaml, eol)}---${eol}${text.slice(bom.length)}`;
+  }
+
+  const document: Document = parseDocument(block.raw);
+  if (document.errors.length > 0) {
+    throw new Error(
+      `Cannot update front matter: ${document.errors[0]?.message.split('\n')[0] ?? ''}`,
+    );
+  }
+  if (document.contents === null) {
+    document.contents = document.createNode({});
+  }
+  const map: unknown = document.contents;
+  if (!isMap<unknown, unknown>(map)) {
+    throw new Error(
+      'Cannot update front matter: it is not a map of keys and values',
+    );
+  }
+
+  const current = document.toJS() as Record<string, unknown>;
+  let changed = false;
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === undefined) {
+      changed = map.delete(key) || changed;
+    } else if (!(key in current) || !deepEqual(current[key], value)) {
+      map.set(key, value);
+      changed = true;
+    }
+  }
+  if (!changed) {
+    return text;
+  }
+  if (map.items.length === 0) {
+    return block.bom + block.body;
+  }
+  const yaml = withEol(stringifyYaml(document), eol);
+  return block.bom + block.open + yaml + block.close + block.body;
+}
+
+function withEol(text: string, eol: string): string {
+  return eol === '\n' ? text : text.replace(/\r?\n/g, eol);
+}
+
+/** Reads the known scribble keys from front matter data, ignoring wrong types. */
+export function readScribbleMeta(data: Record<string, unknown>): ScribbleMeta {
+  const meta: ScribbleMeta = {};
+  const title = text(data.title);
+  if (title !== undefined) {
+    meta.title = title;
+  }
+  const synopsis = text(data.synopsis);
+  if (synopsis !== undefined) {
+    meta.synopsis = synopsis;
+  }
+  if (typeof data.status === 'string' && data.status.trim() !== '') {
+    meta.status = data.status.trim();
+  }
+  if (typeof data.label === 'string' && data.label.trim() !== '') {
+    meta.label = data.label.trim();
+  }
+  if (typeof data.include === 'boolean') {
+    meta.include = data.include;
+  }
+  if (
+    typeof data.target === 'number' &&
+    Number.isInteger(data.target) &&
+    data.target > 0
+  ) {
+    meta.target = data.target;
+  }
+  return meta;
+}
+
+/** Text values; numbers (a title like 1984) count as text. */
+function text(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return String(value);
+  }
+  return undefined;
+}

@@ -64,8 +64,28 @@ returns `{message, line?}` errors with 1-based lines, e.g.
 
 ## Front matter (per scribble)
 
-Optional YAML block at the top of the file: `title` (frontmatter mode only),
-`synopsis`, `status`, `label`, `include`, `target`.
+Optional YAML block at the top of the file, opened by `---` on the first line
+(after an optional BOM) and closed by `---` or `...`. Code in
+`src/core/frontmatter.ts`.
+
+| Key        | Type             | Notes                                             |
+| ---------- | ---------------- | ------------------------------------------------- |
+| `title`    | string           | Title in `frontmatter` mode; numbers read as text |
+| `synopsis` | string           | Shown in tooltips and the inspector               |
+| `status`   | status id        | Cascading                                         |
+| `label`    | label id         | Cascading                                         |
+| `include`  | boolean          | Cascading; see the include exception below        |
+| `target`   | positive integer | Word count target                                 |
+
+Values of the wrong type are ignored, not reported. Other keys are kept.
+
+- `splitFrontMatter` never throws: malformed YAML or a non-map block gives
+  `data: {}` plus an `error` message.
+- `setFrontMatter` edits through the `yaml` Document API, so other keys and
+  comments survive. The body stays byte for byte, CRLF files stay CRLF, the
+  closing fence (`---` or `...`) is kept. Removing the last key removes the
+  block, comments included. A block is only created when there is a value to
+  write. It throws on malformed front matter rather than overwrite it.
 
 ## Cascade
 
