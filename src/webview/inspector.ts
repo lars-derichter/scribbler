@@ -183,13 +183,21 @@ function render(next: InspectorState): void {
   }
 }
 
+/**
+ * Text fields whose value was just sent to the extension. The next state
+ * shows what was applied, also in a focused field: a failed or adjusted
+ * commit must not leave the typed text looking applied.
+ */
+const committed = new Set<HTMLInputElement | HTMLTextAreaElement>();
+
 /** Sets an input's value unless the writer is typing in it. */
 function setText(
   input: HTMLInputElement | HTMLTextAreaElement,
   value: string,
   keepTyping: boolean,
 ): void {
-  if (keepTyping && document.activeElement === input) {
+  const wasCommitted = committed.delete(input);
+  if (keepTyping && document.activeElement === input && !wasCommitted) {
     return;
   }
   input.value = value;
@@ -341,6 +349,7 @@ function commitSynopsis(): void {
     return;
   }
   synopsisEdited = false;
+  committed.add(fields.synopsis);
   setMeta('synopsis', fields.synopsis.value);
 }
 
@@ -409,6 +418,7 @@ fields.title.addEventListener('change', () => {
     return;
   }
   if (title !== state.title) {
+    committed.add(fields.title);
     post({ type: 'setTitle', projectKey: state.projectKey, id, title });
   }
 });
@@ -456,6 +466,7 @@ onTargetCommit(
     }
     const value = readTarget(fields.target, fields.targetError);
     if (value !== undefined && value !== (state.target ?? null)) {
+      committed.add(fields.target);
       setMeta('target', value);
     }
   },
@@ -481,6 +492,7 @@ for (const [input, error, target] of [
       }
       const value = readTarget(input, error);
       if (value !== undefined && value !== (current() ?? null)) {
+        committed.add(input);
         post({
           type: 'setProjectTarget',
           projectKey: state.projectKey,
