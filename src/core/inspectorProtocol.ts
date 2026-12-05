@@ -1,6 +1,6 @@
 /**
  * Messages between the Inspector webview and the extension. Shared by
- * `inspectorView.ts` and `src/webview/inspector.ts`, so it must not import
+ * `src/extension/inspector/` and `src/webview/inspector.ts`, so it must not import
  * anything: the webview is built for the browser.
  *
  * The extension is the source of truth. The webview renders the state it

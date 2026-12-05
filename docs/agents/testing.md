@@ -70,8 +70,9 @@ the e2e tsconfig does not include `src/`. Change both together.
   decides whether two clicks are a double click.
 - `inspector.state()`: the state last pushed to the Inspector webview;
   `inspector.post(message)` handles a message as if the webview sent it (see
-  `src/extension/inspector/protocol.ts`); `inspector.resolved()` says whether VS
-  Code created the webview (run `scribbles.inspector.focus` first).
+  `src/core/inspectorProtocol.ts`), checks included; `inspector.dropped()` lists
+  why refused messages were dropped; `inspector.resolved()` says whether VS Code
+  created the webview (run `scribbles.inspector.focus` first).
 - `select(folder, id)` selects a section too; `list.expandSelectionDown` then
   extends the selection, for multi-select tests.
 - `idle()`: waits until queued loads, reloads and save handling have finished.

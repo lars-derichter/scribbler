@@ -12,7 +12,7 @@ import {
   type ScribblesState,
   type SelectField,
   type WebviewMessage,
-} from '../extension/inspector/protocol';
+} from '../core/inspectorProtocol';
 
 declare function acquireVsCodeApi(): {
   postMessage(message: WebviewMessage): void;

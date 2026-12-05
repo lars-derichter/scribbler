@@ -8,12 +8,13 @@ import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
 import { projectState, scribblesState } from './inspectorState';
-import {
-  type ExtensionMessage,
-  INHERIT_VALUE,
-  type InspectorState,
-  type WebviewMessage,
-} from './protocol';
+import { parseWebviewMessage } from '../../core/inspectorMessages';
+import type {
+  ExtensionMessage,
+  InspectorState,
+  MetaField,
+  WebviewMessage,
+} from '../../core/inspectorProtocol';
 
 export const INSPECTOR_VIEW = 'scribbles.inspector';
 
@@ -32,6 +33,11 @@ export class InspectorView
   private readonly disposables: vscode.Disposable[] = [];
   /** The state last computed and pushed (or to push once visible). */
   state: InspectorState = { kind: 'empty', message: '' };
+  /** Why each refused webview message was dropped, for tests. */
+  readonly dropped: string[] = [];
+  private readonly log = vscode.window.createOutputChannel('Scribbles', {
+    log: true,
+  });
   /** Extra project facts that other features add, such as session words. */
   private readonly decorators: ((
     state: InspectorState,
@@ -46,6 +52,7 @@ export class InspectorView
     private readonly testMode: boolean,
   ) {
     this.disposables.push(
+      this.log,
       vscode.window.registerWebviewViewProvider(INSPECTOR_VIEW, this),
       manager.onDidChange(() => this.update()),
       outline.treeView.onDidChangeSelection(() => this.update()),
@@ -87,7 +94,7 @@ export class InspectorView
         this.push();
       }
     });
-    view.webview.onDidReceiveMessage((message: WebviewMessage) =>
+    view.webview.onDidReceiveMessage((message: unknown) =>
       this.handle(message),
     );
   }
@@ -160,8 +167,24 @@ export class InspectorView
    * Applies an edit from the webview, then pushes the fresh state (also
    * when the edit failed, so the webview shows what is on disk).
    */
-  async handle(message: WebviewMessage): Promise<void> {
-    await guard(this.testMode, () => this.apply(message));
+  async handle(raw: unknown): Promise<void> {
+    const parsed = parseWebviewMessage(raw, (key) => {
+      const manifest = this.manager.get(key)?.manifest;
+      return manifest
+        ? {
+            statuses: manifest.statuses.map(({ id }) => id),
+            labels: manifest.labels.map(({ id }) => id),
+          }
+        : undefined;
+    });
+    if (!parsed.ok) {
+      // Never written: the webview sent something it should not.
+      this.dropped.push(parsed.reason);
+      this.log.warn(`Dropped an Inspector message: ${parsed.reason}`);
+    } else {
+      const { message } = parsed;
+      await guard(this.testMode, () => this.apply(message));
+    }
     this.update();
   }
 
@@ -244,25 +267,21 @@ export class InspectorView
   }
 }
 
-/** The front matter value for a field's value from the webview. */
+/** The front matter value for a checked field value from the webview. */
 function frontMatterValue(
-  field: string,
+  field: MetaField,
   value: string | number | null,
 ): string | number | boolean | undefined {
-  if (value === null || value === INHERIT_VALUE) {
+  if (value === null) {
     return undefined;
   }
   switch (field) {
     case 'include':
       return value === 'include';
-    case 'target':
-      return typeof value === 'number' && Number.isInteger(value) && value > 0
-        ? value
-        : undefined;
     case 'synopsis':
       return String(value).trim() === '' ? undefined : String(value).trim();
     default:
-      return String(value);
+      return value;
   }
 }
 

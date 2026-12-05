@@ -16,7 +16,7 @@ import {
   type ProjectState,
   type ScribblesState,
   type SelectField,
-} from './protocol';
+} from '../../core/inspectorProtocol';
 
 /** The value all items share, or `null` when they differ. */
 function shared<T>(values: readonly T[]): T | null {

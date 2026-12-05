@@ -193,6 +193,36 @@ suite('Inspector', () => {
     assert.equal(state().status?.value, '');
   });
 
+  test('drops messages it does not expect, without writing', async () => {
+    await api.select(dir, 'sc1');
+    const shown = await showing('sc1');
+    const before = scene(1);
+    const count = api.inspector.dropped().length;
+    const base = { projectKey: shown.projectKey, ids: ['sc1'] };
+    await api.inspector.post({
+      ...base,
+      type: 'setMeta',
+      field: 'status',
+      value: 'wip',
+    });
+    await api.inspector.post({ ...base, type: 'setMeta', field: 'title' });
+    await api.inspector.post({
+      ...base,
+      type: 'setMeta',
+      field: 'target',
+      value: 2.5,
+    });
+    await api.inspector.post({ type: 'runCommand', command: 'rm' });
+    assert.deepEqual(api.inspector.dropped().slice(count), [
+      'setMeta: invalid status "wip"',
+      'setMeta: unknown field "title"',
+      'setMeta: invalid target 2.5',
+      'unknown type "runCommand"',
+    ]);
+    await api.idle();
+    assert.equal(scene(1), before);
+  });
+
   test('with the outline hidden: the active editor, also for commands', async () => {
     await api.select(dir, 'sc1');
     await showing('sc1');

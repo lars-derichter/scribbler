@@ -61,9 +61,13 @@ offer.
 `InspectorState` from the outline selection and the model and posts it to the
 webview; the webview (`src/webview/`, bundled separately for the browser)
 renders it and posts edits back. The messages are typed in
-`src/extension/inspector/protocol.ts`. The webview keeps no state of its own:
-after every edit, and on every change to the model, the extension pushes the
-state again.
+`src/core/inspectorProtocol.ts`. The extension trusts no message: it checks each
+with `parseWebviewMessage` (`src/core/inspectorMessages.ts`), which allows only
+known types, fields and targets, positive whole word targets, and the project's
+own status and label ids. A refused message is logged to the **Scribbles**
+output channel and changes nothing. The webview keeps no state of its own: after
+every edit, and on every change to the model, the extension pushes the state
+again.
 
 ## Data flow
 

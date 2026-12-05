@@ -113,11 +113,12 @@ export interface TestApi {
   inspector: {
     state(): InspectorState;
     post(message: Record<string, unknown>): Promise<void>;
+    dropped(): string[];
     resolved(): boolean;
   };
 }
 
-/** Loose mirror of src/extension/inspector/protocol.ts. */
+/** Loose mirror of src/core/inspectorProtocol.ts. */
 export interface SelectField {
   value: string | null;
   options: { value: string; label: string }[];

@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["**/*.ts", "../extension/inspector/protocol.ts"]
+  "include": ["**/*.ts", "../core/inspectorProtocol.ts"]
 }

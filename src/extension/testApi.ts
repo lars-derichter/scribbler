@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
 import { shownMessages } from './notify';
-import type { InspectorState, WebviewMessage } from './inspector/protocol';
+import type { InspectorState } from '../core/inspectorProtocol';
 import type { InspectorView } from './inspector/inspectorView';
 import type { OutlineElement } from './outline/outlineProvider';
 import type { OutlineView } from './outline/outlineView';
@@ -89,8 +89,10 @@ export interface TestApi {
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
     state(): InspectorState;
-    /** Handles a message as if the webview had sent it. */
-    post(message: WebviewMessage): Promise<void>;
+    /** Handles a message as if the webview had sent it, checks included. */
+    post(message: unknown): Promise<void>;
+    /** Why each refused message was dropped, oldest first. */
+    dropped(): string[];
     /** Whether VS Code has created the webview (the view was shown). */
     resolved(): boolean;
   };
@@ -182,6 +184,7 @@ export function createTestApi(
     inspector: {
       state: () => structuredClone(inspector.state),
       post: (message) => inspector.handle(message),
+      dropped: () => [...inspector.dropped],
       resolved: () => inspector.resolved,
     },
     select: async (folder, id) => {
