@@ -57,3 +57,10 @@ loaded. The extension activates in any workspace that contains a
 Unit tests (Vitest) cover the pure logic in `src/core/`. End-to-end tests run in
 a real VS Code, downloaded into `.vscode-test/` on the first run. To debug them,
 use the **Extension Tests** launch configuration.
+
+## Third-party notices
+
+The Inspector uses the [codicons](https://github.com/microsoft/vscode-codicons)
+icon font by Microsoft, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The VSIX includes the
+licence as `dist/codicons/LICENSE`.

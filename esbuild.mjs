@@ -1,6 +1,6 @@
 // Bundles the extension into dist/extension.js and the Inspector webview
-// into dist/webview/, and copies the webview's assets (its stylesheet and
-// the codicon font from @vscode/codicons) next to it.
+// into dist/webview/, and copies the webview's assets (its stylesheet, and
+// the codicon font from @vscode/codicons with its licence) next to it.
 //   node esbuild.mjs               development build (sourcemaps)
 //   node esbuild.mjs --production  minified, no sourcemaps (used for the VSIX)
 //   node esbuild.mjs --watch       rebuild on change (used by the watch task)
@@ -38,17 +38,21 @@ const watchLogger = {
 // Start clean so a production build never ships a stale sourcemap.
 rmSync('dist', { recursive: true, force: true });
 
-/** Copies the webview stylesheet and the codicons into dist/. */
+/**
+ * Copies the webview stylesheet and the codicons into dist/. The codicons
+ * are CC-BY-4.0: their licence ships with them.
+ */
 function copyAssets() {
   mkdirSync('dist/webview', { recursive: true });
   cpSync('src/webview/inspector.css', 'dist/webview/inspector.css');
-  const codicons = 'node_modules/@vscode/codicons/dist';
-  for (const file of ['codicon.css', 'codicon.ttf']) {
-    if (!existsSync(`${codicons}/${file}`)) {
-      throw new Error(`${codicons}/${file} is missing; run npm ci`);
+  const codicons = 'node_modules/@vscode/codicons';
+  mkdirSync('dist/codicons', { recursive: true });
+  for (const file of ['dist/codicon.css', 'dist/codicon.ttf', 'LICENSE']) {
+    const source = `${codicons}/${file}`;
+    if (!existsSync(source)) {
+      throw new Error(`${source} is missing; run npm ci`);
     }
-    mkdirSync('dist/codicons', { recursive: true });
-    cpSync(`${codicons}/${file}`, `dist/codicons/${file}`);
+    cpSync(source, `dist/codicons/${file.replace(/^dist\//, '')}`);
   }
 }
 
