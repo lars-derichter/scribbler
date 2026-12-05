@@ -298,12 +298,31 @@ const SELECTION_REFUSALS: Record<SplitRefusal, string> = {
     'There is no text to move to a new scribble. Select the title of the new scribble in the text.',
 };
 
+/**
+ * The selected range, without the line break at the end of a whole-line
+ * selection (triple-click, Expand Line Selection): those end at the start
+ * of the next line.
+ */
+function titleRange(
+  document: vscode.TextDocument,
+  selection: vscode.Selection,
+): vscode.Range {
+  const { start, end } = selection;
+  return end.line > start.line && end.character === 0
+    ? new vscode.Range(start, document.lineAt(end.line - 1).range.end)
+    : selection;
+}
+
 async function splitWithSelectionAsTitle(services: Services): Promise<void> {
   const { editor, project, scribble } = editorScribble(services);
-  const usable = (selection: vscode.Selection) =>
-    editor.selections.length === 1 &&
-    selection.isSingleLine &&
-    editor.document.getText(selection).trim() !== '';
+  const usable = (selection: vscode.Selection) => {
+    const range = titleRange(editor.document, selection);
+    return (
+      editor.selections.length === 1 &&
+      range.isSingleLine &&
+      editor.document.getText(range).trim() !== ''
+    );
+  };
   if (!usable(editor.selection)) {
     throw new UserError(
       'Select the title of the new scribble on one line. The split happens at the start of that line.',
@@ -345,7 +364,7 @@ async function splitWithSelectionAsTitle(services: Services): Promise<void> {
         ? opening.body
         : withoutOpeningHeading(opening.body);
   } else {
-    title = cleanTitle(document.getText(selection));
+    title = cleanTitle(document.getText(titleRange(document, selection)));
     heading = title;
     body = split.moved;
   }

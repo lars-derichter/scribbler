@@ -392,4 +392,21 @@ suite('Split', () => {
       '# Third\r\n\r\nThird.\nEnd.\r\n',
     );
   });
+
+  test('Split with Selection as Title takes a whole-line selection', async () => {
+    await closeAllEditors();
+    const second = file('draft', 'second.md');
+    fs.writeFileSync(second, '# Second\n\nIntro.\n\n## Part Two\n\nMore.\n');
+    await api.idle();
+    const document = await vscode.workspace.openTextDocument(second);
+    await waitFor(() => document.getText().includes('Part Two'));
+    const editor = await openAt('draft/second.md', '## Part Two');
+    // Cmd+L selects the line up to the start of the next one.
+    await vscode.commands.executeCommand('expandLineSelection');
+    assert.equal(editor.selection.end.character, 0);
+    assert.equal(editor.selection.end.line, editor.selection.start.line + 1);
+    await run('splitWithSelectionAsTitle');
+    assert.equal(read(second), '# Second\n\nIntro.\n');
+    assert.equal(read(file('draft', 'part-two.md')), '# Part Two\n\nMore.\n');
+  });
 });
