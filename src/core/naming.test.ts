@@ -43,6 +43,17 @@ describe('fileNameFitsSlug', () => {
     expect(fileNameFitsSlug('the-storm-12.md', 'the-storm')).toBe(true);
   });
 
+  it('accepts a variant only while the plain name is taken', () => {
+    expect(fileNameFitsSlug('chapter-2.md', 'chapter', new Set())).toBe(false);
+    expect(
+      fileNameFitsSlug('chapter-2.md', 'chapter', new Set(['chapter-2.md'])),
+    ).toBe(false);
+    expect(
+      fileNameFitsSlug('chapter-2.md', 'chapter', new Set(['Chapter.md'])),
+    ).toBe(true);
+    expect(fileNameFitsSlug('chapter.md', 'chapter', new Set())).toBe(true);
+  });
+
   it('rejects other names', () => {
     expect(fileNameFitsSlug('the-storm-a.md', 'the-storm')).toBe(false);
     expect(fileNameFitsSlug('storm.md', 'the-storm')).toBe(false);
@@ -54,11 +65,28 @@ describe('renameTarget', () => {
   it('is undefined when the name fits', () => {
     expect(
       renameTarget({
-        fileName: 'the-storm-2.md',
+        fileName: 'the-storm.md',
         title: 'The Storm',
-        taken: new Set(),
+        taken: new Set(['the-storm.md']),
       }),
     ).toBeUndefined();
+    expect(
+      renameTarget({
+        fileName: 'the-storm-2.md',
+        title: 'The Storm',
+        taken: new Set(['The-Storm.md', 'the-storm-2.md']),
+      }),
+    ).toBeUndefined();
+  });
+
+  it('drops a number that is no longer needed', () => {
+    expect(
+      renameTarget({
+        fileName: 'chapter-2.md',
+        title: 'Chapter',
+        taken: new Set(['chapter-2.md']),
+      }),
+    ).toBe('chapter.md');
   });
 
   it('picks a free slug name, ignoring the own name', () => {

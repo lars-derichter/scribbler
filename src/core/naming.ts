@@ -26,15 +26,33 @@ export function explicitTitle(input: {
 
 /**
  * True when `fileName` already belongs to `slug`: `slug.md`, or a collision
- * variant such as `slug-2.md`. Case is ignored.
+ * variant such as `slug-2.md`. Case is ignored. With `taken` (the other names
+ * in the folder), a variant only counts while `slug.md` is taken: otherwise
+ * the plain name is free and the file should have it.
  */
-export function fileNameFitsSlug(fileName: string, slug: string): boolean {
+export function fileNameFitsSlug(
+  fileName: string,
+  slug: string,
+  taken?: ReadonlySet<string>,
+): boolean {
   const lower = fileName.toLowerCase();
   if (!lower.endsWith('.md')) {
     return false;
   }
   const base = lower.slice(0, -3);
-  return base === slug || new RegExp(`^${slug}-\\d+$`).test(base);
+  if (base === slug) {
+    return true;
+  }
+  if (!new RegExp(`^${slug}-\\d+$`).test(base)) {
+    return false;
+  }
+  if (!taken) {
+    return true;
+  }
+  const plain = `${slug}.md`;
+  return [...taken].some(
+    (name) => name.toLowerCase() === plain && name.toLowerCase() !== lower,
+  );
 }
 
 /**
@@ -48,7 +66,7 @@ export function renameTarget(input: {
   taken: ReadonlySet<string>;
 }): string | undefined {
   const slug = slugify(input.title);
-  if (fileNameFitsSlug(input.fileName, slug)) {
+  if (fileNameFitsSlug(input.fileName, slug, input.taken)) {
     return undefined;
   }
   const own = input.fileName.toLowerCase();
