@@ -186,6 +186,30 @@ describe('suggestTitle', () => {
     expect(suggestTitle('- item: here\n', 2)).toBe('item: here');
     expect(suggestTitle('  \n<!-- note -->\n')).toBe('');
   });
+
+  it('skips code blocks, tables, thematic breaks and comments', () => {
+    expect(suggestTitle('```js\nconst x = 1;\n```\nAfter the code.\n')).toBe(
+      'After the code',
+    );
+    expect(suggestTitle('~~~~\n```\nnot this\n~~~~\nProse.\n')).toBe('Prose');
+    expect(suggestTitle('| a | b |\n|---|---|\n| 1 | 2 |\n\nBelow.\n')).toBe(
+      'Below',
+    );
+    expect(suggestTitle('Name | Age\n--- | ---\nAnn | 3\n\nText.\n')).toBe(
+      'Text',
+    );
+    expect(suggestTitle('* * *\n\n___\nAfter the break.\n')).toBe(
+      'After the break',
+    );
+    expect(suggestTitle('<!-- a\nlong note\n-->\nThe rest.\n')).toBe(
+      'The rest',
+    );
+    expect(suggestTitle('<!-- never closed\nhidden\n')).toBe('');
+    // A pipe in prose is not a table.
+    expect(suggestTitle('Either this | or that.\n')).toBe(
+      'Either this | or that',
+    );
+  });
 });
 
 describe('splitScribbleText', () => {

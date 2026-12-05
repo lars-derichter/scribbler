@@ -127,19 +127,58 @@ export function headingTitle(
 
 /**
  * A title suggestion from the first words of a text: its first line with
- * text, without markdown markup, at most `maxWords` words.
+ * prose, without markdown markup, at most `maxWords` words. Code blocks,
+ * table rows, thematic breaks and HTML comments are skipped.
  */
 export function suggestTitle(text: string, maxWords = 6): string {
-  const line =
-    text
-      .split(/\r\n|\r|\n/)
-      .map((candidate) => plainText(candidate))
-      .find((candidate) => candidate !== '') ?? '';
+  const lines = text.replace(/<!--[\s\S]*?(?:-->|$)/g, ' ').split(/\r\n|\r|\n/);
+  let fence: string | undefined;
+  let table = false;
+  let line = '';
+  for (const [i, candidate] of lines.entries()) {
+    const opener = /^ {0,3}(`{3,}|~{3,})/.exec(candidate)?.[1];
+    if (fence !== undefined) {
+      const closer = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(candidate)?.[1];
+      if (closer && closer[0] === fence[0] && closer.length >= fence.length) {
+        fence = undefined;
+      }
+      continue;
+    }
+    if (opener) {
+      fence = opener;
+      continue;
+    }
+    // A table runs from its header to the first line without a pipe.
+    table =
+      (table && candidate.includes('|')) || isTableRow(candidate, lines[i + 1]);
+    if (table || THEMATIC_BREAK.test(candidate)) {
+      continue;
+    }
+    line = plainText(candidate);
+    if (line !== '') {
+      break;
+    }
+  }
   return line
     .split(/\s+/)
     .slice(0, maxWords)
     .join(' ')
     .replace(/[\s.,;:!?…-]+$/, '');
+}
+
+const THEMATIC_BREAK = /^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}$/;
+const TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+
+/** A row of a pipe table: it starts with a pipe, or is its header. */
+function isTableRow(line: string, next: string | undefined): boolean {
+  return (
+    /^\s*\|/.test(line) ||
+    (line.includes('|') && TABLE_DELIMITER.test(line)) ||
+    (line.includes('|') &&
+      next !== undefined &&
+      next.includes('|') &&
+      TABLE_DELIMITER.test(next))
+  );
 }
 
 function plainText(line: string): string {
