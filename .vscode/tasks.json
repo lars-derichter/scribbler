@@ -5,14 +5,22 @@
       "type": "npm",
       "script": "watch",
       "label": "npm: watch",
-      "group": { "kind": "build", "isDefault": true },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
       "isBackground": true,
-      "presentation": { "reveal": "never" },
+      "presentation": {
+        "reveal": "never"
+      },
       "problemMatcher": {
         "owner": "esbuild",
         "fileLocation": "relative",
         "pattern": [
-          { "regexp": "^✘ \\[ERROR\\] (.*)$", "message": 1 },
+          {
+            "regexp": "^✘ \\[ERROR\\] (.*)$",
+            "message": 1
+          },
           {
             "regexp": "^\\s+(.+):(\\d+):(\\d+):$",
             "file": 1,
@@ -25,6 +33,25 @@
           "beginsPattern": "^\\[watch\\] build started",
           "endsPattern": "^\\[watch\\] build finished"
         }
+      }
+    },
+    {
+      "type": "npm",
+      "script": "build",
+      "label": "npm: build",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent"
+      }
+    },
+    {
+      "type": "npm",
+      "script": "compile:e2e",
+      "label": "npm: compile:e2e",
+      "dependsOn": "npm: build",
+      "problemMatcher": "$tsc",
+      "presentation": {
+        "reveal": "silent"
       }
     }
   ]

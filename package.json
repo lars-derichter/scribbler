@@ -32,24 +32,30 @@
   "scripts": {
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/e2e/tsconfig.json --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
+    "compile:e2e": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\" && tsc -p test/e2e/tsconfig.json",
+    "test:e2e": "npm run build && npm run compile:e2e && vscode-test",
     "package": "vsce package",
     "vscode:prepublish": "node esbuild.mjs --production"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/mocha": "^10.0.10",
     "@types/node": "^22.20.7",
     "@types/vscode": "~1.140.0",
     "@vitest/coverage-v8": "^5.1.2",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
+    "mocha": "^11.8.0",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
@@ -57,6 +63,7 @@
   },
   "allowScripts": {
     "esbuild": true,
-    "@vscode/vsce-sign": false
+    "@vscode/vsce-sign": false,
+    "fsevents": false
   }
 }
