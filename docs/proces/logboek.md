@@ -30,3 +30,19 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
 - **M3 QC-ronde:** reviewer (twaalf bevindingen) en een e2e-lus (oorzaak flaky
   test) parallel. Fix-agent onderbroken door de verbruikslimiet, na de reset
   hervat; veertien fix-commits, e2e 16 keer na elkaar groen. M4 wacht op Lars.
+- **M4 gestart** na groen licht van Lars:
+
+  > Go for M4, then pause again.
+
+  Een geweigerde installatie (`@vscode/codicons`) ging als vraag naar Lars, die
+  ze goedkeurde. Vijf commits, CI groen. Daarna pauze.
+
+- **Na de pauze:**
+
+  > Resume and resume all agents that were running before the interruption.
+  > Finish M4 and then continue work on M5 and further.
+
+- **M4 afgerond:** QC-review met elf bevindingen, waarvan twee met risico op
+  dataverlies. Fix-agent opnieuw onderbroken door de verbruikslimiet en hervat;
+  zeventien fix-commits, e2e vijf keer na elkaar groen. Zie
+  [mijlpalen/M4-metadata.md](mijlpalen/M4-metadata.md).
