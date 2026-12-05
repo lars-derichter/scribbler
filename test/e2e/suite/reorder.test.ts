@@ -136,6 +136,13 @@ suite('Reordering', () => {
       /Skipped 1 file that is not markdown/,
     );
 
+    // A file the section lists already, under another case or twice, is
+    // not added again.
+    const count = (project().sections[0]?.children ?? []).length;
+    const upper = vscode.Uri.file(file('draft', 'CALM-2.md'));
+    await api.drop(element('draft'), [upper, upper]);
+    assert.equal((project().sections[0]?.children ?? []).length, count);
+
     const before = api.messages.length;
     await api.drop(element('draft'), [
       vscode.Uri.file(path.join(elsewhere, 'list.txt')),

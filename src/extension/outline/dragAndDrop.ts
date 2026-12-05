@@ -11,6 +11,7 @@ import {
   moveNodes,
   sectionFiles,
   trashNodes,
+  walk,
 } from '../../core/tree';
 import { baseName, isInside, readText } from '../fsUtil';
 import { guard, showWarning, UserError } from '../notify';
@@ -159,20 +160,15 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
     target: DropTarget,
     uris: readonly vscode.Uri[],
   ): Promise<void> {
-    const markdown = uris.filter((uri) => /\.md$/i.test(uri.path));
+    const markdown = dedupe(uris.filter((uri) => /\.md$/i.test(uri.path)));
     if (markdown.length === 0) {
       throw new UserError(
         'Only markdown (.md) files can be added to the outline.',
       );
     }
-    const listed = markdown.flatMap((uri) => {
-      const scribble = project.findByUri(uri);
-      return scribble ? [scribble.id] : [];
-    });
-    const others = markdown.filter((uri) => !project.findByUri(uri));
     // Read files from outside the project before touching anything.
     const copies = new Map<string, string>();
-    for (const uri of others) {
+    for (const uri of markdown) {
       if (!isInside(uri, project.folder.uri)) {
         copies.set(uri.toString(), await readText(uri));
       }
@@ -181,6 +177,22 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
     await project.run(() =>
       applyEdit(this.manager, project, (state) => {
         let sections = state.manifest.sections;
+        // Which files the outline lists, decided on the fresh manifest.
+        const nodeByUri = new Map<string, string>();
+        walk(sections, ({ node, sectionId }) => {
+          const section = findSection(sections, sectionId);
+          if (section) {
+            nodeByUri.set(
+              project.fileUri(section, node.file).toString(),
+              node.id,
+            );
+          }
+        });
+        const listed = markdown.flatMap((uri) => {
+          const id = nodeByUri.get(uri.toString());
+          return id ? [id] : [];
+        });
+        const others = markdown.filter((uri) => !nodeByUri.has(uri.toString()));
         const plan: EditPlan = { manifest: state.manifest };
         if (listed.length > 0) {
           const drop = planDrop(sections, listed, target);
@@ -245,7 +257,8 @@ function addFiles(
     throw new UserError('Drop the files on a section or a scribble.');
   }
   const folder = project.sectionUri(section);
-  const taken = new Set([...sectionFiles(section), ...disk.files(section.id)]);
+  const listedNames = sectionFiles(section);
+  const taken = new Set([...listedNames, ...disk.files(section.id)]);
   const ids = collectIds(sections);
   const nodes: ScribbleNode[] = [];
   const moves: FileMove[] = [];
@@ -257,8 +270,17 @@ function addFiles(
     const alreadyThere =
       vscode.Uri.joinPath(uri, '..').toString() === folder.toString();
     if (alreadyThere) {
-      // An unlisted file in the target folder: list it as it is.
-      nodes.push({ id, file: name });
+      // A file in the target folder: list it as it is, unless the section
+      // lists it already under another case (one file on macOS and
+      // Windows) or it came twice.
+      const lower = name.toLowerCase();
+      const known = [...listedNames].some(
+        (other) => other.toLowerCase() === lower,
+      );
+      if (!known) {
+        nodes.push({ id, file: name });
+        listedNames.add(name);
+      }
       continue;
     }
     const fileName = freeFileName(name, taken);
@@ -272,11 +294,27 @@ function addFiles(
       moves.push({ from: uri, to: destination });
     }
   }
+  if (nodes.length === 0) {
+    return { sections, moves, creates, folder };
+  }
   const result = insertNodes(sections, nodes, insert);
   if (!result.ok) {
     throw new Error(result.error);
   }
   return { sections: result.sections, moves, creates, folder };
+}
+
+/** Each uri once, in order. */
+function dedupe(uris: readonly vscode.Uri[]): vscode.Uri[] {
+  const seen = new Set<string>();
+  return uris.filter((uri) => {
+    const key = uri.toString();
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
 }
 
 function parseUriList(list: string): vscode.Uri[] {
