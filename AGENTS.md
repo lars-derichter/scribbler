@@ -13,8 +13,10 @@ export to one pandoc-ready markdown file, and git save points. Full plan:
 | Build               | `npm run build` (esbuild → `dist/extension.js`) |
 | Watch               | `npm run watch`                                 |
 | Lint + format check | `npm run lint` · `npm run format:check`         |
+| Fix formatting      | `npm run format` (prettier --write)             |
 | Typecheck           | `npm run typecheck`                             |
 | Unit tests          | `npm test` (Vitest, `src/core/**/*.test.ts`)    |
+| Coverage            | `npm run coverage` (`src/core/`, 90% lines)     |
 | E2E tests           | `npm run test:e2e` (real VS Code, `test/e2e/`)  |
 | Package             | `npm run package` (VSIX)                        |
 
