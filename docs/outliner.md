@@ -115,6 +115,11 @@ Storm". A name you chose yourself, such as `01-opening.md`, stays, and so does a
 file without a title of its own (no heading, or no `title` in frontmatter mode).
 **Rename Scribble** renames any file.
 
+With `files.autoSave` set to `afterDelay`, every pause in typing saves the file;
+Scribbles does not rename on those saves, so a half-typed title never becomes a
+file name. The rename happens on the next save you make yourself, or when
+auto-save saves because the editor or the window loses focus.
+
 When the rename cannot happen yet, for example because `scribbles.yaml` has
 errors or unsaved changes, Scribbles says so once and tries again on the next
 save.

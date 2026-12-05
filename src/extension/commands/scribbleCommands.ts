@@ -70,6 +70,9 @@ export function registerScribbleCommands(services: Services): void {
     vscode.workspace.onDidOpenTextDocument((document) =>
       titles.remember(document),
     ),
+    vscode.workspace.onWillSaveTextDocument(({ document, reason }) =>
+      titles.willSave(document, reason),
+    ),
     vscode.workspace.onDidSaveTextDocument((document) =>
       titles.saved(document),
     ),
@@ -368,6 +371,11 @@ class TitleTracker {
   private readonly titles = new Map<string, string | undefined>();
   /** The last rename problem shown per document. */
   private readonly problems = new Map<string, string>();
+  /** Why each document is being saved, from `onWillSaveTextDocument`. */
+  private readonly saveReasons = new Map<
+    string,
+    vscode.TextDocumentSaveReason
+  >();
 
   constructor(private readonly services: Services) {
     for (const document of vscode.workspace.textDocuments) {
@@ -398,14 +406,28 @@ class TitleTracker {
     );
   }
 
+  willSave(
+    document: vscode.TextDocument,
+    reason: vscode.TextDocumentSaveReason,
+  ): void {
+    this.saveReasons.set(document.uri.toString(), reason);
+  }
+
   saved(document: vscode.TextDocument): void {
+    const key = document.uri.toString();
+    // With `files.autoSave: afterDelay` every pause in typing saves; renaming
+    // then would rename the file while the title is half typed. Those saves
+    // wait for the next manual, focus-change or window-change save.
+    const delayed =
+      this.saveReasons.get(key) === vscode.TextDocumentSaveReason.AfterDelay;
+    this.saveReasons.delete(key);
     const project = this.services.manager.projectFor(document.uri);
     if (!project?.findByUri(document.uri)) {
       return;
     }
     void this.services.manager.track(
       project
-        .run(() => this.renameAfterSave(project, document))
+        .run(() => this.renameAfterSave(project, document, delayed))
         .catch((error: unknown) => this.report(document, error)),
     );
   }
@@ -431,6 +453,7 @@ class TitleTracker {
   private async renameAfterSave(
     project: Project,
     document: vscode.TextDocument,
+    delayed: boolean,
   ): Promise<void> {
     const key = document.uri.toString();
     const scribble = project.findByUri(document.uri);
@@ -457,9 +480,10 @@ class TitleTracker {
       await reload();
       return;
     }
-    if (document.isDirty) {
-      // Changed again after the save: the next save renames. The title is
-      // not recorded, so that save still sees it as changed.
+    if (document.isDirty || delayed) {
+      // Changed again after the save, or saved by auto-save after a delay:
+      // the next save renames. The title is not recorded, so that save
+      // still sees it as changed.
       await reload();
       return;
     }
