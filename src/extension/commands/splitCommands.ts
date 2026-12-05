@@ -82,8 +82,8 @@ function checkSplittable(project: Project, scribble: ScribbleFile): void {
 }
 
 /**
- * The text on disk of the scribble in `document`, which a split rewrites,
- * and `at`, which maps an offset in the editor onto it. VS Code shows a file
+ * The text on disk of `scribble`, shown in `document`, which a split
+ * rewrites, and `at`, which maps an offset in the editor onto it. VS Code shows a file
  * with mixed line endings (or CR only) with one kind throughout, without
  * marking it changed; the split then works on the file's own text, so the
  * lines it does not touch keep their bytes.
@@ -92,7 +92,7 @@ async function textOnDisk(
   document: vscode.TextDocument,
   scribble: ScribbleFile,
 ): Promise<{ text: string; at: (offset: number) => number }> {
-  const { text } = await readTextToRewrite(document.uri);
+  const { text } = await readTextToRewrite(scribble.uri);
   const shown = document.getText();
   if (text === shown) {
     return { text, at: (offset) => offset };
@@ -147,7 +147,7 @@ async function applySplit(
       const { text, bom } = await readTextToRewrite(uri);
       if (text !== input.expected) {
         throw new UserError(
-          `The text of ${location.node.file} in the editor differs from the file on disk. Save it and try again; Scribbles changed nothing.`,
+          `${location.node.file} changed on disk in the meantime. Try again; Scribbles changed nothing.`,
         );
       }
       const taken = takenNames(state, section);
@@ -231,9 +231,24 @@ async function openNew(
 // ---------------------------------------------------------------------------
 // Split at Cursor
 
-async function splitAtCursor(services: Services): Promise<void> {
-  const { editor, project, scribble } = editorScribble(services);
+/**
+ * Saves the scribble in the editor and waits for the rename that saving a
+ * new title can bring; returns the scribble as it is then.
+ */
+async function saveScribble(
+  editor: vscode.TextEditor,
+  project: Project,
+  scribble: ScribbleFile,
+): Promise<ScribbleFile> {
   await saveFirst([editor.document.uri]);
+  await project.run(() => Promise.resolve());
+  return project.scribbles.get(scribble.id) ?? scribble;
+}
+
+async function splitAtCursor(services: Services): Promise<void> {
+  const target = editorScribble(services);
+  const { editor, project } = target;
+  const scribble = await saveScribble(editor, project, target.scribble);
   const document = editor.document;
   const disk = await textOnDisk(document, scribble);
   const text = disk.text;
@@ -319,7 +334,8 @@ function titleRange(
 }
 
 async function splitWithSelectionAsTitle(services: Services): Promise<void> {
-  const { editor, project, scribble } = editorScribble(services);
+  const target = editorScribble(services);
+  const { editor, project } = target;
   const usable = (selection: vscode.Selection) => {
     const range = titleRange(editor.document, selection);
     return (
@@ -333,7 +349,7 @@ async function splitWithSelectionAsTitle(services: Services): Promise<void> {
       'Select the title of the new scribble on one line. The split happens at the start of that line.',
     );
   }
-  await saveFirst([editor.document.uri]);
+  const scribble = await saveScribble(editor, project, target.scribble);
   const document = editor.document;
   const selection = editor.selection;
   if (!usable(selection)) {

@@ -106,7 +106,9 @@ export class QueuedPrompter implements Prompter {
   /**
    * Queues answers: a string (or undefined to cancel) for input, a boolean
    * for confirm, a folder name for pickFolder, a Uri for pickFile, a
-   * choice id for pick.
+   * choice id for pick. A function is called when the question is asked,
+   * and what it returns is the answer: to change things while a prompt is
+   * open.
    */
   queue(...answers: unknown[]): void {
     this.answers.push(...answers);
@@ -176,6 +178,7 @@ export class QueuedPrompter implements Prompter {
     if (this.answers.length === 0) {
       throw new Error(`No test answer queued for '${question}'`);
     }
-    return this.answers.shift();
+    const answer = this.answers.shift();
+    return typeof answer === 'function' ? (answer as () => unknown)() : answer;
   }
 }

@@ -213,4 +213,19 @@ suite('Merge', () => {
     assert.equal(api.outlineVisible(), false);
     await vscode.commands.executeCommand('scribbles.outline.focus');
   });
+
+  test('Merge Scribbles names the target by the title it just saved', async () => {
+    const editor = await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'calm.md')),
+    );
+    await editor.edit((edit) =>
+      edit.replace(new vscode.Range(0, 2, 0, 6), 'Still'),
+    );
+    assert.ok(editor.document.isDirty);
+    api.prompter.queue('keep');
+    await merge(element('calm'), element('late'));
+    // Saving renamed the file to match its new title.
+    assert.ok(fs.existsSync(file('draft', 'still.md')));
+    assert.equal(lastMessage()?.text, "Merged 1 scribble into 'Still'");
+  });
 });

@@ -410,6 +410,55 @@ suite('Split', () => {
     assert.equal(read(file('draft', 'part-two.md')), '# Part Two\n\nMore.\n');
   });
 
+  test('Split at Cursor names the scribble by the title it just saved', async () => {
+    const editor = await openAt('draft/part-two.md', 'Part Two');
+    await editor.edit((edit) =>
+      edit.replace(
+        new vscode.Range(
+          editor.selection.active,
+          editor.selection.active.translate(0, 'Part'.length),
+        ),
+        'Act',
+      ),
+    );
+    assert.ok(editor.document.isDirty);
+    const more = editor.document.positionAt(
+      editor.document.getText().indexOf('More'),
+    );
+    editor.selection = new vscode.Selection(more, more);
+    api.prompter.queue('More');
+    await run('splitAtCursor');
+    // Saving renamed the file to match its new title.
+    assert.equal(read(file('draft', 'act-two.md')), '# Act Two\n');
+    assert.equal(read(file('draft', 'more.md')), '# More\n\nMore.\n');
+    assert.ok(
+      api.messages.some(
+        (message) => message.text === "Split 'Act Two' into 2 scribbles",
+      ),
+      api.messages.map((message) => message.text).join('\n'),
+    );
+  });
+
+  test('Split by Headings says when the file changed on disk meanwhile', async () => {
+    const more = file('draft', 'more.md');
+    fs.writeFileSync(more, '# More\n\n## A\n\na\n\n## B\n\nb\n');
+    await api.idle();
+    const id = section('draft').find((node) => node.file === 'more.md')?.id;
+    assert.ok(id);
+    const before = snapshot();
+    api.prompter.queue(() => {
+      fs.writeFileSync(more, '# More\n\n## A\n\nchanged\n\n## B\n\nb\n');
+      before['draft/more.md'] = read(more);
+      return '2';
+    }, 'children');
+    await run('splitByHeadings', api.element(dir, id));
+    assert.equal(
+      lastMessage()?.text,
+      'more.md changed on disk in the meantime. Try again; Scribbles changed nothing.',
+    );
+    assert.deepEqual(snapshot(), before);
+  });
+
   // Last: switches the project to frontmatter title mode.
   test('Split at Cursor in frontmatter mode moves an opening heading into the title', async () => {
     await closeAllEditors();

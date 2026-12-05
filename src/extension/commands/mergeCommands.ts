@@ -126,6 +126,7 @@ async function mergeScribbles(
   await saveFirst(ids.flatMap((id) => project.scribbles.get(id)?.uri ?? []));
   // Saving can rename files to match new titles: wait for that.
   await project.run(() => Promise.resolve());
+  const savedTitle = project.scribbles.get(targetId)?.title ?? targetTitle;
 
   let snapshotId: number | undefined;
   await project.run(() =>
@@ -199,7 +200,7 @@ async function mergeScribbles(
         onApplied: (manifest) => {
           snapshotId = services.undo.record(project, {
             kind: 'merge',
-            title: targetTitle,
+            title: savedTitle,
             nodeId: targetId,
             manifest,
             rewrites,
@@ -214,7 +215,7 @@ async function mergeScribbles(
     offerUndo(
       project,
       snapshotId,
-      `Merged ${plural(otherIds.length)} into '${targetTitle}'`,
+      `Merged ${plural(otherIds.length)} into '${savedTitle}'`,
     );
     await selectQuietly(services, project, targetId);
   }
