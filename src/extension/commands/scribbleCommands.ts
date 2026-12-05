@@ -322,7 +322,7 @@ async function renameScribble(
         : undefined;
     });
     // The title changed even when the file name did not.
-    await services.manager.reload(project, {
+    await services.manager.reloadNow(project, {
       changed: new Set([scribble.uri.toString()]),
     });
   });
@@ -430,7 +430,7 @@ class TitleTracker {
       (await this.renameFile(project, scribble.id, previous, title));
     if (!renamed) {
       // The outline shows the saved title and word count.
-      await this.services.manager.reload(project, {
+      await this.services.manager.reloadNow(project, {
         changed: new Set([key]),
       });
     }

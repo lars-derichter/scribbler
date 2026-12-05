@@ -79,7 +79,7 @@ export async function applyEdit(
   const text = await readText(project.manifestUri);
   const parsed = parseManifest(text);
   if (!parsed.ok) {
-    await manager.reload(project);
+    await manager.reloadNow(project);
     throw new UserError(
       `Fix the errors in ${MANIFEST_FILE} first: Scribbles changes the outline in that file.`,
       [
@@ -92,7 +92,7 @@ export async function applyEdit(
   }
   if (text !== project.manifestText) {
     // Changed outside the extension and not reloaded yet.
-    await manager.reload(project);
+    await manager.reloadNow(project);
   }
 
   const listings = new Map<string, ReadonlySet<string>>();

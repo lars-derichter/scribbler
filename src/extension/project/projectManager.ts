@@ -157,21 +157,30 @@ export class ProjectManager implements vscode.Disposable {
   /**
    * Reads the manifest and files again. With `all`, every file is read;
    * otherwise only the uris in `changed` and files that moved or appeared.
+   * Queued behind the project's edits, so a reload never interleaves with
+   * one and writes back what it read halfway through.
    */
   reload(
     project: Project,
     options: { all?: boolean; changed?: ReadonlySet<string> } = {},
   ): Promise<void> {
-    return this.track(
-      (async () => {
-        const state = await project.reloadManifest();
-        this.report(project, state);
-        const filesChanged = await project.refreshFiles(options);
-        if (state !== 'unchanged' || filesChanged || options.all) {
-          this.emitter.fire(project);
-        }
-      })(),
-    );
+    return this.track(project.run(() => this.reloadNow(project, options)));
+  }
+
+  /** `reload` for code that already runs inside `project.run`. */
+  async reloadNow(
+    project: Project,
+    options: { all?: boolean; changed?: ReadonlySet<string> } = {},
+  ): Promise<void> {
+    if (!this.projects.has(project.key)) {
+      return;
+    }
+    const state = await project.reloadManifest();
+    this.report(project, state);
+    const filesChanged = await project.refreshFiles(options);
+    if (state !== 'unchanged' || filesChanged || options.all) {
+      this.emitter.fire(project);
+    }
   }
 
   // -------------------------------------------------------------------------
