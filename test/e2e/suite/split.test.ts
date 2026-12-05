@@ -409,4 +409,43 @@ suite('Split', () => {
     assert.equal(read(second), '# Second\n\nIntro.\n');
     assert.equal(read(file('draft', 'part-two.md')), '# Part Two\n\nMore.\n');
   });
+
+  // Last: switches the project to frontmatter title mode.
+  test('Split at Cursor in frontmatter mode moves an opening heading into the title', async () => {
+    await closeAllEditors();
+    const manifest = file('scribbles.yaml');
+    fs.writeFileSync(
+      manifest,
+      read(manifest).replace('titleMode: heading', 'titleMode: frontmatter'),
+    );
+    const second = file('draft', 'second.md');
+    fs.writeFileSync(
+      second,
+      '---\ntitle: Second FM\n---\n\nIntro.\n\n## Part Three\n\nMore.\n\n## Coda\n\nEnd.\n',
+    );
+    await api.idle();
+    await waitFor(() =>
+      section('draft').some((node) => node.title === 'Second FM'),
+    );
+    const document = await vscode.workspace.openTextDocument(second);
+    await waitFor(() => document.getText().includes('Coda'));
+
+    await openAt('draft/second.md', '## Coda');
+    // Another title than the heading's: the heading stays as text.
+    api.prompter.queue('Finale');
+    await run('splitAtCursor');
+    assert.equal(
+      read(file('draft', 'finale.md')),
+      '---\ntitle: Finale\n---\n\n## Coda\n\nEnd.\n',
+    );
+
+    await openAt('draft/second.md', '## Part Three');
+    api.prompter.queue('Part Three');
+    await run('splitAtCursor');
+    assert.equal(
+      read(file('draft', 'part-three.md')),
+      '---\ntitle: Part Three\n---\n\nMore.\n',
+    );
+    assert.equal(read(second), '---\ntitle: Second FM\n---\n\nIntro.\n');
+  });
 });

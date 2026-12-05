@@ -25,7 +25,9 @@ its front matter and its children.
   the same number of levels, so a `## Scene` with a `### Beat` becomes `# Scene`
   with `## Beat`. Otherwise Scribbles asks for a title and suggests the first
   words of the moved text. In a project with `titleMode: frontmatter`, Scribbles
-  always asks.
+  always asks, with the heading's text as the suggestion. Keep that title and
+  the heading leaves the text, with the headings below it moved up; type another
+  title and the heading stays as it is.
 - **Metadata.** The new scribble gets the status, label and include in export
   that the current scribble sets itself, as in Scrivener. The synopsis and word
   target stay with the current scribble.

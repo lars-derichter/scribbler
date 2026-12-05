@@ -262,6 +262,11 @@ async function splitAtCursor(services: Services): Promise<void> {
     if (title === undefined) {
       return;
     }
+    // Frontmatter mode: an opening heading that became the title goes, as
+    // in Split with Selection as Title. Under another title it stays text.
+    if (opening && cleanTitle(title) === cleanTitle(opening.title)) {
+      body = withoutOpeningHeading(opening.body);
+    }
   }
   const newText = splitScribbleText({
     titleMode,
