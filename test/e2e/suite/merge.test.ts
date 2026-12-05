@@ -157,7 +157,7 @@ suite('Merge', () => {
       editor.document.getText().endsWith('Third Part\n----------\n\nThree.\n'),
     );
   });
-  test('the selection flags say when several scribbles are selected', async () => {
+  test('the selection flags and palette Merge count a visible selection only', async () => {
     await api.select(dir, 'stor');
     await waitFor(() => api.selection().length === 1);
     assert.equal(api.selectionFlags().multipleScribbles, false);
@@ -173,5 +173,21 @@ suite('Merge', () => {
       }
     }
     assert.equal(api.selectionFlags().multipleScribbles, true);
+
+    // A selection in a hidden view is no target for the palette.
+    const before = shape(section('draft'));
+    await vscode.commands.executeCommand('workbench.action.closeSidebar');
+    try {
+      await waitFor(() => !api.selectionFlags().multipleScribbles);
+      await vscode.commands.executeCommand('scribbles.mergeScribbles');
+      assert.equal(
+        lastMessage()?.text,
+        'The Outline view is closed. Open it and select the scribbles to merge there.',
+      );
+      assert.equal(shape(section('draft')), before);
+    } finally {
+      await vscode.commands.executeCommand('scribbles.outline.focus');
+    }
+    await waitFor(() => api.selectionFlags().multipleScribbles === true);
   });
 });

@@ -40,6 +40,7 @@ export class OutlineView implements vscode.Disposable {
         this.selected = selection;
         this.publishSelection();
       }),
+      this.treeView.onDidChangeVisibility(() => this.publishSelection()),
       manager.onDidChange(() => {
         // Deleted elements stay selected in VS Code's eyes until the next
         // selection event; they are no target.
@@ -76,9 +77,13 @@ export class OutlineView implements vscode.Disposable {
     return this.treeView.visible ? this.selected : [];
   }
 
-  /** What the selection is, as `scribbles.selection.*` context keys. */
+  /**
+   * What the selection is, as `scribbles.selection.*` context keys.
+   * `multipleScribbles` enables Merge in the palette, so it counts only a
+   * visible selection.
+   */
   selectionFlags(): SelectionFlags {
-    return selectionFlags(
+    const flags = selectionFlags(
       this.selection.map((element): SelectedItem => {
         const project = this.provider.project(element);
         if (element.kind === 'scribble') {
@@ -99,6 +104,10 @@ export class OutlineView implements vscode.Disposable {
         return { kind: element.kind };
       }),
     );
+    return {
+      ...flags,
+      multipleScribbles: flags.multipleScribbles && this.treeView.visible,
+    };
   }
 
   private publishSelection(): void {

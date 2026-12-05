@@ -30,7 +30,20 @@ function mergeSelection(
   arg: unknown,
   args: unknown,
 ): { project: LoadedProject; ids: string[] } {
-  const elements = services.outline.targets(arg, args);
+  // From the palette, only a selection the user can see counts.
+  const elements =
+    arg === undefined
+      ? [...services.outline.visibleSelection]
+      : services.outline.targets(arg, args);
+  if (
+    elements.length === 0 &&
+    arg === undefined &&
+    !services.outline.treeView.visible
+  ) {
+    throw new UserError(
+      'The Outline view is closed. Open it and select the scribbles to merge there.',
+    );
+  }
   if (elements.some((element) => element.kind === 'unlistedFile')) {
     throw new UserError(
       'Unlisted files cannot be merged. Add them to the outline first.',

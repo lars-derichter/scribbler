@@ -93,7 +93,9 @@ taken.
 
 Select two or more scribbles in the outline (Cmd-click or Ctrl-click, or
 Shift+Up and Shift+Down), right-click and choose **Merge Scribbles**, or run
-**Scribbles: Merge Scribbles**.
+**Scribbles: Merge Scribbles**. From the Command Palette, the selection counts
+only while the outline is open, so a merge never acts on scribbles you cannot
+see.
 
 The first selected scribble in outline order is the one the others merge into.
 Scribbles asks what to do with the titles of the others:
