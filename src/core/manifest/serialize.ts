@@ -43,7 +43,9 @@ export function updateManifestDocument(
   );
   const before = manifestToValue(current);
   const after = manifestToValue(manifest);
-  new Writer(document).sync([], before, after, { indent: 0, prefix: 0 });
+  const writer = new Writer(document);
+  writer.registerOutline(before.sections as unknown[]);
+  writer.sync([], before, after, { indent: 0, prefix: 0 });
   return stringifyYaml(document);
 }
 
@@ -106,8 +108,41 @@ function nodeToValue(node: ScribbleNode): Record<string, unknown> {
   };
 }
 
+/** An existing YAML item and the value it held, for reuse after a move. */
+interface Reusable {
+  node: YAMLMap;
+  before: unknown;
+}
+
 class Writer {
+  /** Existing list items by list kind and identity (`node\0k3f9`). */
+  private readonly pool = new Map<string, Reusable>();
+  private readonly reused = new Set<YAMLMap>();
+
   constructor(private readonly doc: Document) {}
+
+  /**
+   * Remembers every section and node item up front, so a node that moves to
+   * another parent or section keeps its YAML: comments and unknown keys.
+   */
+  registerOutline(sections: unknown[]): void {
+    const register = (kind: string, path: Path, value: unknown): void => {
+      const node: unknown = this.doc.getIn(path, true);
+      const id = identity(value);
+      if (isMap(node) && id !== undefined) {
+        this.pool.set(poolKey(kind, id), { node, before: value });
+      }
+      const children = isPlainObject(value) ? value.children : undefined;
+      if (Array.isArray(children)) {
+        children.forEach((child, i) => {
+          register('node', [...path, 'children', i], child);
+        });
+      }
+    };
+    sections.forEach((section, i) => {
+      register('section', ['sections', i], section);
+    });
+  }
 
   sync(path: Path, before: unknown, after: unknown, at: Layout): void {
     if (deepEqual(before, after)) {
@@ -121,21 +156,35 @@ class Writer {
       return;
     }
     if (isMap(node) && isPlainObject(before) && isPlainObject(after)) {
-      const written = withoutUnchangedDefaults(node, before, after);
-      if (path.length === 0 || !needsRestyle(node, before, written, at)) {
-        this.syncMap(path, node, before, after, at);
-      } else {
-        this.doc.setIn(path, this.styled(written, at));
+      const written = {
+        ...unknownEntries(node, after),
+        ...withoutUnchangedDefaults(node, before, after),
+      };
+      // Restyle by switching flow on or off, never by rebuilding the node,
+      // so its comments and unknown keys survive.
+      const leaf = isOutlineNode(path) && fitsFlow(written, at.prefix);
+      if (
+        path.length > 0 &&
+        (needsRestyle(node, before, written, at) || (leaf && !node.flow))
+      ) {
+        node.flow = !node.flow;
       }
+      this.syncMap(path, node, before, after, at);
       return;
     }
-    if (
-      isSeq(node) &&
-      Array.isArray(before) &&
-      Array.isArray(after) &&
-      !needsRestyle(node, before, after, at)
-    ) {
+    if (isSeq(node) && Array.isArray(before) && Array.isArray(after)) {
+      if (needsRestyle(node, before, after, at)) {
+        node.flow = !node.flow;
+      }
       this.syncList(path, node, before, after, at);
+      return;
+    }
+    if (node === undefined && Array.isArray(after) && after.some(identity)) {
+      // A new list of items (a node's first children): items that moved
+      // here from elsewhere keep their YAML.
+      const seq = this.doc.createNode([]) as YAMLSeq;
+      this.doc.setIn(path, seq);
+      this.syncList(path, seq, [], after, at);
       return;
     }
     if (node === undefined && isPlainObject(before) && isPlainObject(after)) {
@@ -168,7 +217,9 @@ class Writer {
 
   /**
    * Keeps the unchanged items at both ends (matched by `id`, `name` or
-   * equality) and syncs them in place; replaces only the middle.
+   * equality) and syncs them in place. In the middle, items that exist
+   * elsewhere (moved or reordered) reuse their YAML node; only new items
+   * are built from scratch.
    */
   private syncList(
     path: Path,
@@ -205,11 +256,33 @@ class Writer {
         this.sync([...path, head + i], oldMiddle[i], value, item);
       });
     } else {
-      node.items.splice(
-        head,
-        oldMiddle.length,
-        ...newMiddle.map((value) => this.styled(value, item)),
-      );
+      const kind = listKind(path);
+      oldMiddle.forEach((value, i) => {
+        const id = identity(value);
+        const yamlItem = node.items[head + i];
+        if (id !== undefined && isMap(yamlItem)) {
+          const key = poolKey(kind, id);
+          if (!this.pool.has(key)) {
+            this.pool.set(key, { node: yamlItem, before: value });
+          }
+        }
+      });
+      const moved: { index: number; before: unknown; after: unknown }[] = [];
+      const items = newMiddle.map((value, i) => {
+        const id = identity(value);
+        const old =
+          id === undefined ? undefined : this.pool.get(poolKey(kind, id));
+        if (!old || this.reused.has(old.node)) {
+          return this.styled(value, item);
+        }
+        this.reused.add(old.node);
+        moved.push({ index: head + i, before: old.before, after: value });
+        return old.node;
+      });
+      node.items.splice(head, oldMiddle.length, ...items);
+      for (const { index, before: was, after: now } of moved) {
+        this.sync([...path, index], was, now, item);
+      }
     }
 
     for (let k = 0; k < tail; k++) {
@@ -249,6 +322,43 @@ class Writer {
     }
     return map;
   }
+}
+
+function poolKey(kind: string, id: unknown): string {
+  return `${kind}\u0000${String(id)}`;
+}
+
+/** True for a scribble item in the outline: `sections.0.children.3`. */
+function isOutlineNode(path: Path): boolean {
+  return (
+    path[0] === 'sections' &&
+    path.length >= 4 &&
+    path[path.length - 2] === 'children'
+  );
+}
+
+/** Which kind of list a path points at: sections, node children, or other. */
+function listKind(path: Path): string {
+  if (path[0] === 'sections') {
+    if (path.length === 1) {
+      return 'section';
+    }
+    if (path[path.length - 1] === 'children') {
+      return 'node';
+    }
+  }
+  return path.map(String).join('.');
+}
+
+/** Keys in the YAML map that the manifest does not know (kept as they are). */
+function unknownEntries(
+  node: YAMLMap,
+  after: Record<string, unknown>,
+): Record<string, unknown> {
+  const json = node.toJSON() as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.entries(json).filter(([key]) => !(key in after)),
+  );
 }
 
 function changedKeys(
@@ -348,9 +458,9 @@ function fitsFlow(value: unknown, prefix: number): boolean {
 }
 
 /**
- * True when an existing collection should be rebuilt instead of patched: a
- * flow collection that no longer fits, or a block collection whose content
- * became simple enough for flow style (a scribble that lost its children).
+ * True when an existing collection should switch style: a flow collection
+ * that no longer fits, or a block collection whose content became simple
+ * enough for flow style (a scribble that lost its children).
  */
 function needsRestyle(
   node: YAMLMap | YAMLSeq,

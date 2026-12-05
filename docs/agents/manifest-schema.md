@@ -118,12 +118,16 @@ reports the outermost such ancestor as `excludedBy`.
   edits. Never re-serialize from a plain object.
 - `updateManifestDocument(document, manifest)` compares the new manifest with
   the one the document holds and writes only the values that changed. Comments
-  and key order outside `sections` survive. Inside `sections`, unchanged
-  sections and nodes keep their comments, but a rewritten list or node loses the
-  comments inside it. Defaults the file never spelled out are not added.
+  and key order survive outside `sections`. Inside `sections`, items that move
+  (reorder, new parent, other section, trash and restore) reuse their existing
+  YAML node, so their comments and unknown keys travel with them. Unknown keys
+  on sections, nodes, statuses and presets are never dropped. Comments between
+  items of a rewritten stretch of a list can still be lost. Defaults the file
+  never spelled out are not added.
 - Style of written nodes: leaves in flow style (`{ id: k3f9, file: a.md }`),
-  nodes with children in block style. Anything that would not fit in 80 columns,
-  or contains a list of maps, is written in block style.
+  nodes with children in block style. Restyling switches an existing node
+  between flow and block instead of rebuilding it. Anything that would not fit
+  in 80 columns, or contains a list of maps, is written in block style.
 - Flow spacing follows prettier: `{ a: 1 }` for maps, `[a, b]` for lists.
 - Unchanged scalars print exactly as written (`src/core/yamlText.ts`): `0012`,
   `0x1F`, long lines and `>`/`|` blocks survive any edit elsewhere. New values

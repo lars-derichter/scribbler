@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parseManifest } from './parse';
 import { createManifest, updateManifestDocument } from './serialize';
 import type { Manifest, Section } from './types';
+import { moveDown } from '../tree';
 
 const fixture = readFileSync(
   join(__dirname, '../__fixtures__/manifest/commented.yaml'),
@@ -403,7 +404,7 @@ sections:
     expect(output).toBe(
       [
         'sections:',
-        '  - { id: d, title: d, folder: d, children: [] }',
+        '  - { id: d, folder: d }',
         '  - { id: n, title: N, folder: n, children: [] }',
         '',
       ].join('\n'),
@@ -417,6 +418,147 @@ sections:
     expect(output).toBe(
       'sections: [{ id: d, folder: d }]\nlabels:\n  - { id: anna, label: POV Anna, color: charts.red }\n',
     );
+  });
+});
+
+describe('unknown keys and comments on moved items', () => {
+  const text = `version: 1
+sections:
+  - id: draft
+    folder: draft
+    color: blue # unknown section key
+    children:
+      - { id: aaaa, file: a.md, note: keep this }
+      # comment before bbbb
+      - id: bbbb
+        file: b.md
+        pinned: true
+        children:
+          - { id: dddd, file: d.md, note: nested } # trailing comment
+      - { id: cccc, file: c.md }
+  - { id: notes, folder: notes, children: [], icon: book }
+statuses:
+  - { id: todo, label: To do, icon: circle-outline, hint: first }
+  - { id: done, label: Done, icon: check }
+exports:
+  - name: A
+    select: [draft]
+    output: a.md
+    owner: lars
+  - { name: B, select: [notes], output: b.md }
+`;
+
+  it('keeps unknown keys through tree.moveDown (QC repro, verbatim)', () => {
+    const qc = `version: 1
+sections:
+  - id: draft
+    folder: draft
+    children:
+      - { id: aaaa, file: a.md, note: keep this }
+      - { id: bbbb, file: b.md }
+      - { id: cccc, file: c.md }
+    color: blue
+`;
+    const output = edit(qc, (m) => {
+      m.sections = moveDown(m.sections, ['aaaa']);
+    });
+    expect(output).toBe(
+      qc.replace(
+        '      - { id: aaaa, file: a.md, note: keep this }\n      - { id: bbbb, file: b.md }\n',
+        '      - { id: bbbb, file: b.md }\n      - { id: aaaa, file: a.md, note: keep this }\n',
+      ),
+    );
+  });
+
+  it('keeps an unknown node key through moveDown (QC repro)', () => {
+    const output = edit(text, (m) => {
+      const [first] = draft(m).children.splice(0, 1);
+      draft(m).children.splice(1, 0, first!);
+    });
+    expect(output).toContain('{ id: aaaa, file: a.md, note: keep this }');
+    expect(output).toContain('# comment before bbbb');
+    expect(output.indexOf('id: aaaa')).toBeGreaterThan(
+      output.indexOf('id: bbbb'),
+    );
+  });
+
+  it('keeps unknown keys and comments when a node moves to another section', () => {
+    const output = edit(text, (m) => {
+      const bbbb = draft(m).children.splice(1, 1)[0]!;
+      section(m, 'notes').children.push(bbbb);
+    });
+    expect(output).toContain(
+      [
+        '  - id: notes',
+        '    folder: notes',
+        '    children:',
+        '      # comment before bbbb',
+        '      - id: bbbb',
+        '        file: b.md',
+        '        pinned: true',
+        '        children:',
+        '          - { id: dddd, file: d.md, note: nested } # trailing comment',
+        '    icon: book',
+      ].join('\n'),
+    );
+  });
+
+  it('keeps unknown keys when a node changes parent and style', () => {
+    const output = edit(text, (m) => {
+      const dddd = draft(m).children[1]!.children!.splice(0, 1)[0]!;
+      delete draft(m).children[1]!.children;
+      draft(m).children[0]!.children = [dddd];
+    });
+    expect(output).toContain(
+      [
+        '      - id: aaaa',
+        '        file: a.md',
+        '        note: keep this',
+        '        children:',
+        '          - { id: dddd, file: d.md, note: nested } # trailing comment',
+      ].join('\n'),
+    );
+    expect(output).toContain('      - { id: bbbb, file: b.md, pinned: true }');
+  });
+
+  it('keeps unknown keys when a node is edited', () => {
+    const output = edit(text, (m) => {
+      draft(m).children[0]!.file = 'z.md';
+      section(m, 'draft').title = 'Manuscript';
+    });
+    expect(output).toContain('{ id: aaaa, file: z.md, note: keep this }');
+    expect(output).toContain('color: blue # unknown section key');
+  });
+
+  it('keeps unknown keys on reordered sections, statuses and presets', () => {
+    const output = edit(text, (m) => {
+      m.sections.reverse();
+      m.statuses.reverse();
+      m.exports.reverse();
+    });
+    expect(output).toContain('color: blue # unknown section key');
+    expect(output).toContain('icon: book');
+    expect(output).toContain(
+      '{ id: todo, label: To do, icon: circle-outline, hint: first }',
+    );
+    expect(output).toContain('owner: lars');
+    expect(output.indexOf('name: B')).toBeLessThan(output.indexOf('name: A'));
+  });
+
+  it('keeps unknown keys through trash and restore', () => {
+    const withTrash = `${text.replace('statuses:', '  - { id: trash, folder: trash, kind: trash, children: [] }\nstatuses:')}`;
+    const trashed = edit(withTrash, (m) => {
+      const aaaa = draft(m).children.splice(0, 1)[0]!;
+      aaaa.trashedFrom = { section: 'draft', parent: null, index: 0 };
+      section(m, 'trash').children.push(aaaa);
+    });
+    expect(trashed).toContain('note: keep this');
+    const restored = edit(trashed, (m) => {
+      const aaaa = section(m, 'trash').children.splice(0, 1)[0]!;
+      delete aaaa.trashedFrom;
+      draft(m).children.unshift(aaaa);
+    });
+    expect(restored).toContain('{ id: aaaa, file: a.md, note: keep this }');
   });
 });
 
