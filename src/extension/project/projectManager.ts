@@ -93,7 +93,8 @@ export class ProjectManager implements vscode.Disposable {
     }
   }
 
-  private track<T>(promise: Promise<T>): Promise<T> {
+  /** Counts `promise` as pending work for `idle()`. */
+  track<T>(promise: Promise<T>): Promise<T> {
     this.pending.add(promise);
     void promise.finally(() => this.pending.delete(promise));
     return promise;

@@ -110,6 +110,10 @@ the file to match the new title. Turn this off with the setting
 `scribbles.autoRenameFiles`; **Rename Scribble** still renames the file. A file
 whose title comes from its file name (no heading) is never renamed on save.
 
+When the rename cannot happen yet, for example because `scribbles.yaml` has
+errors or unsaved changes, Scribbles says so once and tries again on the next
+save.
+
 ## Recover deleted scribbles
 
 **Move to Trash** (Delete, or Cmd+Backspace on macOS, in the outline) moves the

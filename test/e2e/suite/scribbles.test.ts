@@ -214,6 +214,48 @@ suite('Scribble commands', () => {
     }
   });
 
+  test('a rename after save that fails is retried on the next save', async () => {
+    const good = read(file('scribbles.yaml'));
+    const calm2 = vscode.Uri.file(file('draft', 'calm-2.md'));
+    const document = await vscode.workspace.openTextDocument(calm2);
+    await vscode.window.showTextDocument(document, { preview: false });
+    // Edits through the document: an editor object can go stale.
+    const change = async (range: vscode.Range, text: string) => {
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(document.uri, range, text);
+      assert.ok(await vscode.workspace.applyEdit(edit));
+      assert.ok(await document.save());
+    };
+    const warnings = () =>
+      api.messages.filter((message) =>
+        message.text.includes('could not rename'),
+      ).length;
+    const before = warnings();
+    fs.writeFileSync(file('scribbles.yaml'), `${good}sections: [\n`);
+    await waitFor(() => project().errors.length > 0);
+    try {
+      await change(new vscode.Range(0, 2, 0, 6), 'Stormy Calm');
+      await waitFor(() => warnings() === before + 1);
+      assert.match(
+        api.messages.findLast((m) => m.text.includes('could not rename'))
+          ?.text ?? '',
+        /Fix the errors in scribbles\.yaml first/,
+      );
+      await change(new vscode.Range(1, 0, 1, 0), '\n');
+      await api.idle();
+      assert.equal(warnings(), before + 1, 'the same problem shows once');
+      assert.ok(fs.existsSync(file('draft', 'calm-2.md')));
+    } finally {
+      fs.writeFileSync(file('scribbles.yaml'), good);
+      await waitFor(() => project().errors.length === 0);
+    }
+    // The title did not change since the last save, but the rename is due.
+    await change(new vscode.Range(1, 0, 1, 0), '\n');
+    await waitFor(() => fs.existsSync(file('draft', 'stormy-calm.md')));
+    assert.equal(fs.existsSync(file('draft', 'calm-2.md')), false);
+    await closeAllEditors();
+  });
+
   test('Move to Trash moves scribbles with their children', async () => {
     await closeAllEditors();
     await run('moveToTrash', element('open'));
@@ -237,7 +279,7 @@ suite('Scribble commands', () => {
     await run('restoreFromTrash', element('open'));
     assert.equal(
       shape(section('draft')),
-      'opening.md(the-big-storm.md after-the-storm.md) dead-calm.md calm-2.md',
+      'opening.md(the-big-storm.md after-the-storm.md) dead-calm.md stormy-calm.md',
     );
     assert.ok(fs.existsSync(file('draft', 'the-big-storm.md')));
     assert.equal(lastMessage(), 'Restored 1 scribble from Trash');

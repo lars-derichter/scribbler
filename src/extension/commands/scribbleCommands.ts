@@ -29,7 +29,7 @@ import {
   updateNode,
 } from '../../core/tree';
 import { openFile } from '../editors';
-import { showStatus, UserError } from '../notify';
+import { showStatus, showWarning, UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
 import type { Project } from '../project/project';
 import {
@@ -366,6 +366,8 @@ function renamePlan(
  */
 class TitleTracker {
   private readonly titles = new Map<string, string | undefined>();
+  /** The last rename problem shown per document. */
+  private readonly problems = new Map<string, string>();
 
   constructor(private readonly services: Services) {
     for (const document of vscode.workspace.textDocuments) {
@@ -401,15 +403,29 @@ class TitleTracker {
     if (!project?.findByUri(document.uri)) {
       return;
     }
-    void project
-      .run(() => this.renameAfterSave(project, document))
-      .catch((error: unknown) => {
-        // Not a command: report here, since nobody awaits this.
-        const message = error instanceof Error ? error.message : String(error);
-        void vscode.window.showWarningMessage(
-          `Scribbles could not rename ${vscode.workspace.asRelativePath(document.uri)}: ${message}`,
-        );
-      });
+    void this.services.manager.track(
+      project
+        .run(() => this.renameAfterSave(project, document))
+        .catch((error: unknown) => this.report(document, error)),
+    );
+  }
+
+  /**
+   * Shows why a rename after save failed. Nobody awaits the save handler,
+   * so this is the only report; the same problem shows once, not on every
+   * save until it is fixed.
+   */
+  private report(document: vscode.TextDocument, error: unknown): void {
+    const key = document.uri.toString();
+    const message = error instanceof Error ? error.message : String(error);
+    if (this.problems.get(key) === message) {
+      return;
+    }
+    this.problems.set(key, message);
+    showWarning(
+      `Scribbles could not rename ${vscode.workspace.asRelativePath(document.uri)} to match its title: ${message.replace(/\.$/, '')}. It tries again on the next save.`,
+      error instanceof UserError ? error.actions : [],
+    );
   }
 
   private async renameAfterSave(
@@ -426,21 +442,39 @@ class TitleTracker {
       ? this.titles.get(key)
       : scribble.explicitTitle;
     const title = titleOf(manifest, document.getText());
-    this.titles.set(key, title);
     const enabled = vscode.workspace
       .getConfiguration('scribbles')
       .get<boolean>('autoRenameFiles', true);
-    // Never rename a file with unsaved changes: they were made after the save.
-    const renamed =
-      enabled &&
-      !document.isDirty &&
-      title !== previous &&
-      (await this.renameFile(project, scribble.id, previous, title));
+    // The outline shows the saved title and word count either way.
+    const reload = () =>
+      this.services.manager.reloadNow(project, { changed: new Set([key]) });
+    if (title === previous) {
+      await reload();
+      return;
+    }
+    if (!enabled) {
+      this.titles.set(key, title);
+      await reload();
+      return;
+    }
+    if (document.isDirty) {
+      // Changed again after the save: the next save renames. The title is
+      // not recorded, so that save still sees it as changed.
+      await reload();
+      return;
+    }
+    let renamed: boolean;
+    try {
+      renamed = await this.renameFile(project, scribble.id, previous, title);
+    } catch (error) {
+      // Not recorded either: the next save tries again.
+      await reload();
+      throw error;
+    }
+    this.titles.set(key, title);
+    this.problems.delete(key);
     if (!renamed) {
-      // The outline shows the saved title and word count.
-      await this.services.manager.reloadNow(project, {
-        changed: new Set([key]),
-      });
+      await reload();
     }
   }
 
