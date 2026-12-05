@@ -1,0 +1,195 @@
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  addFolder,
+  closeAllEditors,
+  copyFixture,
+  getApi,
+  type PlainNode,
+  type PlainProject,
+  projectAt,
+  read,
+  removeFolder,
+  type TestApi,
+  waitFor,
+} from '../helpers';
+
+suite('Split', () => {
+  let api: TestApi;
+  let dir: string;
+
+  const project = (): PlainProject => {
+    const found = projectAt(api, dir);
+    assert.ok(found, 'project not loaded');
+    return found;
+  };
+  const section = (id: string): PlainNode[] =>
+    project().sections.find((candidate) => candidate.id === id)?.children ?? [];
+  const shape = (nodes: PlainNode[]): string =>
+    nodes
+      .map((node) =>
+        node.children.length > 0
+          ? `${node.file}(${shape(node.children)})`
+          : node.file,
+      )
+      .join(' ');
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const run = (command: string, ...args: unknown[]) =>
+    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+  const lastMessage = () => api.messages[api.messages.length - 1];
+
+  /** Opens a file with the cursor in front of the first `marker`. */
+  async function openAt(
+    relative: string,
+    marker: string,
+  ): Promise<vscode.TextEditor> {
+    const editor = await vscode.window.showTextDocument(
+      vscode.Uri.file(file(...relative.split('/'))),
+      { preview: false },
+    );
+    const offset = editor.document.getText().indexOf(marker);
+    assert.ok(offset >= 0, `${marker} not in ${relative}`);
+    const position = editor.document.positionAt(offset);
+    editor.selection = new vscode.Selection(position, position);
+    return editor;
+  }
+
+  /** Every file of the project with its text, to check nothing changed. */
+  function snapshot(): Record<string, string> {
+    const files: Record<string, string> = {};
+    const visit = (folder: string) => {
+      for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+        const full = path.join(folder, entry.name);
+        if (entry.isDirectory()) {
+          visit(full);
+        } else {
+          files[path.relative(dir, full)] = fs.readFileSync(full, 'utf8');
+        }
+      }
+    };
+    visit(dir);
+    return files;
+  }
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('split');
+    await addFolder(dir);
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('Split at Cursor refuses a cursor in the front matter, the title or at the end', async () => {
+    const before = snapshot();
+    await openAt('draft/the-storm.md', 'label: anna');
+    await run('splitAtCursor');
+    assert.match(lastMessage()?.text ?? '', /cursor is in the front matter/);
+
+    await openAt('draft/the-storm.md', 'Storm\n');
+    await run('splitAtCursor');
+    assert.match(lastMessage()?.text ?? '', /cursor is in the title/);
+
+    const editor = await openAt('draft/calm.md', '# Calm');
+    const end = editor.document.positionAt(editor.document.getText().length);
+    editor.selection = new vscode.Selection(end, end);
+    await run('splitAtCursor');
+    assert.match(lastMessage()?.text ?? '', /no text after the cursor/);
+    assert.equal(lastMessage()?.level, 'warning');
+    assert.deepEqual(snapshot(), before);
+  });
+
+  test('Split at Cursor makes a sibling from a heading, with copied metadata', async () => {
+    await openAt('draft/the-storm.md', '## Morning');
+    await run('splitAtCursor');
+
+    assert.equal(
+      read(file('draft', 'the-storm.md')),
+      '---\nstatus: draft\nlabel: anna\nsynopsis: The storm hits.\ntarget: 1000\n---\n\n# The Storm\n\nWind. Rain. More wind.\n\nThe boat rocked all night.\n',
+    );
+    assert.equal(
+      read(file('draft', 'morning.md')),
+      '---\nstatus: draft\nlabel: anna\n---\n\n# Morning\n\nThe sea was flat again.\n',
+    );
+    assert.equal(
+      shape(section('draft')),
+      'the-storm.md(aftermath.md) morning.md calm.md long.md',
+    );
+    assert.equal(lastMessage()?.text, "Split 'The Storm' into 2 scribbles");
+    assert.equal(api.prompter.pending(), 0);
+
+    await waitFor(
+      () =>
+        vscode.window.activeTextEditor?.document.uri.fsPath ===
+        file('draft', 'morning.md'),
+    );
+    assert.equal(vscode.window.activeTextEditor?.selection.active.line, 7);
+    const id = section('draft')[1]?.id ?? '';
+    await waitFor(() => api.selection().some((key) => key.endsWith(`|${id}`)));
+  });
+
+  test('Split at Cursor asks for a title when no heading follows', async () => {
+    await openAt('draft/calm.md', 'Then the gulls');
+    api.prompter.queue('Gulls');
+    await run('splitAtCursor');
+
+    assert.equal(
+      read(file('draft', 'calm.md')),
+      '# Calm\n\nThe sea was flat. Nobody spoke.\n',
+    );
+    assert.equal(
+      read(file('draft', 'gulls.md')),
+      '# Gulls\n\nThen the gulls came back.\n',
+    );
+    assert.equal(
+      shape(section('draft')),
+      'the-storm.md(aftermath.md) morning.md calm.md gulls.md long.md',
+    );
+    assert.equal(api.prompter.pending(), 0);
+    await waitFor(
+      () =>
+        vscode.window.activeTextEditor?.document.uri.fsPath ===
+        file('draft', 'gulls.md'),
+    );
+    assert.equal(vscode.window.activeTextEditor?.selection.active.line, 2);
+  });
+
+  test('Split at Cursor changes nothing when the title prompt is cancelled', async () => {
+    const before = snapshot();
+    await openAt('draft/calm.md', 'Nobody');
+    api.prompter.queue(undefined);
+    await run('splitAtCursor');
+    assert.deepEqual(snapshot(), before);
+  });
+
+  test('Split at Cursor saves unsaved changes first', async () => {
+    const editor = await openAt('draft/calm.md', 'Nobody');
+    await editor.edit((edit) =>
+      edit.insert(
+        editor.document.positionAt(editor.document.getText().length),
+        '\nUnsaved words here.\n',
+      ),
+    );
+    assert.ok(editor.document.isDirty);
+    const offset = editor.document.getText().indexOf('Unsaved');
+    const position = editor.document.positionAt(offset);
+    editor.selection = new vscode.Selection(position, position);
+    api.prompter.queue('Unsaved');
+    await run('splitAtCursor');
+
+    assert.equal(editor.document.isDirty, false);
+    assert.equal(
+      read(file('draft', 'calm.md')),
+      '# Calm\n\nThe sea was flat. Nobody spoke.\n',
+    );
+    assert.equal(
+      read(file('draft', 'unsaved.md')),
+      '# Unsaved\n\nUnsaved words here.\n',
+    );
+  });
+});

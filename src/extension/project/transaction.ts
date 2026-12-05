@@ -5,7 +5,7 @@ import {
   type Section,
   updateManifestDocument,
 } from '../../core/manifest';
-import type { SectionChange } from '../../core/tree';
+import { type SectionChange, sectionFiles } from '../../core/tree';
 import {
   exists,
   listFiles,
@@ -13,6 +13,7 @@ import {
   writeNewFile,
   writeTextAtomic,
 } from '../fsUtil';
+import { BOM } from '../../core/encoding';
 import { UserError } from '../notify';
 import { MANIFEST_FILE, type Project } from './project';
 import { openManifest, type ProjectManager } from './projectManager';
@@ -23,22 +24,52 @@ export interface FileMove {
   to: vscode.Uri;
 }
 
+/**
+ * An existing file to rewrite. `before` and `after` are its whole text,
+ * byte order mark included; `before` must be what is on disk.
+ */
+export interface FileRewrite {
+  uri: vscode.Uri;
+  before: string;
+  after: string;
+}
+
+/** What an edit wrote to the manifest, byte order mark included. */
+export interface AppliedManifest {
+  before: string;
+  after: string;
+}
+
 /** What an edit wants done; see `applyEdit` for the order. */
 export interface EditPlan {
   /** The new manifest; unchanged parts are written back untouched. */
   manifest: Manifest;
+  /**
+   * The manifest's exact new text (byte order mark included), written
+   * instead of `manifest`: to restore an earlier version byte for byte.
+   */
+  manifestText?: string;
   /** Folders to create first (no error when they exist). */
   folders?: vscode.Uri[];
   /** New files; an existing file is never overwritten. */
   creates?: { uri: vscode.Uri; content: string | Uint8Array }[];
+  /**
+   * Existing files to rewrite on disk. Refused when an editor has unsaved
+   * changes to one, or the file no longer holds `before`.
+   */
+  rewrites?: FileRewrite[];
   moves?: FileMove[];
   /** Files to delete after the manifest is written. */
   deletes?: vscode.Uri[];
+  /** Called once everything is written, with the manifest's two versions. */
+  onApplied?: (manifest: AppliedManifest) => void;
 }
 
 /** The fresh state an edit is planned on. */
 export interface EditState {
   manifest: Manifest;
+  /** The manifest's text on disk, byte order mark included. */
+  manifestText: string;
   /** File names on disk in a section's folder. */
   files(sectionId: string): ReadonlySet<string>;
 }
@@ -91,10 +122,12 @@ type ParseSuccess = Extract<ReturnType<typeof parseManifest>, { ok: true }>;
 
 /**
  * Applies an edit to a project's files and manifest so that a failure leaves
- * a consistent state: folders and new files first, then file moves (through
- * VS Code, so open editors follow, unsaved changes included), then the
- * manifest, then deletions. When a move or the manifest write fails, the
- * moves and new files done so far are undone and the error is rethrown.
+ * a consistent state: folders and new files first, then rewrites of
+ * existing files, then file moves (through VS Code, so open editors follow,
+ * unsaved changes included), then the manifest, then deletions. When a
+ * rewrite, a move or the manifest write fails, the moves, rewrites (their
+ * old text written back) and new files done so far are undone and the
+ * error is rethrown.
  * Deletions come last because they cannot be undone: if one fails, the file
  * stays behind as an unlisted file instead of the outline pointing at
  * nothing.
@@ -121,6 +154,7 @@ export async function applyEdit(
   }
   const plan = await build({
     manifest: parsed.manifest,
+    manifestText: bom + text,
     files: (sectionId) => listings.get(sectionId) ?? new Set(),
   });
   if (!plan) {
@@ -130,11 +164,19 @@ export async function applyEdit(
   for (const folder of plan.folders ?? []) {
     await vscode.workspace.fs.createDirectory(folder);
   }
+  let applied: AppliedManifest | undefined;
   const created: vscode.Uri[] = [];
+  const rewritten: FileRewrite[] = [];
   const moved: FileMove[] = [];
   const undo = async () => {
     for (const move of [...moved].reverse()) {
       await renameFile(move.to, move.from);
+    }
+    for (const rewrite of [...rewritten].reverse()) {
+      await writeTextAtomic(rewrite.uri, rewrite.before).then(
+        undefined,
+        () => undefined,
+      );
     }
     for (const uri of created) {
       await vscode.workspace.fs.delete(uri).then(undefined, () => undefined);
@@ -145,6 +187,11 @@ export async function applyEdit(
     for (const { uri, content } of plan.creates ?? []) {
       await writeNewFile(uri, content);
       created.push(uri);
+    }
+    for (const rewrite of plan.rewrites ?? []) {
+      await checkUnchanged(rewrite);
+      await writeTextAtomic(rewrite.uri, rewrite.after);
+      rewritten.push(rewrite);
     }
     for (const move of plan.moves ?? []) {
       if (!(await exists(move.from))) {
@@ -166,14 +213,26 @@ export async function applyEdit(
       }
       moved.push(move);
     }
-    const newText = updateManifestDocument(parsed.document, plan.manifest);
-    if (newText !== text) {
-      await writeTextAtomic(project.manifestUri, bom + newText);
+    let newBom = bom;
+    let newText: string;
+    if (plan.manifestText === undefined) {
+      newText = updateManifestDocument(parsed.document, plan.manifest);
+    } else {
+      newBom = plan.manifestText.startsWith(BOM) ? BOM : '';
+      newText = plan.manifestText.slice(newBom.length);
+    }
+    if (newBom + newText !== bom + text) {
+      await writeTextAtomic(project.manifestUri, newBom + newText);
     }
     project.setManifestText(newText);
+    applied = { before: bom + text, after: newBom + newText };
   } catch (error) {
     await undo();
     throw error;
+  }
+
+  if (applied) {
+    plan.onApplied?.(applied);
   }
 
   const leftBehind: string[] = [];
@@ -186,7 +245,11 @@ export async function applyEdit(
   }
 
   const changed = new Set(
-    [...created, ...moved.map((move) => move.to)].map((uri) => uri.toString()),
+    [
+      ...created,
+      ...rewritten.map((rewrite) => rewrite.uri),
+      ...moved.map((move) => move.to),
+    ].map((uri) => uri.toString()),
   );
   await project.refreshFiles({ changed });
   manager.changed(project);
@@ -196,6 +259,29 @@ export async function applyEdit(
     );
   }
   return true;
+}
+
+/**
+ * Refuses a rewrite when an editor has unsaved changes to the file, or the
+ * file no longer holds the text the edit was planned on.
+ */
+async function checkUnchanged(rewrite: FileRewrite): Promise<void> {
+  const name = vscode.workspace.asRelativePath(rewrite.uri);
+  const dirty = vscode.workspace.textDocuments.some(
+    (document) =>
+      document.isDirty && document.uri.toString() === rewrite.uri.toString(),
+  );
+  if (dirty) {
+    throw new UserError(
+      `${name} has unsaved changes. Save it and try again; Scribbles changed nothing.`,
+    );
+  }
+  const { text, bom } = await readTextToRewrite(rewrite.uri);
+  if (bom + text !== rewrite.before) {
+    throw new UserError(
+      `${name} changed on disk in the meantime. Try again; Scribbles changed nothing.`,
+    );
+  }
 }
 
 /** Renames through VS Code, so editors of the file follow it. */
@@ -224,4 +310,9 @@ export function movesFor(
         ]
       : [];
   });
+}
+
+/** Names taken in a section folder: listed in the manifest or on disk. */
+export function takenNames(state: EditState, section: Section): Set<string> {
+  return new Set([...sectionFiles(section), ...state.files(section.id)]);
 }

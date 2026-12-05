@@ -8,9 +8,11 @@ import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
 import { registerScribbleCommands } from './commands/scribbleCommands';
 import { registerSectionCommands } from './commands/sectionCommands';
+import { registerSplitCommands } from './commands/splitCommands';
 import { InspectorView } from './inspector/inspectorView';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
+import { UndoStore } from './project/undo';
 import { QueuedPrompter, windowPrompter } from './prompts';
 import type { Services } from './services';
 import { SessionTracker, WordCountStatusBar } from './statusBar';
@@ -25,7 +27,14 @@ export async function activate(
   const manager = new ProjectManager();
   const outline = new OutlineView(manager, testMode);
   context.subscriptions.push(manager, outline);
-  const services: Services = { context, manager, prompter, outline, testMode };
+  const services: Services = {
+    context,
+    manager,
+    prompter,
+    outline,
+    undo: new UndoStore(),
+    testMode,
+  };
 
   context.subscriptions.push(
     vscode.commands.registerCommand('scribbles.hello', () => {
@@ -45,6 +54,7 @@ export async function activate(
   registerSectionCommands(services);
   registerFileCommands(services);
   registerMetadataCommands(services);
+  registerSplitCommands(services);
   const inspector = new InspectorView(
     context.extensionUri,
     manager,

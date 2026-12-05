@@ -1,0 +1,52 @@
+/** Helpers shared by split and merge. */
+import * as vscode from 'vscode';
+import { readTextToRewrite } from '../fsUtil';
+import { showInfo, UserError } from '../notify';
+import type { Project } from '../project/project';
+import type { Services } from '../services';
+
+/**
+ * Saves every document of `uris` that has unsaved changes: split and merge
+ * work on the saved text. A file that is not UTF-8 on disk, or not saved as
+ * UTF-8, is refused before anything is saved; a failed save stops the
+ * operation before it changes anything.
+ */
+export async function saveFirst(uris: readonly vscode.Uri[]): Promise<void> {
+  const keys = new Set(uris.map((uri) => uri.toString()));
+  const dirty = vscode.workspace.textDocuments.filter(
+    (document) => document.isDirty && keys.has(document.uri.toString()),
+  );
+  for (const document of dirty) {
+    await readTextToRewrite(document.uri);
+    if (document.encoding !== 'utf8' && document.encoding !== 'utf8bom') {
+      throw new UserError(
+        `${vscode.workspace.asRelativePath(document.uri, false)} is set to save as ${document.encoding}, not UTF-8; Scribbles won't rewrite it. Save it with the encoding UTF-8 first.`,
+      );
+    }
+  }
+  for (const document of dirty) {
+    if (!(await document.save())) {
+      throw new UserError(
+        `Could not save ${vscode.workspace.asRelativePath(document.uri, false)}, so Scribbles changed nothing. Save it, then try again.`,
+      );
+    }
+  }
+}
+
+/** Shows the outcome of a split or merge. */
+export function reportDone(message: string): void {
+  showInfo(message);
+}
+
+export function plural(count: number, word = 'scribble'): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+/** Selects a scribble in the outline when it is visible; never fails. */
+export async function selectQuietly(
+  services: Services,
+  project: Project,
+  nodeId: string,
+): Promise<void> {
+  await services.outline.select(project, nodeId).then(undefined, () => false);
+}

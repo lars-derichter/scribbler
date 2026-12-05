@@ -200,6 +200,11 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.splitAtCursor",
+        "title": "Split at Cursor",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.addMetaId",
         "title": "Add Status or Label to Project",
         "category": "Scribbles"
@@ -374,6 +379,10 @@
           "when": "scribbles.hasProject"
         },
         {
+          "command": "scribbles.splitAtCursor",
+          "when": "scribbles.activeEditorIsScribble"
+        },
+        {
           "command": "scribbles.addMetaId",
           "when": "false"
         },
@@ -536,6 +545,11 @@
           "command": "scribbles.revealInOutline",
           "when": "scribbles.activeEditorIsScribble",
           "group": "navigation@90"
+        },
+        {
+          "command": "scribbles.splitAtCursor",
+          "when": "scribbles.activeEditorIsScribble",
+          "group": "scribbles@1"
         }
       ],
       "editor/title/context": [
@@ -671,6 +685,12 @@
         "command": "scribbles.outdent",
         "key": "alt+left",
         "when": "focusedView == scribbles.outline && !inputFocus"
+      },
+      {
+        "command": "scribbles.splitAtCursor",
+        "key": "ctrl+alt+k",
+        "mac": "cmd+alt+k",
+        "when": "editorTextFocus && scribbles.activeEditorIsScribble && !editorReadonly"
       }
     ],
     "submenus": [

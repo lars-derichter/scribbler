@@ -1,0 +1,27 @@
+# Fixture for the split and merge e2e tests. Tests copy it to a temp folder.
+version: 1
+title: Split
+titleMode: heading
+labels:
+  - { id: anna, label: POV Anna, color: charts.red }
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: stor
+        file: the-storm.md
+        children:
+          - { id: aftr, file: aftermath.md }
+      - { id: calm, file: calm.md }
+      - { id: long, file: long.md }
+  - id: notes
+    title: Notes
+    folder: notes
+    children:
+      - id: idea
+        file: ideas.md
+        children:
+          - { id: more, file: more-ideas.md }
+      - { id: char, file: characters.md }
+  - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }

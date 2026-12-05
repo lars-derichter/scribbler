@@ -4,6 +4,7 @@ import type { OutlineElement } from './outline/outlineProvider';
 import type { OutlineView } from './outline/outlineView';
 import type { Project } from './project/project';
 import type { ProjectManager } from './project/projectManager';
+import type { UndoStore } from './project/undo';
 import type { Prompter } from './prompts';
 
 /** What command handlers need; built once in `activate`. */
@@ -12,6 +13,8 @@ export interface Services {
   readonly manager: ProjectManager;
   readonly prompter: Prompter;
   readonly outline: OutlineView;
+  /** Undo for split and merge. */
+  readonly undo: UndoStore;
   readonly testMode: boolean;
 }
 

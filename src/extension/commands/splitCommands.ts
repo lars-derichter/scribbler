@@ -1,0 +1,244 @@
+import * as vscode from 'vscode';
+import { newId } from '../../core/ids';
+import type { Manifest } from '../../core/manifest';
+import { slugify, uniqueFileName } from '../../core/slug';
+import {
+  bodyLine,
+  cleanTitle,
+  copiedMeta,
+  headingTitle,
+  splitAt,
+  splitScribbleText,
+  suggestTitle,
+} from '../../core/split';
+import {
+  collectIds,
+  findNode,
+  findSection,
+  insertNodes,
+} from '../../core/tree';
+import { detectEol } from '../../core/util';
+import { openFile } from '../editors';
+import { readTextToRewrite } from '../fsUtil';
+import { UserError } from '../notify';
+import type { Project, ScribbleFile } from '../project/project';
+import { applyEdit, takenNames } from '../project/transaction';
+import { registerCommand, type Services } from '../services';
+import { plural, reportDone, saveFirst, selectQuietly } from './structure';
+
+export function registerSplitCommands(services: Services): void {
+  registerCommand(services, 'scribbles.splitAtCursor', () =>
+    splitAtCursor(services),
+  );
+}
+
+type LoadedProject = Project & { manifest: Manifest };
+
+/** The scribble in the active editor, which a split acts on. */
+interface EditorScribble {
+  editor: vscode.TextEditor;
+  project: LoadedProject;
+  scribble: ScribbleFile;
+}
+
+function editorScribble(services: Services): EditorScribble {
+  const editor = vscode.window.activeTextEditor;
+  const uri = editor?.document.uri;
+  const project = uri && services.manager.projectFor(uri);
+  const scribble = uri && project?.findByUri(uri);
+  if (!editor || !project?.manifest || !scribble) {
+    throw new UserError(
+      'Open a scribble in the editor and put the cursor where the new scribble should start.',
+    );
+  }
+  checkSplittable(project, scribble);
+  return { editor, project: project as LoadedProject, scribble };
+}
+
+function checkSplittable(project: Project, scribble: ScribbleFile): void {
+  if (project.section(scribble.sectionId)?.kind === 'trash') {
+    throw new UserError(
+      `'${scribble.title}' is in the Trash. Restore it before you split it.`,
+    );
+  }
+  if (!scribble.exists) {
+    throw new UserError(
+      `The file ${scribble.fileName} is missing, so there is nothing to split.`,
+    );
+  }
+}
+
+/** A scribble a split creates. */
+interface NewPart {
+  /** For the file name. */
+  title: string;
+  text: string;
+}
+
+/**
+ * Writes a split: the original's new text and the new scribbles, right
+ * after the original (siblings) or as its first children, in one
+ * transaction, and records it for undo. `expected` is the original's text
+ * the split was computed from; when the file no longer holds it, nothing
+ * changes.
+ */
+async function applySplit(
+  services: Services,
+  project: LoadedProject,
+  input: {
+    nodeId: string;
+    title: string;
+    expected: string;
+    original: string;
+    parts: readonly NewPart[];
+    placement: 'siblings' | 'children';
+  },
+): Promise<{ ids: string[]; uris: vscode.Uri[] } | undefined> {
+  let created: { ids: string[]; uris: vscode.Uri[] } | undefined;
+  await project.run(() =>
+    applyEdit(services.manager, project, async (state) => {
+      const { sections } = state.manifest;
+      const location = findNode(sections, input.nodeId);
+      const section = location && findSection(sections, location.sectionId);
+      if (!location || !section || section.kind === 'trash') {
+        throw new UserError(
+          `'${input.title}' is no longer in the outline, so Scribbles changed nothing.`,
+        );
+      }
+      const uri = project.fileUri(section, location.node.file);
+      const { text, bom } = await readTextToRewrite(uri);
+      if (text !== input.expected) {
+        throw new UserError(
+          `The text of ${location.node.file} in the editor differs from the file on disk. Save it and try again; Scribbles changed nothing.`,
+        );
+      }
+      const taken = takenNames(state, section);
+      const ids = collectIds(sections);
+      const nodes = input.parts.map((part) => {
+        const file = uniqueFileName(slugify(part.title), taken);
+        taken.add(file);
+        const id = newId(ids);
+        ids.add(id);
+        return { id, file };
+      });
+      const result = insertNodes(
+        sections,
+        nodes,
+        input.placement === 'children'
+          ? { sectionId: section.id, parentId: location.node.id, index: 0 }
+          : {
+              sectionId: section.id,
+              parentId: location.parentId,
+              index: location.index + 1,
+            },
+      );
+      if (!result.ok) {
+        throw new Error(result.error);
+      }
+      const creates = nodes.map((node, i) => ({
+        uri: project.fileUri(section, node.file),
+        content: input.parts[i]?.text ?? '',
+      }));
+      const rewrites = [
+        { uri, before: bom + text, after: bom + input.original },
+      ];
+      created = {
+        ids: nodes.map((node) => node.id),
+        uris: creates.map((create) => create.uri),
+      };
+      return {
+        manifest: { ...state.manifest, sections: result.sections },
+        folders: [project.sectionUri(section)],
+        creates,
+        rewrites,
+        onApplied: (manifest) => {
+          services.undo.record(project, {
+            kind: 'split',
+            title: input.title,
+            nodeId: input.nodeId,
+            manifest,
+            rewrites,
+            creates,
+            moves: [],
+          });
+        },
+      };
+    }),
+  );
+  if (created) {
+    reportDone(`Split '${input.title}' into ${plural(input.parts.length + 1)}`);
+  }
+  return created;
+}
+
+/** Opens a new scribble with the cursor at the start of its body. */
+async function openNew(
+  services: Services,
+  project: LoadedProject,
+  id: string,
+  uri: vscode.Uri,
+  text: string,
+): Promise<void> {
+  await openFile(uri, {
+    cursorLine: bodyLine(text, project.manifest.titleMode),
+    preview: false,
+  });
+  await selectQuietly(services, project, id);
+}
+
+// ---------------------------------------------------------------------------
+// Split at Cursor
+
+async function splitAtCursor(services: Services): Promise<void> {
+  const { editor, project, scribble } = editorScribble(services);
+  await saveFirst([editor.document.uri]);
+  const document = editor.document;
+  const text = document.getText();
+  const offset = document.offsetAt(editor.selection.active);
+  const titleMode = project.manifest.titleMode;
+  const split = splitAt(text, offset, { titleMode });
+  if (!split.ok) {
+    throw new UserError(split.message);
+  }
+
+  const opening = headingTitle(split.moved);
+  let title: string | undefined;
+  let body = split.moved;
+  if (titleMode === 'heading' && opening) {
+    title = opening.title;
+    body = opening.body;
+  } else {
+    title = await services.prompter.input({
+      title: 'Split at Cursor',
+      prompt: 'Title of the new scribble with the text after the cursor',
+      placeHolder: 'Chapter Two',
+      value: opening?.title ?? (suggestTitle(split.moved) || 'Untitled'),
+      validateInput: (value) =>
+        value.trim() === '' ? 'Enter a title for the new scribble.' : undefined,
+    });
+    if (title === undefined) {
+      return;
+    }
+  }
+  const newText = splitScribbleText({
+    titleMode,
+    title: titleMode === 'heading' && opening ? undefined : title,
+    body,
+    meta: copiedMeta(text),
+    eol: detectEol(text),
+  });
+
+  const created = await applySplit(services, project, {
+    nodeId: scribble.id,
+    title: scribble.title,
+    expected: text,
+    original: split.original,
+    parts: [{ title: cleanTitle(title), text: newText }],
+    placement: 'siblings',
+  });
+  const [id] = created?.ids ?? [];
+  const [uri] = created?.uris ?? [];
+  if (id && uri) {
+    await openNew(services, project, id, uri, newText);
+  }
+}

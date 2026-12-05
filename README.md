@@ -16,6 +16,7 @@ the sidebar.
   cascade from chapters to scenes.
 - Word counts that follow your typing, word targets per scribble, for the
   project and per day, and a status bar count with today's session words.
+- Split a scribble at the cursor (Cmd+Alt+K or Ctrl+Alt+K).
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.
@@ -29,7 +30,8 @@ the sidebar.
 3. Start writing in the first scribble that opens.
 
 More in [Getting started](docs/getting-started.md),
-[The outliner](docs/outliner.md) and [Metadata](docs/metadata.md).
+[The outliner](docs/outliner.md), [Metadata](docs/metadata.md) and
+[Split and merge](docs/split-and-merge.md).
 
 ## Development
 

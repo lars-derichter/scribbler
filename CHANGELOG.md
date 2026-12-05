@@ -56,3 +56,7 @@ and this project adheres to
   show their words.
 - Status bar word count for the active scribble, with the project total and
   today's session words in its tooltip (`scribbles.statusBar.enabled`).
+- Split at Cursor (Cmd+Alt+K, Ctrl+Alt+K on Windows and Linux) moves the text
+  after the cursor to a new scribble right after the current one, with the
+  current scribble's status, label and include in export. A heading at the
+  cursor becomes the new title. Unsaved changes are saved first.

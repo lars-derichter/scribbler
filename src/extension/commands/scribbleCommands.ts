@@ -23,7 +23,6 @@ import {
   insertNodes,
   removeNodes,
   restoreNodes,
-  sectionFiles,
   trashNodes,
   trashSection,
   updateNode,
@@ -41,6 +40,7 @@ import {
   type EditState,
   movesFor,
   readManifestForEdit,
+  takenNames,
 } from '../project/transaction';
 import { pickProject, registerCommand, type Services } from '../services';
 
@@ -131,11 +131,6 @@ function roots(sections: readonly Section[], ids: readonly string[]): string[] {
 
 function plural(count: number, word = 'scribble'): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
-}
-
-/** Names taken in a section folder: listed in the manifest or on disk. */
-function takenNames(state: EditState, section: Section): Set<string> {
-  return new Set([...sectionFiles(section), ...state.files(section.id)]);
 }
 
 function isTrash(sections: readonly Section[], sectionId: string): boolean {
