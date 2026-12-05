@@ -27,6 +27,55 @@
   never fixed sleeps.
 - On Linux CI e2e runs under `xvfb-run -a`.
 
+### The harness
+
+`.vscode-test.mjs` copies `fixtures/basic` to a temp dir and opens it through a
+generated `e2e.code-workspace`. A workspace file lets suites add and remove
+folders without VS Code reloading the window. It also deletes
+`.vscode-test/user-data` before every run, so VS Code never restores a window
+(and reruns the tests in it) from an interrupted run. Mocha uses the `tdd` UI
+(`suite`, `test`, `suiteSetup`) with a 20 s timeout.
+
+### Helpers (`test/e2e/helpers.ts`)
+
+- `getApi()` activates the extension and returns its test API.
+- `copyFixture(name)` copies `fixtures/<name>` to a new temp folder of the same
+  name and returns its path; `emptyFolder(name)` makes an empty one.
+- `addFolder(dir)` adds the folder to the workspace and waits until the
+  extension has loaded it; `removeFolder(dir)` takes it out again. Suites that
+  mutate a project add their own copy in `suiteSetup` and remove it in
+  `suiteTeardown`, so they never share state with other suites.
+- `projectAt(api, dir)` is the test API's view of the project in `dir`.
+- `read(file)`, `closeAllEditors()` and `waitFor(...)`.
+
+`TestApi` in `helpers.ts` mirrors `src/extension/testApi.ts` by hand, because
+the e2e tsconfig does not include `src/`. Change both together.
+
+### The test API (`src/extension/testApi.ts`)
+
+- `projects()`: every loaded project as plain data (sections, nodes, files on
+  disk, manifest errors). `outline()`: the Outline view as `getChildren` and
+  `getTreeItem` return it (labels, descriptions, icons, context values).
+- `element(folder, id)` and `unlistedFile(folder, sectionId, file)`: tree
+  elements to pass to commands, as a context menu would.
+- `selection()`, `select(folder, id)` and `selectionFlags()`: the view's
+  selection and the facts behind the `scribbles.selection.*` context keys.
+  `executeCommand` ignores `when` clauses, so test those flags directly.
+- `drop(target, sources)`: a drag and drop through the view's controller;
+  sources are outline elements or file URIs (as from the Explorer).
+- `setClock(now)`: replaces the clock of double-click detection, so a test
+  decides whether two clicks are a double click.
+- `idle()`: waits until queued loads, reloads and save handling have finished.
+  Call it after changing files on disk or saving a document, before asserting.
+- `messages`: every notification shown, as `{ level, text }`.
+- `prompter`: a `QueuedPrompter` that replaces input boxes, confirmations and
+  pickers. `queue(...answers)` queues answers in order: a string (or `undefined`
+  to cancel) for an input box, a boolean for a confirmation, a folder name for
+  the folder picker, a `Uri` for the file picker. A prompt with nothing queued
+  throws, and an answer that fails the input box's validation throws too.
+  `asked` lists every prompt shown; `pending()` counts unused answers, so assert
+  it is 0 after the command.
+
 ## Before committing
 
 `npm run lint && npm run typecheck && npm test && npm run test:e2e`
