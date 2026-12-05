@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { setFrontMatter } from '../../core/frontmatter';
+import { FrontMatterError, setFrontMatter } from '../../core/frontmatter';
 import { minimalChange } from '../../core/textEdit';
 import { openFile } from '../editors';
 import { readTextToRewrite, writeTextAtomic } from '../fsUtil';
@@ -69,10 +69,14 @@ export function writeFrontMatter(
       let after: string;
       try {
         after = setFrontMatter(before, changes);
-      } catch {
+      } catch (error) {
         const uri = scribble.uri;
+        const unclosed =
+          error instanceof FrontMatterError && error.reason === 'unclosed';
         throw new UserError(
-          `The front matter of ${scribble.fileName} is not valid YAML, so Scribbles did not change it. Fix the lines between the --- fences first.`,
+          unclosed
+            ? `The front matter of ${scribble.fileName} has no closing --- line, so Scribbles did not change it. Add the closing --- line first.`
+            : `The front matter of ${scribble.fileName} is not valid YAML, so Scribbles did not change it. Fix the lines between the --- fences first.`,
           [{ title: 'Open File', run: () => openFile(uri, { cursorLine: 0 }) }],
         );
       }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FrontMatterError,
   frontMatterKeyLines,
   readScribbleMeta,
   setFrontMatter,
@@ -57,6 +58,18 @@ describe('splitFrontMatter', () => {
     });
   });
 
+  it('reports an opening fence without a closing one', () => {
+    const text = '---\na: 1\nno closing fence\n';
+    expect(splitFrontMatter(text)).toEqual({
+      data: {},
+      body: text,
+      raw: null,
+      bodyOffsetLines: 0,
+      error: 'The front matter has an opening --- line but no closing --- line',
+    });
+    expect(frontMatterKeyLines(text)).toEqual({});
+  });
+
   it('handles CRLF and a byte order mark', () => {
     const result = splitFrontMatter('﻿---\r\na: 1\r\n---\r\nBody\r\n');
     expect(result.data).toEqual({ a: 1 });
@@ -66,7 +79,6 @@ describe('splitFrontMatter', () => {
 
   it.each([
     ['text', 'Intro\n---\na: 1\n---\n'],
-    ['an unclosed block', '---\na: 1\nno closing fence\n'],
     ['a lone fence', '---'],
     ['a fence with text', '--- a\nb: 1\n---\n'],
     ['four dashes', '----\na: 1\n----\n'],
@@ -221,6 +233,55 @@ describe('setFrontMatter', () => {
   it('quotes values that would change type', () => {
     expect(setFrontMatter('Body', { status: 'true', title: '1984' })).toBe(
       '---\nstatus: "true"\ntitle: "1984"\n---\nBody',
+    );
+  });
+
+  // QC regression cases for the M4 review.
+  const unclosed = '---\ntitle: The Letter\nstatus: draft\n\n# The Letter\n';
+
+  it('refuses an opening fence without a closing one', () => {
+    expect(() => setFrontMatter(unclosed, { status: 'final' })).toThrow(
+      'Cannot update front matter: The front matter has an opening --- line but no closing --- line',
+    );
+    try {
+      setFrontMatter(unclosed, { status: 'final' });
+    } catch (error) {
+      expect(error).toBeInstanceOf(FrontMatterError);
+      expect((error as FrontMatterError).reason).toBe('unclosed');
+    }
+  });
+
+  it('refuses prose between two rules and duplicate keys', () => {
+    const rules = '---\n\nSome prose after a rule.\n\n---\n\nMore prose.\n';
+    expect(() => setFrontMatter(rules, { status: 'final' })).toThrow(
+      FrontMatterError,
+    );
+    const duplicate = '---\nstatus: draft\nstatus: final\n---\nbody\n';
+    expect(() => setFrontMatter(duplicate, { status: 'final' })).toThrow(
+      /^Cannot update front matter: Map keys must be unique/,
+    );
+  });
+
+  it('keeps comments, anchors and values that look like other types', () => {
+    const changes = { status: 'final', synopsis: 'Line one\nline two' };
+    expect(
+      setFrontMatter('---\n# my note\nstatus: draft # inline\n---\nbody\n', {
+        status: 'final',
+      }),
+    ).toBe('---\n# my note\nstatus: final # inline\n---\nbody\n');
+    expect(setFrontMatter('---\na: &x 1\nb: *x\n---\nbody\n', changes)).toBe(
+      '---\na: &x 1\nb: *x\nstatus: final\nsynopsis: |-\n  Line one\n  line two\n---\nbody\n',
+    );
+    expect(
+      setFrontMatter(
+        '---\ndate: 2024-01-01\ntitle: "Yes"\nflag: no\n---\nbody\n',
+        { status: 'final' },
+      ),
+    ).toBe(
+      '---\ndate: 2024-01-01\ntitle: "Yes"\nflag: no\nstatus: final\n---\nbody\n',
+    );
+    expect(setFrontMatter('---\n---\nbody\n', { status: 'final' })).toBe(
+      '---\nstatus: final\n---\nbody\n',
     );
   });
 

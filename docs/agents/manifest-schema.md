@@ -105,12 +105,14 @@ Optional YAML block at the top of the file, opened by `---` on the first line
 Values of the wrong type are ignored, not reported. Other keys are kept.
 
 - `splitFrontMatter` never throws: malformed YAML or a non-map block gives
-  `data: {}` plus an `error` message.
+  `data: {}` plus an `error` message. An opening `---` without a closing fence
+  is an `error` too, with the whole text as body.
 - `setFrontMatter` edits through the `yaml` Document API, so other keys and
   comments survive. The body stays byte for byte, CRLF files stay CRLF, the
   closing fence (`---` or `...`) is kept. Removing the last key removes the
   block, comments included. A block is only created when there is a value to
-  write. It throws on malformed front matter rather than overwrite it.
+  write. It throws a `FrontMatterError` on malformed or unclosed front matter
+  rather than overwrite it (or prepend a second block).
 - Files are rewritten only when they are valid UTF-8 (`decodeUtf8` in
   `src/core/encoding.ts`, read through `readTextToRewrite`); the byte order mark
   is split off and written back. `readText` decodes lossily and is for reading

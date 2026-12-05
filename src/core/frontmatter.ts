@@ -38,11 +38,27 @@ interface Block {
   lines: number;
 }
 
+/** Why front matter cannot be edited. */
+export class FrontMatterError extends Error {
+  constructor(
+    readonly reason: 'unclosed' | 'invalid',
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const UNCLOSED =
+  'The front matter has an opening --- line but no closing --- line';
+
 const OPEN_FENCE = /^---[ \t]*$/;
 const CLOSE_FENCE = /^(?:---|\.\.\.)[ \t]*$/;
 
-/** Finds a leading `---` block closed by `---` or `...`. */
-function findBlock(text: string): Block | undefined {
+/**
+ * Finds a leading `---` block closed by `---` or `...`; 'unclosed' when the
+ * text starts with `---` but no fence closes it.
+ */
+function findBlock(text: string): Block | 'unclosed' | undefined {
   const bom = text.startsWith('﻿') ? '﻿' : '';
   const rest = text.slice(bom.length);
   const lineRe = /([^\r\n]*)(\r?\n|$)/g;
@@ -57,7 +73,7 @@ function findBlock(text: string): Block | undefined {
     const start = lineRe.lastIndex;
     const match = lineRe.exec(rest);
     if (!match || start >= rest.length) {
-      return undefined;
+      return 'unclosed';
     }
     lines++;
     if (CLOSE_FENCE.test(match[1] ?? '')) {
@@ -75,10 +91,21 @@ function findBlock(text: string): Block | undefined {
 
 /**
  * Splits a markdown text into front matter and body. Only a block at the very
- * start counts. Never throws: malformed YAML gives `data: {}` and `error`.
+ * start counts. Never throws: malformed YAML gives `data: {}` and `error`, an
+ * opening fence without a closing one gives the whole text as body and
+ * `error`.
  */
 export function splitFrontMatter(text: string): FrontMatter {
   const block = findBlock(text);
+  if (block === 'unclosed') {
+    return {
+      data: {},
+      body: text,
+      raw: null,
+      bodyOffsetLines: 0,
+      error: UNCLOSED,
+    };
+  }
   if (!block) {
     return { data: {}, body: text, raw: null, bodyOffsetLines: 0 };
   }
@@ -113,8 +140,9 @@ export function splitFrontMatter(text: string): FrontMatter {
  * created when there is something to write. Returns `text` itself when
  * nothing changes.
  *
- * @throws Error when the existing front matter is not a valid YAML map; it
- *   cannot be edited without risking the user's data.
+ * @throws FrontMatterError when the existing front matter is not a valid
+ *   YAML map, or has no closing fence; it cannot be edited without risking
+ *   the user's data.
  */
 export function setFrontMatter(
   text: string,
@@ -123,6 +151,12 @@ export function setFrontMatter(
   const eol = detectEol(text);
   const block = findBlock(text);
 
+  if (block === 'unclosed') {
+    throw new FrontMatterError(
+      'unclosed',
+      `Cannot update front matter: ${UNCLOSED}`,
+    );
+  }
   if (!block) {
     const additions = Object.entries(changes).filter(
       ([, value]) => value !== undefined,
@@ -137,7 +171,8 @@ export function setFrontMatter(
 
   const document: Document = parseYaml(block.raw);
   if (document.errors.length > 0) {
-    throw new Error(
+    throw new FrontMatterError(
+      'invalid',
       `Cannot update front matter: ${document.errors[0]?.message.split('\n')[0] ?? ''}`,
     );
   }
@@ -146,7 +181,8 @@ export function setFrontMatter(
   }
   const map: unknown = document.contents;
   if (!isMap<unknown, unknown>(map)) {
-    throw new Error(
+    throw new FrontMatterError(
+      'invalid',
       'Cannot update front matter: it is not a map of keys and values',
     );
   }
@@ -181,7 +217,7 @@ function withEol(text: string, eol: string): string {
  */
 export function frontMatterKeyLines(text: string): Record<string, number> {
   const block = findBlock(text);
-  if (!block) {
+  if (!block || block === 'unclosed') {
     return {};
   }
   const lineCounter = new LineCounter();

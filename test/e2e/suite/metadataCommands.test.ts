@@ -225,6 +225,16 @@ suite('Metadata commands', () => {
     assert.equal(api.messages[api.messages.length - 1]?.level, 'warning');
   });
 
+  test('front matter without a closing fence is refused', async () => {
+    const unclosed = '---\nstatus: draft\n\n# Scene 1\n\nText.\n';
+    fs.writeFileSync(file('draft', 'scene-1.md'), unclosed);
+    await api.idle();
+    api.prompter.queue('final');
+    await runOn('setStatus', 'sc1');
+    assert.equal(scene(1), unclosed);
+    assert.match(lastMessage() ?? '', /scene-1\.md has no closing --- line/);
+  });
+
   test('a file that is not UTF-8 is refused and left alone', async () => {
     // "Café" in Latin-1: the 0xe9 byte is not valid UTF-8.
     const latin1 = Buffer.concat([
