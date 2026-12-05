@@ -1,0 +1,7 @@
+# Allowlist: ship only what the extension needs at runtime.
+**
+!dist/**/*.js
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE

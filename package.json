@@ -1,0 +1,50 @@
+{
+  "name": "scribbles",
+  "displayName": "Scribbles",
+  "description": "Scrivener-style outliner for markdown writing projects",
+  "version": "0.0.1",
+  "publisher": "lars-derichter",
+  "license": "MIT",
+  "author": "Lars De Richter",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lars-derichter/vscode-scribbles"
+  },
+  "engines": {
+    "vscode": "^1.140.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:scribbles.yaml"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "scribbles.hello",
+        "title": "Show Version",
+        "category": "Scribbles"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p tsconfig.json",
+    "package": "vsce package",
+    "vscode:prepublish": "node esbuild.mjs --production"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/vscode": "~1.140.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.3"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "@vscode/vsce-sign": false
+  }
+}
