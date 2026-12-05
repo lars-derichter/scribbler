@@ -60,3 +60,28 @@ scribble, and Scribbles does not ask for a title:
 
 The new scribble gets the same metadata and opens the same way as with Split at
 Cursor. The command needs a selection on a single line below the title.
+
+## Split by headings
+
+A long scribble with chapters or scenes under headings can become one scribble
+per heading in one step. Right-click the scribble in the outline or in its
+editor and choose **Split by Headings…** (or run **Scribbles: Split by
+Headings…**, which splits the scribble selected in the outline, or the one in
+the active editor).
+
+1. Pick the heading level to split at. The list shows the levels below the title
+   and how many headings each has: **Level 2 · 5 headings**. Headings in code
+   blocks do not count.
+2. Pick where the new scribbles go:
+   - **As children of** the scribble: they become its first children, before any
+     children it had, so the text keeps its reading order.
+   - **As siblings after** the scribble: they follow it, in order, at the same
+     level. As with Split at Cursor, they get its status, label and include in
+     export. Children inherit those anyway.
+
+Each heading becomes the title of a new scribble, with the text up to the next
+heading of that level. Deeper headings move up along with it: when you split at
+level 2, a `###` heading inside a part becomes `##`. The text before the first
+heading stays in the original scribble, with its title and front matter. File
+names come from the headings (`chapter-one.md`), with `-2` added when a name is
+taken.

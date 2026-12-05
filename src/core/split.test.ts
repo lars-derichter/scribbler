@@ -4,10 +4,14 @@ import { describe, expect, it } from 'vitest';
 import {
   bodyLine,
   copiedMeta,
+  headingLevels,
   headingTitle,
   lineStartOffset,
   splitAt,
+  splitByHeadings,
+  splitLevels,
   splitScribbleText,
+  splitTextByHeadings,
   suggestTitle,
   withoutOpeningHeading,
 } from './split';
@@ -17,6 +21,8 @@ function fixture(name: string): string {
 }
 
 const crlf = (text: string) => text.replace(/\n/g, '\r\n');
+/** The body of book.md: from its title heading on. */
+const body = (text: string) => text.slice(text.indexOf('# The Book'));
 const heading = { titleMode: 'heading' } as const;
 const frontmatter = { titleMode: 'frontmatter' } as const;
 
@@ -260,5 +266,115 @@ describe('bodyLine', () => {
     expect(bodyLine('---\ntitle: T\n---\n\nText\n', 'frontmatter')).toBe(4);
     expect(bodyLine('# Only a title\n', 'heading')).toBe(1);
     expect(bodyLine('', 'heading')).toBe(0);
+  });
+});
+
+describe('splitByHeadings', () => {
+  it('splits at headings of a level, ignoring code blocks (golden)', () => {
+    const rest = body(fixture('book.md')).replace('# The Book\n', '');
+    const { intro, parts } = splitByHeadings(rest, 2);
+    expect(intro).toBe('\nIntro paragraph.\n\n');
+    expect(parts).toEqual([
+      { title: 'Chapter One', body: fixture('book.chapter-one.md') },
+      { title: 'Chapter Two', body: 'Second.\n' },
+      { title: 'Chapter Three', body: '' },
+    ]);
+  });
+
+  it('returns the whole body when no heading has the level', () => {
+    expect(splitByHeadings('Text.\n\n## Two\n', 3)).toEqual({
+      intro: 'Text.\n\n## Two\n',
+      parts: [],
+    });
+  });
+
+  it('has an empty intro when the body opens with a heading', () => {
+    const { intro, parts } = splitByHeadings('# One\nA\n# Two\nB', 1);
+    expect(intro).toBe('');
+    expect(parts).toEqual([
+      { title: 'One', body: 'A\n' },
+      { title: 'Two', body: 'B\n' },
+    ]);
+  });
+
+  it('names a part without heading text Untitled', () => {
+    expect(splitByHeadings('##\nText\n', 2).parts).toEqual([
+      { title: 'Untitled', body: 'Text\n' },
+    ]);
+  });
+});
+
+describe('headingLevels and splitLevels', () => {
+  it('counts the top-level headings per level', () => {
+    expect(headingLevels(body(fixture('book.md')))).toEqual([
+      { level: 1, count: 1 },
+      { level: 2, count: 3 },
+      { level: 3, count: 1 },
+      { level: 4, count: 1 },
+    ]);
+  });
+
+  it('leaves out the title heading in heading mode', () => {
+    expect(splitLevels(fixture('book.md'), 'heading')).toEqual([
+      { level: 2, count: 3 },
+      { level: 3, count: 1 },
+      { level: 4, count: 1 },
+    ]);
+    expect(
+      splitLevels('---\ntitle: T\n---\n# A\n# B\n', 'frontmatter'),
+    ).toEqual([{ level: 1, count: 2 }]);
+    expect(splitLevels('---\nopen\n# A\n', 'heading')).toEqual([]);
+  });
+});
+
+describe('splitTextByHeadings', () => {
+  it('keeps the front matter, title and intro in the original (golden)', () => {
+    const result = splitTextByHeadings(fixture('book.md'), 2, 'heading');
+    expect(result).toEqual({
+      ok: true,
+      original: fixture('book.original.md'),
+      parts: [
+        { title: 'Chapter One', body: fixture('book.chapter-one.md') },
+        { title: 'Chapter Two', body: 'Second.\n' },
+        { title: 'Chapter Three', body: '' },
+      ],
+    });
+  });
+
+  it('keeps CRLF line endings', () => {
+    const result = splitTextByHeadings(crlf(fixture('book.md')), 2, 'heading');
+    expect(result.ok && result.original).toBe(
+      crlf(fixture('book.original.md')),
+    );
+    expect(result.ok && result.parts[0]?.body).toBe(
+      crlf(fixture('book.chapter-one.md')),
+    );
+  });
+
+  it('leaves an original with only its title when the intro is empty', () => {
+    expect(splitTextByHeadings('# T\n\n## A\nx\n', 2, 'heading')).toEqual({
+      ok: true,
+      original: '# T\n',
+      parts: [{ title: 'A', body: 'x\n' }],
+    });
+    expect(
+      splitTextByHeadings('---\ntitle: T\n---\n# A\nx\n', 1, 'frontmatter'),
+    ).toEqual({
+      ok: true,
+      original: '---\ntitle: T\n---\n',
+      parts: [{ title: 'A', body: 'x\n' }],
+    });
+  });
+
+  it('refuses without headings of the level or with unclosed front matter', () => {
+    expect(splitTextByHeadings('# T\n\nText.\n', 2, 'heading')).toMatchObject({
+      ok: false,
+      message: expect.stringMatching(/no level 2 headings/) as unknown,
+    });
+    expect(splitTextByHeadings('---\nx: 1\n# A\n', 1, 'heading')).toMatchObject(
+      { ok: false, message: expect.stringMatching(/closing ---/) as unknown },
+    );
+    // The title heading itself is never a part.
+    expect(splitTextByHeadings('# T\n\nText.\n', 1, 'heading').ok).toBe(false);
   });
 });

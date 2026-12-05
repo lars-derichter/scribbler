@@ -16,8 +16,8 @@ the sidebar.
   cascade from chapters to scenes.
 - Word counts that follow your typing, word targets per scribble, for the
   project and per day, and a status bar count with today's session words.
-- Split a scribble at the cursor (Cmd+Alt+K or Ctrl+Alt+K) or with a selection
-  as the new title.
+- Split a scribble at the cursor (Cmd+Alt+K or Ctrl+Alt+K), with a selection as
+  the new title, or into one scribble per heading.
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.

@@ -210,6 +210,11 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.splitByHeadings",
+        "title": "Split by Headings…",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.addMetaId",
         "title": "Add Status or Label to Project",
         "category": "Scribbles"
@@ -392,6 +397,10 @@
           "when": "scribbles.activeEditorIsScribble && editorHasSelection && !editorHasMultipleSelections"
         },
         {
+          "command": "scribbles.splitByHeadings",
+          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.activeEditorIsScribble)"
+        },
+        {
           "command": "scribbles.addMetaId",
           "when": "false"
         },
@@ -489,6 +498,11 @@
           "group": "9_delete@1"
         },
         {
+          "command": "scribbles.splitByHeadings",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
+          "group": "2_structure@1"
+        },
+        {
           "submenu": "scribbles.move",
           "when": "view == scribbles.outline && viewItem =~ /^scribble/",
           "group": "3_move@1"
@@ -564,6 +578,11 @@
           "command": "scribbles.splitWithSelectionAsTitle",
           "when": "scribbles.activeEditorIsScribble && editorHasSelection && !editorHasMultipleSelections",
           "group": "scribbles@2"
+        },
+        {
+          "command": "scribbles.splitByHeadings",
+          "when": "scribbles.activeEditorIsScribble",
+          "group": "scribbles@3"
         }
       ],
       "editor/title/context": [

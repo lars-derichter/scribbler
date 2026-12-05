@@ -63,3 +63,6 @@ and this project adheres to
 - Split with Selection as Title splits at the start of the selected line. A
   heading line becomes the new title; otherwise the selected words become the
   title and the line stays in the text.
+- Split by Headings… makes one scribble per heading of a chosen level, as
+  children of the scribble or as siblings after it. Deeper headings move up
+  along with the split level.

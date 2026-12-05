@@ -10,6 +10,7 @@ import {
 } from './frontmatter';
 import type { CascadingMeta, TitleMode } from './manifest/types';
 import {
+  getHeadings,
   getTitleHeading,
   removeTitleHeading,
   setTitle,
@@ -223,6 +224,141 @@ export function bodyLine(text: string, titleMode: TitleMode): number {
     line++;
   }
   return bodyOffsetLines + line;
+}
+
+// ---------------------------------------------------------------------------
+// Split by headings
+
+/** A part of a scribble split by headings: a new scribble. */
+export interface HeadingPart {
+  /** The heading's text, inline markdown kept. */
+  title: string;
+  /**
+   * The text below the heading, without the heading itself; deeper
+   * headings shifted so that the split level becomes level 1.
+   */
+  body: string;
+}
+
+/**
+ * Splits a body at every top-level heading of `level` (headings in code
+ * blocks do not count). `intro` is the text before the first one, as
+ * written; without headings of that level it is the whole body and there
+ * are no parts.
+ */
+export function splitByHeadings(
+  body: string,
+  level: number,
+): { intro: string; parts: HeadingPart[] } {
+  const headings = getHeadings(body).filter(
+    (heading) => heading.level === level,
+  );
+  const [first] = headings;
+  if (!first) {
+    return { intro: body, parts: [] };
+  }
+  const lines = rawLines(body);
+  const slice = (from: number, to: number) => lines.slice(from, to).join('');
+  const eol = detectEol(body);
+  return {
+    intro: slice(0, first.startLine),
+    parts: headings.map((heading, i) => ({
+      title: heading.text || 'Untitled',
+      body: shiftHeadings(
+        openText(
+          slice(
+            heading.endLine + 1,
+            headings[i + 1]?.startLine ?? lines.length,
+          ),
+          false,
+          eol,
+        ),
+        1 - level,
+      ),
+    })),
+  };
+}
+
+/** The levels of the top-level headings in a body, with their counts. */
+export function headingLevels(
+  body: string,
+): { level: number; count: number }[] {
+  const counts = new Map<number, number>();
+  for (const heading of getHeadings(body)) {
+    counts.set(heading.level, (counts.get(heading.level) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort(([a], [b]) => a - b)
+    .map(([level, count]) => ({ level, count }));
+}
+
+/**
+ * The heading levels a scribble can be split at: those below its title
+ * heading (heading mode) and its front matter. Empty for unclosed front
+ * matter.
+ */
+export function splitLevels(
+  text: string,
+  titleMode: TitleMode,
+): { level: number; count: number }[] {
+  const parts = splittable(text, titleMode);
+  return parts ? headingLevels(parts.rest) : [];
+}
+
+/**
+ * Splits a scribble's text at the headings of `level` below its title. The
+ * original keeps its front matter, its title heading and the intro.
+ */
+export function splitTextByHeadings(
+  text: string,
+  level: number,
+  titleMode: TitleMode,
+):
+  | { ok: true; original: string; parts: HeadingPart[] }
+  | { ok: false; message: string } {
+  const split = splittable(text, titleMode);
+  if (!split) {
+    return { ok: false, message: UNCLOSED };
+  }
+  const { intro, parts } = splitByHeadings(split.rest, level);
+  if (parts.length === 0) {
+    return {
+      ok: false,
+      message: `There are no level ${level} headings below the title to split at.`,
+    };
+  }
+  return {
+    ok: true,
+    original: closeText(split.head + intro, detectEol(text)),
+    parts,
+  };
+}
+
+/** The front matter and title heading, and the text below them. */
+function splittable(
+  text: string,
+  titleMode: TitleMode,
+): { head: string; rest: string } | undefined {
+  const start = bodyStart(text);
+  if (start === undefined) {
+    return undefined;
+  }
+  let end = start;
+  if (titleMode === 'heading') {
+    const body = text.slice(start);
+    const heading = getTitleHeading(body);
+    if (heading) {
+      end += rawLines(body)
+        .slice(0, heading.endLine + 1)
+        .join('').length;
+    }
+  }
+  return { head: text.slice(0, end), rest: text.slice(end) };
+}
+
+/** The lines of a text, each with its line break. */
+function rawLines(text: string): string[] {
+  return text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g) ?? [];
 }
 
 // ---------------------------------------------------------------------------

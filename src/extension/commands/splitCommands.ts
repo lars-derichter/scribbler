@@ -11,6 +11,8 @@ import {
   splitScribbleText,
   suggestTitle,
   type SplitRefusal,
+  splitLevels,
+  splitTextByHeadings,
   withoutOpeningHeading,
 } from '../../core/split';
 import { getTitleHeading } from '../../core/markdown';
@@ -24,6 +26,7 @@ import { detectEol } from '../../core/util';
 import { openFile } from '../editors';
 import { readTextToRewrite } from '../fsUtil';
 import { UserError } from '../notify';
+import type { ScribbleElement } from '../outline/outlineProvider';
 import type { Project, ScribbleFile } from '../project/project';
 import { applyEdit, takenNames } from '../project/transaction';
 import { registerCommand, type Services } from '../services';
@@ -35,6 +38,9 @@ export function registerSplitCommands(services: Services): void {
   );
   registerCommand(services, 'scribbles.splitWithSelectionAsTitle', () =>
     splitWithSelectionAsTitle(services),
+  );
+  registerCommand(services, 'scribbles.splitByHeadings', (arg, args) =>
+    splitByHeadings(services, arg, args),
   );
 }
 
@@ -331,5 +337,125 @@ async function splitWithSelectionAsTitle(services: Services): Promise<void> {
   const [uri] = created?.uris ?? [];
   if (id && uri) {
     await openNew(services, project, id, uri, newText);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Split by Headings
+
+/**
+ * The scribble Split by Headings acts on: the clicked one in the outline,
+ * the editor's file from the editor's context menu, else (from the
+ * palette) the one selected in the visible outline, else the active
+ * editor's.
+ */
+function headingsTarget(
+  services: Services,
+  arg: unknown,
+  args: unknown,
+): { project: LoadedProject; scribble: ScribbleFile } {
+  let project: Project | undefined;
+  let scribble: ScribbleFile | undefined;
+  const element =
+    arg instanceof vscode.Uri
+      ? undefined
+      : arg === undefined
+        ? services.outline.visibleSelection.find(
+            (candidate): candidate is ScribbleElement =>
+              candidate.kind === 'scribble',
+          )
+        : services.outline.scribbleTargets(arg, args)[0];
+  if (element) {
+    project = services.outline.provider.project(element);
+    scribble = project?.scribbles.get(element.nodeId);
+  } else {
+    const uri =
+      arg instanceof vscode.Uri
+        ? arg
+        : vscode.window.activeTextEditor?.document.uri;
+    project = uri && services.manager.projectFor(uri);
+    scribble = uri && project?.findByUri(uri);
+  }
+  if (!project?.manifest || !scribble) {
+    throw new UserError(
+      'Select the scribble to split in the outline, or open it in the editor.',
+    );
+  }
+  checkSplittable(project, scribble);
+  return { project: project as LoadedProject, scribble };
+}
+
+async function splitByHeadings(
+  services: Services,
+  arg: unknown,
+  args: unknown,
+): Promise<void> {
+  const target = headingsTarget(services, arg, args);
+  const project = target.project;
+  await saveFirst([target.scribble.uri]);
+  // Saving can rename the file to match a new title: wait for that.
+  await project.run(() => Promise.resolve());
+  const scribble = project.scribbles.get(target.scribble.id) ?? target.scribble;
+  const { text } = await readTextToRewrite(scribble.uri);
+  const titleMode = project.manifest.titleMode;
+  const levels = splitLevels(text, titleMode);
+  if (levels.length === 0) {
+    throw new UserError(
+      `'${scribble.title}' has no headings below its title to split at.`,
+    );
+  }
+  const level = await services.prompter.pick(
+    levels.map(({ level, count }) => ({
+      id: String(level),
+      label: `Level ${level} · ${plural(count, 'heading')}`,
+    })),
+    {
+      title: 'Split by Headings',
+      placeHolder: 'Split at the headings of which level?',
+    },
+  );
+  if (!level) {
+    return;
+  }
+  const placement = await services.prompter.pick(
+    [
+      { id: 'children', label: `As children of ${scribble.title}` },
+      { id: 'siblings', label: `As siblings after ${scribble.title}` },
+    ],
+    {
+      title: 'Split by Headings',
+      placeHolder: 'Where do the new scribbles go?',
+    },
+  );
+  if (!placement) {
+    return;
+  }
+  const split = splitTextByHeadings(text, Number(level.id), titleMode);
+  if (!split.ok) {
+    throw new UserError(split.message);
+  }
+  // Children inherit the original's metadata; siblings get a copy.
+  const meta = placement.id === 'siblings' ? copiedMeta(text) : {};
+  const eol = detectEol(text);
+  const created = await applySplit(services, project, {
+    nodeId: scribble.id,
+    title: scribble.title,
+    expected: text,
+    original: split.original,
+    parts: split.parts.map((part) => ({
+      title: part.title,
+      text: splitScribbleText({
+        titleMode,
+        title: part.title,
+        body: part.body,
+        meta,
+        eol,
+      }),
+    })),
+    placement: placement.id === 'children' ? 'children' : 'siblings',
+  });
+  const [first] = created?.ids ?? [];
+  if (first) {
+    await selectQuietly(services, project, first);
   }
 }

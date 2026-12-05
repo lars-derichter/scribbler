@@ -50,7 +50,8 @@ export, and derives a scribble's title per title mode.
 **`split.ts`** splits a scribble's text at an offset (`splitAt`), refusing
 offsets in the front matter or the title heading, and builds the text of the new
 scribble: a heading that opens the moved text becomes its title, and it gets the
-original's own status, label and include.
+original's own status, label and include. `splitByHeadings` cuts a body at the
+headings of one level and shifts the deeper headings in each part.
 
 **`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
 over subtrees and sections and formats counts and progress.

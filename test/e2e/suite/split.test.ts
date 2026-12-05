@@ -261,4 +261,67 @@ suite('Split', () => {
     assert.match(lastMessage()?.text ?? '', /selection is in the title/);
     assert.deepEqual(snapshot(), before);
   });
+
+  test('Split by Headings makes children, one per heading', async () => {
+    api.prompter.queue('2', 'children');
+    await run('splitByHeadings', api.element(dir, 'long'));
+
+    const [levels, places] = api.prompter.picks.slice(-2);
+    assert.deepEqual(
+      levels?.choices.map((choice) => choice.label),
+      ['Level 2 · 3 headings', 'Level 3 · 1 heading'],
+    );
+    assert.deepEqual(
+      places?.choices.map((choice) => choice.label),
+      ['As children of Long Chapter', 'As siblings after Long Chapter'],
+    );
+    assert.equal(
+      read(file('draft', 'long.md')),
+      '# Long Chapter\n\nIntro text.\n',
+    );
+    assert.equal(
+      read(file('draft', 'first-part.md')),
+      '# First Part\n\nOne.\n\n```\n## fenced, not a heading\n```\n\n## Detail\n\nDeep.\n',
+    );
+    assert.equal(
+      read(file('draft', 'second-part.md')),
+      '# Second Part\n\nTwo.\n',
+    );
+    assert.equal(
+      read(file('draft', 'third-part.md')),
+      '# Third Part\n\nThree.\n',
+    );
+    assert.match(
+      shape(section('draft')),
+      / long\.md\(first-part\.md second-part\.md third-part\.md\)$/,
+    );
+    assert.equal(lastMessage()?.text, "Split 'Long Chapter' into 4 scribbles");
+    assert.equal(api.prompter.pending(), 0);
+  });
+
+  test('Split by Headings makes siblings, from the editor', async () => {
+    const uri = vscode.Uri.file(file('draft', 'first-part.md'));
+    api.prompter.queue('2', 'siblings');
+    await run('splitByHeadings', uri);
+
+    assert.equal(
+      read(file('draft', 'first-part.md')),
+      '# First Part\n\nOne.\n\n```\n## fenced, not a heading\n```\n',
+    );
+    assert.equal(read(file('draft', 'detail.md')), '# Detail\n\nDeep.\n');
+    assert.match(
+      shape(section('draft')),
+      / long\.md\(first-part\.md detail\.md second-part\.md third-part\.md\)$/,
+    );
+  });
+
+  test('Split by Headings refuses a scribble without headings', async () => {
+    const before = snapshot();
+    await run('splitByHeadings', api.element(dir, 'calm'));
+    assert.equal(
+      lastMessage()?.text,
+      "'Calm' has no headings below its title to split at.",
+    );
+    assert.deepEqual(snapshot(), before);
+  });
 });
