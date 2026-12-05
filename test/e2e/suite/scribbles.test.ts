@@ -193,6 +193,27 @@ suite('Scribble commands', () => {
     }
   });
 
+  test('Rename changes nothing while the manifest has errors', async () => {
+    const good = read(file('scribbles.yaml'));
+    fs.writeFileSync(file('scribbles.yaml'), `${good}sections: [\n`);
+    await waitFor(() => project().errors.length > 0);
+    try {
+      const calm2 = section('draft').at(-1);
+      assert.equal(calm2?.file, 'calm-2.md');
+      const before = read(file('draft', 'calm-2.md'));
+      api.prompter.queue('Third Calm');
+      await run('renameScribble', element(calm2.id));
+      assert.match(
+        lastMessage() ?? '',
+        /Fix the errors in scribbles\.yaml first/,
+      );
+      assert.equal(read(file('draft', 'calm-2.md')), before);
+    } finally {
+      fs.writeFileSync(file('scribbles.yaml'), good);
+      await waitFor(() => project().errors.length === 0);
+    }
+  });
+
   test('Move to Trash moves scribbles with their children', async () => {
     await closeAllEditors();
     await run('moveToTrash', element('open'));

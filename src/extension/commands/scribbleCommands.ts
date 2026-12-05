@@ -32,7 +32,12 @@ import { openFile } from '../editors';
 import { showStatus, UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
 import type { Project } from '../project/project';
-import { applyEdit, type EditState, movesFor } from '../project/transaction';
+import {
+  applyEdit,
+  type EditState,
+  movesFor,
+  readManifestForEdit,
+} from '../project/transaction';
 import { pickProject, registerCommand, type Services } from '../services';
 
 export function registerScribbleCommands(services: Services): void {
@@ -276,7 +281,10 @@ async function renameScribble(
   const clean = title.replace(/\s+/g, ' ').trim();
 
   await project.run(async () => {
-    const manifest = project.manifest as Manifest;
+    // Check the manifest before touching the file: a title changed in the
+    // file whose rename then fails would never be renamed afterwards.
+    const { parsed } = await readManifestForEdit(services.manager, project);
+    const manifest = parsed.manifest;
     const document = await vscode.workspace.openTextDocument(scribble.uri);
     const wasDirty = document.isDirty;
     const before = document.getText();

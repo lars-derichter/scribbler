@@ -44,26 +44,15 @@ export interface EditState {
 }
 
 /**
- * Applies an edit to a project's files and manifest so that a failure leaves
- * a consistent state: folders and new files first, then file moves (through
- * VS Code, so open editors follow, unsaved changes included), then the
- * manifest, then deletions. When a move or the manifest write fails, the
- * moves and new files done so far are undone and the error is rethrown.
- * Deletions come last because they cannot be undone: if one fails, the file
- * stays behind as an unlisted file instead of the outline pointing at
- * nothing.
- *
- * The plan is built from the manifest on disk, read again here, so an edit
- * never overwrites changes made outside the extension. Call inside
- * `project.run`. Returns false when `build` returned nothing to do.
+ * Reads the manifest for an edit, or throws a UserError when it cannot be
+ * edited now: unsaved changes in an editor, or errors. Commands that change
+ * a file before their outline edit call this first, so they never change
+ * the file and then fail on the manifest. Call inside `project.run`.
  */
-export async function applyEdit(
+export async function readManifestForEdit(
   manager: ProjectManager,
   project: Project,
-  build: (
-    state: EditState,
-  ) => EditPlan | undefined | Promise<EditPlan | undefined>,
-): Promise<boolean> {
+): Promise<{ text: string; parsed: ParseSuccess }> {
   const dirty = vscode.workspace.textDocuments.find(
     (document) =>
       document.isDirty &&
@@ -94,6 +83,33 @@ export async function applyEdit(
     // Changed outside the extension and not reloaded yet.
     await manager.reloadNow(project);
   }
+  return { text, parsed };
+}
+
+type ParseSuccess = Extract<ReturnType<typeof parseManifest>, { ok: true }>;
+
+/**
+ * Applies an edit to a project's files and manifest so that a failure leaves
+ * a consistent state: folders and new files first, then file moves (through
+ * VS Code, so open editors follow, unsaved changes included), then the
+ * manifest, then deletions. When a move or the manifest write fails, the
+ * moves and new files done so far are undone and the error is rethrown.
+ * Deletions come last because they cannot be undone: if one fails, the file
+ * stays behind as an unlisted file instead of the outline pointing at
+ * nothing.
+ *
+ * The plan is built from the manifest on disk, read again here, so an edit
+ * never overwrites changes made outside the extension. Call inside
+ * `project.run`. Returns false when `build` returned nothing to do.
+ */
+export async function applyEdit(
+  manager: ProjectManager,
+  project: Project,
+  build: (
+    state: EditState,
+  ) => EditPlan | undefined | Promise<EditPlan | undefined>,
+): Promise<boolean> {
+  const { text, parsed } = await readManifestForEdit(manager, project);
 
   const listings = new Map<string, ReadonlySet<string>>();
   for (const section of parsed.manifest.sections) {
