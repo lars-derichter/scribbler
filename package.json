@@ -505,13 +505,24 @@
       {
         "command": "scribbles.moveToTrash",
         "key": "delete",
-        "when": "focusedView == scribbles.outline && !inputFocus"
+        "when": "focusedView == scribbles.outline && !inputFocus && !scribbles.selection.inTrash"
+      },
+      {
+        "command": "scribbles.deletePermanently",
+        "key": "delete",
+        "when": "focusedView == scribbles.outline && !inputFocus && scribbles.selection.inTrash"
       },
       {
         "command": "scribbles.moveToTrash",
         "key": "ctrl+backspace",
         "mac": "cmd+backspace",
-        "when": "focusedView == scribbles.outline && !inputFocus"
+        "when": "focusedView == scribbles.outline && !inputFocus && !scribbles.selection.inTrash"
+      },
+      {
+        "command": "scribbles.deletePermanently",
+        "key": "ctrl+backspace",
+        "mac": "cmd+backspace",
+        "when": "focusedView == scribbles.outline && !inputFocus && scribbles.selection.inTrash"
       },
       {
         "command": "scribbles.moveUp",

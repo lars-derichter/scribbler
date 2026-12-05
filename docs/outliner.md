@@ -134,8 +134,9 @@ In the Trash:
 
 - **Restore from Trash** puts a scribble back where it was. If its parent is
   gone, it goes to the end of its old section.
-- **Delete Permanently** deletes the selected scribbles and their files, after a
-  confirmation. This cannot be undone.
+- **Delete Permanently** (or the Delete key, or Cmd+Backspace on macOS) deletes
+  the selected scribbles and their files, after a confirmation. This cannot be
+  undone.
 - **Empty Trash** (the button on the Trash section) deletes everything in the
   Trash, after a confirmation.
 
@@ -157,15 +158,15 @@ updates by itself.
 
 These work while the outline has the focus.
 
-| Key                             | Action                             |
-| ------------------------------- | ---------------------------------- |
-| Alt+Up                          | Move Up (scribbles and sections)   |
-| Alt+Down                        | Move Down (scribbles and sections) |
-| Alt+Right                       | Indent                             |
-| Alt+Left                        | Outdent                            |
-| F2                              | Rename (scribbles and sections)    |
-| Delete, Cmd+Backspace (macOS)   | Move to Trash                      |
-| Ctrl+Backspace (Windows, Linux) | Move to Trash                      |
+| Key                             | Action                                          |
+| ------------------------------- | ----------------------------------------------- |
+| Alt+Up                          | Move Up (scribbles and sections)                |
+| Alt+Down                        | Move Down (scribbles and sections)              |
+| Alt+Right                       | Indent                                          |
+| Alt+Left                        | Outdent                                         |
+| F2                              | Rename (scribbles and sections)                 |
+| Delete, Cmd+Backspace (macOS)   | Move to Trash; in the Trash: Delete Permanently |
+| Ctrl+Backspace (Windows, Linux) | Move to Trash; in the Trash: Delete Permanently |
 
 On Windows and Linux, Alt+Left and Alt+Right normally mean Go Back and Go
 Forward. In the outline they indent and outdent instead; everywhere else they

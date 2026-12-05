@@ -285,6 +285,21 @@ suite('Scribble commands', () => {
     assert.equal(lastMessage(), 'Restored 1 scribble from Trash');
   });
 
+  test('the Delete key deletes permanently in the Trash', async () => {
+    const quiet = section('trash')[0];
+    assert.equal(quiet?.file, 'quiet.md');
+    // Delete and Cmd+Backspace run Delete Permanently while only trashed
+    // scribbles are selected (package.json keybindings), Move to Trash
+    // otherwise.
+    await api.select(dir, quiet.id);
+    await waitFor(() => api.selectionFlags().inTrash === true);
+    await api.select(dir, section('draft')[0]?.id ?? '');
+    await waitFor(() => api.selectionFlags().inTrash === false);
+
+    await run('moveToTrash', element(quiet.id));
+    assert.match(lastMessage() ?? '', /in the Trash already/);
+  });
+
   test('Delete Permanently asks first and deletes the file', async () => {
     const quiet = section('trash')[0];
     assert.equal(quiet?.file, 'quiet.md');

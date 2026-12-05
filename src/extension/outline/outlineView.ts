@@ -1,4 +1,9 @@
 import * as vscode from 'vscode';
+import {
+  type SelectedItem,
+  type SelectionFlags,
+  selectionFlags,
+} from '../../core/selection';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import { OutlineDragAndDrop } from './dragAndDrop';
@@ -17,6 +22,9 @@ export class OutlineView implements vscode.Disposable {
 
   readonly dragAndDrop: OutlineDragAndDrop;
 
+  private readonly disposables: vscode.Disposable[] = [];
+  private published = '';
+
   constructor(manager: ProjectManager, testMode: boolean) {
     this.provider = new OutlineProvider(manager);
     this.dragAndDrop = new OutlineDragAndDrop(manager, testMode);
@@ -26,11 +34,58 @@ export class OutlineView implements vscode.Disposable {
       canSelectMany: true,
       showCollapseAll: true,
     });
+    this.disposables.push(
+      this.treeView.onDidChangeSelection(() => this.publishSelection()),
+      manager.onDidChange(() => this.publishSelection()),
+    );
+    this.publishSelection();
   }
 
   dispose(): void {
+    vscode.Disposable.from(...this.disposables).dispose();
     this.treeView.dispose();
     this.provider.dispose();
+  }
+
+  /** What the selection is, as `scribbles.selection.*` context keys. */
+  selectionFlags(): SelectionFlags {
+    return selectionFlags(
+      this.treeView.selection.map((element): SelectedItem => {
+        const project = this.provider.project(element);
+        if (element.kind === 'scribble') {
+          const scribble = project?.scribbles.get(element.nodeId);
+          const section = project?.section(scribble?.sectionId ?? '');
+          return {
+            kind: 'scribble',
+            trash: section?.kind === 'trash',
+            missing: scribble?.exists === false,
+          };
+        }
+        if (element.kind === 'section') {
+          return {
+            kind: 'section',
+            trash: project?.section(element.sectionId)?.kind === 'trash',
+          };
+        }
+        return { kind: element.kind };
+      }),
+    );
+  }
+
+  private publishSelection(): void {
+    const flags = this.selectionFlags();
+    const signature = JSON.stringify(flags);
+    if (signature === this.published) {
+      return;
+    }
+    this.published = signature;
+    for (const [name, value] of Object.entries(flags)) {
+      void vscode.commands.executeCommand(
+        'setContext',
+        `scribbles.selection.${name}`,
+        value,
+      );
+    }
   }
 
   /**

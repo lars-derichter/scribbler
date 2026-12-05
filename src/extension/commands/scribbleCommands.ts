@@ -554,7 +554,18 @@ async function moveToTrash(
         : 'Select the scribbles to move to the Trash in the outline.',
     );
   }
-  const { project } = selected;
+  const { project, manifest } = selected;
+  const allTrashed = selected.ids.every((id) =>
+    isTrash(
+      manifest.sections,
+      findNode(manifest.sections, id)?.sectionId ?? '',
+    ),
+  );
+  if (allTrashed) {
+    throw new UserError(
+      'These scribbles are in the Trash already. Use Delete Permanently to delete them for good.',
+    );
+  }
   let count = 0;
   await project.run(() =>
     applyEdit(services.manager, project, (state) => {

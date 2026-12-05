@@ -65,6 +65,10 @@ export interface TestApi {
   ): OutlineElement | undefined;
   /** The Outline view's current selection, as element keys. */
   selection(): string[];
+  /** Selects a scribble in the Outline view, as a click would. */
+  select(folder: string, id: string): Promise<void>;
+  /** The selection facts behind the `scribbles.selection.*` context keys. */
+  selectionFlags(): Record<string, boolean>;
   /** Replaces the clock of click detection; undefined restores it. */
   setClock(now: (() => number) | undefined): void;
   /**
@@ -144,6 +148,14 @@ export function createTestApi(
     },
     selection: () => outline.treeView.selection.map((element) => element.key),
     setClock,
+    select: async (folder, id) => {
+      const project = manager.get(vscode.Uri.file(folder).toString());
+      if (!project) {
+        throw new Error(`No project in ${folder}`);
+      }
+      await outline.select(project, id, { reveal: true });
+    },
+    selectionFlags: () => ({ ...outline.selectionFlags() }),
     drop: async (target, sources) => {
       const dataTransfer = new vscode.DataTransfer();
       const uris = sources.filter((source) => source instanceof vscode.Uri);
