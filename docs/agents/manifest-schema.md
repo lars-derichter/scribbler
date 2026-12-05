@@ -30,8 +30,10 @@ so a manifest from a newer minor version survives a round trip.
 
 - `id` unique among sections; `title` defaults to the id.
 - `folder` is required, relative to the project root, no `..` segments, no
-  absolute paths. A trailing `/` is dropped. Two sections cannot share a folder
-  (compared case-insensitively).
+  absolute paths, not the project root itself (`.`). It is normalized:
+  backslashes become `/`, and `.` segments, empty segments and a trailing `/`
+  are dropped, so `./draft/` is `draft`. Two sections cannot share a normalized
+  folder (compared case-insensitively).
 - `kind: trash` marks the trash section. At most one section is trash.
 - `defaults` holds cascading metadata; statuses and labels must exist.
 

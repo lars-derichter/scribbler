@@ -444,6 +444,37 @@ sections:
       expect(messages(text)).toEqual([message]);
     });
 
+    it('normalizes . segments before comparing folders (QC repro)', () => {
+      expect(
+        messages(`sections:
+  - { id: a, folder: ./draft }
+  - { id: b, folder: draft }
+  - { id: c, folder: . }
+`),
+      ).toEqual([
+        "Sections 'a' and 'b' use the same folder 'draft'",
+        "Section 'c' has an invalid folder '.'; use a folder inside the project",
+      ]);
+    });
+
+    it.each(['./', './/.', '/', 'a/../b'])(
+      'rejects the folder %j',
+      (folder) => {
+        expect(messages(`sections: [{ id: a, folder: '${folder}' }]`)).toEqual([
+          `Section 'a' has an invalid folder '${folder}'; use a folder inside the project`,
+        ]);
+      },
+    );
+
+    it('stores the normalized folder', () => {
+      const result = parseManifest(
+        "sections: [{ id: a, folder: './parts//one/./' }]",
+      );
+      expect(result.ok && result.manifest.sections[0]?.folder).toBe(
+        'parts/one',
+      );
+    });
+
     it('allows the same file name in different sections', () => {
       ok(
         parseManifest(`sections:

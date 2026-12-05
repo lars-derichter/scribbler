@@ -529,13 +529,18 @@ class Reader {
       this.fail([...path, 'folder'], `Folder of section '${id}' must be text`);
       return undefined;
     }
-    const folder = value.replace(/\\/g, '/').replace(/\/+$/, '');
-    const segments = folder.split('/');
+    // `./draft`, `draft/` and `draft//x` name the same folders as `draft`
+    // and `draft/x`; normalize before comparing folders.
+    const slashed = value.replace(/\\/g, '/');
+    const segments = slashed
+      .split('/')
+      .filter((segment) => segment !== '' && segment !== '.');
+    const folder = segments.join('/');
     if (
       folder === '' ||
-      folder.startsWith('/') ||
-      /^[a-zA-Z]:/.test(folder) ||
-      segments.some((segment) => segment === '..' || segment === '')
+      slashed.startsWith('/') ||
+      /^[a-zA-Z]:/.test(slashed) ||
+      segments.includes('..')
     ) {
       this.fail(
         [...path, 'folder'],
