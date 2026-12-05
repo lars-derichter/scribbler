@@ -1,0 +1,7 @@
+dist
+out
+.vscode-test
+node_modules
+coverage
+*.vsix
+package-lock.json
