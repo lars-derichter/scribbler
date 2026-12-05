@@ -19,8 +19,11 @@ export const INSPECTOR_VIEW = 'scribbles.inspector';
 
 /**
  * The Inspector: a webview below the outline that shows and edits the
- * metadata of the selected scribbles, or the project overview when none is
- * selected. The extension holds the state; the webview only renders it.
+ * metadata of the selected scribbles, or the project overview when a
+ * section is selected. The selection counts only while the outline is
+ * visible; otherwise, or with nothing selected, the active editor's
+ * scribble does. The extension holds the state; the webview only renders
+ * it.
  */
 export class InspectorView
   implements vscode.WebviewViewProvider, vscode.Disposable
@@ -46,6 +49,7 @@ export class InspectorView
       vscode.window.registerWebviewViewProvider(INSPECTOR_VIEW, this),
       manager.onDidChange(() => this.update()),
       outline.treeView.onDidChangeSelection(() => this.update()),
+      outline.treeView.onDidChangeVisibility(() => this.update()),
       vscode.window.onDidChangeActiveTextEditor(() => this.update()),
     );
     this.update();
@@ -102,7 +106,7 @@ export class InspectorView
   /** What the inspector shows: see the class comment. */
   private compute(): InspectorState {
     const locale = vscode.env.language;
-    const selection = this.outline.selection;
+    const selection = this.outline.visibleSelection;
     const scribbles = selection.filter(
       (element) => element.kind === 'scribble',
     );

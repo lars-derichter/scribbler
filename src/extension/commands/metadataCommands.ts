@@ -100,14 +100,18 @@ interface MetaTargets {
 /**
  * The scribbles a metadata command acts on: the clicked or selected ones
  * in the outline (of the first one's project), else the active editor's
- * scribble.
+ * scribble. From the palette the selection counts only while the outline
+ * is visible.
  */
 function metaTargets(
   services: Services,
   arg: unknown,
   args: unknown,
 ): MetaTargets {
-  const elements = services.outline.scribbleTargets(arg, args);
+  const elements =
+    arg === undefined && !services.outline.treeView.visible
+      ? []
+      : services.outline.scribbleTargets(arg, args);
   const [first] = elements;
   const fromOutline = first && services.outline.provider.project(first);
   if (first && fromOutline?.manifest) {

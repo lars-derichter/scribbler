@@ -144,6 +144,28 @@ export class OutlineProvider
     return this.manager.get(element.projectKey);
   }
 
+  /** True while the element is still in the outline. */
+  exists(element: OutlineElement): boolean {
+    const project = this.project(element);
+    if (!project) {
+      return false;
+    }
+    switch (element.kind) {
+      case 'project':
+        return true;
+      case 'error':
+        return !project.manifest;
+      case 'section':
+        return !!project.section(element.sectionId);
+      case 'scribble':
+        return project.scribbles.has(element.nodeId);
+      case 'unlisted':
+        return project.unlisted(element.sectionId).length > 0;
+      case 'unlistedFile':
+        return project.unlisted(element.sectionId).includes(element.fileName);
+    }
+  }
+
   // -------------------------------------------------------------------------
   // TreeDataProvider
 

@@ -40,7 +40,14 @@ export class OutlineView implements vscode.Disposable {
         this.selected = selection;
         this.publishSelection();
       }),
-      manager.onDidChange(() => this.publishSelection()),
+      manager.onDidChange(() => {
+        // Deleted elements stay selected in VS Code's eyes until the next
+        // selection event; they are no target.
+        this.selected = this.selected.filter((element) =>
+          this.provider.exists(element),
+        );
+        this.publishSelection();
+      }),
     );
     this.publishSelection();
   }
@@ -58,6 +65,15 @@ export class OutlineView implements vscode.Disposable {
    */
   get selection(): readonly OutlineElement[] {
     return this.selected;
+  }
+
+  /**
+   * The selection while the view is visible, else nothing: a selection
+   * nobody can see is no target for the Inspector or for commands run from
+   * the palette.
+   */
+  get visibleSelection(): readonly OutlineElement[] {
+    return this.treeView.visible ? this.selected : [];
   }
 
   /** What the selection is, as `scribbles.selection.*` context keys. */

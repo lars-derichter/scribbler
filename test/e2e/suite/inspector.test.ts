@@ -192,4 +192,33 @@ suite('Inspector', () => {
     await waitFor(() => state().synopsis === 'Typed by hand.');
     assert.equal(state().status?.value, '');
   });
+
+  test('with the outline hidden: the active editor, also for commands', async () => {
+    await api.select(dir, 'sc1');
+    await showing('sc1');
+    const before = scene(1);
+    await vscode.commands.executeCommand('workbench.action.closeSidebar');
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'scene-2.md')),
+    );
+    await showing('sc2');
+
+    api.prompter.queue('revised');
+    await vscode.commands.executeCommand('scribbles.setStatus');
+    assert.match(scene(2), /^status: revised$/m);
+    assert.equal(scene(1), before);
+    await closeAllEditors();
+  });
+
+  test('a scribble removed from the outline drops out of the selection', async () => {
+    await api.select(dir, 'sc3');
+    await showing('sc3');
+    // A new id: sc3 is gone, its file listed as sc9.
+    const manifest = file('scribbles.yaml');
+    const text = read(manifest);
+    assert.match(text, /id: sc3,/);
+    fs.writeFileSync(manifest, text.replace('id: sc3,', 'id: sc9,'));
+    await waitFor(() => api.selection().every((key) => !key.endsWith('|sc3')));
+    await waitFor(() => state().kind === 'project');
+  });
 });

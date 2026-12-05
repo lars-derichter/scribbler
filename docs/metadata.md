@@ -22,9 +22,10 @@ target: 1500
   Set Label…**, **Scribbles: Toggle Include in Export**, **Scribbles: Edit
   Synopsis…** and **Scribbles: Set Word Target…**.
 
-They act on the scribbles selected in the outline. With nothing selected, they
-act on the scribble in the active editor. Set Status, Set Label, Toggle Include
-in Export and Set Word Target change every selected scribble at once.
+They act on the scribbles selected in the outline. With nothing selected, or
+with the outline hidden, they act on the scribble in the active editor. Set
+Status, Set Label, Toggle Include in Export and Set Word Target change every
+selected scribble at once.
 
 If a scribble is open in an editor, the change goes into the editor. An editor
 without unsaved changes is saved right away; one with unsaved changes keeps
@@ -35,7 +36,8 @@ values right away in both cases.
 
 The **Inspector** view, below the outline in the Scribbles sidebar, shows the
 metadata of the scribble selected in the outline (or, with nothing selected
-there, of the scribble in the active editor) and lets you change it in place:
+there or the outline hidden, of the scribble in the active editor) and lets you
+change it in place:
 
 - **Title**: type a new title and press Enter or move on to another field.
   Scribbles renames the scribble, file included, as Rename Scribble does.
