@@ -55,6 +55,13 @@ describe('splitAt', () => {
     expect(result.moved).toBe('three four.\n');
   });
 
+  it('splits at the line start when only indentation precedes the offset', () => {
+    const text = '# T\n\npara\n\n    code line\n    more\n';
+    const result = ok(splitAt(text, text.indexOf('  code'), heading));
+    expect(result.original).toBe('# T\n\npara\n');
+    expect(result.moved).toBe('    code line\n    more\n');
+  });
+
   it('splits right after the title: the whole body moves', () => {
     const text = '# Title\n\nAll of it.\n\nMore.';
     const result = ok(splitAt(text, '# Title'.length, heading));

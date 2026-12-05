@@ -62,7 +62,8 @@ export function bodyStart(text: string): number | undefined {
  * scribble; the original keeps the rest. Refused when the offset lies in
  * the front matter, in (or before) the title heading in heading mode, or
  * when only whitespace follows it. Splitting in the middle of a line drops
- * the spaces at the cut.
+ * the spaces at the cut; an offset in a line's indentation splits at the
+ * start of the line, so the indentation moves along.
  */
 export function splitAt(
   text: string,
@@ -73,9 +74,13 @@ export function splitAt(
   if (start === undefined) {
     return refuse('frontmatter', UNCLOSED);
   }
-  const at = Math.min(Math.max(offset, 0), text.length);
+  let at = Math.min(Math.max(offset, 0), text.length);
   if (at < start) {
     return refuse('frontmatter');
+  }
+  const lineStart = lineStartOffset(text, at);
+  if (/^[ \t]*$/.test(text.slice(lineStart, at))) {
+    at = lineStart;
   }
   if (options.titleMode === 'heading') {
     const body = text.slice(start);
@@ -89,11 +94,10 @@ export function splitAt(
     return refuse('empty');
   }
   const eol = detectEol(text);
-  const midLine = at > 0 && !/[\r\n]/.test(text.charAt(at - 1));
   return {
     ok: true,
     original: closeText(text.slice(0, at), eol),
-    moved: openText(rest, midLine, eol),
+    moved: openText(rest, at > lineStart, eol),
   };
 }
 
