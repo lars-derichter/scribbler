@@ -180,6 +180,25 @@ suite('Metadata commands', () => {
     assert.doesNotMatch(scene(3), /target/);
   });
 
+  test('a file that cannot be written does not stop the others', async () => {
+    const before = scene(3);
+    const notes = file('notes');
+    fs.chmodSync(notes, 0o555);
+    try {
+      api.prompter.queue('final');
+      await runOn('setStatus', 'sc3', 'idea');
+    } finally {
+      fs.chmodSync(notes, 0o755);
+    }
+    assert.equal(lastMessage(), 'Changed 1 of 2 scribbles; 1 failed: ideas.md');
+    assert.match(scene(3), /^status: final$/m);
+    assert.doesNotMatch(read(file('notes', 'ideas.md')), /status/);
+    // The outline shows what was written.
+    assert.equal((await node('sc3')).icon, 'pass-filled');
+    fs.writeFileSync(file('draft', 'scene-3.md'), before);
+    await api.idle();
+  });
+
   test('a dirty editor stays dirty, with the change applied', async () => {
     const uri = vscode.Uri.file(file('draft', 'scene-2.md'));
     const editor = await vscode.window.showTextDocument(uri);

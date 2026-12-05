@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { FrontMatterError, setFrontMatter } from '../../core/frontmatter';
 import { minimalChange } from '../../core/textEdit';
 import { openFile } from '../editors';
-import { readTextToRewrite, writeTextAtomic } from '../fsUtil';
+import { baseName, readTextToRewrite, writeTextAtomic } from '../fsUtil';
 import { UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
@@ -30,7 +30,8 @@ interface Planned {
  * order mark kept. When any file's front matter is malformed, or a file
  * is not UTF-8, nothing is written. Runs inside
  * `project.run` (do not call it from code that already runs there).
- * Returns the number of files that changed.
+ * When some files fail, the others are still changed and the error names
+ * the failed ones. Returns the number of files that needed a change.
  */
 export function writeFrontMatter(
   manager: ProjectManager,
@@ -91,40 +92,72 @@ export function writeFrontMatter(
       }
     }
 
-    for (const { uri, document, bom, before, after } of planned) {
-      if (!document) {
-        await writeTextAtomic(uri, bom + after);
-        continue;
-      }
-      const wasDirty = document.isDirty;
-      const change = minimalChange(before, after);
-      if (change) {
-        const edit = new vscode.WorkspaceEdit();
-        edit.replace(
-          uri,
-          new vscode.Range(
-            document.positionAt(change.start),
-            document.positionAt(change.end),
-          ),
-          change.insert,
-        );
-        if (!(await vscode.workspace.applyEdit(edit))) {
-          throw new Error(
-            `Could not change the front matter of ${vscode.workspace.asRelativePath(uri)}`,
-          );
+    // Every file gets its turn: one that fails does not stop the others,
+    // and the model is reloaded whatever happened.
+    const failed: { uri: vscode.Uri; error: unknown }[] = [];
+    try {
+      for (const file of planned) {
+        try {
+          await apply(file);
+        } catch (error) {
+          failed.push({ uri: file.uri, error });
         }
       }
-      // The writer's own unsaved changes stay unsaved.
-      if (!wasDirty) {
-        await document.save();
+    } finally {
+      if (planned.length > 0) {
+        await manager.reloadNow(project, {
+          changed: new Set(planned.map(({ uri }) => uri.toString())),
+        });
       }
     }
-
-    if (planned.length > 0) {
-      await manager.reloadNow(project, {
-        changed: new Set(planned.map(({ uri }) => uri.toString())),
-      });
+    const [first] = failed;
+    if (first && planned.length === 1) {
+      throw first.error;
+    }
+    if (first) {
+      const names = failed.map(({ uri }) => baseName(uri)).join(', ');
+      throw new UserError(
+        `Changed ${planned.length - failed.length} of ${planned.length} scribbles; ${failed.length} failed: ${names}`,
+      );
     }
     return planned.length;
   });
+}
+
+/** Writes one planned change: through its editor when open, else to disk. */
+async function apply({
+  uri,
+  document,
+  bom,
+  before,
+  after,
+}: Planned): Promise<void> {
+  if (!document) {
+    await writeTextAtomic(uri, bom + after);
+    return;
+  }
+  const wasDirty = document.isDirty;
+  const change = minimalChange(before, after);
+  if (change) {
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(
+      uri,
+      new vscode.Range(
+        document.positionAt(change.start),
+        document.positionAt(change.end),
+      ),
+      change.insert,
+    );
+    if (!(await vscode.workspace.applyEdit(edit))) {
+      throw new Error(
+        `Could not change the front matter of ${vscode.workspace.asRelativePath(uri)}`,
+      );
+    }
+  }
+  // The writer's own unsaved changes stay unsaved.
+  if (!wasDirty && !(await document.save())) {
+    throw new UserError(
+      `Could not save ${baseName(uri)}; its metadata change is in the editor, unsaved.`,
+    );
+  }
 }

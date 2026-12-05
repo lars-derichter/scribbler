@@ -30,7 +30,8 @@ selected scribble at once.
 If a scribble is open in an editor, the change goes into the editor. An editor
 without unsaved changes is saved right away; one with unsaved changes keeps
 them, with the new metadata added, until you save. The outline shows the new
-values right away in both cases.
+values right away in both cases. When one of several files cannot be written,
+the others still change, and a warning names the files that failed.
 
 ## The Inspector
 
