@@ -110,7 +110,9 @@ with the node id, `section`, `project`, `builtin`) for the inspector.
 
 Exception: an ancestor with effective `include: false` excludes its whole
 subtree from export, even when a descendant says `include: true`. `resolveMeta`
-reports the outermost such ancestor as `excludedBy`.
+reports the outermost ancestor whose own front matter says `include: false` as
+`excludedBy`, and the outermost cause (that ancestor, or section or project
+defaults) as `excludedVia`.
 
 ## Round-trip rules
 

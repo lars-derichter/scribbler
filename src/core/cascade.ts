@@ -35,8 +35,17 @@ export interface ResolvedMeta {
   include: Resolved<boolean>;
   /** False when the node or any ancestor is effectively excluded. */
   exported: boolean;
-  /** The outermost ancestor whose effective `include` is false. */
+  /**
+   * The outermost ancestor whose own metadata says `include: false`. Unset
+   * when the exclusion comes only from section or project defaults.
+   */
   excludedBy?: string;
+  /**
+   * Why an ancestor excludes this node: the source of the outermost
+   * effectively excluded ancestor's `include` (`ancestor` with its id,
+   * `section` or `project`). Unset when no ancestor excludes the node.
+   */
+  excludedVia?: MetaSource;
 }
 
 type Key = keyof CascadingMeta;
@@ -50,18 +59,26 @@ type Key = keyof CascadingMeta;
  */
 export function resolveMeta(input: CascadeInput): ResolvedMeta {
   const ancestors = input.ancestors ?? [];
-  const excludedBy = ancestors.find(
-    (_, index) => !resolveKey(sliceFor(input, index), 'include', true).value,
-  )?.id;
+  const excluding = ancestors
+    .map((_, index) => resolveKey(sliceFor(input, index), 'include', true))
+    .find((resolved) => !resolved.value);
   const include = resolveKey(input, 'include', true);
   const resolved: ResolvedMeta = {
     status: resolveKey(input, 'status', input.statuses?.[0]?.id),
     label: resolveKey<string | undefined>(input, 'label', undefined),
     include,
-    exported: excludedBy === undefined && include.value,
+    exported: excluding === undefined && include.value,
   };
+  const excludedBy = ancestors.find(({ meta }) => meta.include === false)?.id;
   if (excludedBy !== undefined) {
     resolved.excludedBy = excludedBy;
+  }
+  if (excluding) {
+    const { kind, nodeId } = excluding.source;
+    resolved.excludedVia =
+      kind === 'self' && nodeId !== undefined
+        ? { kind: 'ancestor', nodeId }
+        : { kind };
   }
   return resolved;
 }

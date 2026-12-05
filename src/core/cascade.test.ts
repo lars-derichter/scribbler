@@ -120,6 +120,10 @@ describe('isExported', () => {
       source: { kind: 'self', nodeId: 'scene' },
     });
     expect(resolved.excludedBy).toBe('chapter');
+    expect(resolved.excludedVia).toEqual({
+      kind: 'ancestor',
+      nodeId: 'chapter',
+    });
   });
 
   it('names the outermost excluded ancestor', () => {
@@ -134,14 +138,52 @@ describe('isExported', () => {
     ).toBe('b');
   });
 
-  it('excludes via an ancestor that inherits include: false from its section', () => {
-    expect(
-      resolveMeta({
-        section: { include: false },
-        ancestors: [{ id: 'chapter', meta: {} }],
-        self: { include: true },
-      }).excludedBy,
-    ).toBe('chapter');
+  it('blames no ancestor when section defaults exclude (QC repro)', () => {
+    const resolved = resolveMeta({
+      section: { include: false },
+      ancestors: [{ id: 'chap', meta: {} }],
+      self: {},
+      selfId: 'scene',
+    });
+    expect(resolved.exported).toBe(false);
+    expect(resolved.excludedBy).toBeUndefined();
+    expect(resolved.excludedVia).toEqual({ kind: 'section' });
+  });
+
+  it('blames no ancestor for a depth-1 node excluded by its section (QC repro)', () => {
+    const resolved = resolveMeta({
+      section: { include: false },
+      ancestors: [],
+      self: {},
+      selfId: 'chap',
+    });
+    expect(resolved.exported).toBe(false);
+    expect(resolved.excludedBy).toBeUndefined();
+    expect(resolved.excludedVia).toBeUndefined();
+    expect(resolved.include.source).toEqual({ kind: 'section' });
+  });
+
+  it('excludes via project defaults even when the node includes itself', () => {
+    const resolved = resolveMeta({
+      project: { include: false },
+      ancestors: [{ id: 'chap', meta: {} }],
+      self: { include: true },
+    });
+    expect(resolved.exported).toBe(false);
+    expect(resolved.excludedVia).toEqual({ kind: 'project' });
+    expect(resolved.excludedBy).toBeUndefined();
+  });
+
+  it('reports an explicit exclusion under a defaults exclusion', () => {
+    const resolved = resolveMeta({
+      section: { include: false },
+      ancestors: [
+        { id: 'part', meta: {} },
+        { id: 'chapter', meta: { include: false } },
+      ],
+    });
+    expect(resolved.excludedBy).toBe('chapter');
+    expect(resolved.excludedVia).toEqual({ kind: 'section' });
   });
 
   it('includes a node whose ancestor re-includes itself', () => {
