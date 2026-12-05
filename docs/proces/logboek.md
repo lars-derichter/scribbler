@@ -10,3 +10,7 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
 - **Plan goedgekeurd.** Elf mijlpalen (M0 tot M10) met vooraf benoemde commit
   points. Zie [../plan.md](../plan.md).
 - **M0 gestart:** procesverslag, plan en agent-documentatie.
+- **M0 afgerond:** drie commits, gepusht.
+- **M1 afgerond:** scaffold door een Opus-agent in vijf commits. De manager
+  verifieerde alles lokaal. Zie
+  [mijlpalen/M1-scaffold.md](mijlpalen/M1-scaffold.md).
