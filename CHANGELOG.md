@@ -60,3 +60,6 @@ and this project adheres to
   after the cursor to a new scribble right after the current one, with the
   current scribble's status, label and include in export. A heading at the
   cursor becomes the new title. Unsaved changes are saved first.
+- Split with Selection as Title splits at the start of the selected line. A
+  heading line becomes the new title; otherwise the selected words become the
+  title and the line stays in the text.

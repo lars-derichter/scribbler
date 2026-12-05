@@ -10,7 +10,10 @@ import {
   splitAt,
   splitScribbleText,
   suggestTitle,
+  type SplitRefusal,
+  withoutOpeningHeading,
 } from '../../core/split';
+import { getTitleHeading } from '../../core/markdown';
 import {
   collectIds,
   findNode,
@@ -29,6 +32,9 @@ import { plural, reportDone, saveFirst, selectQuietly } from './structure';
 export function registerSplitCommands(services: Services): void {
   registerCommand(services, 'scribbles.splitAtCursor', () =>
     splitAtCursor(services),
+  );
+  registerCommand(services, 'scribbles.splitWithSelectionAsTitle', () =>
+    splitWithSelectionAsTitle(services),
   );
 }
 
@@ -234,6 +240,91 @@ async function splitAtCursor(services: Services): Promise<void> {
     expected: text,
     original: split.original,
     parts: [{ title: cleanTitle(title), text: newText }],
+    placement: 'siblings',
+  });
+  const [id] = created?.ids ?? [];
+  const [uri] = created?.uris ?? [];
+  if (id && uri) {
+    await openNew(services, project, id, uri, newText);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Split with Selection as Title
+
+const SELECTION_REFUSALS: Record<SplitRefusal, string> = {
+  frontmatter:
+    'The selection is in the front matter. Select the title of the new scribble in the text.',
+  title:
+    'The selection is in the title. Select the title of the new scribble on a line below it.',
+  empty:
+    'There is no text to move to a new scribble. Select the title of the new scribble in the text.',
+};
+
+async function splitWithSelectionAsTitle(services: Services): Promise<void> {
+  const { editor, project, scribble } = editorScribble(services);
+  const usable = (selection: vscode.Selection) =>
+    editor.selections.length === 1 &&
+    selection.isSingleLine &&
+    editor.document.getText(selection).trim() !== '';
+  if (!usable(editor.selection)) {
+    throw new UserError(
+      'Select the title of the new scribble on one line. The split happens at the start of that line.',
+    );
+  }
+  await saveFirst([editor.document.uri]);
+  const document = editor.document;
+  const selection = editor.selection;
+  if (!usable(selection)) {
+    throw new UserError(
+      'Saving changed the selection. Select the title of the new scribble again.',
+    );
+  }
+  const text = document.getText();
+  const offset = document.offsetAt(
+    new vscode.Position(selection.start.line, 0),
+  );
+  const titleMode = project.manifest.titleMode;
+  const split = splitAt(text, offset, { titleMode });
+  if (!split.ok) {
+    throw new UserError(SELECTION_REFUSALS[split.reason]);
+  }
+
+  // A heading line becomes the title; any other line stays in the text,
+  // below the selected words as the title.
+  const opening =
+    getTitleHeading(split.moved)?.startLine === 0
+      ? headingTitle(split.moved)
+      : undefined;
+  let title: string;
+  let heading: string | undefined;
+  let body: string;
+  if (opening) {
+    title = opening.title;
+    heading = titleMode === 'heading' ? undefined : opening.title;
+    body =
+      titleMode === 'heading'
+        ? opening.body
+        : withoutOpeningHeading(opening.body);
+  } else {
+    title = cleanTitle(document.getText(selection));
+    heading = title;
+    body = split.moved;
+  }
+  const newText = splitScribbleText({
+    titleMode,
+    title: heading,
+    body,
+    meta: copiedMeta(text),
+    eol: detectEol(text),
+  });
+
+  const created = await applySplit(services, project, {
+    nodeId: scribble.id,
+    title: scribble.title,
+    expected: text,
+    original: split.original,
+    parts: [{ title, text: newText }],
     placement: 'siblings',
   });
   const [id] = created?.ids ?? [];

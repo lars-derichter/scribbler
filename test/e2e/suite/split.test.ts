@@ -192,4 +192,73 @@ suite('Split', () => {
       '# Unsaved\n\nUnsaved words here.\n',
     );
   });
+
+  /** Opens a file and selects the first `marker`. */
+  async function select(relative: string, marker: string): Promise<void> {
+    const editor = await openAt(relative, marker);
+    const start = editor.selection.start;
+    editor.selection = new vscode.Selection(
+      start,
+      start.translate(0, marker.length),
+    );
+  }
+
+  test('Split with Selection as Title takes a heading line as the title', async () => {
+    await select('notes/ideas.md', 'Maybe');
+    await run('splitWithSelectionAsTitle');
+
+    assert.equal(
+      read(file('notes', 'ideas.md')),
+      '---\nstatus: todo\n---\n\n# Ideas\n\nA lighthouse.\n',
+    );
+    assert.equal(
+      read(file('notes', 'maybe.md')),
+      '---\nstatus: todo\n---\n\n# Maybe\n\nA dog.\n',
+    );
+    assert.equal(
+      shape(section('notes')),
+      'ideas.md(more-ideas.md) maybe.md characters.md',
+    );
+    assert.equal(api.prompter.pending(), 0);
+    await waitFor(
+      () =>
+        vscode.window.activeTextEditor?.document.uri.fsPath ===
+        file('notes', 'maybe.md'),
+    );
+  });
+
+  test('Split with Selection as Title keeps a plain line as the first line', async () => {
+    await select('draft/aftermath.md', 'masts');
+    await run('splitWithSelectionAsTitle');
+
+    assert.equal(read(file('draft', 'aftermath.md')), '# Aftermath\n');
+    assert.equal(read(file('draft', 'masts.md')), '# masts\n\nBroken masts.\n');
+    assert.equal(
+      shape(section('draft')).split(' ')[0],
+      'the-storm.md(aftermath.md',
+    );
+    assert.match(shape(section('draft')), /aftermath\.md masts\.md\)/);
+    await waitFor(
+      () =>
+        vscode.window.activeTextEditor?.document.uri.fsPath ===
+        file('draft', 'masts.md'),
+    );
+    assert.equal(vscode.window.activeTextEditor?.selection.active.line, 2);
+  });
+
+  test('Split with Selection as Title refuses a selection over several lines or on the title', async () => {
+    const before = snapshot();
+    const editor = await openAt('draft/calm.md', 'The sea');
+    editor.selection = new vscode.Selection(
+      editor.selection.start,
+      editor.document.positionAt(editor.document.getText().indexOf('gulls')),
+    );
+    await run('splitWithSelectionAsTitle');
+    assert.match(lastMessage()?.text ?? '', /on one line/);
+
+    await select('draft/calm.md', 'Calm');
+    await run('splitWithSelectionAsTitle');
+    assert.match(lastMessage()?.text ?? '', /selection is in the title/);
+    assert.deepEqual(snapshot(), before);
+  });
 });

@@ -43,3 +43,20 @@ works only while a scribble's editor has the focus. Some extensions (Bookmarks,
 for one) use the same keys, and on some Windows keyboard layouts Ctrl+Alt+K
 types a character (Ctrl+Alt is AltGr there). To change it, open **Keyboard
 Shortcuts** and search for `scribbles.splitAtCursor`.
+
+## Split with a selection as the title
+
+Select the title of the new scribble on one line, right-click and choose **Split
+with Selection as Title** (or run **Scribbles: Split with Selection as Title**).
+The split happens at the start of that line, so the whole line moves to the new
+scribble, and Scribbles does not ask for a title:
+
+- When the line is a heading, that heading becomes the title, as a level 1
+  heading, with the headings below it moved up by the same number of levels. In
+  a project with `titleMode: frontmatter`, the heading's text becomes the
+  `title` in the front matter and the heading leaves the text.
+- Any other line stays as the first line of the new scribble's text, and the
+  selected words become its title.
+
+The new scribble gets the same metadata and opens the same way as with Split at
+Cursor. The command needs a selection on a single line below the title.

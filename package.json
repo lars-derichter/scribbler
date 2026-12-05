@@ -205,6 +205,11 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.splitWithSelectionAsTitle",
+        "title": "Split with Selection as Title",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.addMetaId",
         "title": "Add Status or Label to Project",
         "category": "Scribbles"
@@ -383,6 +388,10 @@
           "when": "scribbles.activeEditorIsScribble"
         },
         {
+          "command": "scribbles.splitWithSelectionAsTitle",
+          "when": "scribbles.activeEditorIsScribble && editorHasSelection && !editorHasMultipleSelections"
+        },
+        {
           "command": "scribbles.addMetaId",
           "when": "false"
         },
@@ -550,6 +559,11 @@
           "command": "scribbles.splitAtCursor",
           "when": "scribbles.activeEditorIsScribble",
           "group": "scribbles@1"
+        },
+        {
+          "command": "scribbles.splitWithSelectionAsTitle",
+          "when": "scribbles.activeEditorIsScribble && editorHasSelection && !editorHasMultipleSelections",
+          "group": "scribbles@2"
         }
       ],
       "editor/title/context": [
