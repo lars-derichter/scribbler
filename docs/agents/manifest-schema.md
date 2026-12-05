@@ -89,9 +89,15 @@ Values of the wrong type are ignored, not reported. Other keys are kept.
 
 ## Cascade
 
-Cascading keys: `status`, `label`, `include`. Resolution: document → nearest
-ancestor → section `defaults` → project `defaults`. Exception: an ancestor with
-effective `include: false` excludes its whole subtree from export.
+Cascading keys: `status`, `label`, `include`. Resolution
+(`src/core/cascade.ts`): document → nearest ancestor → section `defaults` →
+project `defaults` → built-in (first status in `statuses`, no label,
+`include: true`). Every resolved value carries its source (`self`, `ancestor`
+with the node id, `section`, `project`, `builtin`) for the inspector.
+
+Exception: an ancestor with effective `include: false` excludes its whole
+subtree from export, even when a descendant says `include: true`. `resolveMeta`
+reports the outermost such ancestor as `excludedBy`.
 
 ## Round-trip rules
 
