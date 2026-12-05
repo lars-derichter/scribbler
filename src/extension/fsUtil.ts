@@ -1,12 +1,47 @@
 import { promises as fs } from 'node:fs';
 import * as vscode from 'vscode';
+import { decodeUtf8, type Utf8Text } from '../core/encoding';
+import { openFile } from './editors';
 import { UserError } from './notify';
 
 const decoder = new TextDecoder('utf-8');
 const encoder = new TextEncoder();
 
+/**
+ * The text of a file, to read only. Bytes that are not UTF-8 become U+FFFD,
+ * so never write this text back: use `readTextToRewrite` for that.
+ */
 export async function readText(uri: vscode.Uri): Promise<string> {
   return decoder.decode(await vscode.workspace.fs.readFile(uri));
+}
+
+/**
+ * The text of a file Scribbles is about to rewrite, with its byte order mark
+ * split off (write `bom + text` back). A file that is not UTF-8 is refused:
+ * rewriting it would replace its non-UTF-8 bytes.
+ */
+export async function readTextToRewrite(uri: vscode.Uri): Promise<Utf8Text> {
+  const result = decodeUtf8(await vscode.workspace.fs.readFile(uri));
+  if (!result) {
+    throw new UserError(
+      `${baseName(uri)} is not UTF-8; Scribbles won't rewrite it. Convert it to UTF-8 first.`,
+      [{ title: 'Open File', run: () => openFile(uri) }],
+    );
+  }
+  return result;
+}
+
+/**
+ * Refuses to change and save a clean document whose file is not UTF-8:
+ * opened as UTF-8 the editor holds U+FFFD for the invalid bytes, and saving
+ * would write that. A document with unsaved changes is the user's to save.
+ */
+export async function assertSafeToSave(
+  document: vscode.TextDocument,
+): Promise<void> {
+  if (!document.isDirty) {
+    await readTextToRewrite(document.uri);
+  }
 }
 
 export async function exists(uri: vscode.Uri): Promise<boolean> {

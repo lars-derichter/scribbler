@@ -225,6 +225,60 @@ suite('Metadata commands', () => {
     assert.equal(api.messages[api.messages.length - 1]?.level, 'warning');
   });
 
+  test('a file that is not UTF-8 is refused and left alone', async () => {
+    // "Café" in Latin-1: the 0xe9 byte is not valid UTF-8.
+    const latin1 = Buffer.concat([
+      Buffer.from('---\nstatus: draft\n---\n\n# Scene 1\n\nCaf'),
+      Buffer.from([0xe9]),
+      Buffer.from('.\n'),
+    ]);
+    const path1 = file('draft', 'scene-1.md');
+    fs.writeFileSync(path1, latin1);
+    await api.idle();
+
+    api.prompter.queue('final');
+    await runOn('setStatus', 'sc1');
+    assert.deepEqual(fs.readFileSync(path1), latin1);
+    assert.equal(
+      lastMessage(),
+      "scene-1.md is not UTF-8; Scribbles won't rewrite it. Convert it to UTF-8 first.",
+    );
+
+    // Opened in an editor as UTF-8 (lossy), it is still refused.
+    await vscode.window.showTextDocument(vscode.Uri.file(path1));
+    api.prompter.queue('final');
+    await runOn('setStatus', 'sc1');
+    assert.deepEqual(fs.readFileSync(path1), latin1);
+    assert.match(lastMessage() ?? '', /scene-1\.md is not UTF-8/);
+
+    // Rename rewrites the title the same way.
+    api.prompter.queue('Scene One');
+    await run('renameScribble', element('sc1'));
+    assert.deepEqual(fs.readFileSync(path1), latin1);
+    assert.match(lastMessage() ?? '', /scene-1\.md is not UTF-8/);
+    await closeAllEditors();
+  });
+
+  test('a byte order mark stays', async () => {
+    const path1 = file('draft', 'scene-1.md');
+    fs.writeFileSync(path1, '\uFEFF---\nstatus: draft\n---\n\n# Scene 1\n');
+    const manifest = file('scribbles.yaml');
+    fs.writeFileSync(manifest, `\uFEFF${read(manifest)}`);
+    await api.idle();
+
+    api.prompter.queue('final');
+    await runOn('setStatus', 'sc1');
+    assert.equal(
+      fs.readFileSync(path1, 'utf8'),
+      '\uFEFF---\nstatus: final\n---\n\n# Scene 1\n',
+    );
+
+    api.prompter.queue('Scene One');
+    await run('renameScribble', element('sc1'));
+    assert.match(read(manifest), /^\uFEFF/);
+    await closeAllEditors();
+  });
+
   test('New Label adds a label with the picked colour', async () => {
     api.prompter.queue('POV Carl', 'charts.green');
     await run('newLabel', element('sc3'));

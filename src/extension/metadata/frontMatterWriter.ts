@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { setFrontMatter } from '../../core/frontmatter';
 import { minimalChange } from '../../core/textEdit';
 import { openFile } from '../editors';
-import { readText, writeTextAtomic } from '../fsUtil';
+import { readTextToRewrite, writeTextAtomic } from '../fsUtil';
 import { UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
@@ -16,6 +16,8 @@ export interface FrontMatterEdit {
 interface Planned {
   uri: vscode.Uri;
   document: vscode.TextDocument | undefined;
+  /** The byte order mark of a closed file, to write back. */
+  bom: string;
   before: string;
   after: string;
 }
@@ -24,8 +26,9 @@ interface Planned {
  * Changes front matter keys of scribbles, the one way metadata is written.
  * A file open in an editor gets a minimal edit of the editor's text: a
  * clean editor is saved afterwards, one with unsaved changes stays unsaved
- * with the change applied. Other files are written atomically. When any
- * file's front matter is malformed, nothing is written. Runs inside
+ * with the change applied. Other files are written atomically, their byte
+ * order mark kept. When any file's front matter is malformed, or a file
+ * is not UTF-8, nothing is written. Runs inside
  * `project.run` (do not call it from code that already runs there).
  * Returns the number of files that changed.
  */
@@ -50,9 +53,19 @@ export function writeFrontMatter(
       const document = vscode.workspace.textDocuments.find(
         (candidate) => candidate.uri.toString() === key,
       );
-      const before = document
-        ? document.getText()
-        : await readText(scribble.uri);
+      let before: string;
+      let bom = '';
+      let target = document;
+      if (document?.isDirty) {
+        before = document.getText();
+      } else {
+        ({ text: before, bom } = await readTextToRewrite(scribble.uri));
+        // A document VS Code has not reloaded since the file changed is
+        // stale: write the file, and VS Code reloads the document.
+        if (document && document.getText() !== before) {
+          target = undefined;
+        }
+      }
       let after: string;
       try {
         after = setFrontMatter(before, changes);
@@ -64,13 +77,19 @@ export function writeFrontMatter(
         );
       }
       if (after !== before) {
-        planned.push({ uri: scribble.uri, document, before, after });
+        planned.push({
+          uri: scribble.uri,
+          document: target,
+          bom,
+          before,
+          after,
+        });
       }
     }
 
-    for (const { uri, document, before, after } of planned) {
+    for (const { uri, document, bom, before, after } of planned) {
       if (!document) {
-        await writeTextAtomic(uri, after);
+        await writeTextAtomic(uri, bom + after);
         continue;
       }
       const wasDirty = document.isDirty;

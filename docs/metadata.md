@@ -158,3 +158,9 @@ from the file.
 
 When the front matter itself is not valid YAML, Scribbles does not change the
 file. Fix it first; the warning has an **Open File** button.
+
+Scribbles only rewrites files saved as UTF-8 (with or without a byte order mark,
+which it keeps). It refuses to change the metadata or title of a file in another
+encoding, because rewriting it would garble its special characters. Convert the
+file first: in VS Code, click the encoding in the status bar and choose **Save
+with Encoding**, **UTF-8**.

@@ -9,7 +9,7 @@ import type { SectionChange } from '../../core/tree';
 import {
   exists,
   listFiles,
-  readText,
+  readTextToRewrite,
   writeNewFile,
   writeTextAtomic,
 } from '../fsUtil';
@@ -45,14 +45,15 @@ export interface EditState {
 
 /**
  * Reads the manifest for an edit, or throws a UserError when it cannot be
- * edited now: unsaved changes in an editor, or errors. Commands that change
+ * edited now: unsaved changes in an editor, errors, or not UTF-8. `bom` is
+ * its byte order mark, to write back. Commands that change
  * a file before their outline edit call this first, so they never change
  * the file and then fail on the manifest. Call inside `project.run`.
  */
 export async function readManifestForEdit(
   manager: ProjectManager,
   project: Project,
-): Promise<{ text: string; parsed: ParseSuccess }> {
+): Promise<{ text: string; bom: string; parsed: ParseSuccess }> {
   const dirty = vscode.workspace.textDocuments.find(
     (document) =>
       document.isDirty &&
@@ -65,7 +66,7 @@ export async function readManifestForEdit(
     );
   }
 
-  const text = await readText(project.manifestUri);
+  const { text, bom } = await readTextToRewrite(project.manifestUri);
   const parsed = parseManifest(text);
   if (!parsed.ok) {
     await manager.reloadNow(project);
@@ -83,7 +84,7 @@ export async function readManifestForEdit(
     // Changed outside the extension and not reloaded yet.
     await manager.reloadNow(project);
   }
-  return { text, parsed };
+  return { text, bom, parsed };
 }
 
 type ParseSuccess = Extract<ReturnType<typeof parseManifest>, { ok: true }>;
@@ -109,7 +110,7 @@ export async function applyEdit(
     state: EditState,
   ) => EditPlan | undefined | Promise<EditPlan | undefined>,
 ): Promise<boolean> {
-  const { text, parsed } = await readManifestForEdit(manager, project);
+  const { text, bom, parsed } = await readManifestForEdit(manager, project);
 
   const listings = new Map<string, ReadonlySet<string>>();
   for (const section of parsed.manifest.sections) {
@@ -167,7 +168,7 @@ export async function applyEdit(
     }
     const newText = updateManifestDocument(parsed.document, plan.manifest);
     if (newText !== text) {
-      await writeTextAtomic(project.manifestUri, newText);
+      await writeTextAtomic(project.manifestUri, bom + newText);
     }
     project.setManifestText(newText);
   } catch (error) {

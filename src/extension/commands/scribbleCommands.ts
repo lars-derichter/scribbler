@@ -29,6 +29,7 @@ import {
   updateNode,
 } from '../../core/tree';
 import { openFile } from '../editors';
+import { assertSafeToSave } from '../fsUtil';
 import { showStatus, showWarning, UserError } from '../notify';
 import type {
   OutlineElement,
@@ -321,6 +322,7 @@ async function renameScribbleTo(
     const { parsed } = await readManifestForEdit(services.manager, project);
     const manifest = parsed.manifest;
     const document = await vscode.workspace.openTextDocument(scribble.uri);
+    await assertSafeToSave(document);
     const wasDirty = document.isDirty;
     const before = document.getText();
     const change = minimalChange(

@@ -111,6 +111,10 @@ Values of the wrong type are ignored, not reported. Other keys are kept.
   closing fence (`---` or `...`) is kept. Removing the last key removes the
   block, comments included. A block is only created when there is a value to
   write. It throws on malformed front matter rather than overwrite it.
+- Files are rewritten only when they are valid UTF-8 (`decodeUtf8` in
+  `src/core/encoding.ts`, read through `readTextToRewrite`); the byte order mark
+  is split off and written back. `readText` decodes lossily and is for reading
+  only.
 
 ## Cascade
 
