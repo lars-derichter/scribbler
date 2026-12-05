@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
+import { OutlineDragAndDrop } from './dragAndDrop';
 import {
   type OutlineElement,
   OutlineProvider,
@@ -14,10 +15,14 @@ export class OutlineView implements vscode.Disposable {
   readonly provider: OutlineProvider;
   readonly treeView: vscode.TreeView<OutlineElement>;
 
-  constructor(manager: ProjectManager) {
+  readonly dragAndDrop: OutlineDragAndDrop;
+
+  constructor(manager: ProjectManager, testMode: boolean) {
     this.provider = new OutlineProvider(manager);
+    this.dragAndDrop = new OutlineDragAndDrop(manager, testMode);
     this.treeView = vscode.window.createTreeView(OUTLINE_VIEW, {
       treeDataProvider: this.provider,
+      dragAndDropController: this.dragAndDrop,
       canSelectMany: true,
       showCollapseAll: true,
     });

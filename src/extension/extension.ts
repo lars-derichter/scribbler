@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { registerOpenCommands } from './commands/openCommands';
+import { registerOrderCommands } from './commands/orderCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
 import { registerScribbleCommands } from './commands/scribbleCommands';
@@ -16,7 +17,7 @@ export async function activate(
   const testMode = context.extensionMode === vscode.ExtensionMode.Test;
   const prompter = testMode ? new QueuedPrompter() : windowPrompter;
   const manager = new ProjectManager();
-  const outline = new OutlineView(manager);
+  const outline = new OutlineView(manager, testMode);
   context.subscriptions.push(manager, outline);
   const services: Services = { context, manager, prompter, outline, testMode };
 
@@ -32,6 +33,7 @@ export async function activate(
   registerOutlineCommands(services);
   registerOpenCommands(services);
   registerScribbleCommands(services);
+  registerOrderCommands(services);
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);

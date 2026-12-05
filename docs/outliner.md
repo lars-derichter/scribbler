@@ -44,6 +44,39 @@ The new file is named after the title (`The Storm` becomes `the-storm.md`, or
 `the-storm-2.md` when that name is taken) and opens with the cursor below the
 title.
 
+## Reorder scribbles
+
+**With the keyboard**, select one or more scribbles in the outline and use:
+
+- **Alt+Up / Alt+Down**: move them up or down among their siblings.
+- **Alt+Right** (Indent): make each one the last child of the scribble above it,
+  as in Scrivener.
+- **Alt+Left** (Outdent): make each one the next sibling of its parent.
+
+The same commands are in the context menu under **Move** and in the Command
+Palette. Tab and Shift+Tab are not used: in a tree view, Tab moves the focus out
+of the view, and taking it over would trap keyboard users in the outline.
+
+**With the mouse**, drag scribbles (select several with Cmd or Ctrl) and drop
+them:
+
+- on a scribble: they land right **before** it, as its siblings;
+- on a section: they land at the **end** of that section;
+- on the Trash: they move to the Trash (the same as **Move to Trash**);
+- out of the Trash onto a scribble or section: they are restored there.
+
+VS Code's tree views show no insertion line and pass no modifier keys to a drop,
+so a drop can only mean "before this item". To make a dragged scribble a child,
+drop it before the scribble that should follow it and press Alt+Right.
+
+Moving a scribble to another section moves its file to that section's folder. If
+the name is taken there, the file gets a `-2` suffix.
+
+**From the Explorer or the desktop**, drop markdown files on a scribble or a
+section to add them to the outline. Files inside the project folder are moved
+into the section's folder; files from elsewhere are copied. Other file types are
+skipped.
+
 ## Rename a scribble
 
 Select a scribble and press F2, or choose **Rename Scribble** in the context

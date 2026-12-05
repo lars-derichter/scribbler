@@ -59,6 +59,14 @@ export interface TestApi {
   element(folder: string, id: string): OutlineElement | undefined;
   /** The Outline view's current selection, as element keys. */
   selection(): string[];
+  /**
+   * Drags `sources` (outline elements, or file uris as from the Explorer)
+   * and drops them on `target`, through the view's drag and drop controller.
+   */
+  drop(
+    target: OutlineElement,
+    sources: OutlineElement[] | vscode.Uri[],
+  ): Promise<void>;
 }
 
 export function createTestApi(
@@ -120,6 +128,24 @@ export function createTestApi(
         : provider.scribbleElement(project, id);
     },
     selection: () => outline.treeView.selection.map((element) => element.key),
+    drop: async (target, sources) => {
+      const dataTransfer = new vscode.DataTransfer();
+      const uris = sources.filter((source) => source instanceof vscode.Uri);
+      if (uris.length > 0) {
+        dataTransfer.set(
+          'text/uri-list',
+          new vscode.DataTransferItem(
+            uris.map((uri) => uri.toString()).join('\r\n'),
+          ),
+        );
+      } else {
+        outline.dragAndDrop.handleDrag(
+          sources as OutlineElement[],
+          dataTransfer,
+        );
+      }
+      await outline.dragAndDrop.handleDrop(target, dataTransfer);
+    },
   };
 }
 

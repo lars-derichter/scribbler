@@ -94,6 +94,30 @@
         "title": "Empty Trash",
         "category": "Scribbles",
         "icon": "$(clear-all)"
+      },
+      {
+        "command": "scribbles.moveUp",
+        "title": "Move Up",
+        "category": "Scribbles",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "scribbles.moveDown",
+        "title": "Move Down",
+        "category": "Scribbles",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "scribbles.indent",
+        "title": "Indent",
+        "category": "Scribbles",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "scribbles.outdent",
+        "title": "Outdent",
+        "category": "Scribbles",
+        "icon": "$(arrow-left)"
       }
     ],
     "viewsContainers": {
@@ -174,6 +198,22 @@
         },
         {
           "command": "scribbles.emptyTrash",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.moveUp",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.moveDown",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.indent",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.outdent",
           "when": "scribbles.hasProject"
         }
       ],
@@ -259,6 +299,11 @@
           "command": "scribbles.emptyTrash",
           "when": "view == scribbles.outline && viewItem == 'section trash'",
           "group": "9_delete@1"
+        },
+        {
+          "submenu": "scribbles.move",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble/",
+          "group": "3_move@1"
         }
       ],
       "editor/context": [
@@ -273,6 +318,24 @@
           "command": "scribbles.revealInOutline",
           "when": "scribbles.hasProject && resourceExtname == .md",
           "group": "2_files@90"
+        }
+      ],
+      "scribbles.move": [
+        {
+          "command": "scribbles.moveUp",
+          "group": "1_order@1"
+        },
+        {
+          "command": "scribbles.moveDown",
+          "group": "1_order@2"
+        },
+        {
+          "command": "scribbles.indent",
+          "group": "2_level@1"
+        },
+        {
+          "command": "scribbles.outdent",
+          "group": "2_level@2"
         }
       ]
     },
@@ -307,6 +370,32 @@
         "key": "ctrl+backspace",
         "mac": "cmd+backspace",
         "when": "focusedView == scribbles.outline && !inputFocus"
+      },
+      {
+        "command": "scribbles.moveUp",
+        "key": "alt+up",
+        "when": "focusedView == scribbles.outline && !inputFocus"
+      },
+      {
+        "command": "scribbles.moveDown",
+        "key": "alt+down",
+        "when": "focusedView == scribbles.outline && !inputFocus"
+      },
+      {
+        "command": "scribbles.indent",
+        "key": "alt+right",
+        "when": "focusedView == scribbles.outline && !inputFocus"
+      },
+      {
+        "command": "scribbles.outdent",
+        "key": "alt+left",
+        "when": "focusedView == scribbles.outline && !inputFocus"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "scribbles.move",
+        "label": "Move"
       }
     ]
   },
