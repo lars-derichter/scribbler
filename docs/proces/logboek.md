@@ -14,3 +14,6 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
 - **M1 afgerond:** scaffold door een Opus-agent in vijf commits. De manager
   verifieerde alles lokaal. Zie
   [mijlpalen/M1-scaffold.md](mijlpalen/M1-scaffold.md).
+- **M2 afgerond:** kernmodel in zes commits. Een QC-agent vond tien problemen,
+  waarvan drie met risico op dataverlies; negen fix-commits later alles groen.
+  Zie [mijlpalen/M2-core.md](mijlpalen/M2-core.md).
