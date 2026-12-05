@@ -54,38 +54,25 @@ suite('Status bar word count', () => {
     await waitFor(() => bar().text === '$(pencil) 9 / 1,000');
     assert.match(bar().tooltip, /Today: \+3 words/);
 
-    // The outline follows the active editor on every change; keep the
-    // section selected to see the project overview.
-    const follow = vscode.workspace.getConfiguration('scribbles.outline');
-    await follow.update(
-      'followActiveEditor',
-      false,
-      vscode.ConfigurationTarget.Global,
+    // Showing the outline follows the active editor; select the section
+    // only after that.
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await waitFor(() => api.selection().some((key) => key.endsWith('|sc1')));
+    await api.select(dir, 'draft');
+    await waitFor(() => api.inspector.state().kind === 'project');
+    const overview = api.inspector.state();
+    assert.equal(overview.title, 'Metadata');
+    assert.equal(overview.sessionWords, '+3');
+    await api.inspector.post({
+      type: 'setProjectTarget',
+      projectKey: overview.projectKey,
+      target: 'session',
+      value: 100,
+    });
+    assert.equal(
+      api.inspector.state().sessionProgress?.text,
+      '3 / 100 words (3%)',
     );
-    try {
-      await vscode.commands.executeCommand('scribbles.outline.focus');
-      await api.select(dir, 'draft');
-      await waitFor(() => api.inspector.state().kind === 'project');
-      const overview = api.inspector.state();
-      assert.equal(overview.title, 'Metadata');
-      assert.equal(overview.sessionWords, '+3');
-      await api.inspector.post({
-        type: 'setProjectTarget',
-        projectKey: overview.projectKey,
-        target: 'session',
-        value: 100,
-      });
-      assert.equal(
-        api.inspector.state().sessionProgress?.text,
-        '3 / 100 words (3%)',
-      );
-    } finally {
-      await follow.update(
-        'followActiveEditor',
-        undefined,
-        vscode.ConfigurationTarget.Global,
-      );
-    }
     assert.match(bar().tooltip, /Today: \+3 words, 3% of 100 words/);
   });
 

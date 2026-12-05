@@ -84,6 +84,27 @@ suite('Open scribbles', () => {
     }
   });
 
+  test('typing does not move the outline selection', async () => {
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+    const storm = vscode.Uri.file(path.join(dir, 'draft', 'the-storm.md'));
+    const editor = await vscode.window.showTextDocument(storm);
+    await waitFor(() => api.selection().some((key) => key.endsWith('|stor')));
+    await api.select(dir, 'draft');
+    await waitFor(() => api.selection().some((key) => key.endsWith('|draft')));
+
+    const end = editor.document.lineAt(editor.document.lineCount - 1).range.end;
+    await editor.edit((edit) => edit.insert(end, ' Rain.'));
+    await api.idle();
+    assert.ok(
+      api.selection().some((key) => key.endsWith('|draft')),
+      `selection moved to ${api.selection().join(', ')}`,
+    );
+    await vscode.window.showTextDocument(editor.document);
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    assert.equal(editor.document.isDirty, false);
+    await api.idle();
+  });
+
   test('Reveal in Outline selects the file', async () => {
     const characters = vscode.Uri.file(
       path.join(dir, 'notes', 'characters.md'),

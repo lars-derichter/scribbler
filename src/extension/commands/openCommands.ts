@@ -42,7 +42,9 @@ export function registerOpenCommands(
   });
 
   // Follow the active editor without stealing focus, while the view is
-  // visible.
+  // visible. Only a change of editor (or showing the view) moves the
+  // selection; edits and reloads never do, so typing does not make the
+  // outline jump.
   const updateContextKey = () => {
     const uri = vscode.window.activeTextEditor?.document.uri;
     const isScribble = !!uri && !!manager.projectFor(uri)?.findByUri(uri);
@@ -56,8 +58,15 @@ export function registerOpenCommands(
   context.subscriptions.push(
     manager.onDidChange(() => {
       updateContextKey();
-      // A renamed or newly loaded file can become a scribble only now.
-      void followEditor(services, vscode.window.activeTextEditor);
+      // An editor that opened before its file was loaded (a rename, a new
+      // scribble) becomes a scribble only now: finish that one follow.
+      const editor = vscode.window.activeTextEditor;
+      if (
+        pendingFollow &&
+        editor?.document.uri.toString() === pendingFollow.toString()
+      ) {
+        void followEditor(services, editor);
+      }
     }),
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       updateContextKey();
@@ -73,12 +82,15 @@ export function registerOpenCommands(
 
 /** Counts follow requests, so a slow retry yields to a newer one. */
 let followGeneration = 0;
+/** An active editor that was not a scribble yet when it was followed. */
+let pendingFollow: vscode.Uri | undefined;
 
 async function followEditor(
   services: Services,
   editor: vscode.TextEditor | undefined,
 ): Promise<void> {
   const generation = ++followGeneration;
+  pendingFollow = undefined;
   const { manager, outline } = services;
   const enabled = vscode.workspace
     .getConfiguration('scribbles.outline')
@@ -90,6 +102,7 @@ async function followEditor(
   const project = manager.projectFor(uri);
   const scribble = project?.findByUri(uri);
   if (!project || !scribble) {
+    pendingFollow = uri;
     return;
   }
   const element = outline.provider.scribbleElement(project, scribble.id);
