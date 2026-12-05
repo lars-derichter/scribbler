@@ -114,7 +114,22 @@ export async function openScribble(
   }
   if (!scribble.exists) {
     throw new UserError(
-      `The file ${scribble.fileName} of this scribble is missing.`,
+      `The file ${scribble.fileName} of this scribble is missing. It may have been renamed, moved or deleted outside Scribbles.`,
+      [
+        {
+          title: 'Locate File…',
+          run: () =>
+            vscode.commands.executeCommand('scribbles.locateFile', element),
+        },
+        {
+          title: 'Remove from Outline',
+          run: () =>
+            vscode.commands.executeCommand(
+              'scribbles.removeFromOutline',
+              element,
+            ),
+        },
+      ],
     );
   }
   await openFile(scribble.uri, options);

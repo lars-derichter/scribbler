@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { registerFileCommands } from './commands/fileCommands';
 import { registerOpenCommands } from './commands/openCommands';
 import { registerOrderCommands } from './commands/orderCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
@@ -36,6 +37,7 @@ export async function activate(
   registerScribbleCommands(services);
   registerOrderCommands(services);
   registerSectionCommands(services);
+  registerFileCommands(services);
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);

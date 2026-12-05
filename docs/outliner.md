@@ -125,6 +125,20 @@ In the Trash:
 - **Empty Trash** (the button on the Trash section) deletes everything in the
   Trash, after a confirmation.
 
+## Files changed outside Scribbles
+
+Scribbles watches the project folder. When you edit `scribbles.yaml` by hand,
+rename or delete files in the Explorer, or pull changes with git, the outline
+updates by itself.
+
+- **Missing files**: a scribble whose file is gone shows a warning icon and
+  "missing". Choose **Locate File…** to point it to the file (a file from
+  elsewhere is copied into the section's folder), or **Remove from Outline** to
+  take it out. Its children stay in the outline, one level up.
+- **Unlisted files**: markdown files in a section's folder that the outline does
+  not list appear under **Unlisted files** at the end of the section. Click the
+  `+` button (**Add to Outline**) to add one at the end of the section.
+
 ## Keyboard shortcuts
 
 These work while the outline has the focus.
@@ -143,5 +157,5 @@ On Windows and Linux, Alt+Left and Alt+Right normally mean Go Back and Go
 Forward. In the outline they indent and outdent instead; everywhere else they
 keep their usual meaning.
 
-The outline reads the files on disk. If something looks out of date, click
-**Refresh Outline** in the view's title bar.
+If the outline ever looks out of date, click **Refresh Outline** in the view's
+title bar to read every file again.

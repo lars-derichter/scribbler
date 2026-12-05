@@ -12,6 +12,7 @@ import {
 } from '../../core/manifest';
 import { deriveTitle } from '../../core/markdown';
 import { explicitTitle } from '../../core/naming';
+import { unlistedFiles } from '../../core/outlineFiles';
 import { walk } from '../../core/tree';
 import { deepEqual } from '../../core/util';
 import { countWords } from '../../core/wordcount';
@@ -130,6 +131,14 @@ export class Project implements vscode.Disposable {
 
   section(id: string): Section | undefined {
     return this.manifest?.sections.find((section) => section.id === id);
+  }
+
+  /** Markdown files in a section's folder that the outline does not list. */
+  unlisted(sectionId: string): string[] {
+    const section = this.section(sectionId);
+    return section
+      ? unlistedFiles(section, this.folderFiles.get(sectionId) ?? [])
+      : [];
   }
 
   findByUri(uri: vscode.Uri): ScribbleFile | undefined {

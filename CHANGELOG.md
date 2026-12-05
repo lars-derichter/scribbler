@@ -17,3 +17,23 @@ and this project adheres to
   and Trash folders and opens a first scribble.
 - Projects are detected per workspace folder. Errors in `scribbles.yaml` show in
   the Problems panel; the last valid outline stays in use.
+- Outline view with sections and nested scribbles, their titles and word counts,
+  and one node per project in multi-root workspaces.
+- `Scribbles: Refresh Outline` and `Scribbles: Open Manifest`.
+- Click a scribble to open it (double click keeps the editor open). The outline
+  follows the active editor (`scribbles.outline.followActiveEditor`);
+  `Scribbles: Reveal in Outline` jumps to the current file.
+- New Scribble and New Child Scribble, with file names from the title.
+- Rename Scribble (F2) changes the title and the file name. Saving a scribble
+  with a new title renames its file (`scribbles.autoRenameFiles`).
+- Move to Trash (Delete), Restore from Trash, Delete Permanently and Empty
+  Trash.
+- Reorder with Move Up, Move Down, Indent and Outdent (Alt+arrow keys in the
+  outline), and with drag and drop: a drop on a scribble places before it, a
+  drop on a section appends. Markdown files dropped from the Explorer are added
+  to the outline.
+- Add Section, Rename Section (the folder keeps its name), Move Section Up and
+  Down, and Delete Section for empty sections. The Trash stays fixed.
+- The outline follows changes on disk. Missing files show a warning with Locate
+  File… and Remove from Outline; unlisted markdown files appear under Unlisted
+  files with Add to Outline.

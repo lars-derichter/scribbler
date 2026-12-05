@@ -6,8 +6,13 @@ the sidebar.
 
 ## Features
 
-- An **Outline** view with sections (Draft, Notes, Trash) and nested scribbles,
-  with titles and word counts.
+- An **Outline** view with sections (Draft, Notes, Trash and your own) and
+  nested scribbles, with titles and word counts.
+- Add, rename and reorder scribbles with the keyboard or drag and drop. File
+  names follow the titles.
+- A Trash to recover deleted scribbles.
+- Works on plain files: changes made in the Explorer, by hand in
+  `scribbles.yaml` or by git show up in the outline right away.
 - One project per workspace folder; multi-root workspaces can hold several.
 
 ## Quick start

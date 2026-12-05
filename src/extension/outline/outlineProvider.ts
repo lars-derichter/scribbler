@@ -14,9 +14,20 @@ export type ProjectElement = Base & { kind: 'project' };
 export type SectionElement = Base & { kind: 'section'; sectionId: string };
 export type ScribbleElement = Base & { kind: 'scribble'; nodeId: string };
 export type ErrorElement = Base & { kind: 'error' };
+export type UnlistedElement = Base & { kind: 'unlisted'; sectionId: string };
+export type UnlistedFileElement = Base & {
+  kind: 'unlistedFile';
+  sectionId: string;
+  fileName: string;
+};
 
 export type OutlineElement =
-  ProjectElement | SectionElement | ScribbleElement | ErrorElement;
+  | ProjectElement
+  | SectionElement
+  | ScribbleElement
+  | ErrorElement
+  | UnlistedElement
+  | UnlistedFileElement;
 
 /** Shows the projects' sections and scribbles. */
 export class OutlineProvider
@@ -72,6 +83,29 @@ export class OutlineProvider
     });
   }
 
+  unlistedElement(project: Project, sectionId: string): UnlistedElement {
+    return this.cached({
+      kind: 'unlisted',
+      key: `${project.key}|unlisted|${sectionId}`,
+      projectKey: project.key,
+      sectionId,
+    });
+  }
+
+  unlistedFileElement(
+    project: Project,
+    sectionId: string,
+    fileName: string,
+  ): UnlistedFileElement {
+    return this.cached({
+      kind: 'unlistedFile',
+      key: `${project.key}|unlisted|${sectionId}|${fileName}`,
+      projectKey: project.key,
+      sectionId,
+      fileName,
+    });
+  }
+
   private errorElement(project: Project): ErrorElement {
     return this.cached({
       kind: 'error',
@@ -114,8 +148,18 @@ export class OutlineProvider
         return this.projectChildren(project);
       case 'section': {
         const section = project.section(element.sectionId);
-        return this.nodeElements(project, section?.children ?? []);
+        const children = this.nodeElements(project, section?.children ?? []);
+        if (project.unlisted(element.sectionId).length > 0) {
+          children.push(this.unlistedElement(project, element.sectionId));
+        }
+        return children;
       }
+      case 'unlisted':
+        return project
+          .unlisted(element.sectionId)
+          .map((name) =>
+            this.unlistedFileElement(project, element.sectionId, name),
+          );
       case 'scribble': {
         const location =
           manifest && findNode(manifest.sections, element.nodeId);
@@ -157,6 +201,10 @@ export class OutlineProvider
       case 'section':
       case 'error':
         return root;
+      case 'unlisted':
+        return this.sectionElement(project, element.sectionId);
+      case 'unlistedFile':
+        return this.unlistedElement(project, element.sectionId);
       case 'scribble': {
         const location =
           project.manifest &&
@@ -185,7 +233,47 @@ export class OutlineProvider
         return this.scribbleItem(project, element);
       case 'error':
         return this.errorItem(project, element);
+      case 'unlisted':
+        return this.unlistedItem(project, element);
+      case 'unlistedFile':
+        return this.unlistedFileItem(project, element);
     }
+  }
+
+  private unlistedItem(project: Project, element: UnlistedElement) {
+    const count = project.unlisted(element.sectionId).length;
+    const item = new vscode.TreeItem(
+      'Unlisted files',
+      vscode.TreeItemCollapsibleState.Expanded,
+    );
+    item.id = element.key;
+    item.iconPath = new vscode.ThemeIcon('question');
+    item.description = String(count);
+    item.tooltip = new vscode.MarkdownString(
+      'Markdown files in this section’s folder that are not in the outline. Add them with the + button.',
+    );
+    item.contextValue = 'unlisted';
+    return item;
+  }
+
+  private unlistedFileItem(project: Project, element: UnlistedFileElement) {
+    const section = project.section(element.sectionId);
+    const item = new vscode.TreeItem(element.fileName);
+    item.id = element.key;
+    if (section) {
+      item.resourceUri = project.fileUri(section, element.fileName);
+      item.command = {
+        command: 'vscode.open',
+        title: 'Open File',
+        arguments: [item.resourceUri],
+      };
+    }
+    item.iconPath = new vscode.ThemeIcon('file');
+    item.tooltip = new vscode.MarkdownString(
+      `${escapeMarkdown(`${section?.folder ?? ''}/${element.fileName}`)}\n\nNot in the outline yet. Use **Add to Outline** to add it at the end of this section.`,
+    );
+    item.contextValue = 'unlistedFile';
+    return item;
   }
 
   private projectItem(project: Project, element: ProjectElement) {
@@ -242,8 +330,27 @@ export class OutlineProvider
     item.id = element.key;
     const trashed =
       project.section(location?.sectionId ?? '')?.kind === 'trash';
-    item.contextValue = trashed ? 'scribble trashed' : 'scribble';
+    const missing = scribble?.exists === false;
+    item.contextValue = `scribble${trashed ? ' trashed' : ''}${missing ? ' missing' : ''}`;
     if (!scribble || !location) {
+      return item;
+    }
+    if (missing) {
+      const section = project.section(location.sectionId);
+      const path = `${section ? `${section.folder}/` : ''}${scribble.fileName}`;
+      item.iconPath = new vscode.ThemeIcon(
+        'warning',
+        new vscode.ThemeColor('list.warningForeground'),
+      );
+      item.description = 'missing';
+      item.tooltip = new vscode.MarkdownString(
+        `**${escapeMarkdown(scribble.title)}**\n\nThe file ${escapeMarkdown(path)} is missing. It may have been renamed, moved or deleted outside Scribbles. Use **Locate File…** to point the scribble to it, or **Remove from Outline**.`,
+      );
+      item.command = {
+        command: 'scribbles.openScribble',
+        title: 'Open Scribble',
+        arguments: [element],
+      };
       return item;
     }
     item.resourceUri = scribble.uri;

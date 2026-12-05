@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { exists } from '../fsUtil';
+import { baseName, exists, isTempFile } from '../fsUtil';
 import { showError } from '../notify';
 import { MANIFEST_FILE, type ManifestState, Project } from './project';
 
@@ -19,6 +19,16 @@ export class ProjectManager implements vscode.Disposable {
   private readonly reported = new Map<string, string>();
   private readonly pending = new Set<Promise<unknown>>();
   private readonly loading = new Map<string, Promise<Project | undefined>>();
+  private readonly watchers = new Map<string, vscode.Disposable>();
+  /** File events waiting for the debounce, per workspace folder. */
+  private readonly changes = new Map<
+    string,
+    {
+      uris: Map<string, vscode.Uri>;
+      timer: ReturnType<typeof setTimeout>;
+      release: () => void;
+    }
+  >();
 
   constructor() {
     this.disposables.push(this.emitter, this.diagnostics);
@@ -28,18 +38,18 @@ export class ProjectManager implements vscode.Disposable {
     this.disposables.push(
       vscode.workspace.onDidChangeWorkspaceFolders(({ added, removed }) => {
         for (const folder of removed) {
+          this.unwatch(folder);
           this.removeFolder(folder);
         }
         for (const folder of added) {
+          this.watch(folder);
           void this.addFolder(folder);
         }
       }),
     );
-    await Promise.all(
-      (vscode.workspace.workspaceFolders ?? []).map((folder) =>
-        this.addFolder(folder),
-      ),
-    );
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    folders.forEach((folder) => this.watch(folder));
+    await Promise.all(folders.map((folder) => this.addFolder(folder)));
     this.updateContext();
   }
 
@@ -48,7 +58,14 @@ export class ProjectManager implements vscode.Disposable {
       project.dispose();
     }
     this.projects.clear();
-    vscode.Disposable.from(...this.disposables).dispose();
+    for (const { timer, release } of this.changes.values()) {
+      clearTimeout(timer);
+      release();
+    }
+    vscode.Disposable.from(
+      ...this.watchers.values(),
+      ...this.disposables,
+    ).dispose();
   }
 
   /** Projects in workspace folder order. */
@@ -154,6 +171,114 @@ export class ProjectManager implements vscode.Disposable {
         }
       })(),
     );
+  }
+
+  // -------------------------------------------------------------------------
+  // File watching
+
+  /**
+   * Watches a workspace folder for a manifest that appears, changes or goes,
+   * and for files in its project's section folders. Events are collected for
+   * a moment, so a burst (a git checkout, an editor's save) is one reload.
+   * The extension's own writes come back here too; reloading compares the
+   * manifest text and file contents, so they change nothing.
+   */
+  private watch(folder: vscode.WorkspaceFolder): void {
+    const key = folder.uri.toString();
+    if (this.watchers.has(key)) {
+      return;
+    }
+    const watcher = vscode.workspace.createFileSystemWatcher(
+      new vscode.RelativePattern(folder, '**/*'),
+    );
+    const queue = (uri: vscode.Uri) => this.queueChange(folder, uri);
+    watcher.onDidCreate(queue);
+    watcher.onDidChange(queue);
+    watcher.onDidDelete(queue);
+    this.watchers.set(key, watcher);
+  }
+
+  private unwatch(folder: vscode.WorkspaceFolder): void {
+    const key = folder.uri.toString();
+    this.watchers.get(key)?.dispose();
+    this.watchers.delete(key);
+    const pending = this.changes.get(key);
+    if (pending) {
+      clearTimeout(pending.timer);
+      pending.release();
+      this.changes.delete(key);
+    }
+  }
+
+  private queueChange(folder: vscode.WorkspaceFolder, uri: vscode.Uri): void {
+    if (
+      isTempFile(baseName(uri)) ||
+      /\/(\.git|node_modules)(\/|$)/.test(uri.path)
+    ) {
+      return;
+    }
+    const key = folder.uri.toString();
+    const entry = this.changes.get(key);
+    const uris = entry?.uris ?? new Map<string, vscode.Uri>();
+    uris.set(uri.toString(), uri);
+    if (entry) {
+      clearTimeout(entry.timer);
+    }
+    // Tracked from the first event, so `idle()` waits for the debounce too.
+    let release: () => void = () => undefined;
+    if (!entry) {
+      void this.track(new Promise<void>((resolve) => (release = resolve)));
+    } else {
+      release = entry.release;
+    }
+    const timer = setTimeout(() => {
+      this.changes.delete(key);
+      void this.track(this.processChanges(folder, [...uris.values()])).finally(
+        release,
+      );
+    }, 100);
+    this.changes.set(key, { uris, timer, release });
+  }
+
+  private async processChanges(
+    folder: vscode.WorkspaceFolder,
+    uris: readonly vscode.Uri[],
+  ): Promise<void> {
+    const key = folder.uri.toString();
+    const manifestUri = vscode.Uri.joinPath(folder.uri, MANIFEST_FILE);
+    const project = this.projects.get(key);
+    if (uris.some((uri) => uri.toString() === manifestUri.toString())) {
+      if (!(await exists(manifestUri))) {
+        this.removeFolder(folder);
+        return;
+      }
+      if (!project) {
+        await this.addFolder(folder);
+        return;
+      }
+    }
+    if (!project?.manifest) {
+      if (project) {
+        await this.reload(project);
+      }
+      return;
+    }
+    const sectionFolders = new Set(
+      project.manifest.sections.map((section) =>
+        project.sectionUri(section).toString(),
+      ),
+    );
+    const relevant = uris.filter(
+      (uri) =>
+        uri.toString() === manifestUri.toString() ||
+        sectionFolders.has(uri.toString()) ||
+        sectionFolders.has(vscode.Uri.joinPath(uri, '..').toString()),
+    );
+    if (relevant.length > 0) {
+      await this.reload(project, {
+        changed: new Set(relevant.map((uri) => uri.toString())),
+      });
+    }
   }
 
   /** Tells listeners that `project` changed after an edit by the extension. */

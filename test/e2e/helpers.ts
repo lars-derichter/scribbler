@@ -89,6 +89,7 @@ export interface TestApi {
   outline(): Promise<OutlineNode[]>;
   /** An outline element to pass to commands (opaque to tests). */
   element(folder: string, id: string): unknown;
+  unlistedFile(folder: string, sectionId: string, fileName: string): unknown;
   selection(): string[];
   drop(target: unknown, sources: unknown[]): Promise<void>;
 }

@@ -146,6 +146,23 @@
         "title": "Move Section Down",
         "category": "Scribbles",
         "icon": "$(arrow-down)"
+      },
+      {
+        "command": "scribbles.addToOutline",
+        "title": "Add to Outline",
+        "category": "Scribbles",
+        "icon": "$(add)"
+      },
+      {
+        "command": "scribbles.locateFile",
+        "title": "Locate File…",
+        "category": "Scribbles",
+        "icon": "$(search)"
+      },
+      {
+        "command": "scribbles.removeFromOutline",
+        "title": "Remove from Outline",
+        "category": "Scribbles"
       }
     ],
     "viewsContainers": {
@@ -262,6 +279,18 @@
         },
         {
           "command": "scribbles.moveSectionDown",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.addToOutline",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.locateFile",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.removeFromOutline",
           "when": "scribbles.hasProject"
         }
       ],
@@ -382,6 +411,31 @@
           "command": "scribbles.deleteSection",
           "when": "view == scribbles.outline && viewItem == section",
           "group": "9_delete@1"
+        },
+        {
+          "command": "scribbles.addToOutline",
+          "when": "view == scribbles.outline && viewItem == unlistedFile",
+          "group": "inline@1"
+        },
+        {
+          "command": "scribbles.addToOutline",
+          "when": "view == scribbles.outline && viewItem == unlistedFile",
+          "group": "1_add@1"
+        },
+        {
+          "command": "scribbles.locateFile",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
+          "group": "inline@2"
+        },
+        {
+          "command": "scribbles.locateFile",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
+          "group": "0_missing@1"
+        },
+        {
+          "command": "scribbles.removeFromOutline",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
+          "group": "0_missing@2"
         }
       ],
       "editor/context": [

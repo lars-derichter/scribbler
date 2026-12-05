@@ -57,6 +57,12 @@ export interface TestApi {
   outline(): Promise<OutlineNode[]>;
   /** The element of a section or scribble, to pass to commands. */
   element(folder: string, id: string): OutlineElement | undefined;
+  /** The element of an unlisted file in a section. */
+  unlistedFile(
+    folder: string,
+    sectionId: string,
+    fileName: string,
+  ): OutlineElement | undefined;
   /** The Outline view's current selection, as element keys. */
   selection(): string[];
   /**
@@ -126,6 +132,12 @@ export function createTestApi(
       return project.section(id)
         ? provider.sectionElement(project, id)
         : provider.scribbleElement(project, id);
+    },
+    unlistedFile: (folder, sectionId, fileName) => {
+      const project = manager.get(vscode.Uri.file(folder).toString());
+      return project
+        ? provider.unlistedFileElement(project, sectionId, fileName)
+        : undefined;
     },
     selection: () => outline.treeView.selection.map((element) => element.key),
     drop: async (target, sources) => {
