@@ -16,6 +16,16 @@ export class ProjectManager implements vscode.Disposable {
   private readonly emitter = new vscode.EventEmitter<Project | undefined>();
   /** Fires with the changed project, or undefined when projects came or went. */
   readonly onDidChange = this.emitter.event;
+  private readonly wordsEmitter = new vscode.EventEmitter<{
+    project: Project;
+    nodeId: string;
+  }>();
+  /**
+   * Fires when typing changed only a scribble's word count, without
+   * `onDidChange`: nothing else about the project changed, so views that
+   * show no counts need not redraw.
+   */
+  readonly onDidChangeWords = this.wordsEmitter.event;
   private readonly diagnostics =
     vscode.languages.createDiagnosticCollection('scribbles');
   private readonly disposables: vscode.Disposable[] = [];
@@ -98,6 +108,7 @@ export class ProjectManager implements vscode.Disposable {
     vscode.Disposable.from(
       ...this.watchers.values(),
       ...this.disposables,
+      this.wordsEmitter,
     ).dispose();
   }
 
@@ -243,10 +254,17 @@ export class ProjectManager implements vscode.Disposable {
         if (
           !document.isClosed &&
           document.isDirty &&
-          this.projects.has(project.key) &&
-          project.applyUnsavedText(document.uri, document.getText())
+          this.projects.has(project.key)
         ) {
-          this.emitter.fire(project);
+          const { changed, nodeId } = project.applyUnsavedText(
+            document.uri,
+            document.getText(),
+          );
+          if (changed === 'all') {
+            this.emitter.fire(project);
+          } else if (changed === 'words' && nodeId) {
+            this.wordsEmitter.fire({ project, nodeId });
+          }
         }
       } finally {
         release();

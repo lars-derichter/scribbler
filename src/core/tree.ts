@@ -117,6 +117,15 @@ export function flatten(sections: readonly Section[]): NodeLocation[] {
   return locations;
 }
 
+/** Every node's location by id, to look many up without walking each time. */
+export function nodeLocations(
+  sections: readonly Section[],
+): Map<string, NodeLocation> {
+  return new Map(
+    flatten(sections).map((location) => [location.node.id, location]),
+  );
+}
+
 export function findNode(
   sections: readonly Section[],
   id: string,

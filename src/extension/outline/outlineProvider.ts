@@ -5,7 +5,6 @@ import {
   type Section,
 } from '../../core/manifest';
 import { exclusionPhrase, sourcePhrase, unknownIds } from '../../core/metadata';
-import { findNode } from '../../core/tree';
 import {
   type DescriptionInput,
   formatPercent,
@@ -51,7 +50,7 @@ export class OutlineProvider
   implements vscode.TreeDataProvider<OutlineElement>, vscode.Disposable
 {
   private readonly emitter = new vscode.EventEmitter<
-    OutlineElement | undefined
+    OutlineElement | OutlineElement[] | undefined
   >();
   readonly onDidChangeTreeData = this.emitter.event;
   /** Elements by key, so the same item is always the same object. */
@@ -59,7 +58,12 @@ export class OutlineProvider
   private readonly subscription: vscode.Disposable;
 
   constructor(private readonly manager: ProjectManager) {
-    this.subscription = manager.onDidChange(() => this.refresh());
+    this.subscription = vscode.Disposable.from(
+      manager.onDidChange(() => this.refresh()),
+      manager.onDidChangeWords(({ project, nodeId }) =>
+        this.refreshCounts(project, nodeId),
+      ),
+    );
   }
 
   dispose(): void {
@@ -69,6 +73,21 @@ export class OutlineProvider
 
   refresh(): void {
     this.emitter.fire(undefined);
+  }
+
+  /**
+   * Redraws the items whose counts include a scribble's words: the
+   * scribble, its ancestors and its section.
+   */
+  private refreshCounts(project: Project, nodeId: string): void {
+    const location = project.locate(nodeId);
+    if (!location) {
+      return;
+    }
+    this.emitter.fire([
+      this.sectionElement(project, location.sectionId),
+      ...location.path.map((node) => this.scribbleElement(project, node.id)),
+    ]);
   }
 
   // -------------------------------------------------------------------------
@@ -178,7 +197,6 @@ export class OutlineProvider
       return projects.map((project) => this.projectElement(project));
     }
     const project = this.project(element);
-    const manifest = project?.manifest;
     if (!project) {
       return [];
     }
@@ -200,8 +218,7 @@ export class OutlineProvider
             this.unlistedFileElement(project, element.sectionId, name),
           );
       case 'scribble': {
-        const location =
-          manifest && findNode(manifest.sections, element.nodeId);
+        const location = project.locate(element.nodeId);
         return this.nodeElements(project, location?.node.children ?? []);
       }
       default:
@@ -245,9 +262,7 @@ export class OutlineProvider
       case 'unlistedFile':
         return this.unlistedElement(project, element.sectionId);
       case 'scribble': {
-        const location =
-          project.manifest &&
-          findNode(project.manifest.sections, element.nodeId);
+        const location = project.locate(element.nodeId);
         if (!location) {
           return undefined;
         }
@@ -358,8 +373,7 @@ export class OutlineProvider
   }
 
   private scribbleItem(project: Project, element: ScribbleElement) {
-    const location =
-      project.manifest && findNode(project.manifest.sections, element.nodeId);
+    const location = project.locate(element.nodeId);
     const scribble = project.scribbles.get(element.nodeId);
     const hasChildren = (location?.node.children?.length ?? 0) > 0;
     const item = new vscode.TreeItem(
@@ -562,8 +576,7 @@ function wordsLine(project: Project, scribble: ScribbleFile): string {
     fraction === undefined || target === undefined
       ? words
       : `${words}, ${formatPercent(fraction, locale)} of ${formatWords(target, locale)}`;
-  const location =
-    project.manifest && findNode(project.manifest.sections, scribble.id);
+  const location = project.locate(scribble.id);
   const total = project.wordTotals().nodes.get(scribble.id);
   return (location?.node.children?.length ?? 0) > 0 && total !== undefined
     ? `${own}  \n${formatWords(total, locale)} including children`

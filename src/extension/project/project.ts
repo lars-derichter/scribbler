@@ -16,7 +16,7 @@ import { deriveTitle } from '../../core/markdown';
 import { MetaResolver } from '../../core/metadata';
 import { explicitTitle } from '../../core/naming';
 import { unlistedFiles } from '../../core/outlineFiles';
-import { walk } from '../../core/tree';
+import { type NodeLocation, nodeLocations, walk } from '../../core/tree';
 import { deepEqual } from '../../core/util';
 import { countWords } from '../../core/wordcount';
 import { projectWords, wordTotals } from '../../core/words';
@@ -77,6 +77,9 @@ export class Project implements vscode.Disposable {
   private brokenText: string | undefined;
   private resolver: MetaResolver | undefined;
   private totals: ReturnType<typeof wordTotals> | undefined;
+  /** Node locations of one manifest version, looked up by `locate`. */
+  private locations:
+    { manifest: Manifest; byId: Map<string, NodeLocation> } | undefined;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(readonly folder: vscode.WorkspaceFolder) {
@@ -101,6 +104,21 @@ export class Project implements vscode.Disposable {
    */
   resolve(nodeId: string): ResolvedMeta | undefined {
     return this.metaResolver()?.resolve(nodeId);
+  }
+
+  /**
+   * Where a node is in the outline. Computed once per manifest version:
+   * the outline asks for every item it draws.
+   */
+  locate(nodeId: string): NodeLocation | undefined {
+    const manifest = this.manifest;
+    if (!manifest) {
+      return undefined;
+    }
+    if (this.locations?.manifest !== manifest) {
+      this.locations = { manifest, byId: nodeLocations(manifest.sections) };
+    }
+    return this.locations.byId.get(nodeId);
   }
 
   /** Words including descendants, per node and per section. */
@@ -223,13 +241,16 @@ export class Project implements vscode.Disposable {
 
   /**
    * Takes an editor's unsaved text for the scribble at `uri`: its words and
-   * metadata (not its title, which stays as saved). Returns true when that
-   * changed anything.
+   * metadata (not its title, which stays as saved). Says what changed:
+   * nothing, only the word count, or more.
    */
-  applyUnsavedText(uri: vscode.Uri, text: string): boolean {
+  applyUnsavedText(
+    uri: vscode.Uri,
+    text: string,
+  ): { changed: 'nothing' | 'words' | 'all'; nodeId?: string } {
     const scribble = this.findByUri(uri);
     if (!scribble?.exists) {
-      return false;
+      return { changed: 'nothing' };
     }
     const { data, error } = splitFrontMatter(text);
     const next: ScribbleFile = {
@@ -243,11 +264,16 @@ export class Project implements vscode.Disposable {
       next.frontMatterError = error;
     }
     if (deepEqual(next, scribble)) {
-      return false;
+      return { changed: 'nothing' };
     }
     this.scribbles.set(scribble.id, next);
+    if (deepEqual({ ...next, words: scribble.words }, scribble)) {
+      // The cascade does not depend on words.
+      this.totals = undefined;
+      return { changed: 'words', nodeId: scribble.id };
+    }
     this.forgetDerived();
-    return true;
+    return { changed: 'all', nodeId: scribble.id };
   }
 
   /**

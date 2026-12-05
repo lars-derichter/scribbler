@@ -247,11 +247,21 @@ function renderScribbles(next: ScribblesState, sameSelection: boolean): void {
   renderProgress(fields.progress, next.progress);
 }
 
+/** What each select was last drawn from, to skip drawing it again. */
+const drawn = new WeakMap<HTMLSelectElement, string>();
+
 function renderSelect(
   select: HTMLSelectElement,
   note: HTMLElement,
   field: SelectField,
 ): void {
+  // Every pause in typing pushes a new state for the word count; rebuilding
+  // unchanged options would also close a select the writer has open.
+  const key = JSON.stringify(field);
+  if (drawn.get(select) === key) {
+    return;
+  }
+  drawn.set(select, key);
   const options = field.options.map(({ value, label }) => {
     const option = document.createElement('option');
     option.value = value;
@@ -451,6 +461,8 @@ for (const [select, field] of [
   [fields.include, 'include'],
 ] as const) {
   select.addEventListener('change', () => {
+    // Draw the next state whatever it is: it shows what was applied.
+    drawn.delete(select);
     if (select.value !== MIXED) {
       setMeta(field, select.value === INHERIT_VALUE ? null : select.value);
     }

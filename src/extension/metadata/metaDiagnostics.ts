@@ -15,6 +15,8 @@ export class MetaDiagnostics implements vscode.Disposable {
   private readonly collection =
     vscode.languages.createDiagnosticCollection('scribbles-metadata');
   private readonly subscription: vscode.Disposable;
+  /** What each file's warnings were made from, by uri. */
+  private readonly inputs = new Map<string, string>();
 
   constructor(private readonly manager: ProjectManager) {
     this.subscription = manager.onDidChange(() => this.update());
@@ -26,16 +28,39 @@ export class MetaDiagnostics implements vscode.Disposable {
     this.collection.dispose();
   }
 
+  /**
+   * Brings the warnings up to date. Only files whose status, label or key
+   * lines changed, or all files of a project whose lists changed, get new
+   * warnings: every pause in typing reloads the project.
+   */
   update(): void {
-    const entries: [vscode.Uri, vscode.Diagnostic[]][] = [];
+    const seen = new Set<string>();
     for (const project of this.manager.list()) {
       const manifest = project.manifest;
       if (!manifest) {
         continue;
       }
+      const lists = JSON.stringify([
+        manifest.statuses.map(({ id }) => id),
+        manifest.labels.map(({ id }) => id),
+      ]);
       for (const scribble of project.scribbles.values()) {
-        const diagnostics = unknownIds(scribble.meta, manifest).map(
-          ({ key, id }) => {
+        const uri = scribble.uri.toString();
+        seen.add(uri);
+        const inputs = JSON.stringify([
+          lists,
+          scribble.meta.status,
+          scribble.meta.label,
+          scribble.keyLines.status,
+          scribble.keyLines.label,
+        ]);
+        if (this.inputs.get(uri) === inputs) {
+          continue;
+        }
+        this.inputs.set(uri, inputs);
+        this.collection.set(
+          scribble.uri,
+          unknownIds(scribble.meta, manifest).map(({ key, id }) => {
             const line = scribble.keyLines[key] ?? 0;
             const diagnostic = new vscode.Diagnostic(
               new vscode.Range(line, 0, line, Number.MAX_SAFE_INTEGER),
@@ -45,15 +70,16 @@ export class MetaDiagnostics implements vscode.Disposable {
             diagnostic.source = SOURCE;
             diagnostic.code = CODES[key];
             return diagnostic;
-          },
+          }),
         );
-        if (diagnostics.length > 0) {
-          entries.push([scribble.uri, diagnostics]);
-        }
       }
     }
-    this.collection.clear();
-    this.collection.set(entries);
+    for (const uri of [...this.inputs.keys()]) {
+      if (!seen.has(uri)) {
+        this.inputs.delete(uri);
+        this.collection.delete(vscode.Uri.parse(uri));
+      }
+    }
   }
 }
 

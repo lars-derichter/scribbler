@@ -99,6 +99,7 @@ export interface TestApi {
   };
   messages: { level: string; text: string }[];
   idle(): Promise<void>;
+  changes(): { all: number; words: number };
   projects(): PlainProject[];
   outline(): Promise<OutlineNode[]>;
   /** An outline element to pass to commands (opaque to tests). */

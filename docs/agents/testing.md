@@ -77,6 +77,8 @@ the e2e tsconfig does not include `src/`. Change both together.
   extends the selection, for multi-select tests.
 - `idle()`: waits until queued loads, reloads and save handling have finished.
   Call it after changing files on disk or saving a document, before asserting.
+- `changes()`: how often the model fired `onDidChange` (`all`) and
+  `onDidChangeWords` (`words`), to check that typing stays a words-only change.
 - `messages`: every notification shown, as `{ level, text }`.
 - `prompter`: a `QueuedPrompter` that replaces input boxes, confirmations and
   pickers. `queue(...answers)` queues answers in order: a string (or `undefined`

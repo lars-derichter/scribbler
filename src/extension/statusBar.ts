@@ -87,6 +87,10 @@ export class WordCountStatusBar implements vscode.Disposable {
         }
         this.update();
       }),
+      manager.onDidChangeWords(({ project }) => {
+        sessions.update(project);
+        this.update();
+      }),
       vscode.window.onDidChangeActiveTextEditor(() => this.update()),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration('scribbles.statusBar.enabled')) {

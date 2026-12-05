@@ -11,6 +11,7 @@ import {
   moveDown,
   moveNodes,
   moveUp,
+  nodeLocations,
   outdent,
   removeNodes,
   restoreNodes,
@@ -106,6 +107,23 @@ describe('queries', () => {
       depth: 1,
     });
     expect(findNode(sample(), 'nope')).toBeUndefined();
+  });
+
+  it('maps every node to the location findNode gives', () => {
+    const sections = sample();
+    const locations = nodeLocations(sections);
+    expect([...locations.keys()]).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'n1',
+      'old',
+    ]);
+    for (const [id, location] of locations) {
+      expect(location).toEqual(findNode(sections, id));
+    }
   });
 
   it('walks in outline order', () => {

@@ -63,6 +63,8 @@ suite('Word counts and targets', () => {
   test('counts follow unsaved text while typing', async () => {
     const uri = vscode.Uri.file(file('draft', 'scene-3.md'));
     const editor = await vscode.window.showTextDocument(uri);
+    await api.idle();
+    const before = api.changes();
     await editor.edit((edit) =>
       edit.insert(new vscode.Position(2, 0), 'Three more words. '),
     );
@@ -70,6 +72,17 @@ suite('Word counts and targets', () => {
       async () => (await description('sc3')) === '7 words · excluded',
     );
     assert.equal(await description('ch2'), '5 words · 12 total · excluded');
+    // Only the counts changed: no whole-project change.
+    assert.deepEqual(api.changes(), {
+      all: before.all,
+      words: before.words + 1,
+    });
+
+    // Front matter typed by hand is a whole change.
+    await editor.edit((edit) =>
+      edit.insert(new vscode.Position(0, 0), '---\nstatus: final\n---\n'),
+    );
+    await waitFor(() => api.changes().all === before.all + 1);
     assert.equal(
       read(file('draft', 'scene-3.md')),
       '# Scene 3\n\nBen arrives.\n',

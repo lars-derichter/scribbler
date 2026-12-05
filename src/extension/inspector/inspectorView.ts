@@ -67,6 +67,7 @@ export class InspectorView
       this.log,
       vscode.window.registerWebviewViewProvider(INSPECTOR_VIEW, this),
       manager.onDidChange(() => this.update()),
+      manager.onDidChangeWords(() => this.update()),
       outline.treeView.onDidChangeSelection(() => this.update()),
       outline.treeView.onDidChangeVisibility(() => this.update()),
       vscode.window.onDidChangeActiveTextEditor(() => this.update()),

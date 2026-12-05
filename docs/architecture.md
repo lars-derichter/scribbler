@@ -77,3 +77,11 @@ operation to `manifest.sections`, moves files for any `sectionChanges`, and
 writes the result with `updateManifestDocument`. Titles and metadata come from
 each file: `splitFrontMatter`, then `deriveTitle` and `readScribbleMeta`, then
 `resolveMeta` with the ancestors' metadata for what the tree and inspector show.
+
+`ProjectManager.onDidChange` fires when a project changed and every view
+redraws. Typing in a scribble counts its unsaved text a moment after the last
+keystroke; when only the word count changed, `onDidChangeWords` fires instead,
+and only the views that show counts update (the scribble's outline items with
+their ancestors and section, the status bar, the Inspector). Node locations are
+computed once per manifest version (`Project.locate`), and the metadata warnings
+are rebuilt only for files whose status, label or key lines changed.

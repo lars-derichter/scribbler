@@ -57,6 +57,8 @@ export interface TestApi {
   readonly messages: { level: string; text: string }[];
   /** Waits until pending loads and reloads have finished. */
   idle(): Promise<void>;
+  /** How often the model fired a whole change and a words-only change. */
+  changes(): { all: number; words: number };
   projects(): PlainProject[];
   /** The whole Outline view, as `getChildren` and `getTreeItem` return it. */
   outline(): Promise<OutlineNode[]>;
@@ -109,6 +111,9 @@ export function createTestApi(
   setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
   const { provider } = outline;
+  const changes = { all: 0, words: 0 };
+  manager.onDidChange(() => changes.all++);
+  manager.onDidChangeWords(() => changes.words++);
   const plainTree = async (element?: OutlineElement): Promise<OutlineNode[]> =>
     Promise.all(
       provider.getChildren(element).map(async (child) => {
@@ -153,6 +158,7 @@ export function createTestApi(
     prompter,
     messages: shownMessages,
     idle: () => manager.idle(),
+    changes: () => ({ ...changes }),
     projects: () => manager.list().map(plainProject),
     outline: () => plainTree(),
     element: (folder, id) => {

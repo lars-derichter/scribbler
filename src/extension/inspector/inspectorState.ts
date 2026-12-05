@@ -7,7 +7,6 @@ import {
   sourcePhrase,
   unknownIds,
 } from '../../core/metadata';
-import { findNode } from '../../core/tree';
 import { formatNumber, formatPercent, progress } from '../../core/words';
 import { MANIFEST_FILE, type Project } from '../project/project';
 import {
@@ -207,7 +206,7 @@ export function scribblesState(
   const subtree = new Set<string>();
   let hasChildren = false;
   for (const { scribble } of scribbles) {
-    const node = findNode(manifest.sections, scribble.id)?.node;
+    const node = project.locate(scribble.id)?.node;
     const visit = (current: typeof node) => {
       if (!current) {
         return;
