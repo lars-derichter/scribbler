@@ -114,6 +114,39 @@ describe('autoRenameTarget', () => {
     ).toBeUndefined();
   });
 
+  it('renames collision variants of the previous title', () => {
+    expect(
+      autoRenameTarget({
+        previousTitle: 'The Storm',
+        title: 'Calm Sea',
+        fileName: 'the-storm-2.md',
+        taken,
+      }),
+    ).toBe('calm-sea.md');
+  });
+
+  it('keeps names the writer chose', () => {
+    expect(
+      autoRenameTarget({
+        previousTitle: 'Opening',
+        title: 'Prologue',
+        fileName: '01-opening.md',
+        taken,
+      }),
+    ).toBeUndefined();
+  });
+
+  it('does nothing without a previous explicit title', () => {
+    expect(
+      autoRenameTarget({
+        previousTitle: undefined,
+        title: 'Research Notes',
+        fileName: 'notes.md',
+        taken,
+      }),
+    ).toBeUndefined();
+  });
+
   it('does nothing when the name already fits the new title', () => {
     expect(
       autoRenameTarget({

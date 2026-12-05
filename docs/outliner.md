@@ -107,8 +107,13 @@ file, even with unsaved changes; those stay unsaved.
 
 You can also just edit the title in the file. When you save, Scribbles renames
 the file to match the new title. Turn this off with the setting
-`scribbles.autoRenameFiles`; **Rename Scribble** still renames the file. A file
-whose title comes from its file name (no heading) is never renamed on save.
+`scribbles.autoRenameFiles`; **Rename Scribble** still renames the file.
+
+Renaming on save only touches files that Scribbles named: files whose name still
+matches their old title, such as `the-storm.md` or `the-storm-2.md` for "The
+Storm". A name you chose yourself, such as `01-opening.md`, stays, and so does a
+file without a title of its own (no heading, or no `title` in frontmatter mode).
+**Rename Scribble** renames any file.
 
 When the rename cannot happen yet, for example because `scribbles.yaml` has
 errors or unsaved changes, Scribbles says so once and tries again on the next

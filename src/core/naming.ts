@@ -60,8 +60,11 @@ export function renameTarget(input: {
 
 /**
  * Auto-rename on save: a new file name when the explicit title changed since
- * the last save and the file name no longer fits it. A title that falls back
- * to the file name never triggers a rename.
+ * the last save and the file name no longer fits it. Only files that
+ * Scribbles named, whose name fits the previous title (`the-storm.md`,
+ * `the-storm-2.md` for "The Storm"), are renamed: a name the writer chose,
+ * such as `01-opening.md`, stays. A title that falls back to the file name
+ * never triggers a rename.
  */
 export function autoRenameTarget(input: {
   previousTitle: string | undefined;
@@ -69,7 +72,12 @@ export function autoRenameTarget(input: {
   fileName: string;
   taken: ReadonlySet<string>;
 }): string | undefined {
-  if (input.title === undefined || input.title === input.previousTitle) {
+  if (
+    input.title === undefined ||
+    input.previousTitle === undefined ||
+    input.title === input.previousTitle ||
+    !fileNameFitsSlug(input.fileName, slugify(input.previousTitle))
+  ) {
     return undefined;
   }
   return renameTarget({
