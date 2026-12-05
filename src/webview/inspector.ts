@@ -14,6 +14,7 @@ import {
   type SelectField,
   type WebviewMessage,
 } from '../core/inspectorProtocol';
+import { parseTarget } from '../core/wordTarget';
 
 declare function acquireVsCodeApi(): {
   postMessage(message: WebviewMessage): void;
@@ -60,7 +61,8 @@ root.innerHTML = `
   </div>
   <div class="field">
     <label for="target">Word target</label>
-    <input id="target" type="number" min="1" step="1" inputmode="numeric" placeholder="No target">
+    <input id="target" type="text" inputmode="numeric" placeholder="No target" aria-describedby="target-error">
+    <div id="target-error" class="note error" role="alert" hidden></div>
   </div>
   <dl class="facts">
     <dt>Words</dt><dd id="words"></dd>
@@ -80,7 +82,8 @@ root.innerHTML = `
   </dl>
   <div class="field">
     <label for="project-target">Project target</label>
-    <input id="project-target" type="number" min="1" step="1" inputmode="numeric" placeholder="No target" aria-describedby="project-progress-text">
+    <input id="project-target" type="text" inputmode="numeric" placeholder="No target" aria-describedby="project-target-error project-progress-text">
+    <div id="project-target-error" class="note error" role="alert" hidden></div>
     <div id="project-progress" class="progress-field" hidden>
       <div class="progress" role="progressbar" aria-labelledby="project-progress-text" aria-valuemin="0" aria-valuemax="100"><div class="bar"></div></div>
       <div id="project-progress-text" class="note"></div>
@@ -88,7 +91,8 @@ root.innerHTML = `
   </div>
   <div class="field">
     <label for="session-target">Session target</label>
-    <input id="session-target" type="number" min="1" step="1" inputmode="numeric" placeholder="No target" aria-describedby="session-progress-text">
+    <input id="session-target" type="text" inputmode="numeric" placeholder="No target" aria-describedby="session-target-error session-progress-text">
+    <div id="session-target-error" class="note error" role="alert" hidden></div>
     <div id="session-progress" class="progress-field" hidden>
       <div class="progress" role="progressbar" aria-labelledby="session-progress-text" aria-valuemin="0" aria-valuemax="100"><div class="bar"></div></div>
       <div id="session-progress-text" class="note"></div>
@@ -120,6 +124,7 @@ const fields = {
   include: byId<HTMLSelectElement>('include'),
   includeNote: byId<HTMLDivElement>('include-note'),
   target: byId<HTMLInputElement>('target'),
+  targetError: byId<HTMLDivElement>('target-error'),
   words: byId<HTMLElement>('words'),
   totalLabel: byId<HTMLElement>('total-label'),
   total: byId<HTMLElement>('total'),
@@ -129,8 +134,10 @@ const fields = {
   sessionLabel: byId<HTMLElement>('session-label'),
   sessionWords: byId<HTMLElement>('session-words'),
   projectTarget: byId<HTMLInputElement>('project-target'),
+  projectTargetError: byId<HTMLDivElement>('project-target-error'),
   projectProgress: byId<HTMLDivElement>('project-progress'),
   sessionTarget: byId<HTMLInputElement>('session-target'),
+  sessionTargetError: byId<HTMLDivElement>('session-target-error'),
   sessionProgress: byId<HTMLDivElement>('session-progress'),
 };
 
@@ -215,6 +222,9 @@ function renderScribbles(next: ScribblesState, sameSelection: boolean): void {
     : '';
   renderSelect(fields.include, fields.includeNote, next.include);
 
+  if (!sameSelection) {
+    resetTarget(fields.target, fields.targetError, next.target);
+  }
   setText(
     fields.target,
     typeof next.target === 'number' ? String(next.target) : '',
@@ -259,6 +269,10 @@ function renderProject(next: ProjectState, sameSelection: boolean): void {
   fields.sessionWords.textContent = next.sessionWords ?? '';
   fields.sessionWords.hidden = next.sessionWords === undefined;
   fields.sessionLabel.hidden = next.sessionWords === undefined;
+  if (!sameSelection) {
+    resetTarget(fields.projectTarget, fields.projectTargetError, undefined);
+    resetTarget(fields.sessionTarget, fields.sessionTargetError, undefined);
+  }
   setText(
     fields.projectTarget,
     next.projectTarget === undefined ? '' : String(next.projectTarget),
@@ -330,14 +344,55 @@ function commitSynopsis(): void {
   setMeta('synopsis', fields.synopsis.value);
 }
 
-/** A whole number above 0, `null` for empty, `undefined` when invalid. */
-function readTarget(input: HTMLInputElement): number | null | undefined {
-  const text = input.value.trim();
-  if (text === '') {
-    return null;
+/**
+ * Reads a word target field. An invalid entry shows why under the field
+ * and stays for the writer to fix; it returns undefined.
+ */
+function readTarget(
+  input: HTMLInputElement,
+  error: HTMLElement,
+): number | null | undefined {
+  const result = parseTarget(input.value);
+  error.hidden = result.ok;
+  error.textContent = result.ok ? '' : result.error;
+  if (result.ok) {
+    input.removeAttribute('aria-invalid');
+    return result.value;
   }
-  const value = Number(text);
-  return Number.isInteger(value) && value > 0 ? value : undefined;
+  input.setAttribute('aria-invalid', 'true');
+  return undefined;
+}
+
+/** Shows `value` in a target field again and clears its error. */
+function resetTarget(
+  input: HTMLInputElement,
+  error: HTMLElement,
+  value: number | null | undefined,
+): void {
+  input.value = typeof value === 'number' ? String(value) : '';
+  input.removeAttribute('aria-invalid');
+  error.hidden = true;
+}
+
+/**
+ * Word target fields commit on Enter or when the writer leaves them, not
+ * on every keystroke; Escape restores the current value.
+ */
+function onTargetCommit(
+  input: HTMLInputElement,
+  error: HTMLElement,
+  commit: () => void,
+  current: () => number | null | undefined,
+): void {
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      commit();
+    } else if (event.key === 'Escape') {
+      resetTarget(input, error, current());
+    }
+  });
+  input.addEventListener('blur', commit);
 }
 
 views.scribbles.addEventListener('submit', (event) => event.preventDefault());
@@ -392,45 +447,50 @@ for (const [select, field] of [
   });
 }
 
-fields.target.addEventListener('change', () => {
-  if (state.kind !== 'scribbles') {
-    return;
-  }
-  const value = readTarget(fields.target);
-  if (value === undefined) {
-    fields.target.value =
-      typeof state.target === 'number' ? String(state.target) : '';
-    return;
-  }
-  if (value !== (state.target ?? null)) {
-    setMeta('target', value);
-  }
-});
+onTargetCommit(
+  fields.target,
+  fields.targetError,
+  () => {
+    if (state.kind !== 'scribbles') {
+      return;
+    }
+    const value = readTarget(fields.target, fields.targetError);
+    if (value !== undefined && value !== (state.target ?? null)) {
+      setMeta('target', value);
+    }
+  },
+  () => (state.kind === 'scribbles' ? state.target : undefined),
+);
 
-for (const [input, target] of [
-  [fields.projectTarget, 'project'],
-  [fields.sessionTarget, 'session'],
+for (const [input, error, target] of [
+  [fields.projectTarget, fields.projectTargetError, 'project'],
+  [fields.sessionTarget, fields.sessionTargetError, 'session'],
 ] as const) {
-  input.addEventListener('change', () => {
-    if (state.kind !== 'project') {
-      return;
-    }
-    const current =
-      target === 'project' ? state.projectTarget : state.sessionTarget;
-    const value = readTarget(input);
-    if (value === undefined) {
-      input.value = current === undefined ? '' : String(current);
-      return;
-    }
-    if (value !== (current ?? null)) {
-      post({
-        type: 'setProjectTarget',
-        projectKey: state.projectKey,
-        target,
-        value,
-      });
-    }
-  });
+  const current = () =>
+    state.kind !== 'project'
+      ? undefined
+      : target === 'project'
+        ? state.projectTarget
+        : state.sessionTarget;
+  onTargetCommit(
+    input,
+    error,
+    () => {
+      if (state.kind !== 'project') {
+        return;
+      }
+      const value = readTarget(input, error);
+      if (value !== undefined && value !== (current() ?? null)) {
+        post({
+          type: 'setProjectTarget',
+          projectKey: state.projectKey,
+          target,
+          value,
+        });
+      }
+    },
+    current,
+  );
 }
 
 window.addEventListener('message', (event: MessageEvent<ExtensionMessage>) => {

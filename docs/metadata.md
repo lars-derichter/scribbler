@@ -47,7 +47,8 @@ change it in place:
 - **Status**, **Label** and **Include in export**: pick a value, or **Inherit**
   to take it from above. Under an inherited value, a muted line says where it
   comes from.
-- **Word target**: leave it empty for no target.
+- **Word target**: type a number and press Enter or move on to another field;
+  leave it empty for no target. Escape restores the current target.
 
 Below the fields are the words in the scribble, the words including its
 children, and a bar that shows the progress toward the target.

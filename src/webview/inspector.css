@@ -51,6 +51,14 @@ dt {
   line-height: 1.4;
 }
 
+.note.error {
+  color: var(--vscode-errorForeground);
+}
+
+[aria-invalid='true'] {
+  border-color: var(--vscode-inputValidation-errorBorder);
+}
+
 input,
 textarea,
 select {

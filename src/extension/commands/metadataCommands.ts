@@ -6,7 +6,6 @@ import {
   labelChoices,
   labelIdFor,
   NEW_LABEL,
-  parseTarget,
   statusChoices,
 } from '../../core/choices';
 import {
@@ -15,6 +14,7 @@ import {
   type Manifest,
 } from '../../core/manifest';
 import { LABEL_COLORS, nextLabelColor } from '../../core/metadata';
+import { parseTarget } from '../../core/wordTarget';
 import { showStatus, UserError } from '../notify';
 import { writeFrontMatter } from '../metadata/frontMatterWriter';
 import {
