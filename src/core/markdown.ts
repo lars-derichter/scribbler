@@ -45,10 +45,25 @@ export function getHeadings(body: string): Heading[] {
   return headings;
 }
 
-/** The heading that opens the body (blank lines before it allowed). */
+/**
+ * The heading that opens the body. Blank lines and HTML comments before it
+ * are allowed (`<!-- todo -->`, Scrivenings markers).
+ */
 export function getTitleHeading(body: string): Heading | undefined {
-  const first = md.parse(body, {})[0];
-  return first?.type === 'heading_open' ? getHeadings(body)[0] : undefined;
+  const first = md
+    .parse(body, {})
+    .find(
+      (token) => !(token.type === 'html_block' && isComment(token.content)),
+    );
+  if (first?.type !== 'heading_open' || !first.map) {
+    return undefined;
+  }
+  const startLine = first.map[0];
+  return getHeadings(body).find((heading) => heading.startLine === startLine);
+}
+
+function isComment(html: string): boolean {
+  return /^\s*(?:<!--[\s\S]*?-->\s*)+$/.test(html);
 }
 
 /**
@@ -69,18 +84,27 @@ export function setTitle(body: string, title: string): string {
     const closing = /[ \t]+#+[ \t]*$/.exec(line.slice(prefix.length))?.[0];
     lines.text[heading.startLine] =
       (text ? `${prefix} ${text}` : prefix) + (closing ?? '');
-  } else if (text) {
-    // Setext: the text lines become one line, the underline stays.
-    replaceLines(lines, heading.startLine, heading.endLine - 1, text);
-  } else {
-    // An empty setext heading does not exist; fall back to ATX.
-    replaceLines(
-      lines,
-      heading.startLine,
-      heading.endLine,
-      '#'.repeat(heading.level),
-    );
+    return joinLines(lines);
   }
+  if (text) {
+    // Setext: the text lines become one line, the underline stays...
+    const setext = { text: [...lines.text], eol: [...lines.eol] };
+    replaceLines(setext, heading.startLine, heading.endLine - 1, text);
+    const result = joinLines(setext);
+    const check = getTitleHeading(result);
+    if (check?.kind === 'setext' && check.text === text) {
+      return result;
+    }
+    // ...unless the text would start a list, quote or other block
+    // (`1. The Beginning`, `> x`): then it becomes an ATX heading.
+  }
+  const hashes = '#'.repeat(heading.level);
+  replaceLines(
+    lines,
+    heading.startLine,
+    heading.endLine,
+    text ? `${hashes} ${text}` : hashes,
+  );
   return joinLines(lines);
 }
 
@@ -215,9 +239,10 @@ function replaceLines(
 }
 
 /**
- * Escapes a trailing run of `#` that ATX syntax would read as a closing
- * sequence (`Take #` → `Take \#`), so the text survives as written.
+ * Escapes heading text for an ATX heading: a trailing run of `#` would read
+ * as a closing sequence (`Take #` → `Take \#`). Everything else is safe on
+ * an ATX line.
  */
-function escapeHeadingText(text: string): string {
+export function escapeHeadingText(text: string): string {
   return text.replace(/(^|[ \t])(#+)$/, '$1\\$2');
 }

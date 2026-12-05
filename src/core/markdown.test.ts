@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   deriveTitle,
+  escapeHeadingText,
   getHeadings,
   getTitleHeading,
   setHeadingLevel,
@@ -74,6 +75,20 @@ describe('getTitleHeading', () => {
     });
   });
 
+  it('skips leading HTML comments (QC repro)', () => {
+    expect(
+      getTitleHeading('<!-- todo: rewrite -->\n# Old\n\nText\n'),
+    ).toMatchObject({ text: 'Old', startLine: 1 });
+    expect(
+      getTitleHeading('<!-- a -->\n\n<!--\nb\n-->\nTitle\n===\n'),
+    ).toMatchObject({ text: 'Title', kind: 'setext', startLine: 5 });
+  });
+
+  it('does not skip other HTML blocks', () => {
+    expect(getTitleHeading('<div>x</div>\n\n# Later\n')).toBeUndefined();
+    expect(getTitleHeading('<!-- a --> text\n\n# Later\n')).toBeUndefined();
+  });
+
   it('returns nothing when text comes first', () => {
     expect(getTitleHeading('Intro.\n\n# Later\n')).toBeUndefined();
     expect(getTitleHeading('```\n# code\n```\n# Later\n')).toBeUndefined();
@@ -93,6 +108,40 @@ describe('setTitle', () => {
     ['# Old\r\n\r\nText\r\n', '# New\r\n\r\nText\r\n'],
   ])('replaces the title in %j', (body, expected) => {
     expect(setTitle(body, 'New')).toBe(expected);
+  });
+
+  it('replaces a title after a leading comment instead of adding one (QC repro)', () => {
+    expect(setTitle('<!-- todo: rewrite -->\n# Old\n\nText\n', 'New')).toBe(
+      '<!-- todo: rewrite -->\n# New\n\nText\n',
+    );
+    expect(
+      deriveTitle({
+        titleMode: 'heading',
+        body: '<!-- todo -->\n# Old\n',
+        data: {},
+        fileName: 'old-file.md',
+      }),
+    ).toBe('Old');
+  });
+
+  it.each([
+    ['1. The Beginning', 'Old\n===\n\nText\n', '# 1. The Beginning\n\nText\n'],
+    ['- Prologue', 'Old\n---\n\nText\n', '## - Prologue\n\nText\n'],
+    ['> Quote', 'Old\n===\n', '# > Quote\n'],
+    ['# Hash', 'Old\n===\n', '# # Hash\n'],
+    ['<div>', 'Old\n===\n', '# <div>\n'],
+  ])(
+    'writes a setext title %j that would change the block as ATX (QC repro)',
+    (title, body, expected) => {
+      const result = setTitle(body, title);
+      expect(result).toBe(expected);
+      expect(getTitleHeading(result)?.text).toBe(title.trim());
+    },
+  );
+
+  it('keeps setext style for titles that stay headings', () => {
+    expect(setTitle('Old\n===\n', '+1 Chapter')).toBe('+1 Chapter\n===\n');
+    expect(setTitle('Old\n---\n', '===')).toBe('===\n---\n');
   });
 
   it('inserts a title when there is none', () => {
@@ -118,6 +167,18 @@ describe('setTitle', () => {
   it('leaves an empty heading for an empty title', () => {
     expect(setTitle('## Old ##\n', '')).toBe('## ##\n');
     expect(setTitle('Old\n---\nText', ' ')).toBe('##\nText');
+  });
+});
+
+describe('escapeHeadingText', () => {
+  it.each([
+    ['Take #', 'Take \\#'],
+    ['Take ##', 'Take \\##'],
+    ['###', '\\###'],
+    ['C#', 'C#'],
+    ['# middle # ok', '# middle # ok'],
+  ])('escapes %j as %j', (text, escaped) => {
+    expect(escapeHeadingText(text)).toBe(escaped);
   });
 });
 
