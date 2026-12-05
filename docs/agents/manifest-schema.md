@@ -58,8 +58,10 @@ so a manifest from a newer minor version survives a round trip.
   `parent` is `null` for a direct child of the section. Only the trashed root
   carries it, its descendants travel along. Nodes trashed together record their
   index as if removed one by one in outline order, and `restoreNodes` restores
-  last-trashed first, so every node lands back in its place. Moving a node out
-  of the trash in any other way drops `trashedFrom`.
+  last-trashed first, so every node lands back in its place. Only direct
+  children of the trash section carry `trashedFrom`: a node moved or indented
+  below another trashed node, or moved out of the trash in any other way, loses
+  it, and restored subtrees carry none.
 
 ### Export presets
 

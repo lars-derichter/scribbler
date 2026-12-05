@@ -796,6 +796,80 @@ describe('trash and restore', () => {
     );
   });
 
+  it('records no origin for a node moved below a trashed node (QC repro)', () => {
+    let sections = ok(trashNodes(sample(), ['a']));
+    sections = ok(
+      moveNodes(sections, ['e'], {
+        sectionId: 'trash',
+        parentId: 'a',
+        index: 0,
+      }),
+    );
+    expect(findNode(sections, 'e')?.node.trashedFrom).toBeUndefined();
+    sections = ok(restoreNodes(sections, ['a']));
+    expect(show(sections)).toBe('draft: a(e b c(d)) | notes: n1 | trash: old');
+    expect(flatten(sections).some((l) => l.node.trashedFrom)).toBe(false);
+    sections = ok(trashNodes(sections, ['e']));
+    expect(findNode(sections, 'e')?.node.trashedFrom).toEqual({
+      section: 'draft',
+      parent: 'a',
+      index: 0,
+    });
+  });
+
+  it('drops the origin of a trash root indented under another (QC repro)', () => {
+    let sections = ok(trashNodes(sample(), ['e']));
+    sections = ok(trashNodes(sections, ['a']));
+    sections = indent(sections, ['a']);
+    expect(show(sections)).toBe('draft: | notes: n1 | trash: old e(a(b c(d)))');
+    expect(findNode(sections, 'a')?.node.trashedFrom).toBeUndefined();
+    sections = ok(restoreNodes(sections, ['e']));
+    expect(show(sections)).toBe('draft: e(a(b c(d))) | notes: n1 | trash: old');
+    expect(flatten(sections).some((l) => l.node.trashedFrom)).toBe(false);
+  });
+
+  it('drops origins from restored descendants and outdented trash children', () => {
+    const sections = outline('', '', 'p(q)');
+    sections[2]!.children[0]!.trashedFrom = {
+      section: 'draft',
+      parent: null,
+      index: 0,
+    };
+    sections[2]!.children[0]!.children![0]!.trashedFrom = {
+      section: 'notes',
+      parent: null,
+      index: 0,
+    };
+    const restored = ok(restoreNodes(deepFreeze(sections), ['p']));
+    expect(findNode(restored, 'q')?.node.trashedFrom).toBeUndefined();
+    const plain = outline('', '', 'p(q)');
+    plain[2]!.children[0]!.trashedFrom = {
+      section: 'draft',
+      parent: null,
+      index: 0,
+    };
+    const outdented = outdent(deepFreeze(plain), ['q']);
+    expect(findNode(outdented, 'q')?.node.trashedFrom).toBeUndefined();
+    expect(findNode(outdented, 'p')?.node.trashedFrom).toBeDefined();
+  });
+
+  it('drops origins from inserted nodes outside the trash root', () => {
+    const inserted = ok(
+      insertNodes(
+        sample(),
+        [
+          {
+            id: 'x',
+            file: 'x.md',
+            trashedFrom: { section: 'a', parent: null, index: 0 },
+          },
+        ],
+        { sectionId: 'draft', parentId: null, index: 0 },
+      ),
+    );
+    expect(findNode(inserted, 'x')?.node.trashedFrom).toBeUndefined();
+  });
+
   it('returns the input when nothing in the selection is trashed', () => {
     const sections = sample();
     const result = restoreNodes(sections, ['a']);

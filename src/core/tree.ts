@@ -236,7 +236,7 @@ export function insertNodes(
   }
   const copy = clone(sections);
   insertAt(copy, structuredClone([...nodes]), target);
-  return { ok: true, sections: copy, changes: [] };
+  return { ok: true, sections: keepRootOrigins(copy), changes: [] };
 }
 
 /** Removes nodes with their subtrees; `removed` is in outline order. */
@@ -292,13 +292,16 @@ export function moveNodes(
       location.index < target.index,
   ).length;
 
-  const toTrash = findSection(sections, target.sectionId)?.kind === 'trash';
+  // Only a direct child of the trash section records where it came from.
+  const toTrashRoot =
+    findSection(sections, target.sectionId)?.kind === 'trash' &&
+    target.parentId === null;
   const origins = trashOrigins(selected);
   const copy = clone(sections);
   const nodes = selected.map(({ node, sectionId }) => {
     const detached = detach(copy, node.id);
     const fromTrash = findSection(sections, sectionId)?.kind === 'trash';
-    if (!toTrash) {
+    if (!toTrashRoot) {
       delete detached.trashedFrom;
     } else if (!fromTrash) {
       detached.trashedFrom = origins.get(node.id);
@@ -318,6 +321,7 @@ export function moveNodes(
   renameColliding(arriving, taken);
 
   insertAt(copy, nodes, { ...target, index: target.index - before });
+  keepRootOrigins(copy);
   return { ok: true, sections: copy, changes: sectionChanges(sections, copy) };
 }
 
@@ -359,7 +363,7 @@ export function indent(
     previous.children = [...(previous.children ?? []), location.node];
     changed = true;
   }
-  return changed ? copy : (sections as Section[]);
+  return changed ? keepRootOrigins(copy) : (sections as Section[]);
 }
 
 /**
@@ -384,7 +388,7 @@ export function outdent(
     siblingsOf(copy, parent).splice(parent.index + 1, 0, location.node);
     changed = true;
   }
-  return changed ? copy : (sections as Section[]);
+  return changed ? keepRootOrigins(copy) : (sections as Section[]);
 }
 
 /**
@@ -461,6 +465,7 @@ export function restoreNodes(
     }
     queue = later;
   }
+  keepRootOrigins(copy);
   return { ok: true, sections: copy, changes: sectionChanges(sections, copy) };
 }
 
@@ -617,6 +622,21 @@ function restoreOne(
   insertAt(sections, [detached], target);
 }
 
+/**
+ * Drops `trashedFrom` from every node that is not a direct child of the trash
+ * section: descendants of trashed nodes, nodes indented inside the trash,
+ * restored subtrees. Mutates and returns `sections`.
+ */
+function keepRootOrigins(sections: Section[]): Section[] {
+  walk(sections, ({ node, sectionId, depth }) => {
+    const trash = findSection(sections, sectionId)?.kind === 'trash';
+    if (node.trashedFrom && (!trash || depth > 1)) {
+      delete node.trashedFrom;
+    }
+  });
+  return sections;
+}
+
 function nodeFiles(nodes: readonly ScribbleNode[]): string[] {
   return nodes.flatMap((node) => [
     node.file,
@@ -680,5 +700,5 @@ function shiftAmongSiblings(
       changed = true;
     }
   }
-  return changed ? copy : (sections as Section[]);
+  return changed ? keepRootOrigins(copy) : (sections as Section[]);
 }
