@@ -1,3 +1,9 @@
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+
 /**
  * Polls `predicate` until it returns true, or fails after `timeoutMs`.
  * A predicate that throws counts as "not yet"; the last error is attached to
@@ -25,4 +31,129 @@ export async function waitFor(
     }
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
+}
+
+// ---------------------------------------------------------------------------
+// Extension and workspace helpers. The workspace is a .code-workspace file
+// (see .vscode-test.mjs) whose first folder is a copy of fixtures/basic.
+
+export const EXTENSION_ID = 'lars-derichter.scribbles';
+
+/** A node of the outline as the test API returns it. */
+export interface OutlineNode {
+  id: string;
+  kind: string;
+  label: string;
+  description?: string;
+  tooltip?: string;
+  icon?: string;
+  contextValue?: string;
+  resourceUri?: string;
+  collapsible: 'none' | 'collapsed' | 'expanded';
+  children: OutlineNode[];
+}
+
+export interface PlainNode {
+  id: string;
+  file: string;
+  title: string;
+  words: number;
+  exists: boolean;
+  children: PlainNode[];
+}
+
+export interface PlainProject {
+  folder: string;
+  title: string;
+  errors: { message: string; line?: number }[];
+  sections: {
+    id: string;
+    title: string;
+    folder: string;
+    files: string[];
+    children: PlainNode[];
+  }[];
+}
+
+/** Mirrors src/extension/testApi.ts (kept loose: out of this tsconfig). */
+export interface TestApi {
+  prompter: {
+    queue(...answers: unknown[]): void;
+    pending(): number;
+    asked: string[];
+  };
+  messages: { level: string; text: string }[];
+  idle(): Promise<void>;
+  projects(): PlainProject[];
+  [key: string]: unknown;
+}
+
+export async function getApi(): Promise<TestApi> {
+  const extension = vscode.extensions.getExtension<TestApi>(EXTENSION_ID);
+  assert.ok(extension, `${EXTENSION_ID} is not installed`);
+  const api = await extension.activate();
+  assert.ok(api, 'The extension returned no test API');
+  return api;
+}
+
+const FIXTURES = path.resolve(__dirname, '..', 'test', 'e2e', 'fixtures');
+
+/** Copies a fixture to a new temp folder named after it; returns the path. */
+export function copyFixture(name: string): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbles-test-'));
+  const target = path.join(root, name);
+  fs.cpSync(path.join(FIXTURES, name), target, { recursive: true });
+  return target;
+}
+
+/** A new, empty temp folder called `name`. */
+export function emptyFolder(name: string): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbles-test-'));
+  const target = path.join(root, name);
+  fs.mkdirSync(target);
+  return target;
+}
+
+function folderIndex(dir: string): number {
+  return (vscode.workspace.workspaceFolders ?? []).findIndex(
+    (folder) => folder.uri.fsPath === vscode.Uri.file(dir).fsPath,
+  );
+}
+
+/** Adds `dir` as the last workspace folder and waits until it is there. */
+export async function addFolder(dir: string): Promise<vscode.WorkspaceFolder> {
+  const count = vscode.workspace.workspaceFolders?.length ?? 0;
+  assert.ok(
+    vscode.workspace.updateWorkspaceFolders(count, 0, {
+      uri: vscode.Uri.file(dir),
+    }),
+  );
+  await waitFor(() => folderIndex(dir) >= 0);
+  const folder = vscode.workspace.workspaceFolders?.[folderIndex(dir)];
+  assert.ok(folder);
+  return folder;
+}
+
+export async function removeFolder(dir: string): Promise<void> {
+  const index = folderIndex(dir);
+  if (index < 0) {
+    return;
+  }
+  assert.ok(vscode.workspace.updateWorkspaceFolders(index, 1));
+  await waitFor(() => folderIndex(dir) < 0);
+}
+
+/** The test API's view of the project in `dir`. */
+export function projectAt(api: TestApi, dir: string): PlainProject | undefined {
+  return api
+    .projects()
+    .find((project) => project.folder === vscode.Uri.file(dir).fsPath);
+}
+
+export function read(file: string): string {
+  return fs.readFileSync(file, 'utf8');
+}
+
+export async function closeAllEditors(): Promise<void> {
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
 }

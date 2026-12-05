@@ -26,8 +26,52 @@
         "command": "scribbles.hello",
         "title": "Show Version",
         "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.createProject",
+        "title": "Create Project",
+        "category": "Scribbles",
+        "icon": "$(add)"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "scribbles",
+          "title": "Scribbles",
+          "icon": "media/scribbles.svg"
+        }
+      ]
+    },
+    "views": {
+      "scribbles": [
+        {
+          "id": "scribbles.outline",
+          "name": "Outline",
+          "contextualTitle": "Scribbles"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "scribbles.outline",
+        "when": "workbenchState == empty",
+        "contents": "Scribbles turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Open Folder](command:vscode.openFolder)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/getting-started.md)"
+      },
+      {
+        "view": "scribbles.outline",
+        "when": "workbenchState != empty && scribbles.ready && !scribbles.hasProject",
+        "contents": "Scribbles turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Create Scribbles Project](command:scribbles.createProject)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/getting-started.md)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "scribbles.createProject",
+          "when": "workbenchState != empty"
+        }
+      ]
+    }
   },
   "scripts": {
     "build": "node esbuild.mjs",

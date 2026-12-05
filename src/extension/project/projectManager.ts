@@ -1,0 +1,215 @@
+import * as vscode from 'vscode';
+import { exists } from '../fsUtil';
+import { showError } from '../notify';
+import { MANIFEST_FILE, type ManifestState, Project } from './project';
+
+/**
+ * Finds the Scribbles projects in the workspace (one per workspace folder
+ * with a `scribbles.yaml`), loads them and reports manifest problems.
+ */
+export class ProjectManager implements vscode.Disposable {
+  private readonly projects = new Map<string, Project>();
+  private readonly emitter = new vscode.EventEmitter<Project | undefined>();
+  /** Fires with the changed project, or undefined when projects came or went. */
+  readonly onDidChange = this.emitter.event;
+  private readonly diagnostics =
+    vscode.languages.createDiagnosticCollection('scribbles');
+  private readonly disposables: vscode.Disposable[] = [];
+  /** Last error signature reported per project, so each problem shows once. */
+  private readonly reported = new Map<string, string>();
+  private pending = new Set<Promise<unknown>>();
+
+  constructor() {
+    this.disposables.push(this.emitter, this.diagnostics);
+  }
+
+  async start(): Promise<void> {
+    this.disposables.push(
+      vscode.workspace.onDidChangeWorkspaceFolders(({ added, removed }) => {
+        for (const folder of removed) {
+          this.removeFolder(folder);
+        }
+        for (const folder of added) {
+          void this.track(this.addFolder(folder));
+        }
+      }),
+    );
+    await Promise.all(
+      (vscode.workspace.workspaceFolders ?? []).map((folder) =>
+        this.addFolder(folder),
+      ),
+    );
+    this.updateContext();
+  }
+
+  dispose(): void {
+    for (const project of this.projects.values()) {
+      project.dispose();
+    }
+    this.projects.clear();
+    vscode.Disposable.from(...this.disposables).dispose();
+  }
+
+  /** Projects in workspace folder order. */
+  list(): Project[] {
+    return [...this.projects.values()].sort(
+      (a, b) => a.folder.index - b.folder.index,
+    );
+  }
+
+  get(key: string): Project | undefined {
+    return this.projects.get(key);
+  }
+
+  /** The project whose workspace folder contains `uri`. */
+  projectFor(uri: vscode.Uri): Project | undefined {
+    const folder = vscode.workspace.getWorkspaceFolder(uri);
+    return folder ? this.projects.get(folder.uri.toString()) : undefined;
+  }
+
+  /** Resolves when the loads and reloads started so far have finished. */
+  async idle(): Promise<void> {
+    while (this.pending.size > 0) {
+      await Promise.all([...this.pending]);
+    }
+  }
+
+  private track<T>(promise: Promise<T>): Promise<T> {
+    this.pending.add(promise);
+    void promise.finally(() => this.pending.delete(promise));
+    return promise;
+  }
+
+  /** Starts tracking `folder` when it holds a manifest; returns its project. */
+  async addFolder(
+    folder: vscode.WorkspaceFolder,
+  ): Promise<Project | undefined> {
+    const key = folder.uri.toString();
+    const known = this.projects.get(key);
+    if (known) {
+      return known;
+    }
+    const manifestUri = vscode.Uri.joinPath(folder.uri, MANIFEST_FILE);
+    if (!(await exists(manifestUri)) || this.projects.has(key)) {
+      return this.projects.get(key);
+    }
+    const project = new Project(folder);
+    this.projects.set(key, project);
+    const state = await project.reloadManifest();
+    this.report(project, state);
+    await project.refreshFiles();
+    this.updateContext();
+    this.emitter.fire(undefined);
+    return project;
+  }
+
+  removeFolder(folder: vscode.WorkspaceFolder): void {
+    const key = folder.uri.toString();
+    const project = this.projects.get(key);
+    if (!project) {
+      return;
+    }
+    this.projects.delete(key);
+    this.reported.delete(key);
+    this.diagnostics.delete(project.manifestUri);
+    project.dispose();
+    this.updateContext();
+    this.emitter.fire(undefined);
+  }
+
+  /**
+   * Reads the manifest and files again. With `all`, every file is read;
+   * otherwise only the uris in `changed` and files that moved or appeared.
+   */
+  reload(
+    project: Project,
+    options: { all?: boolean; changed?: ReadonlySet<string> } = {},
+  ): Promise<void> {
+    return this.track(
+      (async () => {
+        const state = await project.reloadManifest();
+        this.report(project, state);
+        const filesChanged = await project.refreshFiles(options);
+        if (state !== 'unchanged' || filesChanged || options.all) {
+          this.emitter.fire(project);
+        }
+      })(),
+    );
+  }
+
+  /** Tells listeners that `project` changed after an edit by the extension. */
+  changed(project: Project): void {
+    this.report(project, 'loaded');
+    this.emitter.fire(project);
+  }
+
+  /** Updates the problem markers and shows one notification per new problem. */
+  private report(project: Project, state: ManifestState): void {
+    if (state === 'unchanged') {
+      return;
+    }
+    const key = project.key;
+    if (project.errors.length === 0) {
+      this.diagnostics.delete(project.manifestUri);
+      this.reported.delete(key);
+      return;
+    }
+    this.diagnostics.set(
+      project.manifestUri,
+      project.errors.map((error) => {
+        const line = Math.max((error.line ?? 1) - 1, 0);
+        const diagnostic = new vscode.Diagnostic(
+          new vscode.Range(line, 0, line, Number.MAX_SAFE_INTEGER),
+          error.message,
+          vscode.DiagnosticSeverity.Error,
+        );
+        diagnostic.source = 'Scribbles';
+        return diagnostic;
+      }),
+    );
+    const signature = project.errors
+      .map((error) => `${error.line ?? ''}:${error.message}`)
+      .join('\n');
+    if (this.reported.get(key) === signature) {
+      return;
+    }
+    this.reported.set(key, signature);
+    const [first] = project.errors;
+    const where = first?.line ? ` (line ${first.line})` : '';
+    const more =
+      project.errors.length > 1
+        ? ` and ${project.errors.length - 1} more problem${project.errors.length > 2 ? 's' : ''}`
+        : '';
+    const keeps = project.manifest
+      ? ' The outline shows the last valid version until you fix it.'
+      : ' Fix it to see the outline.';
+    showError(
+      `${MANIFEST_FILE} in ${project.folder.name} has an error${where}: ${(first?.message ?? '').replace(/\.+$/, '')}${more}.${keeps}`,
+      [
+        {
+          title: 'Open Manifest',
+          run: () => openManifest(project, first?.line),
+        },
+      ],
+    );
+  }
+
+  private updateContext(): void {
+    void vscode.commands.executeCommand(
+      'setContext',
+      'scribbles.hasProject',
+      this.projects.size > 0,
+    );
+  }
+}
+
+/** Opens `scribbles.yaml`, with the cursor on `line` (1-based) if given. */
+export async function openManifest(
+  project: Project,
+  line?: number,
+): Promise<void> {
+  const position = new vscode.Position(Math.max((line ?? 1) - 1, 0), 0);
+  await vscode.window.showTextDocument(project.manifestUri, {
+    selection: new vscode.Range(position, position),
+  });
+}

@@ -1,2 +1,20 @@
+# Fixture for the e2e tests. Tests copy it to a temp folder before changing it.
 version: 1
 title: Basic
+titleMode: heading
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: open
+        file: opening.md
+        children:
+          - { id: stor, file: the-storm.md }
+      - { id: calm, file: calm.md }
+  - id: notes
+    title: Notes
+    folder: notes
+    children:
+      - { id: char, file: characters.md }
+  - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }

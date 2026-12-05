@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import {
+  autoRenameTarget,
+  explicitTitle,
+  fileNameFitsSlug,
+  renameTarget,
+} from './naming';
+
+describe('explicitTitle', () => {
+  it('reads the title heading in heading mode', () => {
+    expect(
+      explicitTitle({ titleMode: 'heading', body: '# The Storm\n', data: {} }),
+    ).toBe('The Storm');
+  });
+
+  it('is undefined without a title heading', () => {
+    expect(
+      explicitTitle({ titleMode: 'heading', body: 'Text\n', data: {} }),
+    ).toBeUndefined();
+    expect(
+      explicitTitle({ titleMode: 'heading', body: '#\n', data: {} }),
+    ).toBeUndefined();
+  });
+
+  it('reads front matter in frontmatter mode', () => {
+    expect(
+      explicitTitle({
+        titleMode: 'frontmatter',
+        body: '# Ignored\n',
+        data: { title: ' Calm ' },
+      }),
+    ).toBe('Calm');
+    expect(
+      explicitTitle({ titleMode: 'frontmatter', body: '', data: {} }),
+    ).toBeUndefined();
+  });
+});
+
+describe('fileNameFitsSlug', () => {
+  it('accepts the slug and its collision variants', () => {
+    expect(fileNameFitsSlug('the-storm.md', 'the-storm')).toBe(true);
+    expect(fileNameFitsSlug('The-Storm.MD', 'the-storm')).toBe(true);
+    expect(fileNameFitsSlug('the-storm-12.md', 'the-storm')).toBe(true);
+  });
+
+  it('rejects other names', () => {
+    expect(fileNameFitsSlug('the-storm-a.md', 'the-storm')).toBe(false);
+    expect(fileNameFitsSlug('storm.md', 'the-storm')).toBe(false);
+    expect(fileNameFitsSlug('the-storm.txt', 'the-storm')).toBe(false);
+  });
+});
+
+describe('renameTarget', () => {
+  it('is undefined when the name fits', () => {
+    expect(
+      renameTarget({
+        fileName: 'the-storm-2.md',
+        title: 'The Storm',
+        taken: new Set(),
+      }),
+    ).toBeUndefined();
+  });
+
+  it('picks a free slug name, ignoring the own name', () => {
+    expect(
+      renameTarget({
+        fileName: 'untitled.md',
+        title: 'The Storm',
+        taken: new Set(['untitled.md', 'The-Storm.md']),
+      }),
+    ).toBe('the-storm-2.md');
+  });
+
+  it('ignores case when the name fits', () => {
+    expect(
+      renameTarget({ fileName: 'Storm.md', title: 'storm!', taken: new Set() }),
+    ).toBeUndefined();
+  });
+});
+
+describe('autoRenameTarget', () => {
+  const taken = new Set(['untitled.md']);
+
+  it('renames when the explicit title changed', () => {
+    expect(
+      autoRenameTarget({
+        previousTitle: 'Untitled',
+        title: 'Calm Sea',
+        fileName: 'untitled.md',
+        taken,
+      }),
+    ).toBe('calm-sea.md');
+  });
+
+  it('does nothing when the title did not change', () => {
+    expect(
+      autoRenameTarget({
+        previousTitle: 'Calm Sea',
+        title: 'Calm Sea',
+        fileName: 'untitled.md',
+        taken,
+      }),
+    ).toBeUndefined();
+  });
+
+  it('does nothing without an explicit title', () => {
+    expect(
+      autoRenameTarget({
+        previousTitle: 'Untitled',
+        title: undefined,
+        fileName: 'untitled.md',
+        taken,
+      }),
+    ).toBeUndefined();
+  });
+
+  it('does nothing when the name already fits the new title', () => {
+    expect(
+      autoRenameTarget({
+        previousTitle: 'Calm sea',
+        title: 'Calm Sea',
+        fileName: 'calm-sea.md',
+        taken,
+      }),
+    ).toBeUndefined();
+  });
+});

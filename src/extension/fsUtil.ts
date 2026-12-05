@@ -1,0 +1,84 @@
+import * as vscode from 'vscode';
+
+const decoder = new TextDecoder('utf-8');
+const encoder = new TextEncoder();
+
+export async function readText(uri: vscode.Uri): Promise<string> {
+  return decoder.decode(await vscode.workspace.fs.readFile(uri));
+}
+
+export async function exists(uri: vscode.Uri): Promise<boolean> {
+  try {
+    await vscode.workspace.fs.stat(uri);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Writes a new file; fails when it already exists, so nothing is overwritten. */
+export async function writeNewFile(
+  uri: vscode.Uri,
+  text: string,
+): Promise<void> {
+  if (await exists(uri)) {
+    throw new Error(`${uri.fsPath} already exists`);
+  }
+  await vscode.workspace.fs.writeFile(uri, encoder.encode(text));
+}
+
+/** True for the temporary files `writeTextAtomic` leaves while it writes. */
+export function isTempFile(name: string): boolean {
+  return /^\..+\.scribbles-tmp$/.test(name);
+}
+
+/**
+ * Writes `text` to a temporary file next to `uri`, then renames it over
+ * `uri`, so readers never see a half-written file.
+ */
+export async function writeTextAtomic(
+  uri: vscode.Uri,
+  text: string,
+): Promise<void> {
+  const name = uri.path.split('/').pop() ?? 'file';
+  const random = Math.random().toString(36).slice(2, 10);
+  const temp = vscode.Uri.joinPath(
+    uri,
+    '..',
+    `.${name}.${random}.scribbles-tmp`,
+  );
+  try {
+    await vscode.workspace.fs.writeFile(temp, encoder.encode(text));
+    await vscode.workspace.fs.rename(temp, uri, { overwrite: true });
+  } catch (error) {
+    await vscode.workspace.fs.delete(temp).then(undefined, () => undefined);
+    throw error;
+  }
+}
+
+/** Names of the files (not folders) in `dir`; empty when it does not exist. */
+export async function listFiles(dir: vscode.Uri): Promise<string[]> {
+  let entries: [string, vscode.FileType][];
+  try {
+    entries = await vscode.workspace.fs.readDirectory(dir);
+  } catch {
+    return [];
+  }
+  return entries
+    .filter(([name, type]) => type & vscode.FileType.File && !isTempFile(name))
+    .map(([name]) => name)
+    .sort((a, b) => a.localeCompare(b));
+}
+
+export function baseName(uri: vscode.Uri): string {
+  return uri.path.split('/').pop() ?? '';
+}
+
+/** True when `child` is `parent` or lies inside it. */
+export function isInside(child: vscode.Uri, parent: vscode.Uri): boolean {
+  if (child.scheme !== parent.scheme || child.authority !== parent.authority) {
+    return false;
+  }
+  const base = parent.path.endsWith('/') ? parent.path : `${parent.path}/`;
+  return child.path === parent.path || child.path.startsWith(base);
+}

@@ -1,0 +1,80 @@
+/**
+ * Decisions about scribble titles and file names: which title a file sets
+ * explicitly, and whether a file needs a new name after its title changed.
+ */
+import { readScribbleMeta } from './frontmatter';
+import type { TitleMode } from './manifest/types';
+import { getTitleHeading } from './markdown';
+import { slugify, uniqueFileName } from './slug';
+
+/**
+ * The title the file itself sets (title heading or front matter `title`), or
+ * undefined when the title would come from the file name.
+ */
+export function explicitTitle(input: {
+  titleMode: TitleMode;
+  body: string;
+  data: Record<string, unknown>;
+}): string | undefined {
+  const title =
+    input.titleMode === 'heading'
+      ? getTitleHeading(input.body)?.text
+      : readScribbleMeta(input.data).title;
+  const trimmed = title?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+/**
+ * True when `fileName` already belongs to `slug`: `slug.md`, or a collision
+ * variant such as `slug-2.md`. Case is ignored.
+ */
+export function fileNameFitsSlug(fileName: string, slug: string): boolean {
+  const lower = fileName.toLowerCase();
+  if (!lower.endsWith('.md')) {
+    return false;
+  }
+  const base = lower.slice(0, -3);
+  return base === slug || new RegExp(`^${slug}-\\d+$`).test(base);
+}
+
+/**
+ * The file name a scribble titled `title` should have, or undefined when its
+ * current name already fits. `taken` holds the names in the section folder
+ * (manifest and disk); the scribble's own name is ignored in it.
+ */
+export function renameTarget(input: {
+  fileName: string;
+  title: string;
+  taken: ReadonlySet<string>;
+}): string | undefined {
+  const slug = slugify(input.title);
+  if (fileNameFitsSlug(input.fileName, slug)) {
+    return undefined;
+  }
+  const own = input.fileName.toLowerCase();
+  const taken = new Set(
+    [...input.taken].filter((name) => name.toLowerCase() !== own),
+  );
+  return uniqueFileName(slug, taken);
+}
+
+/**
+ * Auto-rename on save: a new file name when the explicit title changed since
+ * the last save and the file name no longer fits it. A title that falls back
+ * to the file name never triggers a rename.
+ */
+export function autoRenameTarget(input: {
+  previousTitle: string | undefined;
+  title: string | undefined;
+  fileName: string;
+  taken: ReadonlySet<string>;
+}): string | undefined {
+  if (input.title === undefined || input.title === input.previousTitle) {
+    return undefined;
+  }
+  return renameTarget({
+    fileName: input.fileName,
+    title: input.title,
+    taken: input.taken,
+  });
+}

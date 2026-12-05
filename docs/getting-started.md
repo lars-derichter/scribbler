@@ -1,0 +1,38 @@
+# Getting started
+
+Scribbles turns a folder of markdown files into a writing project. Every
+scribble is one `.md` file; the order and nesting of the scribbles live in a
+small manifest, `scribbles.yaml`, at the root of the folder.
+
+## Create a project
+
+1. Open the folder that should hold the project (**File > Open Folder…**). It
+   may be empty or already contain files.
+2. Click the Scribbles icon in the activity bar.
+3. Click **Create Scribbles Project**, or run **Scribbles: Create Project** from
+   the Command Palette.
+4. Enter a title for the project. The folder name is suggested.
+
+Scribbles then writes `scribbles.yaml`, creates the section folders `draft/`,
+`notes/` and `trash/`, and opens a first scribble, `draft/untitled.md`, so you
+can start writing right away.
+
+In a multi-root workspace every workspace folder can hold its own project.
+**Create Project** asks which folder to use when more than one is free.
+
+## What is in a project
+
+| Path             | What it is                                               |
+| ---------------- | -------------------------------------------------------- |
+| `scribbles.yaml` | The manifest: project title, sections, order and nesting |
+| `draft/`         | The Draft section: the text you are writing              |
+| `notes/`         | The Notes section: research, characters, ideas           |
+| `trash/`         | The Trash: scribbles you deleted, ready to be restored   |
+
+Each section is one folder, and the folders are flat: nesting exists only in the
+manifest, so moving a scribble in the outline never moves it between subfolders.
+
+You can edit `scribbles.yaml` by hand. Scribbles keeps your comments outside the
+`sections` list. When the file has an error, Scribbles shows it in the Problems
+panel and keeps showing the last valid outline until you fix it. The format is
+described in [the manifest schema](agents/manifest-schema.md).
