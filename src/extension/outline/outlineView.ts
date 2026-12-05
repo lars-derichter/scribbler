@@ -49,21 +49,30 @@ export class OutlineView implements vscode.Disposable {
   }
 
   /**
-   * Selects the scribble without moving the focus, when the view is visible.
-   * Right after a change the view may not know the new item yet, so this
-   * retries for a moment.
+   * Selects the scribble. Right after a change the view may not know the
+   * new item yet, so this retries for about a second. By default it only
+   * acts while the view is visible and leaves the focus where it is;
+   * `reveal` opens the view and focuses it, for Reveal in Outline. A retry
+   * stops when `isCurrent` says a newer request took over.
    */
-  async select(project: Project, nodeId: string): Promise<void> {
-    if (!this.treeView.visible) {
+  async select(
+    project: Project,
+    nodeId: string,
+    options: { reveal?: boolean; isCurrent?: () => boolean } = {},
+  ): Promise<void> {
+    if (!options.reveal && !this.treeView.visible) {
       return;
     }
     const element = this.provider.scribbleElement(project, nodeId);
     for (let attempt = 0; ; attempt++) {
+      if (options.isCurrent && !options.isCurrent()) {
+        return;
+      }
       try {
         await this.treeView.reveal(element, {
           select: true,
-          focus: false,
-          expand: false,
+          focus: options.reveal ?? false,
+          expand: options.reveal ?? false,
         });
         return;
       } catch (error) {

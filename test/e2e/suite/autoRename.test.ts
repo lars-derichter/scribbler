@@ -69,4 +69,16 @@ suite('Auto-rename on save', () => {
     await waitFor(() => fs.existsSync(file('draft', 'calm-sea.md')));
     assert.equal(fs.existsSync(file('draft', 'calm.md')), false);
   });
+
+  test('the outline follows a scribble whose file was renamed', async () => {
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('notes', 'characters.md')),
+    );
+    await waitFor(() => api.selection().some((key) => key.endsWith('|char')));
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'calm-sea.md')),
+    );
+    await waitFor(() => api.selection().some((key) => key.endsWith('|calm')));
+  });
 });

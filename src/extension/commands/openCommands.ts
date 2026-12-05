@@ -38,10 +38,7 @@ export function registerOpenCommands(services: Services): void {
         'This file is not a scribble in a Scribbles project.',
       );
     }
-    await outline.treeView.reveal(
-      outline.provider.scribbleElement(project, scribble.id),
-      { select: true, focus: true, expand: true },
-    );
+    await outline.select(project, scribble.id, { reveal: true });
   });
 
   // Follow the active editor without stealing focus, while the view is
@@ -57,7 +54,11 @@ export function registerOpenCommands(services: Services): void {
   };
   updateContextKey();
   context.subscriptions.push(
-    manager.onDidChange(updateContextKey),
+    manager.onDidChange(() => {
+      updateContextKey();
+      // A renamed or newly loaded file can become a scribble only now.
+      void followEditor(services, vscode.window.activeTextEditor);
+    }),
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       updateContextKey();
       void followEditor(services, editor);
@@ -70,10 +71,14 @@ export function registerOpenCommands(services: Services): void {
   );
 }
 
+/** Counts follow requests, so a slow retry yields to a newer one. */
+let followGeneration = 0;
+
 async function followEditor(
   services: Services,
   editor: vscode.TextEditor | undefined,
 ): Promise<void> {
+  const generation = ++followGeneration;
   const { manager, outline } = services;
   const enabled = vscode.workspace
     .getConfiguration('scribbles.outline')
@@ -92,13 +97,11 @@ async function followEditor(
     return;
   }
   try {
-    await outline.treeView.reveal(element, {
-      select: true,
-      focus: false,
-      expand: false,
+    await outline.select(project, scribble.id, {
+      isCurrent: () => generation === followGeneration,
     });
   } catch {
-    // The tree may be refreshing; the next editor change tries again.
+    // Still not in the tree after the retries; the next change tries again.
   }
 }
 
