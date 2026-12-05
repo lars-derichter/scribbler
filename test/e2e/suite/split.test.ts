@@ -358,4 +358,38 @@ suite('Split', () => {
     );
     assert.equal(lastMessage()?.level, 'warning');
   });
+
+  test('splits a file with mixed line endings, keeping its bytes', async () => {
+    await closeAllEditors();
+    // VS Code shows this with CRLF throughout and does not mark it changed.
+    const calm = file('draft', 'calm.md');
+    fs.writeFileSync(calm, '# Calm\r\n\r\nFirst.\nSecond.\r\nThird.\nEnd.\r');
+    await api.idle();
+    const document = await vscode.workspace.openTextDocument(calm);
+    await waitFor(() => document.getText().includes('Second.'));
+    const editor = await openAt('draft/calm.md', 'Second');
+    assert.equal(editor.document.isDirty, false);
+    api.prompter.queue('Second');
+    await run('splitAtCursor');
+    assert.equal(read(calm), '# Calm\r\n\r\nFirst.\r\n');
+    assert.equal(
+      read(file('draft', 'second.md')),
+      '# Second\r\n\r\nSecond.\r\nThird.\nEnd.\r\n',
+    );
+
+    const second = await openAt('draft/second.md', 'Third');
+    second.selection = new vscode.Selection(
+      second.selection.active,
+      second.selection.active.translate(0, 'Third'.length),
+    );
+    await run('splitWithSelectionAsTitle');
+    assert.equal(
+      read(file('draft', 'second.md')),
+      '# Second\r\n\r\nSecond.\r\n',
+    );
+    assert.equal(
+      read(file('draft', 'third.md')),
+      '# Third\r\n\r\nThird.\nEnd.\r\n',
+    );
+  });
 });

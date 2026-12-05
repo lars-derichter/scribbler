@@ -35,3 +35,38 @@ export function minimalChange(
     insert: after.slice(prefix, after.length - suffix),
   };
 }
+
+const LINE_BREAK = /\r\n|\r|\n/g;
+
+/** Whether two texts are the same apart from their line endings. */
+export function sameIgnoringEol(a: string, b: string): boolean {
+  return a === b || a.replace(LINE_BREAK, '\n') === b.replace(LINE_BREAK, '\n');
+}
+
+/**
+ * Maps `offset` in `from` onto `to`, the same text with other line endings:
+ * the same line and column.
+ */
+export function mapOffset(from: string, to: string, offset: number): number {
+  const target = lineStarts(to);
+  let line = 0;
+  let start = 0;
+  for (const match of from.matchAll(LINE_BREAK)) {
+    const end = match.index + match[0].length;
+    if (end > offset) {
+      break;
+    }
+    line++;
+    start = end;
+  }
+  return Math.min((target[line] ?? to.length) + offset - start, to.length);
+}
+
+/** The offset where each line of `text` starts. */
+function lineStarts(text: string): number[] {
+  const starts = [0];
+  for (const match of text.matchAll(LINE_BREAK)) {
+    starts.push(match.index + match[0].length);
+  }
+  return starts;
+}

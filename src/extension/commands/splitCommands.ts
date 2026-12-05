@@ -22,6 +22,7 @@ import {
   findSection,
   insertNodes,
 } from '../../core/tree';
+import { mapOffset, sameIgnoringEol } from '../../core/textEdit';
 import { detectEol } from '../../core/util';
 import { openFile } from '../editors';
 import { readTextToRewrite } from '../fsUtil';
@@ -78,6 +79,30 @@ function checkSplittable(project: Project, scribble: ScribbleFile): void {
       `The file ${scribble.fileName} is missing, so there is nothing to split.`,
     );
   }
+}
+
+/**
+ * The text on disk of the scribble in `document`, which a split rewrites,
+ * and `at`, which maps an offset in the editor onto it. VS Code shows a file
+ * with mixed line endings (or CR only) with one kind throughout, without
+ * marking it changed; the split then works on the file's own text, so the
+ * lines it does not touch keep their bytes.
+ */
+async function textOnDisk(
+  document: vscode.TextDocument,
+  scribble: ScribbleFile,
+): Promise<{ text: string; at: (offset: number) => number }> {
+  const { text } = await readTextToRewrite(document.uri);
+  const shown = document.getText();
+  if (text === shown) {
+    return { text, at: (offset) => offset };
+  }
+  if (!sameIgnoringEol(text, shown)) {
+    throw new UserError(
+      `The text of ${scribble.fileName} in the editor differs from the file on disk. Save it and try again; Scribbles changed nothing.`,
+    );
+  }
+  return { text, at: (offset) => mapOffset(shown, text, offset) };
 }
 
 /** A scribble a split creates. */
@@ -210,8 +235,9 @@ async function splitAtCursor(services: Services): Promise<void> {
   const { editor, project, scribble } = editorScribble(services);
   await saveFirst([editor.document.uri]);
   const document = editor.document;
-  const text = document.getText();
-  const offset = document.offsetAt(editor.selection.active);
+  const disk = await textOnDisk(document, scribble);
+  const text = disk.text;
+  const offset = disk.at(document.offsetAt(editor.selection.active));
   const titleMode = project.manifest.titleMode;
   const split = splitAt(text, offset, { titleMode });
   if (!split.ok) {
@@ -291,9 +317,10 @@ async function splitWithSelectionAsTitle(services: Services): Promise<void> {
       'Saving changed the selection. Select the title of the new scribble again.',
     );
   }
-  const text = document.getText();
-  const offset = document.offsetAt(
-    new vscode.Position(selection.start.line, 0),
+  const disk = await textOnDisk(document, scribble);
+  const text = disk.text;
+  const offset = disk.at(
+    document.offsetAt(new vscode.Position(selection.start.line, 0)),
   );
   const titleMode = project.manifest.titleMode;
   const split = splitAt(text, offset, { titleMode });
