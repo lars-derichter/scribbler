@@ -17,6 +17,8 @@ export interface SelectionFlags {
   inTrash: boolean;
   /** At least one scribble is selected. */
   scribble: boolean;
+  /** Two or more scribbles are selected (for Merge Scribbles). */
+  multipleScribbles: boolean;
   /** At least one scribble outside the trash is selected. */
   liveScribble: boolean;
   /** At least one scribble in the trash is selected. */
@@ -36,6 +38,7 @@ export function selectionFlags(items: readonly SelectedItem[]): SelectionFlags {
       items.length > 0 &&
       items.every((item) => item.kind === 'scribble' && item.trash === true),
     scribble: scribbles.length > 0,
+    multipleScribbles: scribbles.length > 1,
     liveScribble: scribbles.some((item) => item.trash !== true),
     trashed: scribbles.some((item) => item.trash === true),
     missing: scribbles.some((item) => item.missing === true),

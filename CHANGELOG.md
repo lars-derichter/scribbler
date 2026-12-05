@@ -66,3 +66,7 @@ and this project adheres to
 - Split by Headings… makes one scribble per heading of a chosen level, as
   children of the scribble or as siblings after it. Deeper headings move up
   along with the split level.
+- Merge Scribbles appends the text of the selected scribbles to the first one in
+  outline order, keeping their titles as headings or discarding them. The merged
+  scribbles move to the Trash unchanged; their children move to the first
+  scribble.

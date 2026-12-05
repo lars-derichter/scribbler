@@ -85,3 +85,35 @@ level 2, a `###` heading inside a part becomes `##`. The text before the first
 heading stays in the original scribble, with its title and front matter. File
 names come from the headings (`chapter-one.md`), with `-2` added when a name is
 taken.
+
+## Merge scribbles
+
+Select two or more scribbles in the outline (Cmd-click or Ctrl-click, or
+Shift+Up and Shift+Down), right-click and choose **Merge Scribbles**, or run
+**Scribbles: Merge Scribbles**.
+
+The first selected scribble in outline order is the one the others merge into.
+Scribbles asks what to do with the titles of the others:
+
+- **Keep titles as headings**: each title becomes a heading one level below the
+  first scribble's title, so scenes merged into `# Chapter One` start with
+  `## Scene`. Their own headings move down by the same number of levels (never
+  past level 6).
+- **Discard titles**: the title headings go; the other headings stay as they
+  are.
+
+Then:
+
+- The text of each scribble is added to the end of the first one, in outline
+  order, with one blank line in between. The first scribble keeps its own front
+  matter; the front matter of the others (status, synopsis and so on) is not
+  copied.
+- The merged scribbles move to the Trash with their text unchanged, so you can
+  open them there or restore them later.
+- Their children become the last children of the first scribble, in outline
+  order. A child that comes from another section moves to the first scribble's
+  folder (with `-2` added when its file name is taken there).
+
+Scribbles does not merge scribbles from different projects, scribbles in the
+Trash, scribbles whose file is missing, or unlisted files. A message says which
+one stands in the way.

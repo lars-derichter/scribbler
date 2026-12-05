@@ -215,6 +215,11 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.mergeScribbles",
+        "title": "Merge Scribbles",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.addMetaId",
         "title": "Add Status or Label to Project",
         "category": "Scribbles"
@@ -401,6 +406,10 @@
           "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.activeEditorIsScribble)"
         },
         {
+          "command": "scribbles.mergeScribbles",
+          "when": "scribbles.hasProject && scribbles.selection.multipleScribbles"
+        },
+        {
           "command": "scribbles.addMetaId",
           "when": "false"
         },
@@ -501,6 +510,11 @@
           "command": "scribbles.splitByHeadings",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
           "group": "2_structure@1"
+        },
+        {
+          "command": "scribbles.mergeScribbles",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble/ && scribbles.selection.multipleScribbles",
+          "group": "2_structure@2"
         },
         {
           "submenu": "scribbles.move",

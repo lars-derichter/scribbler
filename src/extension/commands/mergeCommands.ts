@@ -1,0 +1,205 @@
+import * as vscode from 'vscode';
+import { splitFrontMatter } from '../../core/frontmatter';
+import type { Manifest } from '../../core/manifest';
+import { deriveTitle } from '../../core/markdown';
+import { mergeNodes, mergeTexts } from '../../core/merge';
+import { findNode, findSection, flatten, trashSection } from '../../core/tree';
+import { readTextToRewrite } from '../fsUtil';
+import { UserError } from '../notify';
+import type { ScribbleElement } from '../outline/outlineProvider';
+import type { Project } from '../project/project';
+import { applyEdit, type FileMove, movesFor } from '../project/transaction';
+import { hashFile } from '../project/undo';
+import { registerCommand, type Services } from '../services';
+import { plural, reportDone, saveFirst, selectQuietly } from './structure';
+
+export function registerMergeCommands(services: Services): void {
+  registerCommand(services, 'scribbles.mergeScribbles', (arg, args) =>
+    mergeScribbles(services, arg, args),
+  );
+}
+
+type LoadedProject = Project & { manifest: Manifest };
+
+/**
+ * The scribbles to merge, in outline order, or a UserError that says why
+ * the selection cannot be merged.
+ */
+function mergeSelection(
+  services: Services,
+  arg: unknown,
+  args: unknown,
+): { project: LoadedProject; ids: string[] } {
+  const elements = services.outline.targets(arg, args);
+  if (elements.some((element) => element.kind === 'unlistedFile')) {
+    throw new UserError(
+      'Unlisted files cannot be merged. Add them to the outline first.',
+    );
+  }
+  const scribbles = elements.filter(
+    (element): element is ScribbleElement => element.kind === 'scribble',
+  );
+  if (scribbles.length !== elements.length || scribbles.length < 2) {
+    throw new UserError(
+      'Select two or more scribbles in the outline to merge.',
+    );
+  }
+  if (new Set(scribbles.map((element) => element.projectKey)).size > 1) {
+    throw new UserError(
+      'These scribbles belong to different projects. Select scribbles of one project to merge.',
+    );
+  }
+  const project = services.outline.provider.project(
+    scribbles[0] as ScribbleElement,
+  );
+  if (!project?.manifest) {
+    throw new UserError(
+      'Select two or more scribbles in the outline to merge.',
+    );
+  }
+  for (const { nodeId } of scribbles) {
+    const scribble = project.scribbles.get(nodeId);
+    const location = project.locate(nodeId);
+    if (!scribble || !location) {
+      throw new UserError(
+        'A selected scribble is no longer in the outline. Select the scribbles to merge again.',
+      );
+    }
+    if (project.section(location.sectionId)?.kind === 'trash') {
+      throw new UserError(
+        `'${scribble.title}' is in the Trash. Scribbles in the Trash cannot be merged; restore it first.`,
+      );
+    }
+    if (!scribble.exists) {
+      throw new UserError(
+        `The file ${scribble.fileName} is missing, so it cannot be merged. Locate the file first.`,
+      );
+    }
+  }
+  const order = new Map(
+    flatten(project.manifest.sections).map((location, i) => [
+      location.node.id,
+      i,
+    ]),
+  );
+  const ids = [...new Set(scribbles.map((element) => element.nodeId))].sort(
+    (a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0),
+  );
+  return { project: project as LoadedProject, ids };
+}
+
+async function mergeScribbles(
+  services: Services,
+  arg: unknown,
+  args: unknown,
+): Promise<void> {
+  const { project, ids } = mergeSelection(services, arg, args);
+  const [targetId, ...otherIds] = ids as [string, ...string[]];
+  const targetTitle = project.scribbles.get(targetId)?.title ?? '';
+  const choice = await services.prompter.pick(
+    [
+      { id: 'keep', label: 'Keep titles as headings' },
+      { id: 'discard', label: 'Discard titles' },
+    ],
+    {
+      title: `Merge ${plural(ids.length)} into '${targetTitle}'`,
+      placeHolder: 'What happens to the titles of the merged scribbles?',
+    },
+  );
+  if (!choice) {
+    return;
+  }
+  const keepTitles = choice.id === 'keep';
+  await saveFirst(ids.flatMap((id) => project.scribbles.get(id)?.uri ?? []));
+  // Saving can rename files to match new titles: wait for that.
+  await project.run(() => Promise.resolve());
+
+  let done = false;
+  await project.run(() =>
+    applyEdit(services.manager, project, async (state) => {
+      const { sections, titleMode } = state.manifest;
+      const locate = (id: string) => {
+        const location = findNode(sections, id);
+        const section = location && findSection(sections, location.sectionId);
+        if (!location || !section || section.kind === 'trash') {
+          throw new UserError(
+            'The outline changed in the meantime. Select the scribbles to merge again; Scribbles changed nothing.',
+          );
+        }
+        return {
+          file: location.node.file,
+          uri: project.fileUri(section, location.node.file),
+        };
+      };
+      const target = locate(targetId);
+      const { text, bom } = await readTextToRewrite(target.uri);
+      const others = [];
+      for (const id of otherIds) {
+        const other = locate(id);
+        const dirty = vscode.workspace.textDocuments.some(
+          (document) =>
+            document.isDirty &&
+            document.uri.toString() === other.uri.toString(),
+        );
+        if (dirty) {
+          throw new UserError(
+            `${other.file} has unsaved changes. Save it and try again; Scribbles changed nothing.`,
+          );
+        }
+        const read = await readTextToRewrite(other.uri);
+        const { body, data } = splitFrontMatter(read.text);
+        others.push({
+          text: read.text,
+          name: other.file,
+          title: deriveTitle({ titleMode, body, data, fileName: other.file }),
+        });
+      }
+      const merged = mergeTexts(text, others, { keepTitles, titleMode });
+      if (!merged.ok) {
+        throw new UserError(merged.message);
+      }
+      const tree = mergeNodes(sections, targetId, otherIds, {
+        extraTaken: (id) => state.files(id),
+      });
+      if (!tree.ok) {
+        throw new UserError(tree.error);
+      }
+      const moves: (FileMove & { hash: string | undefined })[] = [];
+      for (const move of movesFor(project, tree.sections, tree.changes)) {
+        moves.push({ ...move, hash: await hashFile(move.from) });
+      }
+      const rewrites = [
+        { uri: target.uri, before: bom + text, after: bom + merged.text },
+      ];
+      const trash = trashSection(tree.sections);
+      const home = findSection(
+        tree.sections,
+        findNode(tree.sections, targetId)?.sectionId ?? '',
+      );
+      done = true;
+      return {
+        manifest: { ...state.manifest, sections: tree.sections },
+        folders: [trash, home].flatMap((section) =>
+          section ? [project.sectionUri(section)] : [],
+        ),
+        rewrites,
+        moves,
+        onApplied: (manifest) => {
+          services.undo.record(project, {
+            kind: 'merge',
+            title: targetTitle,
+            nodeId: targetId,
+            manifest,
+            rewrites,
+            creates: [],
+            moves,
+          });
+        },
+      };
+    }),
+  );
+  if (done) {
+    reportDone(`Merged ${plural(otherIds.length)} into '${targetTitle}'`);
+    await selectQuietly(services, project, targetId);
+  }
+}

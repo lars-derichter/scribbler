@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { ClickTracker } from '../core/clicks';
 import { registerFileCommands } from './commands/fileCommands';
+import { registerMergeCommands } from './commands/mergeCommands';
 import { registerMetadataCommands } from './commands/metadataCommands';
 import { registerOpenCommands } from './commands/openCommands';
 import { registerOrderCommands } from './commands/orderCommands';
@@ -55,6 +56,7 @@ export async function activate(
   registerFileCommands(services);
   registerMetadataCommands(services);
   registerSplitCommands(services);
+  registerMergeCommands(services);
   const inspector = new InspectorView(
     context.extensionUri,
     manager,

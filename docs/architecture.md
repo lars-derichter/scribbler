@@ -53,6 +53,11 @@ scribble: a heading that opens the moved text becomes its title, and it gets the
 original's own status, label and include. `splitByHeadings` cuts a body at the
 headings of one level and shifts the deeper headings in each part.
 
+**`merge.ts`** joins scribble texts (`mergeBodies`, `mergeTexts`): titles kept
+as headings one level below the target's title, or dropped. `mergeNodes` is the
+outline side: the merged scribbles' children move to the target, the merged
+scribbles to the trash.
+
 **`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
 over subtrees and sections and formats counts and progress.
 

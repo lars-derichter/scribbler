@@ -32,6 +32,7 @@ describe('selectionFlags', () => {
     ).toEqual({
       inTrash: false,
       scribble: true,
+      multipleScribbles: false,
       liveScribble: false,
       trashed: true,
       missing: true,
@@ -43,11 +44,23 @@ describe('selectionFlags', () => {
     ).toEqual({
       inTrash: false,
       scribble: true,
+      multipleScribbles: false,
       liveScribble: true,
       trashed: false,
       missing: false,
       unlisted: false,
       section: false,
     });
+  });
+
+  it('says when several scribbles are selected', () => {
+    expect(
+      selectionFlags([{ kind: 'scribble' }, { kind: 'scribble', trash: true }])
+        .multipleScribbles,
+    ).toBe(true);
+    expect(
+      selectionFlags([{ kind: 'scribble' }, { kind: 'section' }])
+        .multipleScribbles,
+    ).toBe(false);
   });
 });
