@@ -109,6 +109,26 @@ export function setTitle(body: string, title: string): string {
 }
 
 /**
+ * Removes the title heading and one blank line after it, for export in
+ * frontmatter mode or when titles are not emitted. Anything before the
+ * heading (blank lines, comments) stays. Returns `body` when there is no
+ * title heading.
+ */
+export function removeTitleHeading(body: string): string {
+  const heading = getTitleHeading(body);
+  if (!heading) {
+    return body;
+  }
+  const lines = splitLines(body);
+  const next = lines.text[heading.endLine + 1];
+  const blank = next !== undefined && next.trim() === '' ? 1 : 0;
+  const count = heading.endLine - heading.startLine + 1 + blank;
+  lines.text.splice(heading.startLine, count);
+  lines.eol.splice(heading.startLine, count);
+  return joinLines(lines);
+}
+
+/**
  * Changes every top-level heading's level by `delta`, clamped to 1..6.
  * Headings starting on one of `skipLines` are left alone. A setext heading
  * whose level changes becomes an ATX heading (one line instead of two), so

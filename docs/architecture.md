@@ -44,8 +44,8 @@ folder.
 
 **`markdown.ts`** works on headings, with block structure from `markdown-it` so
 that `#` in code blocks is ignored and setext headings count. It finds headings
-and the title heading, sets the title, shifts heading levels for export, and
-derives a scribble's title per title mode.
+and the title heading, sets or removes the title, shifts heading levels for
+export, and derives a scribble's title per title mode.
 
 **`wordcount.ts`** counts words in markdown prose.
 

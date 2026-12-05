@@ -6,6 +6,7 @@ import {
   escapeHeadingText,
   getHeadings,
   getTitleHeading,
+  removeTitleHeading,
   setHeadingLevel,
   setTitle,
   shiftHeadings,
@@ -167,6 +168,28 @@ describe('setTitle', () => {
   it('leaves an empty heading for an empty title', () => {
     expect(setTitle('## Old ##\n', '')).toBe('## ##\n');
     expect(setTitle('Old\n---\nText', ' ')).toBe('##\nText');
+  });
+});
+
+describe('removeTitleHeading', () => {
+  it.each([
+    ['# Title\n\nText\n', 'Text\n'],
+    ['# Title\nText\n', 'Text\n'],
+    ['# Title\n\n\nText', '\nText'],
+    ['Title\n=====\n\nText', 'Text'],
+    ['\n\n## Title\n\nText', '\n\nText'],
+    ['<!-- note -->\n# Title\n\nText', '<!-- note -->\nText'],
+    ['# Title\r\n\r\nText\r\n', 'Text\r\n'],
+    ['# Title\n', ''],
+    ['# Title', ''],
+  ])('removes the title from %j', (body, expected) => {
+    expect(removeTitleHeading(body)).toBe(expected);
+  });
+
+  it('returns the body when there is no title heading', () => {
+    const body = 'Intro.\n\n# Later\n';
+    expect(removeTitleHeading(body)).toBe(body);
+    expect(removeTitleHeading('')).toBe('');
   });
 });
 
