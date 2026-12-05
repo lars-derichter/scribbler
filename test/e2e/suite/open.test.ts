@@ -1,0 +1,87 @@
+import * as assert from 'node:assert/strict';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import { closeAllEditors, getApi, type TestApi, waitFor } from '../helpers';
+
+function basicDir(): string {
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(folder);
+  return folder.uri.fsPath;
+}
+
+function activeFile(): string | undefined {
+  return vscode.window.activeTextEditor?.document.uri.fsPath;
+}
+
+function activeTabIsPreview(): boolean | undefined {
+  return vscode.window.tabGroups.activeTabGroup.activeTab?.isPreview;
+}
+
+suite('Open scribbles', () => {
+  let api: TestApi;
+  let dir: string;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    await api.idle();
+    dir = basicDir();
+    await closeAllEditors();
+  });
+
+  teardown(async () => {
+    await closeAllEditors();
+  });
+
+  test('a click opens a preview, a double click keeps the editor', async () => {
+    const calm = api.element(dir, 'calm');
+    await vscode.commands.executeCommand('scribbles.openScribble', calm);
+    assert.equal(activeFile(), path.join(dir, 'draft', 'calm.md'));
+    assert.equal(activeTabIsPreview(), true);
+
+    await vscode.commands.executeCommand('scribbles.openScribble', calm);
+    assert.equal(activeTabIsPreview(), false);
+  });
+
+  test('the outline follows the active editor', async () => {
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+    const storm = vscode.Uri.file(path.join(dir, 'draft', 'the-storm.md'));
+    await vscode.window.showTextDocument(storm);
+    await waitFor(() => api.selection().some((key) => key.endsWith('|stor')));
+
+    await vscode.workspace
+      .getConfiguration('scribbles.outline')
+      .update('followActiveEditor', false, vscode.ConfigurationTarget.Global);
+    try {
+      const notes = vscode.Uri.file(path.join(dir, 'notes', 'characters.md'));
+      await vscode.window.showTextDocument(notes);
+      assert.ok(api.selection().every((key) => !key.endsWith('|char')));
+    } finally {
+      await vscode.workspace
+        .getConfiguration('scribbles.outline')
+        .update(
+          'followActiveEditor',
+          undefined,
+          vscode.ConfigurationTarget.Global,
+        );
+    }
+  });
+
+  test('Reveal in Outline selects the file', async () => {
+    const characters = vscode.Uri.file(
+      path.join(dir, 'notes', 'characters.md'),
+    );
+    await vscode.commands.executeCommand('workbench.action.closeSidebar');
+    await vscode.commands.executeCommand(
+      'scribbles.revealInOutline',
+      characters,
+    );
+    await waitFor(() => api.selection().some((key) => key.endsWith('|char')));
+  });
+
+  test('Reveal in Outline explains files outside the outline', async () => {
+    const before = api.messages.length;
+    const manifest = vscode.Uri.file(path.join(dir, 'scribbles.yaml'));
+    await vscode.commands.executeCommand('scribbles.revealInOutline', manifest);
+    assert.match(api.messages[before]?.text ?? '', /not a scribble/);
+  });
+});

@@ -248,6 +248,11 @@ export class OutlineProvider
     }
     item.resourceUri = scribble.uri;
     item.iconPath = new vscode.ThemeIcon('file-text');
+    item.command = {
+      command: 'scribbles.openScribble',
+      title: 'Open Scribble',
+      arguments: [element],
+    };
     item.description = formatWords(scribble.words);
     const section = project.section(location.sectionId);
     item.tooltip = new vscode.MarkdownString()

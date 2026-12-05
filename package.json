@@ -44,6 +44,16 @@
         "title": "Open Manifest",
         "category": "Scribbles",
         "icon": "$(go-to-file)"
+      },
+      {
+        "command": "scribbles.openScribble",
+        "title": "Open Scribble",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.revealInOutline",
+        "title": "Reveal in Outline",
+        "category": "Scribbles"
       }
     ],
     "viewsContainers": {
@@ -89,6 +99,14 @@
         {
           "command": "scribbles.openManifest",
           "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.openScribble",
+          "when": "false"
+        },
+        {
+          "command": "scribbles.revealInOutline",
+          "when": "scribbles.activeEditorIsScribble"
         }
       ],
       "view/title": [
@@ -109,7 +127,31 @@
           "when": "view == scribbles.outline && viewItem == project",
           "group": "9_manifest"
         }
+      ],
+      "editor/context": [
+        {
+          "command": "scribbles.revealInOutline",
+          "when": "scribbles.activeEditorIsScribble",
+          "group": "navigation@90"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "scribbles.revealInOutline",
+          "when": "scribbles.hasProject && resourceExtname == .md",
+          "group": "2_files@90"
+        }
       ]
+    },
+    "configuration": {
+      "title": "Scribbles",
+      "properties": {
+        "scribbles.outline.followActiveEditor": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Select the active editor's scribble in the Outline view."
+        }
+      }
     }
   },
   "scripts": {

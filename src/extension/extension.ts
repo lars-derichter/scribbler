@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { registerOpenCommands } from './commands/openCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
 import { OutlineView } from './outline/outlineView';
@@ -28,6 +29,7 @@ export async function activate(
   );
   registerProjectCommands(services);
   registerOutlineCommands(services);
+  registerOpenCommands(services);
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);

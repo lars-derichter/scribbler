@@ -19,5 +19,17 @@ nested.
 In a multi-root workspace with more than one project, each project gets its own
 top-level node.
 
+## Open a scribble
+
+Click a scribble to open it. Like in the Explorer, a single click opens a
+preview editor that the next click replaces, and a double click keeps the editor
+open. A scribble whose file is missing shows a warning instead.
+
+The outline follows the editor: when you switch to a scribble's editor, the
+outline selects that scribble without taking the focus. Turn this off with the
+setting `scribbles.outline.followActiveEditor`. To jump to the current file in
+the outline yourself, right-click in the editor and choose **Reveal in
+Outline**, or run **Scribbles: Reveal in Outline**.
+
 The outline reads the files on disk. If something looks out of date, click
 **Refresh Outline** in the view's title bar.
