@@ -12,8 +12,8 @@ the sidebar.
 - Add, rename and reorder scribbles with the keyboard or drag and drop. File
   names follow the titles.
 - Status, label, synopsis, word target and include-in-export for every scribble,
-  set from the outline without typing YAML. Values cascade from chapters to
-  scenes.
+  set from the outline or the **Inspector** view without typing YAML. Values
+  cascade from chapters to scenes.
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.

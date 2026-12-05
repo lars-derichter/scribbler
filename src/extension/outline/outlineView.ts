@@ -24,6 +24,7 @@ export class OutlineView implements vscode.Disposable {
 
   private readonly disposables: vscode.Disposable[] = [];
   private published = '';
+  private selected: readonly OutlineElement[] = [];
 
   constructor(manager: ProjectManager, testMode: boolean) {
     this.provider = new OutlineProvider(manager);
@@ -35,7 +36,10 @@ export class OutlineView implements vscode.Disposable {
       showCollapseAll: true,
     });
     this.disposables.push(
-      this.treeView.onDidChangeSelection(() => this.publishSelection()),
+      this.treeView.onDidChangeSelection(({ selection }) => {
+        this.selected = selection;
+        this.publishSelection();
+      }),
       manager.onDidChange(() => this.publishSelection()),
     );
     this.publishSelection();
@@ -47,10 +51,19 @@ export class OutlineView implements vscode.Disposable {
     this.provider.dispose();
   }
 
+  /**
+   * The selected elements, as of the last selection event. Right after the
+   * tree refreshes, `treeView.selection` reads as empty until VS Code has
+   * fetched the items again, although nothing was deselected.
+   */
+  get selection(): readonly OutlineElement[] {
+    return this.selected;
+  }
+
   /** What the selection is, as `scribbles.selection.*` context keys. */
   selectionFlags(): SelectionFlags {
     return selectionFlags(
-      this.treeView.selection.map((element): SelectedItem => {
+      this.selection.map((element): SelectedItem => {
         const project = this.provider.project(element);
         if (element.kind === 'scribble') {
           const scribble = project?.scribbles.get(element.nodeId);
@@ -100,7 +113,7 @@ export class OutlineView implements vscode.Disposable {
       }
       return [arg];
     }
-    return [...this.treeView.selection];
+    return [...this.selection];
   }
 
   /**

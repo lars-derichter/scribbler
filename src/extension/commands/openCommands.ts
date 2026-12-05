@@ -93,7 +93,7 @@ async function followEditor(
     return;
   }
   const element = outline.provider.scribbleElement(project, scribble.id);
-  if (outline.treeView.selection.includes(element)) {
+  if (outline.selection.includes(element)) {
     return;
   }
   try {

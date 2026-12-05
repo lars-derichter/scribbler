@@ -30,7 +30,10 @@ import {
 } from '../../core/tree';
 import { openFile } from '../editors';
 import { showStatus, showWarning, UserError } from '../notify';
-import type { OutlineElement } from '../outline/outlineProvider';
+import type {
+  OutlineElement,
+  ScribbleElement,
+} from '../outline/outlineProvider';
 import type { Project } from '../project/project';
 import {
   applyEdit,
@@ -40,7 +43,13 @@ import {
 } from '../project/transaction';
 import { pickProject, registerCommand, type Services } from '../services';
 
-export function registerScribbleCommands(services: Services): void {
+/** What other parts of the extension use from the scribble commands. */
+export interface ScribbleActions {
+  /** Renames a scribble: its title in the file, then its file name. */
+  rename(element: ScribbleElement, title: string): Promise<void>;
+}
+
+export function registerScribbleCommands(services: Services): ScribbleActions {
   const { context, manager } = services;
   const titles = new TitleTracker(services);
 
@@ -82,6 +91,10 @@ export function registerScribbleCommands(services: Services): void {
       }
     }),
   );
+  return {
+    rename: (element, title) =>
+      renameScribbleTo(services, titles, element, title),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -281,7 +294,26 @@ async function renameScribble(
   if (title === undefined || title.trim() === '') {
     return;
   }
+  await renameScribbleTo(services, titles, element, title);
+}
+
+async function renameScribbleTo(
+  services: Services,
+  titles: TitleTracker,
+  element: ScribbleElement,
+  title: string,
+): Promise<void> {
+  const project = services.outline.provider.project(element);
+  const scribble = project?.scribbles.get(element.nodeId);
+  if (!project?.manifest || !scribble?.exists) {
+    throw new UserError(
+      'This scribble has no file, so it has no title to change.',
+    );
+  }
   const clean = title.replace(/\s+/g, ' ').trim();
+  if (clean === '') {
+    throw new UserError('Enter a title for the scribble.');
+  }
 
   await project.run(async () => {
     // Check the manifest before touching the file: a title changed in the

@@ -1,8 +1,10 @@
-// Bundles the extension into dist/extension.js.
+// Bundles the extension into dist/extension.js and the Inspector webview
+// into dist/webview/, and copies the webview's assets (its stylesheet and
+// the codicon font from @vscode/codicons) next to it.
 //   node esbuild.mjs               development build (sourcemaps)
 //   node esbuild.mjs --production  minified, no sourcemaps (used for the VSIX)
 //   node esbuild.mjs --watch       rebuild on change (used by the watch task)
-import { rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import * as esbuild from 'esbuild';
 
 const production = process.argv.includes('--production');
@@ -36,6 +38,42 @@ const watchLogger = {
 // Start clean so a production build never ships a stale sourcemap.
 rmSync('dist', { recursive: true, force: true });
 
+/** Copies the webview stylesheet and the codicons into dist/. */
+function copyAssets() {
+  mkdirSync('dist/webview', { recursive: true });
+  cpSync('src/webview/inspector.css', 'dist/webview/inspector.css');
+  const codicons = 'node_modules/@vscode/codicons/dist';
+  for (const file of ['codicon.css', 'codicon.ttf']) {
+    if (!existsSync(`${codicons}/${file}`)) {
+      throw new Error(`${codicons}/${file} is missing; run npm ci`);
+    }
+    mkdirSync('dist/codicons', { recursive: true });
+    cpSync(`${codicons}/${file}`, `dist/codicons/${file}`);
+  }
+}
+
+/** @type {import('esbuild').Plugin} */
+const assets = {
+  name: 'assets',
+  setup(build) {
+    build.onEnd(() => copyAssets());
+  },
+};
+
+const webview = await esbuild.context({
+  entryPoints: ['src/webview/inspector.ts'],
+  outfile: 'dist/webview/inspector.js',
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2022',
+  minify: production,
+  sourcemap: !production,
+  sourcesContent: false,
+  logLevel: watch ? 'silent' : 'warning',
+  plugins: [assets],
+});
+
 const ctx = await esbuild.context({
   entryPoints: ['src/extension/extension.ts'],
   outfile: 'dist/extension.js',
@@ -52,11 +90,11 @@ const ctx = await esbuild.context({
 });
 
 if (watch) {
-  await ctx.watch();
+  await Promise.all([ctx.watch(), webview.watch()]);
 } else {
-  const result = await ctx.rebuild();
-  await ctx.dispose();
-  if (result.errors.length > 0) {
+  const results = await Promise.all([ctx.rebuild(), webview.rebuild()]);
+  await Promise.all([ctx.dispose(), webview.dispose()]);
+  if (results.some((result) => result.errors.length > 0)) {
     process.exit(1);
   }
 }

@@ -1,6 +1,8 @@
 # Allowlist: ship only what the extension needs at runtime.
 **
 !dist/**/*.js
+!dist/webview/**
+!dist/codicons/**
 !package.json
 !README.md
 !CHANGELOG.md

@@ -31,6 +31,35 @@ without unsaved changes is saved right away; one with unsaved changes keeps
 them, with the new metadata added, until you save. The outline shows the new
 values right away in both cases.
 
+## The Inspector
+
+The **Inspector** view, below the outline in the Scribbles sidebar, shows the
+metadata of the scribble selected in the outline (or, with nothing selected
+there, of the scribble in the active editor) and lets you change it in place:
+
+- **Title**: type a new title and press Enter or move on to another field.
+  Scribbles renames the scribble, file included, as Rename Scribble does.
+- **Synopsis**: saved when you leave the field, and after a short pause in
+  typing.
+- **Status**, **Label** and **Include in export**: pick a value, or **Inherit**
+  to take it from above. Under an inherited value, a muted line says where it
+  comes from.
+- **Word target**: leave it empty for no target.
+
+Below the fields are the words in the scribble, the words including its
+children, and a bar that shows the progress toward the target.
+
+With several scribbles selected, the Inspector shows the values they share and
+**Mixed** for the others. A change applies to all of them; the title can only be
+changed for one scribble at a time.
+
+With no scribble selected (for example a section), the Inspector shows the
+project: its title, the words in all sections except the Trash, and the project
+and session targets, which you can set there.
+
+Changes made elsewhere, with a command, in the front matter or on disk, show up
+in the Inspector right away.
+
 ## Inherited values
 
 Status, label and include in export **cascade**: a scribble without its own

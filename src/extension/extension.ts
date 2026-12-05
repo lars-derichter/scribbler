@@ -8,6 +8,7 @@ import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
 import { registerScribbleCommands } from './commands/scribbleCommands';
 import { registerSectionCommands } from './commands/sectionCommands';
+import { InspectorView } from './inspector/inspectorView';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
 import { QueuedPrompter, windowPrompter } from './prompts';
@@ -38,17 +39,25 @@ export async function activate(
   // Tests set the time of clicks; everyone else gets the real clock.
   let clock = Date.now;
   registerOpenCommands(services, new ClickTracker(() => clock()));
-  registerScribbleCommands(services);
+  const scribbleActions = registerScribbleCommands(services);
   registerOrderCommands(services);
   registerSectionCommands(services);
   registerFileCommands(services);
   registerMetadataCommands(services);
+  const inspector = new InspectorView(
+    context.extensionUri,
+    manager,
+    outline,
+    scribbleActions,
+    testMode,
+  );
+  context.subscriptions.push(inspector);
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);
 
   return prompter instanceof QueuedPrompter
-    ? createTestApi(manager, prompter, outline, (now) => {
+    ? createTestApi(manager, prompter, outline, inspector, (now) => {
         clock = now ?? Date.now;
       })
     : undefined;

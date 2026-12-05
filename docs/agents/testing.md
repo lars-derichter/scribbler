@@ -68,6 +68,12 @@ the e2e tsconfig does not include `src/`. Change both together.
   sources are outline elements or file URIs (as from the Explorer).
 - `setClock(now)`: replaces the clock of double-click detection, so a test
   decides whether two clicks are a double click.
+- `inspector.state()`: the state last pushed to the Inspector webview;
+  `inspector.post(message)` handles a message as if the webview sent it (see
+  `src/extension/inspector/protocol.ts`); `inspector.resolved()` says whether VS
+  Code created the webview (run `scribbles.inspector.focus` first).
+- `select(folder, id)` selects a section too; `list.expandSelectionDown` then
+  extends the selection, for multi-select tests.
 - `idle()`: waits until queued loads, reloads and save handling have finished.
   Call it after changing files on disk or saving a document, before asserting.
 - `messages`: every notification shown, as `{ level, text }`.

@@ -47,3 +47,7 @@ and this project adheres to
   Labels manage the lists.
 - `label: none` clears an inherited label; `targets` in `scribbles.yaml` holds
   project and session word targets.
+- Inspector view below the outline: edit the title, synopsis, status, label,
+  include in export and word target of the selected scribbles, with inherited
+  values and their sources, words and target progress. With nothing selected it
+  shows the project's words and targets.

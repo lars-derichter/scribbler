@@ -109,6 +109,43 @@ export interface TestApi {
   setClock(now: (() => number) | undefined): void;
   select(folder: string, id: string): Promise<void>;
   selectionFlags(): Record<string, boolean>;
+  inspector: {
+    state(): InspectorState;
+    post(message: Record<string, unknown>): Promise<void>;
+    resolved(): boolean;
+  };
+}
+
+/** Loose mirror of src/extension/inspector/protocol.ts. */
+export interface SelectField {
+  value: string | null;
+  options: { value: string; label: string }[];
+  note?: string;
+  icon?: string;
+  color?: string;
+}
+
+export interface InspectorState {
+  kind: 'scribbles' | 'project' | 'empty';
+  message?: string;
+  projectKey?: string;
+  ids?: string[];
+  title?: string;
+  titleEditable?: boolean;
+  synopsis?: string | null;
+  status?: SelectField;
+  label?: SelectField;
+  include?: SelectField;
+  target?: number | null;
+  words?: string;
+  totalWords?: string;
+  progress?: { text: string; fraction: number };
+  warnings?: string[];
+  projectTarget?: number;
+  projectProgress?: { text: string; fraction: number };
+  sessionTarget?: number;
+  sessionWords?: string;
+  sessionProgress?: { text: string; fraction: number };
 }
 
 export async function getApi(): Promise<TestApi> {

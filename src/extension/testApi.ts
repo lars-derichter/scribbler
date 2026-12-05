@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
 import { shownMessages } from './notify';
+import type { InspectorState, WebviewMessage } from './inspector/protocol';
+import type { InspectorView } from './inspector/inspectorView';
 import type { OutlineElement } from './outline/outlineProvider';
 import type { OutlineView } from './outline/outlineView';
 import type { Project } from './project/project';
@@ -67,7 +69,7 @@ export interface TestApi {
   ): OutlineElement | undefined;
   /** The Outline view's current selection, as element keys. */
   selection(): string[];
-  /** Selects a scribble in the Outline view, as a click would. */
+  /** Selects a scribble or section in the Outline view, as a click would. */
   select(folder: string, id: string): Promise<void>;
   /** The selection facts behind the `scribbles.selection.*` context keys. */
   selectionFlags(): Record<string, boolean>;
@@ -81,12 +83,21 @@ export interface TestApi {
     target: OutlineElement,
     sources: OutlineElement[] | vscode.Uri[],
   ): Promise<void>;
+  readonly inspector: {
+    /** The state last pushed to the Inspector webview. */
+    state(): InspectorState;
+    /** Handles a message as if the webview had sent it. */
+    post(message: WebviewMessage): Promise<void>;
+    /** Whether VS Code has created the webview (the view was shown). */
+    resolved(): boolean;
+  };
 }
 
 export function createTestApi(
   manager: ProjectManager,
   prompter: QueuedPrompter,
   outline: OutlineView,
+  inspector: InspectorView,
   setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
   const { provider } = outline;
@@ -151,12 +162,24 @@ export function createTestApi(
         ? provider.unlistedFileElement(project, sectionId, fileName)
         : undefined;
     },
-    selection: () => outline.treeView.selection.map((element) => element.key),
+    selection: () => outline.selection.map((element) => element.key),
     setClock,
+    inspector: {
+      state: () => structuredClone(inspector.state),
+      post: (message) => inspector.handle(message),
+      resolved: () => inspector.resolved,
+    },
     select: async (folder, id) => {
       const project = manager.get(vscode.Uri.file(folder).toString());
       if (!project) {
         throw new Error(`No project in ${folder}`);
+      }
+      if (project.section(id)) {
+        await outline.treeView.reveal(provider.sectionElement(project, id), {
+          select: true,
+          focus: true,
+        });
+        return;
       }
       await outline.select(project, id, { reveal: true });
     },

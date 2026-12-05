@@ -47,7 +47,23 @@ that `#` in code blocks is ignored and setext headings count. It finds headings
 and the title heading, sets or removes the title, shifts heading levels for
 export, and derives a scribble's title per title mode.
 
-**`wordcount.ts`** counts words in markdown prose.
+**`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
+over subtrees and sections and formats counts and progress.
+
+**`metadata.ts`** and **`choices.ts`** are the metadata UI's logic: unknown
+status and label ids, the cascade over a whole project (`MetaResolver`), phrases
+that say where an inherited value comes from, and what the metadata pickers
+offer.
+
+## The Inspector webview
+
+`src/extension/inspector/` holds the Inspector view. The extension computes an
+`InspectorState` from the outline selection and the model and posts it to the
+webview; the webview (`src/webview/`, bundled separately for the browser)
+renders it and posts edits back. The messages are typed in
+`src/extension/inspector/protocol.ts`. The webview keeps no state of its own:
+after every edit, and on every change to the model, the extension pushes the
+state again.
 
 ## Data flow
 

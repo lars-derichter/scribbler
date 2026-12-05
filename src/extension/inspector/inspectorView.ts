@@ -1,0 +1,267 @@
+import { randomBytes } from 'node:crypto';
+import * as vscode from 'vscode';
+import { guard, UserError } from '../notify';
+import type { ScribbleActions } from '../commands/scribbleCommands';
+import { setMetaKey } from '../metadata/metaActions';
+import type { OutlineView } from '../outline/outlineView';
+import type { Project } from '../project/project';
+import type { ProjectManager } from '../project/projectManager';
+import { applyEdit } from '../project/transaction';
+import { projectState, scribblesState } from './inspectorState';
+import {
+  type ExtensionMessage,
+  INHERIT_VALUE,
+  type InspectorState,
+  type WebviewMessage,
+} from './protocol';
+
+export const INSPECTOR_VIEW = 'scribbles.inspector';
+
+/**
+ * The Inspector: a webview below the outline that shows and edits the
+ * metadata of the selected scribbles, or the project overview when none is
+ * selected. The extension holds the state; the webview only renders it.
+ */
+export class InspectorView
+  implements vscode.WebviewViewProvider, vscode.Disposable
+{
+  private view: vscode.WebviewView | undefined;
+  private readonly disposables: vscode.Disposable[] = [];
+  /** The state last computed and pushed (or to push once visible). */
+  state: InspectorState = { kind: 'empty', message: '' };
+  /** Extra project facts that other features add, such as session words. */
+  private readonly decorators: ((
+    state: InspectorState,
+    project: Project,
+  ) => void)[] = [];
+
+  constructor(
+    private readonly extensionUri: vscode.Uri,
+    private readonly manager: ProjectManager,
+    private readonly outline: OutlineView,
+    private readonly scribbles: ScribbleActions,
+    private readonly testMode: boolean,
+  ) {
+    this.disposables.push(
+      vscode.window.registerWebviewViewProvider(INSPECTOR_VIEW, this),
+      manager.onDidChange(() => this.update()),
+      outline.treeView.onDidChangeSelection(() => this.update()),
+      vscode.window.onDidChangeActiveTextEditor(() => this.update()),
+    );
+    this.update();
+  }
+
+  dispose(): void {
+    vscode.Disposable.from(...this.disposables).dispose();
+  }
+
+  /** Lets another feature add facts to the project overview. */
+  decorate(decorator: (state: InspectorState, project: Project) => void) {
+    this.decorators.push(decorator);
+    this.update();
+  }
+
+  get resolved(): boolean {
+    return this.view !== undefined;
+  }
+
+  resolveWebviewView(view: vscode.WebviewView): void {
+    this.view = view;
+    const roots = [
+      vscode.Uri.joinPath(this.extensionUri, 'dist', 'webview'),
+      vscode.Uri.joinPath(this.extensionUri, 'dist', 'codicons'),
+    ];
+    view.webview.options = { enableScripts: true, localResourceRoots: roots };
+    view.webview.html = this.html(view.webview);
+    view.onDidDispose(() => {
+      if (this.view === view) {
+        this.view = undefined;
+      }
+    });
+    view.onDidChangeVisibility(() => {
+      if (view.visible) {
+        this.push();
+      }
+    });
+    view.webview.onDidReceiveMessage((message: WebviewMessage) =>
+      this.handle(message),
+    );
+  }
+
+  /** Recomputes the state from the selection and the model, and pushes it. */
+  update(): void {
+    this.state = this.compute();
+    this.push();
+  }
+
+  private push(): void {
+    const message: ExtensionMessage = { type: 'state', state: this.state };
+    void this.view?.webview.postMessage(message);
+  }
+
+  /** What the inspector shows: see the class comment. */
+  private compute(): InspectorState {
+    const locale = vscode.env.language;
+    const selection = this.outline.selection;
+    const scribbles = selection.filter(
+      (element) => element.kind === 'scribble',
+    );
+    let project: Project | undefined;
+    let ids: string[] = [];
+    if (scribbles.length > 0) {
+      const [first] = scribbles;
+      project = first && this.outline.provider.project(first);
+      ids = scribbles
+        .filter((element) => element.projectKey === first?.projectKey)
+        .map((element) => element.nodeId);
+    } else if (selection.length > 0) {
+      const [first] = selection;
+      project = first && this.outline.provider.project(first);
+    } else {
+      const uri = vscode.window.activeTextEditor?.document.uri;
+      project = uri && this.manager.projectFor(uri);
+      const scribble = uri && project?.findByUri(uri);
+      if (scribble) {
+        ids = [scribble.id];
+      }
+    }
+    project ??= this.manager.list()[0];
+    if (!project?.manifest) {
+      return {
+        kind: 'empty',
+        message: 'Open a Scribbles project to see its metadata here.',
+      };
+    }
+    const live = ids.filter((id) => project.scribbles.get(id)?.exists);
+    let state: InspectorState | undefined;
+    if (ids.length > 0 && live.length === 0) {
+      state = {
+        kind: 'empty',
+        message:
+          'The file of this scribble is missing. Use Locate File… in the outline to point it to the file.',
+      };
+    } else if (live.length > 0) {
+      state = scribblesState(project, live, locale);
+    } else {
+      state = projectState(project, locale);
+    }
+    state ??= { kind: 'empty', message: '' };
+    for (const decorate of this.decorators) {
+      decorate(state, project);
+    }
+    return state;
+  }
+
+  /**
+   * Applies an edit from the webview, then pushes the fresh state (also
+   * when the edit failed, so the webview shows what is on disk).
+   */
+  async handle(message: WebviewMessage): Promise<void> {
+    await guard(this.testMode, () => this.apply(message));
+    this.update();
+  }
+
+  private async apply(message: WebviewMessage): Promise<void> {
+    if (message.type === 'ready') {
+      return;
+    }
+    const project = this.manager.get(message.projectKey);
+    if (!project?.manifest) {
+      throw new UserError('This Scribbles project is no longer open.');
+    }
+    switch (message.type) {
+      case 'setTitle': {
+        const element = this.outline.provider.scribbleElement(
+          project,
+          message.id,
+        );
+        await this.scribbles.rename(element, message.title);
+        return;
+      }
+      case 'setMeta': {
+        const ids = message.ids.filter((id) => project.scribbles.has(id));
+        await setMetaKey(
+          this.manager,
+          project,
+          ids,
+          message.field,
+          frontMatterValue(message.field, message.value),
+        );
+        return;
+      }
+      case 'setProjectTarget': {
+        const value = message.value ?? undefined;
+        await project.run(() =>
+          applyEdit(this.manager, project, ({ manifest }) => {
+            if (manifest.targets[message.target] === value) {
+              return undefined;
+            }
+            const targets = { ...manifest.targets };
+            if (value === undefined) {
+              delete targets[message.target];
+            } else {
+              targets[message.target] = value;
+            }
+            return { manifest: { ...manifest, targets } };
+          }),
+        );
+        return;
+      }
+    }
+  }
+
+  private html(webview: vscode.Webview): string {
+    const nonce = makeNonce();
+    const asset = (...path: string[]) =>
+      webview
+        .asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'dist', ...path))
+        .toString();
+    const csp = [
+      "default-src 'none'",
+      `style-src ${webview.cspSource}`,
+      `font-src ${webview.cspSource}`,
+      `script-src 'nonce-${nonce}'`,
+    ].join('; ');
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="${asset('codicons', 'codicon.css')}">
+<link rel="stylesheet" href="${asset('webview', 'inspector.css')}">
+<title>Inspector</title>
+</head>
+<body>
+<div id="root"></div>
+<script nonce="${nonce}" src="${asset('webview', 'inspector.js')}"></script>
+</body>
+</html>`;
+  }
+}
+
+/** The front matter value for a field's value from the webview. */
+function frontMatterValue(
+  field: string,
+  value: string | number | null,
+): string | number | boolean | undefined {
+  if (value === null || value === INHERIT_VALUE) {
+    return undefined;
+  }
+  switch (field) {
+    case 'include':
+      return value === 'include';
+    case 'target':
+      return typeof value === 'number' && Number.isInteger(value) && value > 0
+        ? value
+        : undefined;
+    case 'synopsis':
+      return String(value).trim() === '' ? undefined : String(value).trim();
+    default:
+      return String(value);
+  }
+}
+
+function makeNonce(): string {
+  return randomBytes(16).toString('hex');
+}
