@@ -299,6 +299,22 @@ sections:
       ]);
     });
 
+    it('reserves ids that start with $ for the pickers', () => {
+      expect(
+        messages(
+          `labels:\n  - { id: $new, label: New }\nstatuses:\n  - { id: $inherit, label: Inherit }\n${MINIMAL}`,
+        ),
+      ).toEqual([
+        "The status id '$inherit' starts with $, which is reserved for Scribbles. Use another id",
+        "The label id '$new' starts with $, which is reserved for Scribbles. Use another id",
+      ]);
+      // Plain new and inherit are ordinary ids.
+      const parsed = parseManifest(
+        `labels:\n  - { id: new, label: New, color: charts.red }\nstatuses:\n  - { id: inherit, label: Inherit, icon: circle }\n${MINIMAL}`,
+      );
+      expect(parsed.ok).toBe(true);
+    });
+
     it('reports unknown statuses in section defaults', () => {
       expect(
         messages(`sections:

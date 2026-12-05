@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   type ChoiceTarget,
+  INHERIT,
+  NEW_LABEL,
   fromPhrase,
   labelChoices,
   labelIdFor,
@@ -115,6 +117,21 @@ describe('statusChoices', () => {
 });
 
 describe('labelChoices', () => {
+  it('keeps a label called new apart from New Label', () => {
+    const choices = labelChoices(
+      [{ id: 'new', label: 'New', color: 'charts.red' }],
+      [{ own: 'new', inherited: fromCh1(undefined) }],
+      name,
+    );
+    expect(choices.map((choice) => `${choice.id}:${choice.label}`)).toEqual([
+      '$inherit:Inherit (currently: no label from Node ch1)',
+      'none:No label',
+      'new:New',
+      '$new:New Label…',
+    ]);
+    expect(choices[2]?.current).toBe(true);
+  });
+
   it('offers Inherit, No label, the labels in colour and New Label', () => {
     const choices = labelChoices(
       labels,
@@ -122,11 +139,11 @@ describe('labelChoices', () => {
       name,
     );
     expect(choices.map((choice) => choice.id)).toEqual([
-      'inherit',
+      '$inherit',
       'none',
       'anna',
       'ben',
-      'new',
+      '$new',
     ]);
     expect(choices[0]?.label).toBe(
       'Inherit (currently: POV Anna from Node ch1)',
@@ -215,5 +232,12 @@ describe('labelIdFor', () => {
     expect(labelIdFor('POV Carl', labels)).toBe('pov-carl');
     expect(labelIdFor('Anna', labels)).toBe('anna-2');
     expect(labelIdFor('None', labels)).toBe('none-2');
+  });
+
+  it('never gives a picker id', () => {
+    expect(labelIdFor('New', [])).toBe('new');
+    expect(labelIdFor('Inherit', [])).toBe('inherit');
+    expect(labelIdFor('$new', [])).toBe('new');
+    expect([INHERIT, NEW_LABEL]).not.toContain(labelIdFor('Inherit', []));
   });
 });

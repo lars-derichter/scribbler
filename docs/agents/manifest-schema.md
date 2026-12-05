@@ -26,7 +26,9 @@ Default statuses: `todo` (To do, `circle-outline`), `draft` (Draft, `edit`),
 
 The label id `none` is reserved (`NO_LABEL`): `label: none` in front matter or
 defaults means "no label" and clears an inherited label. A label in `labels`
-with id `none` is an error.
+with id `none` is an error. Status and label ids that start with `$` are errors
+too (`RESERVED_ID_PREFIX`): the pickers use `$inherit` and `$new` for their own
+entries.
 
 `targets.project` is the word target for all sections except the trash;
 `targets.session` is the number of words to add per day. Both are optional.

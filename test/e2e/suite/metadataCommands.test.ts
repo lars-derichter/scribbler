@@ -88,7 +88,7 @@ suite('Metadata commands', () => {
   });
 
   test('Inherit removes the key', async () => {
-    api.prompter.queue('inherit');
+    api.prompter.queue('$inherit');
     await runOn('setStatus', 'sc1', 'sc3');
     assert.equal(lastPick()?.choices[4]?.description, undefined);
     assert.equal(lastPick()?.choices[3]?.description, 'current');
@@ -103,11 +103,11 @@ suite('Metadata commands', () => {
     assert.deepEqual(
       lastPick()?.choices.map((choice) => [choice.id, choice.color]),
       [
-        ['inherit', undefined],
+        ['$inherit', undefined],
         ['none', undefined],
         ['anna', 'charts.red'],
         ['ben', 'charts.blue'],
-        ['new', undefined],
+        ['$new', undefined],
       ],
     );
     assert.match(scene(1), /label: ben/);
@@ -306,11 +306,20 @@ suite('Metadata commands', () => {
   });
 
   test('Set Label can create the label it sets', async () => {
-    api.prompter.queue('new', 'Dana', 'charts.purple');
+    api.prompter.queue('$new', 'Dana', 'charts.purple');
     await runOn('setLabel', 'sc3');
     assert.match(read(file('scribbles.yaml')), /id: dana, label: Dana/);
     assert.match(scene(3), /label: dana/);
     assert.equal((await node('sc3')).iconColor, 'disabledForeground');
+  });
+
+  test('a label with the id new is a label, not New Label…', async () => {
+    api.prompter.queue('New', 'charts.yellow');
+    await run('newLabel', element('sc3'));
+    assert.match(read(file('scribbles.yaml')), /id: new, label: New/);
+    api.prompter.queue('new');
+    await runOn('setLabel', 'sc3');
+    assert.match(scene(3), /^label: new$/m);
   });
 
   test('Edit Statuses and Labels opens the manifest at statuses', async () => {

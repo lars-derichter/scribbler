@@ -132,5 +132,16 @@ export const DEFAULT_STATUS_ICON = 'circle-outline';
  */
 export const NO_LABEL = 'none';
 
+/**
+ * Status and label ids may not start with this: pickers use such ids for
+ * their own entries (Inherit, New Label…).
+ */
+export const RESERVED_ID_PREFIX = '$';
+
+/** True for ids no status or label may have. */
+export function isReservedId(id: string): boolean {
+  return id.startsWith(RESERVED_ID_PREFIX);
+}
+
 /** Colour used for a label that does not name one. */
 export const DEFAULT_LABEL_COLOR = 'foreground';

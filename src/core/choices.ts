@@ -7,13 +7,18 @@ import type { MetaSource, Resolved } from './cascade';
 import { type LabelDef, NO_LABEL, type StatusDef } from './manifest/types';
 import { slugify } from './slug';
 
-/** Choice ids besides status and label ids. */
-export const INHERIT = 'inherit';
-export const NEW_LABEL = 'new';
+/**
+ * Choice ids besides status and label ids. They start with `$`, which no
+ * status or label id may (the manifest refuses them) and `slugify` never
+ * produces, so a status called "inherit" or a label called "new" stays
+ * itself.
+ */
+export const INHERIT = '$inherit';
+export const NEW_LABEL = '$new';
 
 /** One entry of a picker. */
 export interface Choice {
-  /** `inherit`, `none`, `new` or a status or label id. */
+  /** `INHERIT`, `NO_LABEL`, `NEW_LABEL` or a status or label id. */
   id: string;
   label: string;
   description?: string;
@@ -205,13 +210,21 @@ export function parseTarget(
   return { ok: true, value };
 }
 
-/** An id for a new label named `name`: its slug, free and not `none`. */
+/**
+ * An id for a new label named `name`: its slug, free and not reserved
+ * (`none`, the picker's own ids).
+ */
 export function labelIdFor(
   name: string,
   labels: readonly Pick<LabelDef, 'id'>[],
 ): string {
   const base = slugify(name);
-  const taken = new Set([NO_LABEL, ...labels.map((label) => label.id)]);
+  const taken = new Set([
+    NO_LABEL,
+    INHERIT,
+    NEW_LABEL,
+    ...labels.map((label) => label.id),
+  ]);
   let id = base;
   for (let n = 2; taken.has(id); n++) {
     id = `${base}-${n}`;

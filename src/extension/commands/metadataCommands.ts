@@ -9,7 +9,11 @@ import {
   parseTarget,
   statusChoices,
 } from '../../core/choices';
-import { DEFAULT_STATUS_ICON, type Manifest } from '../../core/manifest';
+import {
+  DEFAULT_STATUS_ICON,
+  isReservedId,
+  type Manifest,
+} from '../../core/manifest';
 import { LABEL_COLORS, nextLabelColor } from '../../core/metadata';
 import { showStatus, UserError } from '../notify';
 import { writeFrontMatter } from '../metadata/frontMatterWriter';
@@ -373,7 +377,7 @@ async function addMetaId(
     typeof projectKey === 'string'
       ? services.manager.get(projectKey)
       : undefined;
-  if (!project || typeof id !== 'string' || id === '') {
+  if (!project || typeof id !== 'string' || id === '' || isReservedId(id)) {
     return;
   }
   if (key === 'label') {

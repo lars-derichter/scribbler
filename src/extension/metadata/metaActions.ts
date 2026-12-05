@@ -1,6 +1,6 @@
 import { toggleInclude } from '../../core/choices';
-import { type LabelDef, NO_LABEL } from '../../core/manifest';
-import { showInfo } from '../notify';
+import { isReservedId, type LabelDef, NO_LABEL } from '../../core/manifest';
+import { showInfo, UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
@@ -81,8 +81,10 @@ export async function addLabel(
   project: Project,
   label: LabelDef,
 ): Promise<string> {
-  if (label.id === NO_LABEL) {
-    throw new Error(`The label id '${NO_LABEL}' is reserved`);
+  if (label.id === NO_LABEL || isReservedId(label.id)) {
+    throw new UserError(
+      `The label id '${label.id}' is reserved for Scribbles. Use another id.`,
+    );
   }
   await project.run(() =>
     applyEdit(manager, project, ({ manifest }) =>

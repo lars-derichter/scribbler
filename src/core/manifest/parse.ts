@@ -13,7 +13,9 @@ import {
   type LabelDef,
   MANIFEST_VERSION,
   type Manifest,
+  isReservedId,
   NO_LABEL,
+  RESERVED_ID_PREFIX,
   type ProjectTargets,
   type ScribbleNode,
   type Section,
@@ -339,6 +341,13 @@ class Reader {
     const id = this.id(item.id, [...path, 'id']);
     if (id === undefined) {
       this.fail(path, `A ${what} has no id`);
+      return undefined;
+    }
+    if (isReservedId(id)) {
+      this.fail(
+        [...path, 'id'],
+        `The ${what} id '${id}' starts with ${RESERVED_ID_PREFIX}, which is reserved for Scribbles. Use another id`,
+      );
       return undefined;
     }
     const label = this.optionalText(item, 'label', path, `${what} '${id}'`);
