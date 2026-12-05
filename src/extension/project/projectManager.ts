@@ -221,9 +221,13 @@ export class ProjectManager implements vscode.Disposable {
     }
     const state = await project.reloadManifest();
     this.report(project, state);
-    const filesChanged = await project.refreshFiles(options);
-    if (state !== 'unchanged' || filesChanged || options.all) {
+    const files = await project.refreshFiles(options);
+    if (state !== 'unchanged' || files === 'all' || options.all) {
       this.emitter.fire(project);
+    } else if (files !== 'none') {
+      for (const nodeId of files.words) {
+        this.wordsEmitter.fire({ project, nodeId });
+      }
     }
   }
 

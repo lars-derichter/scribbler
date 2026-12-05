@@ -279,16 +279,18 @@ export class Project implements vscode.Disposable {
   /**
    * Lists the section folders and reads the scribbles' files. Files are read
    * again when `all` is set, when their uri is in `changed`, or when their
-   * place or existence changed. Returns true when anything changed.
+   * place or existence changed. Says what changed: nothing, only the word
+   * counts of some scribbles (by id), or more.
    */
   async refreshFiles(
     options: { all?: boolean; changed?: ReadonlySet<string> } = {},
-  ): Promise<boolean> {
+  ): Promise<'none' | { words: string[] } | 'all'> {
     const manifest = this.manifest;
     if (!manifest) {
-      return false;
+      return 'none';
     }
     let changed = false;
+    const words: string[] = [];
     const listings = await Promise.all(
       manifest.sections.map(async (section) => {
         const files = await listFiles(this.sectionUri(section));
@@ -343,9 +345,17 @@ export class Project implements vscode.Disposable {
       }
     });
     for (const scribble of await Promise.all(reads)) {
-      if (!sameFile(this.scribbles.get(scribble.id), scribble)) {
+      const previous = this.scribbles.get(scribble.id);
+      if (!sameFile(previous, scribble)) {
         this.scribbles.set(scribble.id, scribble);
-        changed = true;
+        if (
+          previous &&
+          sameFile({ ...previous, words: scribble.words }, scribble)
+        ) {
+          words.push(scribble.id);
+        } else {
+          changed = true;
+        }
       }
     }
     for (const id of [...this.scribbles.keys()]) {
@@ -356,8 +366,14 @@ export class Project implements vscode.Disposable {
     }
     if (changed) {
       this.forgetDerived();
+      return 'all';
     }
-    return changed;
+    if (words.length > 0) {
+      // The cascade does not depend on words.
+      this.totals = undefined;
+      return { words };
+    }
+    return 'none';
   }
 
   private async readScribble(
