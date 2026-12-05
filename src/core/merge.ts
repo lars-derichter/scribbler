@@ -2,7 +2,7 @@
  * Merging scribbles: their texts into the first one's, and their places in
  * the outline. Pure: the extension reads and writes the files.
  */
-import { splitFrontMatter } from './frontmatter';
+import { splitFrontMatter, withoutFrontMatterFence } from './frontmatter';
 import type { Section, TitleMode } from './manifest/types';
 import {
   escapeHeadingText,
@@ -100,18 +100,20 @@ export function mergeTexts(
   }
   const { body } = splitFrontMatter(target);
   const head = target.slice(0, target.length - body.length);
+  const eol = detectEol(target);
+  const merged = mergeBodies(
+    body,
+    others.map((other) => ({
+      body: splitFrontMatter(other.text).body,
+      title: other.title,
+    })),
+    { ...options, eol },
+  );
   return {
     ok: true,
-    text:
-      head +
-      mergeBodies(
-        body,
-        others.map((other) => ({
-          body: splitFrontMatter(other.text).body,
-          title: other.title,
-        })),
-        { ...options, eol: detectEol(target) },
-      ),
+    // Without front matter, a merged text that opens with a `---` scene
+    // break would turn into front matter.
+    text: head === '' ? withoutFrontMatterFence(merged, eol) : head + merged,
   };
 }
 

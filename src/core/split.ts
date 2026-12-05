@@ -7,6 +7,7 @@ import {
   readScribbleMeta,
   setFrontMatter,
   splitFrontMatter,
+  withoutFrontMatterFence,
 } from './frontmatter';
 import type { CascadingMeta, TitleMode } from './manifest/types';
 import {
@@ -179,7 +180,7 @@ export function splitScribbleText(input: {
     text = body === '' ? heading + eol : heading + eol + eol + body;
   }
   const block = frontMatterBlock(meta, eol);
-  return block === '' ? text : block + eol + text;
+  return block === '' ? withoutFrontMatterFence(text, eol) : block + eol + text;
 }
 
 /**

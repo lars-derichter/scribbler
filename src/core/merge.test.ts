@@ -59,6 +59,28 @@ describe('mergeTexts', () => {
     });
   });
 
+  it('never opens a text without front matter with a --- line', () => {
+    const scene = {
+      text: '# Interlude\n\n---\n\nShe left: the end\n\n---\n',
+      title: 'Interlude',
+      name: 'i.md',
+    };
+    const options = { ...heading, keepTitles: false };
+    expect(mergeTexts('', [scene], options)).toEqual({
+      ok: true,
+      text: '\n---\n\nShe left: the end\n\n---\n',
+    });
+    expect(mergeTexts('\uFEFF', [scene], options)).toMatchObject({
+      ok: true,
+      text: expect.not.stringMatching(/^\uFEFF?---/) as unknown,
+    });
+    // With front matter of its own, the target's head comes first.
+    expect(mergeTexts('---\na: 1\n---\n', [scene], options)).toEqual({
+      ok: true,
+      text: '---\na: 1\n---\n---\n\nShe left: the end\n\n---\n',
+    });
+  });
+
   it('refuses front matter without a closing fence', () => {
     expect(
       mergeTexts(

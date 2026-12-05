@@ -195,6 +195,18 @@ describe('splitScribbleText', () => {
     ).toBe(fixture('chapter.new.md'));
   });
 
+  it('never opens a text without front matter with a --- line', () => {
+    expect(
+      splitScribbleText({
+        titleMode: 'heading',
+        title: undefined,
+        body: '---\n\nAfter the break.\n',
+        meta: {},
+        eol: '\n',
+      }),
+    ).toBe('\n---\n\nAfter the break.\n');
+  });
+
   it('adds a title heading in heading mode', () => {
     expect(
       splitScribbleText({

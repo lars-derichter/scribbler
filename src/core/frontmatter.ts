@@ -90,6 +90,19 @@ function findBlock(text: string): Block | 'unclosed' | undefined {
 }
 
 /**
+ * Makes sure a text meant to have no front matter does not open with one:
+ * when its first line is a `---` fence (a scene break, say), a blank line
+ * goes in front of it, after any byte order mark.
+ */
+export function withoutFrontMatterFence(text: string, eol: string): string {
+  if (findBlock(text) === undefined) {
+    return text;
+  }
+  const bom = text.startsWith('\uFEFF') ? '\uFEFF' : '';
+  return bom + eol + text.slice(bom.length);
+}
+
+/**
  * Splits a markdown text into front matter and body. Only a block at the very
  * start counts. Never throws: malformed YAML gives `data: {}` and `error`, an
  * opening fence without a closing one gives the whole text as body and
