@@ -1,0 +1,38 @@
+/** Small helpers shared by the core modules. */
+
+/** True for `{...}` objects (not arrays, not null, not class instances). */
+export function isPlainObject(
+  value: unknown,
+): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value) as unknown;
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Structural equality for JSON-like values. Object keys whose value is
+ * `undefined` count as absent, so `{a: 1, b: undefined}` equals `{a: 1}`.
+ */
+export function deepEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) {
+    return true;
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, i) => deepEqual(item, b[i]));
+  }
+  if (isPlainObject(a) && isPlainObject(b)) {
+    const keysA = definedKeys(a);
+    const keysB = definedKeys(b);
+    return (
+      keysA.length === keysB.length &&
+      keysA.every((key) => key in b && deepEqual(a[key], b[key]))
+    );
+  }
+  return false;
+}
+
+function definedKeys(object: Record<string, unknown>): string[] {
+  return Object.keys(object).filter((key) => object[key] !== undefined);
+}

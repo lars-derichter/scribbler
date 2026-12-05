@@ -1,0 +1,49 @@
+# My novel's manifest. Hand-written comments live here.
+version: 1
+title: My Novel # working title
+titleMode: heading # heading | frontmatter
+
+# Pandoc header
+metadata:
+  author: Lars De Richter
+  lang: nl-BE
+
+defaults: { status: todo, include: true } # project defaults
+
+statuses:
+  - { id: todo, label: To do, icon: circle-outline }
+  - { id: draft, label: Draft, icon: edit }
+  - { id: revised, label: Revised, icon: check } # after the first pass
+  - { id: final, label: Final, icon: pass-filled }
+
+labels:
+  - { id: anna, label: POV Anna, color: charts.red }
+
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    defaults: {}
+    children:
+      - id: k3f9
+        file: opening.md
+        children:
+          - { id: p2q8, file: the-storm.md }
+          - { id: m7x1, file: the-harbour.md }
+      - { id: z9a0, file: chapter-two.md }
+  - { id: notes, title: Notes, folder: notes, children: [] }
+  - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }
+
+# Presets
+exports:
+  - name: Full manuscript
+    select: [draft]
+    output: build/manuscript.md
+    headings: { baseLevel: 1, emit: { 3: false } }
+    pandoc: { args: [-o, build/manuscript.docx] }
+
+git: { autosave: true, intervalMinutes: 10 } # pushes are manual
+
+# A key from a future version
+plugins:
+  - wordcloud

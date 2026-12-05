@@ -5,3 +5,4 @@ node_modules
 coverage
 *.vsix
 package-lock.json
+src/core/__fixtures__

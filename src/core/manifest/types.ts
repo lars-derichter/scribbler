@@ -1,0 +1,121 @@
+/**
+ * Types for `scribbles.yaml`, the project manifest. See
+ * docs/agents/manifest-schema.md for the on-disk format.
+ */
+
+/** How a scribble's title is found: first heading, or `title` in front matter. */
+export type TitleMode = 'heading' | 'frontmatter';
+
+export const TITLE_MODES: readonly TitleMode[] = ['heading', 'frontmatter'];
+
+/** Metadata keys that cascade from project to section to ancestors to node. */
+export interface CascadingMeta {
+  status?: string;
+  label?: string;
+  include?: boolean;
+}
+
+export interface StatusDef {
+  id: string;
+  label: string;
+  /** Codicon id, e.g. `circle-outline`. */
+  icon: string;
+}
+
+export interface LabelDef {
+  id: string;
+  label: string;
+  /** ThemeColor id, e.g. `charts.red`. */
+  color: string;
+}
+
+/** Where a trashed node came from, so it can be restored. */
+export interface TrashOrigin {
+  section: string;
+  /** Parent node id, or null when the node was a direct child of the section. */
+  parent: string | null;
+  index: number;
+}
+
+export interface ScribbleNode {
+  /** Stable id, unique within the project (sections included). */
+  id: string;
+  /** File name inside the section's folder (sections are flat). */
+  file: string;
+  children?: ScribbleNode[];
+  /** Set on nodes moved into the trash section. */
+  trashedFrom?: TrashOrigin;
+}
+
+export interface Section {
+  id: string;
+  title: string;
+  /** Folder relative to the project root that holds this section's files. */
+  folder: string;
+  kind?: 'trash';
+  defaults?: CascadingMeta;
+  children: ScribbleNode[];
+}
+
+export interface ExportHeadings {
+  /** Heading level for depth-1 titles. Default 1. */
+  baseLevel?: number;
+  /** Per depth: `false` drops the title heading at that depth. */
+  emit?: Record<number, boolean>;
+}
+
+export interface ExportPreset {
+  name: string;
+  /** Section or node ids, exported in outline order. */
+  select: string[];
+  /** Output path relative to the project root. */
+  output: string;
+  headings?: ExportHeadings;
+  pandoc?: { args: string[] };
+}
+
+export interface GitSettings {
+  autosave: boolean;
+  intervalMinutes: number;
+  pushOnSavePoint: boolean;
+  pullOnOpen: boolean;
+}
+
+export interface Manifest {
+  version: number;
+  title: string;
+  titleMode: TitleMode;
+  /** Written verbatim as the pandoc YAML header on export. */
+  metadata: Record<string, unknown>;
+  defaults: CascadingMeta;
+  statuses: StatusDef[];
+  labels: LabelDef[];
+  sections: Section[];
+  exports: ExportPreset[];
+  git: GitSettings;
+  /** Unknown top-level keys, kept for forward compatibility. */
+  extra: Record<string, unknown>;
+}
+
+/** The manifest schema version this code reads and writes. */
+export const MANIFEST_VERSION = 1;
+
+export const DEFAULT_STATUSES: readonly StatusDef[] = [
+  { id: 'todo', label: 'To do', icon: 'circle-outline' },
+  { id: 'draft', label: 'Draft', icon: 'edit' },
+  { id: 'revised', label: 'Revised', icon: 'check' },
+  { id: 'final', label: 'Final', icon: 'pass-filled' },
+];
+
+export const DEFAULT_GIT_SETTINGS: Readonly<GitSettings> = {
+  autosave: false,
+  intervalMinutes: 10,
+  pushOnSavePoint: false,
+  pullOnOpen: false,
+};
+
+/** Icon used for a status that does not name one. */
+export const DEFAULT_STATUS_ICON = 'circle-outline';
+
+/** Colour used for a label that does not name one. */
+export const DEFAULT_LABEL_COLOR = 'foreground';

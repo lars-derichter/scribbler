@@ -1,26 +1,66 @@
 # Manifest and front matter
 
-The authoritative schema lives in `src/core/manifest/` once M2 lands; keep this
-page in sync with it.
+The authoritative schema lives in `src/core/manifest/` (`types.ts` for the
+shapes, `parse.ts` for validation and defaults); keep this page in sync with it.
 
 ## `scribbles.yaml` (project root = workspace folder)
 
-| Key         | Type                         | Notes                                                                          |
-| ----------- | ---------------------------- | ------------------------------------------------------------------------------ |
-| `version`   | number                       | Schema version, currently `1`                                                  |
-| `title`     | string                       | Project title                                                                  |
-| `titleMode` | `heading` \| `frontmatter`   | Default `heading`                                                              |
-| `metadata`  | map                          | Written verbatim as pandoc YAML header on export                               |
-| `defaults`  | map                          | Project-level cascading defaults (`status`, `label`, `include`)                |
-| `statuses`  | list of `{id, label, icon}`  | `icon` is a codicon id                                                         |
-| `labels`    | list of `{id, label, color}` | `color` is a ThemeColor id                                                     |
-| `sections`  | list                         | `{id, title, folder, kind?, defaults?, children}`; `kind: trash` for the trash |
-| `exports`   | list                         | Presets: `{name, select, output, headings, pandoc?}`                           |
-| `git`       | map                          | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`                 |
+| Key         | Type                         | Default                     | Notes                                                           |
+| ----------- | ---------------------------- | --------------------------- | --------------------------------------------------------------- |
+| `version`   | number                       | `1`                         | Schema version; a higher version is an error                    |
+| `title`     | string                       | `Untitled`                  | Project title; a number such as `1984` is read as text          |
+| `titleMode` | `heading` \| `frontmatter`   | `heading`                   |                                                                 |
+| `metadata`  | map                          | `{}`                        | Written verbatim as pandoc YAML header on export                |
+| `defaults`  | map                          | `{}`                        | Project-level cascading defaults (`status`, `label`, `include`) |
+| `statuses`  | list of `{id, label, icon}`  | todo, draft, revised, final | `icon` is a codicon id; at least one status                     |
+| `labels`    | list of `{id, label, color}` | `[]`                        | `color` is a ThemeColor id                                      |
+| `sections`  | list                         | required                    | `{id, title, folder, kind?, defaults?, children}`               |
+| `exports`   | list                         | `[]`                        | Presets: `{name, select, output, headings?, pandoc?}`           |
+| `git`       | map                          | all off, interval 10        | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`  |
 
-Nodes: `{id, file, children?}`. `id` is stable and unique within the project;
-`file` is relative to the section's folder. Trashed nodes keep
-`trashedFrom: {section, parent, index}` for restore.
+Default statuses: `todo` (To do, `circle-outline`), `draft` (Draft, `edit`),
+`revised` (Revised, `check`), `final` (Final, `pass-filled`). A status without
+`label` uses its id, without `icon` uses `circle-outline`. A label without
+`color` uses `foreground`.
+
+Unknown top-level keys are kept (`Manifest.extra`) and written back untouched,
+so a manifest from a newer minor version survives a round trip.
+
+### Sections
+
+- `id` unique among sections; `title` defaults to the id.
+- `folder` is required, relative to the project root, no `..` segments, no
+  absolute paths. A trailing `/` is dropped. Two sections cannot share a folder
+  (compared case-insensitively).
+- `kind: trash` marks the trash section. At most one section is trash.
+- `defaults` holds cascading metadata; statuses and labels must exist.
+
+### Nodes
+
+`{id, file, children?, trashedFrom?}`.
+
+- `id` is stable and unique across the whole project, section ids included
+  (export presets select by section or node id). Plain numeric ids keep their
+  source text, so `0012` stays `"0012"`.
+- `file` is a file name inside the section's folder (sections are flat, so no
+  `/`). Unique within the section, compared case-insensitively.
+- An empty `children: []` is the same as no children.
+- Trashed nodes keep `trashedFrom: {section, parent, index}` for restore;
+  `parent` is `null` for a direct child of the section.
+
+### Export presets
+
+`name` (unique) and `output` are required, `select` is a list of section or node
+ids (not checked against the outline, so a stale preset does not break the
+project). `headings.baseLevel` is 1 to 6; `headings.emit` maps a depth to
+`true`/`false`. `pandoc.args` is a list of strings.
+
+### Validation
+
+`parseManifest` collects every problem instead of stopping at the first one and
+returns `{message, line?}` errors with 1-based lines, e.g.
+`Section 'draft' has no folder`, `Duplicate node id 'k3f9'`,
+`Unknown status 'wip' in defaults`.
 
 ## Front matter (per scribble)
 
@@ -37,4 +77,13 @@ effective `include: false` excludes its whole subtree from export.
 
 - Use the `yaml` package's `Document` API so comments and key order survive
   edits. Never re-serialize from a plain object.
+- `updateManifestDocument(document, manifest)` compares the new manifest with
+  the one the document holds and writes only the values that changed. Comments
+  and key order outside `sections` survive. Inside `sections`, unchanged
+  sections and nodes keep their comments, but a rewritten list or node loses the
+  comments inside it. Defaults the file never spelled out are not added.
+- Style of written nodes: leaves in flow style (`{ id: k3f9, file: a.md }`),
+  nodes with children in block style. Anything that would not fit in 80 columns,
+  or contains a list of maps, is written in block style.
+- Flow spacing follows prettier: `{ a: 1 }` for maps, `[a, b]` for lists.
 - Writes are atomic: write to a temp file in the same folder, then rename.

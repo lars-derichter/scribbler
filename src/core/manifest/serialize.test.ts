@@ -1,0 +1,417 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { parseManifest } from './parse';
+import { createManifest, updateManifestDocument } from './serialize';
+import type { Manifest, Section } from './types';
+
+const fixture = readFileSync(
+  join(__dirname, '../__fixtures__/manifest/commented.yaml'),
+  'utf8',
+);
+
+/** Parses `text`, applies `change` to a copy of the manifest, serializes. */
+function edit(text: string, change: (manifest: Manifest) => void): string {
+  const result = parseManifest(text);
+  if (!result.ok) {
+    throw new Error(JSON.stringify(result.errors));
+  }
+  const manifest = structuredClone(result.manifest);
+  change(manifest);
+  const output = updateManifestDocument(result.document, manifest);
+  // Whatever we write must parse back to the same manifest.
+  const reparsed = parseManifest(output);
+  expect(reparsed.ok && reparsed.manifest).toEqual(manifest);
+  return output;
+}
+
+function section(manifest: Manifest, id: string): Section {
+  const found = manifest.sections.find((s) => s.id === id);
+  if (!found) {
+    throw new Error(`no section ${id}`);
+  }
+  return found;
+}
+
+function draft(manifest: Manifest): Section {
+  return section(manifest, 'draft');
+}
+
+/** Replaces exactly one occurrence, failing loudly if the text is not there. */
+function replaceOnce(text: string, search: string, replacement: string) {
+  expect(text.split(search)).toHaveLength(2);
+  return text.replace(search, replacement);
+}
+
+describe('updateManifestDocument', () => {
+  it('leaves an unchanged manifest byte for byte', () => {
+    expect(edit(fixture, () => {})).toBe(fixture);
+  });
+
+  it('changes one node with a one-line diff (round trip)', () => {
+    const output = edit(fixture, (m) => {
+      draft(m).children[0]!.children![0]!.file = 'storm.md';
+    });
+    expect(output).toBe(
+      replaceOnce(
+        fixture,
+        '{ id: p2q8, file: the-storm.md }',
+        '{ id: p2q8, file: storm.md }',
+      ),
+    );
+    expect(output).toContain("# My novel's manifest.");
+    expect(output).toContain('# working title');
+    expect(output).toContain('# after the first pass');
+    expect(output).toContain('# pushes are manual');
+    expect(output).toContain('# A key from a future version');
+  });
+
+  it('changes a block node file in place', () => {
+    const output = edit(fixture, (m) => {
+      draft(m).children[0]!.file = 'start.md';
+    });
+    expect(output).toBe(
+      replaceOnce(fixture, 'file: opening.md', 'file: start.md'),
+    );
+  });
+
+  it('inserts a node with a one-line diff', () => {
+    const output = edit(fixture, (m) => {
+      draft(m).children[0]!.children!.splice(1, 0, {
+        id: 'n3w1',
+        file: 'new.md',
+      });
+    });
+    expect(output).toBe(
+      replaceOnce(
+        fixture,
+        '          - { id: m7x1',
+        '          - { id: n3w1, file: new.md }\n          - { id: m7x1',
+      ),
+    );
+  });
+
+  it('removes a node with a one-line diff', () => {
+    const output = edit(fixture, (m) => {
+      draft(m).children[0]!.children!.splice(0, 1);
+    });
+    expect(output).toBe(
+      replaceOnce(
+        fixture,
+        '          - { id: p2q8, file: the-storm.md }\n',
+        '',
+      ),
+    );
+  });
+
+  it('turns a leaf into a block node when it gets children', () => {
+    const output = edit(fixture, (m) => {
+      draft(m).children[1]!.children = [{ id: 'c1d2', file: 'scene.md' }];
+    });
+    expect(output).toBe(
+      replaceOnce(
+        fixture,
+        '      - { id: z9a0, file: chapter-two.md }\n',
+        [
+          '      - id: z9a0',
+          '        file: chapter-two.md',
+          '        children:',
+          '          - { id: c1d2, file: scene.md }',
+          '',
+        ].join('\n'),
+      ),
+    );
+  });
+
+  it('turns a block node back into a flow leaf when it loses its children', () => {
+    const output = edit(fixture, (m) => {
+      delete draft(m).children[0]!.children;
+    });
+    expect(output).toBe(
+      replaceOnce(
+        fixture,
+        [
+          '      - id: k3f9',
+          '        file: opening.md',
+          '        children:',
+          '          - { id: p2q8, file: the-storm.md }',
+          '          - { id: m7x1, file: the-harbour.md }',
+          '',
+        ].join('\n'),
+        '      - { id: k3f9, file: opening.md }\n',
+      ),
+    );
+  });
+
+  it('turns a flow section into a block section when it gets children', () => {
+    const output = edit(fixture, (m) => {
+      section(m, 'notes').children.push({ id: 'r5s6', file: 'research.md' });
+    });
+    expect(output).toBe(
+      replaceOnce(
+        fixture,
+        '  - { id: notes, title: Notes, folder: notes, children: [] }\n',
+        [
+          '  - id: notes',
+          '    title: Notes',
+          '    folder: notes',
+          '    children:',
+          '      - { id: r5s6, file: research.md }',
+          '',
+        ].join('\n'),
+      ),
+    );
+  });
+
+  it('moves a node between sections', () => {
+    const output = edit(fixture, (m) => {
+      const [moved] = draft(m).children.splice(1, 1);
+      section(m, 'trash').children.push({
+        ...moved!,
+        trashedFrom: { section: 'draft', parent: null, index: 1 },
+      });
+    });
+    expect(output).toContain(
+      [
+        '  - id: trash',
+        '    title: Trash',
+        '    folder: trash',
+        '    kind: trash',
+        '    children:',
+        '      - id: z9a0',
+        '        file: chapter-two.md',
+        '        trashedFrom: { section: draft, parent: null, index: 1 }',
+        '',
+      ].join('\n'),
+    );
+    expect(output).not.toContain('      - { id: z9a0');
+  });
+
+  it('writes long leaves in block style', () => {
+    const file = `${'a-very-long-slug'.repeat(4)}.md`;
+    const output = edit(fixture, (m) => {
+      draft(m).children.push({ id: 'l0ng', file });
+    });
+    expect(output).toContain(`      - id: l0ng\n        file: ${file}\n`);
+  });
+
+  it('quotes ids that YAML would read as numbers or booleans', () => {
+    const output = edit(fixture, (m) => {
+      draft(m).children.push({ id: '0012', file: 'a.md' });
+      draft(m).children.push({ id: 'true', file: 'b.md' });
+    });
+    expect(output).toContain('{ id: "0012", file: a.md }');
+    expect(output).toContain('{ id: "true", file: b.md }');
+  });
+
+  it('keeps comments when changing a scalar', () => {
+    const output = edit(fixture, (m) => {
+      m.title = 'The Storm';
+      m.titleMode = 'frontmatter';
+    });
+    expect(output).toBe(
+      fixture
+        .replace(
+          'title: My Novel # working title',
+          'title: The Storm # working title',
+        )
+        .replace('titleMode: heading #', 'titleMode: frontmatter #'),
+    );
+  });
+
+  it('changes one key inside a flow map', () => {
+    const output = edit(fixture, (m) => {
+      m.git.autosave = false;
+    });
+    expect(output).toBe(
+      replaceOnce(
+        fixture,
+        'git: { autosave: true, intervalMinutes: 10 } # pushes are manual',
+        'git: { autosave: false, intervalMinutes: 10 } # pushes are manual',
+      ),
+    );
+  });
+
+  it('does not write defaulted values that did not change', () => {
+    const output = edit(fixture, (m) => {
+      m.git.intervalMinutes = 5;
+    });
+    expect(output).toContain('git: { autosave: true, intervalMinutes: 5 }');
+    expect(output).not.toContain('pullOnOpen');
+  });
+
+  it('adds and removes keys in a block map', () => {
+    const output = edit(fixture, (m) => {
+      m.metadata = { author: 'Lars De Richter', date: '2026' };
+    });
+    expect(output).toBe(
+      replaceOnce(fixture, '  lang: nl-BE\n', '  date: "2026"\n'),
+    );
+  });
+
+  it('appends a status', () => {
+    const output = edit(fixture, (m) => {
+      m.statuses.push({ id: 'done', label: 'Done', icon: 'check-all' });
+    });
+    expect(output).toBe(
+      replaceOnce(
+        fixture,
+        '  - { id: final, label: Final, icon: pass-filled }\n',
+        '  - { id: final, label: Final, icon: pass-filled }\n  - { id: done, label: Done, icon: check-all }\n',
+      ),
+    );
+  });
+
+  it('edits an export preset, numeric heading keys included', () => {
+    const output = edit(fixture, (m) => {
+      m.exports[0]!.headings = { baseLevel: 2, emit: { 3: true, 4: false } };
+      m.exports[0]!.select = ['draft', 'notes'];
+    });
+    expect(output).toContain(
+      '    headings: { baseLevel: 2, emit: { 3: true, 4: false } }',
+    );
+    expect(output).toContain('    select: [draft, notes]');
+  });
+
+  it('changes one item of a plain list in place', () => {
+    const output = edit(fixture, (m) => {
+      m.exports[0]!.pandoc = { args: ['-o', 'build/novel.docx'] };
+    });
+    expect(output).toBe(
+      replaceOnce(fixture, 'build/manuscript.docx', 'build/novel.docx'),
+    );
+  });
+
+  it('writes a new export preset in block style', () => {
+    const output = edit(fixture, (m) => {
+      m.exports.push({
+        name: 'Notes',
+        select: ['notes'],
+        output: 'build/notes.md',
+        headings: { emit: { 2: false } },
+      });
+    });
+    expect(output).toContain(
+      [
+        '  - name: Notes',
+        '    select: [notes]',
+        '    output: build/notes.md',
+        '    headings: { emit: { 2: false } }',
+      ].join('\n'),
+    );
+  });
+
+  it('removes and changes unknown top-level keys', () => {
+    expect(
+      edit(fixture, (m) => {
+        m.extra = {};
+      }),
+    ).not.toContain('plugins');
+    expect(
+      edit(fixture, (m) => {
+        m.extra = { plugins: ['wordcloud', 'timeline'] };
+      }),
+    ).toContain('  - timeline\n');
+  });
+
+  it('adds a section', () => {
+    const output = edit(fixture, (m) => {
+      m.sections.splice(2, 0, {
+        id: 'research',
+        title: 'Research',
+        folder: 'research',
+        defaults: { include: false },
+        children: [],
+      });
+    });
+    expect(output).toBe(
+      replaceOnce(
+        fixture,
+        '  - { id: trash',
+        [
+          '  - id: research',
+          '    title: Research',
+          '    folder: research',
+          '    defaults: { include: false }',
+          '    children: []',
+          '  - { id: trash',
+        ].join('\n'),
+      ),
+    );
+  });
+
+  it('writes only the changed part of a map missing from the file', () => {
+    const output = edit('sections: [{ id: d, folder: d }]\n', (m) => {
+      m.git.autosave = true;
+      m.defaults.status = 'draft';
+    });
+    expect(output).toBe(
+      'sections: [{ id: d, folder: d }]\ndefaults: { status: draft }\ngit: { autosave: true }\n',
+    );
+  });
+
+  it('rewrites a flow list of sections in block style', () => {
+    const output = edit('sections: [{ id: d, folder: d }]\n', (m) => {
+      m.sections.push({ id: 'n', title: 'N', folder: 'n', children: [] });
+    });
+    expect(output).toBe(
+      [
+        'sections:',
+        '  - { id: d, title: d, folder: d, children: [] }',
+        '  - { id: n, title: N, folder: n, children: [] }',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('writes a key that was missing from the file', () => {
+    const output = edit('sections: [{ id: d, folder: d }]\n', (m) => {
+      m.labels = [{ id: 'anna', label: 'POV Anna', color: 'charts.red' }];
+    });
+    expect(output).toBe(
+      'sections: [{ id: d, folder: d }]\nlabels:\n  - { id: anna, label: POV Anna, color: charts.red }\n',
+    );
+  });
+});
+
+describe('createManifest', () => {
+  it('produces a valid manifest with the three standard sections', () => {
+    const text = createManifest({ title: 'My Novel' });
+    const result = parseManifest(text);
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.manifest.title).toBe('My Novel');
+    expect(result.manifest.sections).toEqual([
+      { id: 'draft', title: 'Draft', folder: 'draft', children: [] },
+      { id: 'notes', title: 'Notes', folder: 'notes', children: [] },
+      {
+        id: 'trash',
+        title: 'Trash',
+        folder: 'trash',
+        kind: 'trash',
+        children: [],
+      },
+    ]);
+    expect(text).toMatch(/^# Scribbles project manifest/);
+    expect(text).not.toMatch(/—/);
+  });
+
+  it.each([
+    ['true', 'title: "true"'],
+    ['Part 1: The Storm', 'title: "Part 1: The Storm"'],
+    ['  spaced\n out  ', 'title: spaced out'],
+    ['', 'title: Untitled'],
+  ])('writes the title %j safely', (title, line) => {
+    const text = createManifest({ title });
+    expect(text).toContain(`${line}\n`);
+    const result = parseManifest(text);
+    expect(result.ok).toBe(true);
+  });
+
+  it('round-trips without changes', () => {
+    const text = createManifest({ title: 'X' });
+    expect(edit(text, () => {})).toBe(text);
+  });
+});

@@ -65,5 +65,8 @@
     "esbuild": true,
     "@vscode/vsce-sign": false,
     "fsevents": false
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
   }
 }
