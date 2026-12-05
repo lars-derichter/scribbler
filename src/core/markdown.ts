@@ -1,0 +1,223 @@
+/**
+ * Heading utilities for markdown bodies (front matter already split off).
+ * Block structure comes from markdown-it, so `#` inside code blocks and HTML
+ * blocks is ignored and setext headings are recognized. Only top-level
+ * headings count: headings inside block quotes and lists are left alone.
+ * Lines are 0-based.
+ */
+import MarkdownIt from 'markdown-it';
+import { readScribbleMeta } from './frontmatter';
+import type { TitleMode } from './manifest/types';
+import { detectEol } from './util';
+
+export interface Heading {
+  level: number;
+  /** Heading text as written (inline markdown kept), lines joined by spaces. */
+  text: string;
+  startLine: number;
+  /** Last line, inclusive; the underline for setext headings. */
+  endLine: number;
+  kind: 'atx' | 'setext';
+}
+
+const md = new MarkdownIt({ html: true });
+
+export function getHeadings(body: string): Heading[] {
+  const tokens = md.parse(body, {});
+  const headings: Heading[] = [];
+  tokens.forEach((token, i) => {
+    if (token.type !== 'heading_open' || token.level !== 0 || !token.map) {
+      return;
+    }
+    const inline = tokens[i + 1];
+    headings.push({
+      level: Number(token.tag.slice(1)),
+      text: (inline?.content ?? '')
+        .split('\n')
+        .map((line) => line.trim())
+        .join(' ')
+        .trim(),
+      startLine: token.map[0],
+      endLine: token.map[1] - 1,
+      kind: token.markup.startsWith('#') ? 'atx' : 'setext',
+    });
+  });
+  return headings;
+}
+
+/** The heading that opens the body (blank lines before it allowed). */
+export function getTitleHeading(body: string): Heading | undefined {
+  const first = md.parse(body, {})[0];
+  return first?.type === 'heading_open' ? getHeadings(body)[0] : undefined;
+}
+
+/**
+ * Sets the text of the title heading, keeping its level and style. Without a
+ * title heading, inserts `# Title` and a blank line at the top.
+ */
+export function setTitle(body: string, title: string): string {
+  const text = escapeHeadingText(title.replace(/\s+/g, ' ').trim());
+  const heading = getTitleHeading(body);
+  const eol = detectEol(body);
+  if (!heading) {
+    return body === '' ? `# ${text}${eol}` : `# ${text}${eol}${eol}${body}`;
+  }
+  const lines = splitLines(body);
+  if (heading.kind === 'atx') {
+    const line = lines.text[heading.startLine] ?? '';
+    const prefix = /^ {0,3}#{1,6}/.exec(line)?.[0] ?? '#';
+    const closing = /[ \t]+#+[ \t]*$/.exec(line.slice(prefix.length))?.[0];
+    lines.text[heading.startLine] =
+      (text ? `${prefix} ${text}` : prefix) + (closing ?? '');
+  } else if (text) {
+    // Setext: the text lines become one line, the underline stays.
+    replaceLines(lines, heading.startLine, heading.endLine - 1, text);
+  } else {
+    // An empty setext heading does not exist; fall back to ATX.
+    replaceLines(
+      lines,
+      heading.startLine,
+      heading.endLine,
+      '#'.repeat(heading.level),
+    );
+  }
+  return joinLines(lines);
+}
+
+/**
+ * Changes every top-level heading's level by `delta`, clamped to 1..6.
+ * Headings starting on one of `skipLines` are left alone. A setext heading
+ * whose level changes becomes an ATX heading (one line instead of two), so
+ * line numbers after it shift.
+ */
+export function shiftHeadings(
+  body: string,
+  delta: number,
+  opts: { skipLines?: readonly number[] } = {},
+): string {
+  if (delta === 0) {
+    return body;
+  }
+  const skip = new Set(opts.skipLines ?? []);
+  const lines = splitLines(body);
+  // Bottom-up, so collapsing a setext heading does not move earlier lines.
+  const headings = getHeadings(body).reverse();
+  for (const heading of headings) {
+    if (!skip.has(heading.startLine)) {
+      relevel(lines, heading, clampLevel(heading.level + delta));
+    }
+  }
+  return joinLines(lines);
+}
+
+/** Sets the level of the heading that starts on `startLine` (clamped 1..6). */
+export function setHeadingLevel(
+  body: string,
+  startLine: number,
+  level: number,
+): string {
+  const heading = getHeadings(body).find((h) => h.startLine === startLine);
+  if (!heading) {
+    return body;
+  }
+  const lines = splitLines(body);
+  relevel(lines, heading, clampLevel(level));
+  return joinLines(lines);
+}
+
+/**
+ * The scribble's title per title mode, falling back to the file name: no
+ * extension, dashes and underscores as spaces, first letter capitalized.
+ */
+export function deriveTitle(input: {
+  titleMode: TitleMode;
+  body: string;
+  data: Record<string, unknown>;
+  fileName: string;
+}): string {
+  const title =
+    input.titleMode === 'heading'
+      ? getTitleHeading(input.body)?.text
+      : readScribbleMeta(input.data).title;
+  return title?.trim() || titleFromFileName(input.fileName);
+}
+
+export function titleFromFileName(fileName: string): string {
+  const base = fileName.split(/[/\\]/).pop() ?? '';
+  const words = base
+    .replace(/\.[^.]*$/, '')
+    .replace(/[-_\s]+/g, ' ')
+    .trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Untitled';
+}
+
+// ---------------------------------------------------------------------------
+// Internals
+
+interface Lines {
+  text: string[];
+  /** Line ending after each line; '' for the last one. */
+  eol: string[];
+}
+
+/** Splits on the same line endings markdown-it recognizes. */
+function splitLines(body: string): Lines {
+  const parts = body.split(/(\r\n|\r|\n)/);
+  const lines: Lines = { text: [], eol: [] };
+  for (let i = 0; i < parts.length; i += 2) {
+    lines.text.push(parts[i] ?? '');
+    lines.eol.push(parts[i + 1] ?? '');
+  }
+  return lines;
+}
+
+function joinLines(lines: Lines): string {
+  return lines.text.map((text, i) => text + (lines.eol[i] ?? '')).join('');
+}
+
+function clampLevel(level: number): number {
+  return Math.min(6, Math.max(1, Math.round(level)));
+}
+
+/** Rewrites a heading at a new level, in place. */
+function relevel(lines: Lines, heading: Heading, level: number): void {
+  if (level === heading.level) {
+    return;
+  }
+  if (heading.kind === 'atx') {
+    const line = lines.text[heading.startLine] ?? '';
+    lines.text[heading.startLine] = line.replace(
+      /^( {0,3})#{1,6}/,
+      `$1${'#'.repeat(level)}`,
+    );
+    return;
+  }
+  const text = escapeHeadingText(heading.text);
+  const hashes = '#'.repeat(level);
+  replaceLines(
+    lines,
+    heading.startLine,
+    heading.endLine,
+    text ? `${hashes} ${text}` : hashes,
+  );
+}
+
+/** Replaces lines `first..last` (inclusive) with one line, in place. */
+function replaceLines(
+  lines: Lines,
+  first: number,
+  last: number,
+  line: string,
+): void {
+  const lastEol = lines.eol[last] ?? '';
+  lines.text.splice(first, last - first + 1, line);
+  lines.eol.splice(first, last - first + 1, lastEol);
+}
+
+/**
+ * Escapes a trailing run of `#` that ATX syntax would read as a closing
+ * sequence (`Take #` → `Take \#`), so the text survives as written.
+ */
+function escapeHeadingText(text: string): string {
+  return text.replace(/(^|[ \t])(#+)$/, '$1\\$2');
+}

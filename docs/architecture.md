@@ -1,0 +1,59 @@
+# Architecture
+
+Scribbles has two layers. `src/core/` holds pure logic: no `vscode` import
+(ESLint enforces it), no UI, and unit tests next to every module.
+`src/extension/` is the VS Code glue: views, commands, file watchers and
+providers. The extension layer reads files, hands their text to core functions,
+and writes back what they return. Core functions take values and return new
+values; they do not touch the file system.
+
+## Core modules
+
+**`manifest/`** owns `scribbles.yaml`. `parseManifest` validates the file and
+returns either a typed `Manifest` plus the `yaml` `Document` it came from, or a
+list of friendly errors with line numbers. Missing optional keys get defaults,
+unknown top-level keys are kept. `updateManifestDocument` writes a changed
+manifest back into that document, touching only the values that changed, so the
+user's comments and key order survive. `createManifest` writes the manifest for
+a new project. The schema is described in
+[agents/manifest-schema.md](agents/manifest-schema.md).
+
+**`frontmatter.ts`** splits a scribble into its YAML front matter and body
+(`splitFrontMatter`, which never throws) and edits front matter keys in place
+(`setFrontMatter`), keeping comments, other keys, the body and the line endings.
+`readScribbleMeta` picks the known keys (title, synopsis, status, label,
+include, target) out of the parsed data.
+
+**`cascade.ts`** resolves the cascading keys `status`, `label` and `include` for
+one node from its own front matter, its ancestors, its section defaults, the
+project defaults and the built-in fallbacks. Each value comes with its source,
+for the inspector. `isExported` applies the include exception: an excluded
+ancestor excludes its whole subtree.
+
+**`slug.ts`** and **`ids.ts`** name things. `slugify` and `uniqueFileName` turn
+a title into a free file name (`the-storm.md`, `the-storm-2.md`); `newId` makes
+the short stable ids that the manifest, composite markers and trash restore
+refer to.
+
+**`tree.ts`** holds the outline operations on the manifest's sections: find,
+walk, insert, remove, move (multi-select safe), move up and down, indent,
+outdent, trash and restore. They never mutate their input, and return the input
+itself when nothing changes, so callers can skip a write. `sectionChanges` lists
+the nodes that moved to another section, whose files have to move to another
+folder.
+
+**`markdown.ts`** works on headings, with block structure from `markdown-it` so
+that `#` in code blocks is ignored and setext headings count. It finds headings
+and the title heading, sets the title, shifts heading levels for export, and
+derives a scribble's title per title mode.
+
+**`wordcount.ts`** counts words in markdown prose.
+
+## Data flow
+
+A typical edit, such as dragging scribbles in the outline, goes like this: the
+extension parses `scribbles.yaml` with `parseManifest`, applies a `tree.ts`
+operation to `manifest.sections`, moves files for any `sectionChanges`, and
+writes the result with `updateManifestDocument`. Titles and metadata come from
+each file: `splitFrontMatter`, then `deriveTitle` and `readScribbleMeta`, then
+`resolveMeta` with the ancestors' metadata for what the tree and inspector show.

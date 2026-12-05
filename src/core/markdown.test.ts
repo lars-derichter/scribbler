@@ -1,0 +1,253 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  deriveTitle,
+  getHeadings,
+  getTitleHeading,
+  setHeadingLevel,
+  setTitle,
+  shiftHeadings,
+  titleFromFileName,
+} from './markdown';
+
+function fixture(name: string): string {
+  return readFileSync(join(__dirname, '__fixtures__/markdown', name), 'utf8');
+}
+
+const crlf = (text: string) => text.replace(/\n/g, '\r\n');
+
+describe('getHeadings', () => {
+  it('finds top-level headings and ignores code, quotes and HTML', () => {
+    expect(getHeadings(fixture('headings.md'))).toEqual([
+      { level: 1, text: 'Opening', startLine: 0, endLine: 0, kind: 'atx' },
+      {
+        level: 1,
+        text: 'Chapter One',
+        startLine: 4,
+        endLine: 5,
+        kind: 'setext',
+      },
+      { level: 2, text: 'Scene', startLine: 18, endLine: 19, kind: 'setext' },
+      { level: 3, text: 'Deep', startLine: 21, endLine: 21, kind: 'atx' },
+      {
+        level: 2,
+        text: 'After a marker',
+        startLine: 30,
+        endLine: 30,
+        kind: 'atx',
+      },
+      { level: 6, text: 'Six', startLine: 32, endLine: 32, kind: 'atx' },
+      { level: 1, text: '', startLine: 34, endLine: 34, kind: 'atx' },
+    ]);
+  });
+
+  it('reports the same lines for CRLF input', () => {
+    expect(getHeadings(crlf(fixture('headings.md')))).toEqual(
+      getHeadings(fixture('headings.md')),
+    );
+  });
+
+  it('joins multi-line setext headings', () => {
+    expect(getHeadings('Foo\n  bar  \n===\n')).toEqual([
+      { level: 1, text: 'Foo bar', startLine: 0, endLine: 2, kind: 'setext' },
+    ]);
+  });
+
+  it('keeps inline markdown and drops a closing sequence', () => {
+    expect(getHeadings('## The *Storm* ##\n')[0]?.text).toBe('The *Storm*');
+    expect(getHeadings('## C#\n')[0]?.text).toBe('C#');
+  });
+
+  it('returns nothing for a body without headings', () => {
+    expect(getHeadings('')).toEqual([]);
+    expect(getHeadings('Just text.\n\n---\n')).toEqual([]);
+  });
+});
+
+describe('getTitleHeading', () => {
+  it('returns the first block when it is a heading', () => {
+    expect(getTitleHeading('\n\n## The Storm\n\nText')).toMatchObject({
+      level: 2,
+      text: 'The Storm',
+      startLine: 2,
+    });
+  });
+
+  it('returns nothing when text comes first', () => {
+    expect(getTitleHeading('Intro.\n\n# Later\n')).toBeUndefined();
+    expect(getTitleHeading('```\n# code\n```\n# Later\n')).toBeUndefined();
+    expect(getTitleHeading('')).toBeUndefined();
+  });
+});
+
+describe('setTitle', () => {
+  it.each([
+    ['# Old\n\nText\n', '# New\n\nText\n'],
+    ['\n### Old\nText', '\n### New\nText'],
+    ['   ## Old ##  \n', '   ## New ##  \n'],
+    ['## C#\n', '## New\n'],
+    ['#\n\nText', '# New\n\nText'],
+    ['Old\n===\n\nText', 'New\n===\n\nText'],
+    ['Old\ntitle\n---\n', 'New\n---\n'],
+    ['# Old\r\n\r\nText\r\n', '# New\r\n\r\nText\r\n'],
+  ])('replaces the title in %j', (body, expected) => {
+    expect(setTitle(body, 'New')).toBe(expected);
+  });
+
+  it('inserts a title when there is none', () => {
+    expect(setTitle('Text.\n', 'The Storm')).toBe('# The Storm\n\nText.\n');
+    expect(setTitle('', 'The Storm')).toBe('# The Storm\n');
+    expect(setTitle('Text.\r\nMore.', 'The Storm')).toBe(
+      '# The Storm\r\n\r\nText.\r\nMore.',
+    );
+  });
+
+  it('collapses whitespace in the title', () => {
+    expect(setTitle('# Old\n', '  The\n  Storm ')).toBe('# The Storm\n');
+  });
+
+  it('escapes a trailing # that would read as a closing sequence', () => {
+    const body = setTitle('# Old\n', 'Take #');
+    expect(body).toBe('# Take \\#\n');
+    expect(getTitleHeading(body)?.text).toBe('Take \\#');
+    expect(setTitle('', '###')).toBe('# \\###\n');
+    expect(getTitleHeading(setTitle('', '###'))?.text).toBe('\\###');
+  });
+
+  it('leaves an empty heading for an empty title', () => {
+    expect(setTitle('## Old ##\n', '')).toBe('## ##\n');
+    expect(setTitle('Old\n---\nText', ' ')).toBe('##\nText');
+  });
+});
+
+describe('shiftHeadings', () => {
+  it('shifts every heading one level deeper (golden file)', () => {
+    expect(shiftHeadings(fixture('headings.md'), 1)).toBe(
+      fixture('headings.plus1.md'),
+    );
+  });
+
+  it('shifts every heading one level up (golden file)', () => {
+    expect(shiftHeadings(fixture('headings.md'), -1)).toBe(
+      fixture('headings.minus1.md'),
+    );
+  });
+
+  it('keeps CRLF line endings (golden file)', () => {
+    expect(shiftHeadings(crlf(fixture('headings.md')), 1)).toBe(
+      crlf(fixture('headings.plus1.md')),
+    );
+  });
+
+  it('clamps at 1 and 6', () => {
+    expect(shiftHeadings('# A\n\n## B\n', -3)).toBe('# A\n\n# B\n');
+    expect(shiftHeadings('#### A\n', 5)).toBe('###### A\n');
+  });
+
+  it('skips headings on the given lines', () => {
+    expect(shiftHeadings('# Title\n\n## Sub\n', 2, { skipLines: [0] })).toBe(
+      '# Title\n\n#### Sub\n',
+    );
+  });
+
+  it('returns the body unchanged for delta 0', () => {
+    const body = 'Title\n=====\n';
+    expect(shiftHeadings(body, 0)).toBe(body);
+  });
+
+  it('escapes a setext text ending in # when it becomes ATX', () => {
+    expect(shiftHeadings('Take #\n---\n', 1)).toBe('### Take \\#\n');
+  });
+});
+
+describe('setHeadingLevel', () => {
+  const body = '# Title\n\nScene\n-----\n\nText\n';
+
+  it('changes the level of one heading', () => {
+    expect(setHeadingLevel(body, 0, 3)).toBe(
+      '### Title\n\nScene\n-----\n\nText\n',
+    );
+    expect(setHeadingLevel(body, 2, 4)).toBe('# Title\n\n#### Scene\n\nText\n');
+  });
+
+  it('keeps a setext heading at its own level', () => {
+    expect(setHeadingLevel(body, 2, 2)).toBe(body);
+  });
+
+  it('clamps the level', () => {
+    expect(setHeadingLevel(body, 0, 9)).toBe(
+      '###### Title\n\nScene\n-----\n\nText\n',
+    );
+    expect(setHeadingLevel(body, 0, 0)).toBe(body);
+  });
+
+  it('ignores lines without a heading', () => {
+    expect(setHeadingLevel(body, 5, 2)).toBe(body);
+    expect(setHeadingLevel(body, 3, 2)).toBe(body);
+  });
+});
+
+describe('deriveTitle', () => {
+  it('uses the title heading in heading mode', () => {
+    expect(
+      deriveTitle({
+        titleMode: 'heading',
+        body: '# The Storm\n',
+        data: { title: 'Ignored' },
+        fileName: 'storm.md',
+      }),
+    ).toBe('The Storm');
+  });
+
+  it('uses the front matter title in frontmatter mode', () => {
+    expect(
+      deriveTitle({
+        titleMode: 'frontmatter',
+        body: '# Ignored\n',
+        data: { title: ' The Storm ' },
+        fileName: 'storm.md',
+      }),
+    ).toBe('The Storm');
+  });
+
+  it('falls back to the file name', () => {
+    expect(
+      deriveTitle({
+        titleMode: 'heading',
+        body: 'No heading.\n',
+        data: {},
+        fileName: 'the-storm_at-sea.md',
+      }),
+    ).toBe('The storm at sea');
+    expect(
+      deriveTitle({
+        titleMode: 'heading',
+        body: '#\n',
+        data: {},
+        fileName: 'empty.md',
+      }),
+    ).toBe('Empty');
+    expect(
+      deriveTitle({
+        titleMode: 'frontmatter',
+        body: '',
+        data: { title: 42.5e300 * 1e10 },
+        fileName: 'draft/the-storm-2.md',
+      }),
+    ).toBe('The storm 2');
+  });
+});
+
+describe('titleFromFileName', () => {
+  it.each([
+    ['opening.md', 'Opening'],
+    ['notes\\café-ideas.markdown', 'Café ideas'],
+    ['no-extension', 'No extension'],
+    ['.md', 'Untitled'],
+    ['---.md', 'Untitled'],
+    ['v1.2-final.md', 'V1.2 final'],
+  ])('turns %j into %j', (fileName, title) => {
+    expect(titleFromFileName(fileName)).toBe(title);
+  });
+});
