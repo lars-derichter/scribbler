@@ -184,6 +184,14 @@ export class OutlineView implements vscode.Disposable {
       if (this.selected.includes(element)) {
         return true;
       }
+      if (this.treeView.selection.includes(element)) {
+        // Selected, but no event told us: an element dropped from
+        // `selected` while it was briefly missing from the outline stays
+        // selected in VS Code, which then sees no change to report.
+        this.selected = this.treeView.selection;
+        this.publishSelection();
+        return true;
+      }
       if (options.isCurrent && !options.isCurrent()) {
         return true;
       }
