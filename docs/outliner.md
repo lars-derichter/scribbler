@@ -31,5 +31,55 @@ setting `scribbles.outline.followActiveEditor`. To jump to the current file in
 the outline yourself, right-click in the editor and choose **Reveal in
 Outline**, or run **Scribbles: Reveal in Outline**.
 
+## Add scribbles
+
+- **New Scribble** (the `+` button on a scribble or section, or the context
+  menu) asks for a title and adds the scribble right after the selected
+  scribble, or at the end of the selected section. With nothing selected it goes
+  to the end of Draft.
+- **New Child Scribble** adds the scribble as the last child of the selected
+  scribble.
+
+The new file is named after the title (`The Storm` becomes `the-storm.md`, or
+`the-storm-2.md` when that name is taken) and opens with the cursor below the
+title.
+
+## Rename a scribble
+
+Select a scribble and press F2, or choose **Rename Scribble** in the context
+menu. Scribbles changes the title in the file (the first heading, or `title` in
+the front matter) and renames the file to match. An open editor follows the
+file, even with unsaved changes; those stay unsaved.
+
+You can also just edit the title in the file. When you save, Scribbles renames
+the file to match the new title. Turn this off with the setting
+`scribbles.autoRenameFiles`; **Rename Scribble** still renames the file. A file
+whose title comes from its file name (no heading) is never renamed on save.
+
+## Recover deleted scribbles
+
+**Move to Trash** (Delete, or Cmd+Backspace on macOS, in the outline) moves the
+selected scribbles and their children to the Trash section, and their files to
+the `trash/` folder. Nothing is lost, so there is no confirmation.
+
+In the Trash:
+
+- **Restore from Trash** puts a scribble back where it was. If its parent is
+  gone, it goes to the end of its old section.
+- **Delete Permanently** deletes the selected scribbles and their files, after a
+  confirmation. This cannot be undone.
+- **Empty Trash** (the button on the Trash section) deletes everything in the
+  Trash, after a confirmation.
+
+## Keyboard shortcuts
+
+These work while the outline has the focus.
+
+| Key                             | Action        |
+| ------------------------------- | ------------- |
+| F2                              | Rename        |
+| Delete, Cmd+Backspace (macOS)   | Move to Trash |
+| Ctrl+Backspace (Windows, Linux) | Move to Trash |
+
 The outline reads the files on disk. If something looks out of date, click
 **Refresh Outline** in the view's title bar.

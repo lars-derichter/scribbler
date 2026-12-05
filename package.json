@@ -54,6 +54,46 @@
         "command": "scribbles.revealInOutline",
         "title": "Reveal in Outline",
         "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.newScribble",
+        "title": "New Scribble",
+        "category": "Scribbles",
+        "icon": "$(add)"
+      },
+      {
+        "command": "scribbles.newChildScribble",
+        "title": "New Child Scribble",
+        "category": "Scribbles",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "scribbles.renameScribble",
+        "title": "Rename Scribble",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.moveToTrash",
+        "title": "Move to Trash",
+        "category": "Scribbles",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "scribbles.restoreFromTrash",
+        "title": "Restore from Trash",
+        "category": "Scribbles",
+        "icon": "$(reply)"
+      },
+      {
+        "command": "scribbles.deletePermanently",
+        "title": "Delete Permanently",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.emptyTrash",
+        "title": "Empty Trash",
+        "category": "Scribbles",
+        "icon": "$(clear-all)"
       }
     ],
     "viewsContainers": {
@@ -107,9 +147,42 @@
         {
           "command": "scribbles.revealInOutline",
           "when": "scribbles.activeEditorIsScribble"
+        },
+        {
+          "command": "scribbles.newScribble",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.newChildScribble",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.renameScribble",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.moveToTrash",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.restoreFromTrash",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.deletePermanently",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.emptyTrash",
+          "when": "scribbles.hasProject"
         }
       ],
       "view/title": [
+        {
+          "command": "scribbles.newScribble",
+          "when": "view == scribbles.outline && scribbles.hasProject",
+          "group": "navigation@1"
+        },
         {
           "command": "scribbles.refreshOutline",
           "when": "view == scribbles.outline && scribbles.hasProject",
@@ -126,6 +199,66 @@
           "command": "scribbles.openManifest",
           "when": "view == scribbles.outline && viewItem == project",
           "group": "9_manifest"
+        },
+        {
+          "command": "scribbles.newScribble",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "group": "inline@1"
+        },
+        {
+          "command": "scribbles.newScribble",
+          "when": "view == scribbles.outline && viewItem == section",
+          "group": "inline@1"
+        },
+        {
+          "command": "scribbles.emptyTrash",
+          "when": "view == scribbles.outline && viewItem == 'section trash'",
+          "group": "inline@1"
+        },
+        {
+          "command": "scribbles.restoreFromTrash",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\btrashed\\b/",
+          "group": "inline@1"
+        },
+        {
+          "command": "scribbles.newScribble",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "group": "1_new@1"
+        },
+        {
+          "command": "scribbles.newChildScribble",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "group": "1_new@2"
+        },
+        {
+          "command": "scribbles.newScribble",
+          "when": "view == scribbles.outline && viewItem == section",
+          "group": "1_new@1"
+        },
+        {
+          "command": "scribbles.renameScribble",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
+          "group": "5_edit@1"
+        },
+        {
+          "command": "scribbles.moveToTrash",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "group": "9_trash@1"
+        },
+        {
+          "command": "scribbles.restoreFromTrash",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\btrashed\\b/",
+          "group": "1_trash@1"
+        },
+        {
+          "command": "scribbles.deletePermanently",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\btrashed\\b/",
+          "group": "9_delete@1"
+        },
+        {
+          "command": "scribbles.emptyTrash",
+          "when": "view == scribbles.outline && viewItem == 'section trash'",
+          "group": "9_delete@1"
         }
       ],
       "editor/context": [
@@ -150,9 +283,32 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Select the active editor's scribble in the Outline view."
+        },
+        "scribbles.autoRenameFiles": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "When you save a scribble whose title changed, rename its file to match the new title (for example `the-storm.md`). Open editors follow the file."
         }
       }
-    }
+    },
+    "keybindings": [
+      {
+        "command": "scribbles.renameScribble",
+        "key": "f2",
+        "when": "focusedView == scribbles.outline && !inputFocus"
+      },
+      {
+        "command": "scribbles.moveToTrash",
+        "key": "delete",
+        "when": "focusedView == scribbles.outline && !inputFocus"
+      },
+      {
+        "command": "scribbles.moveToTrash",
+        "key": "ctrl+backspace",
+        "mac": "cmd+backspace",
+        "when": "focusedView == scribbles.outline && !inputFocus"
+      }
+    ]
   },
   "scripts": {
     "build": "node esbuild.mjs",

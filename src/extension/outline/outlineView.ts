@@ -43,14 +43,31 @@ export class OutlineView implements vscode.Disposable {
     return [...this.treeView.selection];
   }
 
-  /** Selects (and reveals) the scribble without moving the focus. */
+  /**
+   * Selects the scribble without moving the focus, when the view is visible.
+   * Right after a change the view may not know the new item yet, so this
+   * retries for a moment.
+   */
   async select(project: Project, nodeId: string): Promise<void> {
+    if (!this.treeView.visible) {
+      return;
+    }
     const element = this.provider.scribbleElement(project, nodeId);
-    await this.treeView.reveal(element, {
-      select: true,
-      focus: false,
-      expand: false,
-    });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await this.treeView.reveal(element, {
+          select: true,
+          focus: false,
+          expand: false,
+        });
+        return;
+      } catch (error) {
+        if (attempt >= 20) {
+          throw error;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    }
   }
 
   scribbleTargets(arg?: unknown, args?: unknown): ScribbleElement[] {

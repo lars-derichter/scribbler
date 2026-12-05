@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { resolveMeta } from './cascade';
 import type { CascadingMeta, Manifest, Section } from './manifest/types';
 import { DEFAULT_STATUSES } from './manifest/types';
-import { cascadeInputFor, defaultSection, newScribbleText } from './project';
+import {
+  cascadeInputFor,
+  defaultSection,
+  newScribbleTarget,
+  newScribbleText,
+} from './project';
 
 const sections: Section[] = [
   {
@@ -127,5 +132,62 @@ describe('newScribbleText', () => {
       text: '---\r\ntitle: A\r\n---\r\n\r\n',
       cursorLine: 4,
     });
+  });
+});
+
+describe('newScribbleTarget', () => {
+  const withTrash: Section[] = sections.map((section) =>
+    section.kind === 'trash'
+      ? { ...section, children: [{ id: 't1', file: 't1.md' }] }
+      : section,
+  );
+
+  it('puts a sibling right after the scribble', () => {
+    expect(
+      newScribbleTarget(sections, { kind: 'scribble', id: 'sc1' }),
+    ).toEqual({ sectionId: 'draft', parentId: 'ch1', index: 1 });
+    expect(
+      newScribbleTarget(sections, { kind: 'scribble', id: 'ch1' }),
+    ).toEqual({ sectionId: 'draft', parentId: null, index: 1 });
+  });
+
+  it('puts a child at the end of the scribble', () => {
+    expect(
+      newScribbleTarget(sections, { kind: 'scribble', id: 'ch1' }, true),
+    ).toEqual({ sectionId: 'draft', parentId: 'ch1', index: Infinity });
+  });
+
+  it('appends to a section', () => {
+    expect(
+      newScribbleTarget(sections, { kind: 'section', id: 'notes' }),
+    ).toEqual({ sectionId: 'notes', parentId: null, index: Infinity });
+  });
+
+  it('falls back to the default section', () => {
+    const fallback = { sectionId: 'draft', parentId: null, index: Infinity };
+    expect(newScribbleTarget(sections, undefined)).toEqual(fallback);
+    expect(
+      newScribbleTarget(withTrash, { kind: 'section', id: 'trash' }),
+    ).toEqual(fallback);
+    expect(
+      newScribbleTarget(withTrash, { kind: 'scribble', id: 't1' }),
+    ).toEqual(fallback);
+    expect(
+      newScribbleTarget(sections, { kind: 'scribble', id: 'gone' }),
+    ).toEqual(fallback);
+  });
+
+  it('has no place for a child without a live scribble', () => {
+    expect(newScribbleTarget(sections, undefined, true)).toBeUndefined();
+    expect(
+      newScribbleTarget(withTrash, { kind: 'scribble', id: 't1' }, true),
+    ).toBeUndefined();
+    expect(
+      newScribbleTarget(sections, { kind: 'section', id: 'draft' }, true),
+    ).toBeUndefined();
+  });
+
+  it('has no place without a section for scribbles', () => {
+    expect(newScribbleTarget(sections.slice(2), undefined)).toBeUndefined();
   });
 });

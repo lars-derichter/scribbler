@@ -6,7 +6,7 @@ import type { CascadeInput } from './cascade';
 import { setFrontMatter } from './frontmatter';
 import type { CascadingMeta, Manifest, Section } from './manifest/types';
 import { setTitle } from './markdown';
-import { findNode, findSection } from './tree';
+import { findNode, findSection, type InsertTarget } from './tree';
 
 /**
  * The `resolveMeta` input for one node: project and section defaults, the
@@ -77,4 +77,49 @@ export function newScribbleText(
       ? setTitle('', title).replace(/\n$/, '') + eol + eol
       : setFrontMatter(eol, { title: title.replace(/\s+/g, ' ').trim() });
   return { text, cursorLine: text.split(eol).length - 1 };
+}
+
+/** What a new-scribble command was invoked on. */
+export type OutlineRef =
+  { kind: 'scribble'; id: string } | { kind: 'section'; id: string };
+
+/**
+ * Where a new scribble goes. A sibling goes right after the referenced
+ * scribble, or at the end of the referenced section; a child becomes the last
+ * child of the referenced scribble. Without a usable reference (nothing, or
+ * something in the trash) a sibling goes to the end of the default section
+ * and a child has no place: the result is then undefined.
+ */
+export function newScribbleTarget(
+  sections: readonly Section[],
+  ref: OutlineRef | undefined,
+  child = false,
+): InsertTarget | undefined {
+  const inTrash = (sectionId: string) =>
+    findSection(sections, sectionId)?.kind === 'trash';
+  if (ref?.kind === 'scribble') {
+    const location = findNode(sections, ref.id);
+    if (location && !inTrash(location.sectionId)) {
+      return child
+        ? { sectionId: location.sectionId, parentId: ref.id, index: Infinity }
+        : {
+            sectionId: location.sectionId,
+            parentId: location.parentId,
+            index: location.index + 1,
+          };
+    }
+  }
+  if (child) {
+    return undefined;
+  }
+  if (ref?.kind === 'section') {
+    const section = findSection(sections, ref.id);
+    if (section && section.kind !== 'trash') {
+      return { sectionId: section.id, parentId: null, index: Infinity };
+    }
+  }
+  const fallback = defaultSection(sections);
+  return fallback
+    ? { sectionId: fallback.id, parentId: null, index: Infinity }
+    : undefined;
 }

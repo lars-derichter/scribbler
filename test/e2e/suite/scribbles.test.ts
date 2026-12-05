@@ -1,0 +1,258 @@
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  addFolder,
+  closeAllEditors,
+  copyFixture,
+  getApi,
+  type PlainNode,
+  type PlainProject,
+  projectAt,
+  read,
+  removeFolder,
+  type TestApi,
+  waitFor,
+} from '../helpers';
+
+suite('Scribble commands', () => {
+  let api: TestApi;
+  let dir: string;
+
+  const project = (): PlainProject => {
+    const found = projectAt(api, dir);
+    assert.ok(found, 'project not loaded');
+    return found;
+  };
+  const section = (id: string): PlainNode[] =>
+    project().sections.find((candidate) => candidate.id === id)?.children ?? [];
+  const shape = (nodes: PlainNode[]): string =>
+    nodes
+      .map((node) =>
+        node.children.length > 0
+          ? `${node.file}(${shape(node.children)})`
+          : node.file,
+      )
+      .join(' ');
+  const element = (id: string) => api.element(dir, id);
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const run = (command: string, ...args: unknown[]) =>
+    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+  const lastMessage = () => api.messages[api.messages.length - 1]?.text;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    await addFolder(dir);
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('New Scribble inserts a sibling after the selected scribble', async () => {
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+    api.prompter.queue('Second Calm');
+    await run('newScribble', element('calm'));
+    assert.equal(
+      shape(section('draft')),
+      'opening.md(the-storm.md) calm.md second-calm.md',
+    );
+    assert.equal(read(file('draft', 'second-calm.md')), '# Second Calm\n\n');
+    await waitFor(
+      () =>
+        vscode.window.activeTextEditor?.document.uri.fsPath ===
+        file('draft', 'second-calm.md'),
+    );
+    assert.equal(vscode.window.activeTextEditor?.selection.active.line, 2);
+    const id = section('draft')[2]?.id ?? '';
+    await waitFor(() => api.selection().some((key) => key.endsWith(`|${id}`)));
+  });
+
+  test('New Scribble on a section appends to it', async () => {
+    api.prompter.queue('Places');
+    await run('newScribble', element('notes'));
+    assert.equal(shape(section('notes')), 'characters.md places.md');
+  });
+
+  test('New Scribble picks a free file name', async () => {
+    api.prompter.queue('Calm');
+    await run('newScribble', element('draft'));
+    assert.equal(
+      shape(section('draft')),
+      'opening.md(the-storm.md) calm.md second-calm.md calm-2.md',
+    );
+  });
+
+  test('New Child Scribble adds a last child', async () => {
+    api.prompter.queue('After the Storm');
+    await run('newChildScribble', element('open'));
+    assert.equal(
+      shape(section('draft')),
+      'opening.md(the-storm.md after-the-storm.md) calm.md second-calm.md calm-2.md',
+    );
+  });
+
+  test('Rename changes the title and the file name; the editor follows', async () => {
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'the-storm.md')),
+    );
+    api.prompter.queue('The Big Storm');
+    await run('renameScribble', element('stor'));
+
+    assert.equal(fs.existsSync(file('draft', 'the-storm.md')), false);
+    assert.equal(
+      read(file('draft', 'the-big-storm.md')),
+      '# The Big Storm\n\nWind. Rain. More wind.\n',
+    );
+    assert.equal(section('draft')[0]?.children[0]?.file, 'the-big-storm.md');
+    assert.equal(section('draft')[0]?.children[0]?.title, 'The Big Storm');
+    assert.match(read(file('scribbles.yaml')), /the-big-storm\.md/);
+    await waitFor(
+      () =>
+        vscode.window.activeTextEditor?.document.uri.fsPath ===
+        file('draft', 'the-big-storm.md'),
+    );
+  });
+
+  test('Rename keeps unsaved changes unsaved and moves them along', async () => {
+    const editor = await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'calm.md')),
+    );
+    await editor.edit((edit) =>
+      edit.insert(new vscode.Position(3, 0), 'Unsaved.\n'),
+    );
+    api.prompter.queue('Quiet');
+    await run('renameScribble', element('calm'));
+
+    assert.equal(fs.existsSync(file('draft', 'calm.md')), false);
+    assert.equal(
+      read(file('draft', 'quiet.md')),
+      '# Calm\n\nThe sea was flat.\n',
+    );
+    await waitFor(
+      () =>
+        vscode.window.activeTextEditor?.document.uri.fsPath ===
+        file('draft', 'quiet.md'),
+    );
+    const document = vscode.window.activeTextEditor?.document;
+    assert.equal(document?.isDirty, true);
+    assert.equal(
+      document?.getText(),
+      '# Quiet\n\nThe sea was flat.\nUnsaved.\n',
+    );
+    await document?.save();
+    await waitFor(() => section('draft')[1]?.title === 'Quiet');
+  });
+
+  test('Saving a changed title renames the file', async () => {
+    const editor = await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'second-calm.md')),
+    );
+    await editor.edit((edit) =>
+      edit.replace(new vscode.Range(0, 2, 0, 13), 'Dead Calm'),
+    );
+    await editor.document.save();
+    await waitFor(() => fs.existsSync(file('draft', 'dead-calm.md')));
+    assert.equal(fs.existsSync(file('draft', 'second-calm.md')), false);
+    await waitFor(() => section('draft')[2]?.file === 'dead-calm.md');
+    await waitFor(
+      () =>
+        vscode.window.activeTextEditor?.document.uri.fsPath ===
+        file('draft', 'dead-calm.md'),
+    );
+  });
+
+  test('Saving does not rename when autoRenameFiles is off', async () => {
+    const config = vscode.workspace.getConfiguration('scribbles');
+    await config.update(
+      'autoRenameFiles',
+      false,
+      vscode.ConfigurationTarget.Global,
+    );
+    try {
+      const editor = await vscode.window.showTextDocument(
+        vscode.Uri.file(file('draft', 'dead-calm.md')),
+      );
+      await editor.edit((edit) =>
+        edit.replace(new vscode.Range(0, 2, 0, 11), 'Flat Calm'),
+      );
+      await editor.document.save();
+      await waitFor(() => section('draft')[2]?.title === 'Flat Calm');
+      await api.idle();
+      assert.equal(fs.existsSync(file('draft', 'dead-calm.md')), true);
+      assert.equal(fs.existsSync(file('draft', 'flat-calm.md')), false);
+    } finally {
+      await config.update(
+        'autoRenameFiles',
+        undefined,
+        vscode.ConfigurationTarget.Global,
+      );
+    }
+  });
+
+  test('Move to Trash moves scribbles with their children', async () => {
+    await closeAllEditors();
+    await run('moveToTrash', element('open'));
+    assert.equal(
+      shape(section('trash')),
+      'opening.md(the-big-storm.md after-the-storm.md)',
+    );
+    assert.ok(fs.existsSync(file('trash', 'opening.md')));
+    assert.ok(fs.existsSync(file('trash', 'the-big-storm.md')));
+    assert.equal(fs.existsSync(file('draft', 'opening.md')), false);
+    assert.equal(lastMessage(), 'Moved 1 scribble to Trash');
+
+    const quiet = section('draft')[0]?.id ?? '';
+    const places = section('notes')[1]?.id ?? '';
+    await run('moveToTrash', element(quiet), [element(quiet), element(places)]);
+    assert.equal(lastMessage(), 'Moved 2 scribbles to Trash');
+    assert.equal(shape(section('notes')), 'characters.md');
+  });
+
+  test('Restore puts a scribble back where it was', async () => {
+    await run('restoreFromTrash', element('open'));
+    assert.equal(
+      shape(section('draft')),
+      'opening.md(the-big-storm.md after-the-storm.md) dead-calm.md calm-2.md',
+    );
+    assert.ok(fs.existsSync(file('draft', 'the-big-storm.md')));
+    assert.equal(lastMessage(), 'Restored 1 scribble from Trash');
+  });
+
+  test('Delete Permanently asks first and deletes the file', async () => {
+    const quiet = section('trash')[0];
+    assert.equal(quiet?.file, 'quiet.md');
+    api.prompter.queue(false);
+    await run('deletePermanently', element(quiet.id));
+    assert.ok(fs.existsSync(file('trash', 'quiet.md')));
+
+    api.prompter.queue(true);
+    await run('deletePermanently', element(quiet.id));
+    assert.equal(fs.existsSync(file('trash', 'quiet.md')), false);
+    assert.equal(shape(section('trash')), 'places.md');
+    assert.match(
+      api.prompter.asked.at(-1) ?? '',
+      /Delete 1 scribble permanently/,
+    );
+  });
+
+  test('Empty Trash deletes everything in the Trash', async () => {
+    await run('moveToTrash', element('open'));
+    api.prompter.queue(true);
+    await run('emptyTrash', element('trash'));
+    assert.match(
+      api.prompter.asked.at(-1) ?? '',
+      /Delete 4 scribbles permanently/,
+    );
+    assert.equal(section('trash').length, 0);
+    assert.deepEqual(
+      fs.readdirSync(file('trash')).filter((name) => name.endsWith('.md')),
+      [],
+    );
+    await run('emptyTrash', element('trash'));
+    assert.equal(lastMessage(), 'The Trash is empty');
+  });
+});

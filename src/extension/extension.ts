@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { registerOpenCommands } from './commands/openCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
+import { registerScribbleCommands } from './commands/scribbleCommands';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
 import { QueuedPrompter, windowPrompter } from './prompts';
@@ -30,6 +31,7 @@ export async function activate(
   registerProjectCommands(services);
   registerOutlineCommands(services);
   registerOpenCommands(services);
+  registerScribbleCommands(services);
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);
