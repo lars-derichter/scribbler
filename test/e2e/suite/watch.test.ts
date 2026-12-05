@@ -191,6 +191,28 @@ suite('Watching files', () => {
     assert.equal(vscode.languages.getDiagnostics(manifestUri).length, 0);
   });
 
+  test('the project stays loaded while its manifest is rewritten', async () => {
+    let lost = 0;
+    const sampler = setInterval(() => {
+      if (projectAt(api, dir) === undefined) {
+        lost++;
+      }
+    }, 2);
+    try {
+      for (let i = 0; i < 20; i++) {
+        await run(i % 2 === 0 ? 'moveDown' : 'moveUp', element('calm'));
+      }
+      await api.idle();
+    } finally {
+      clearInterval(sampler);
+    }
+    assert.equal(
+      lost,
+      0,
+      'the project disappeared while the manifest was rewritten',
+    );
+  });
+
   test('the project goes and comes with its manifest', async () => {
     const good = read(file('scribbles.yaml'));
     fs.rmSync(file('scribbles.yaml'));

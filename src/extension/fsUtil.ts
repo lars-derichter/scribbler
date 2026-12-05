@@ -1,3 +1,4 @@
+import { promises as fs } from 'node:fs';
 import * as vscode from 'vscode';
 
 const decoder = new TextDecoder('utf-8');
@@ -34,7 +35,10 @@ export function isTempFile(name: string): boolean {
 
 /**
  * Writes `text` to a temporary file next to `uri`, then renames it over
- * `uri`, so readers never see a half-written file.
+ * `uri`, so readers never see a half-written file and the file is never
+ * absent. On disk the rename is node's: `workspace.fs.rename` with
+ * `overwrite` deletes the target first (VS Code's file service does that
+ * before every overwriting move), which leaves a moment without the file.
  */
 export async function writeTextAtomic(
   uri: vscode.Uri,
@@ -49,7 +53,12 @@ export async function writeTextAtomic(
   );
   try {
     await vscode.workspace.fs.writeFile(temp, encoder.encode(text));
-    await vscode.workspace.fs.rename(temp, uri, { overwrite: true });
+    if (uri.scheme === 'file' && temp.scheme === 'file') {
+      // POSIX rename(2) and Windows MoveFileEx replace the target atomically.
+      await fs.rename(temp.fsPath, uri.fsPath);
+    } else {
+      await vscode.workspace.fs.rename(temp, uri, { overwrite: true });
+    }
   } catch (error) {
     await vscode.workspace.fs.delete(temp).then(undefined, () => undefined);
     throw error;

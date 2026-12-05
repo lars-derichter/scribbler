@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { confirmAbsent } from '../../core/absence';
 import { baseName, exists, isTempFile } from '../fsUtil';
 import { showError } from '../notify';
 import { MANIFEST_FILE, type ManifestState, Project } from './project';
@@ -248,7 +249,8 @@ export class ProjectManager implements vscode.Disposable {
     const manifestUri = vscode.Uri.joinPath(folder.uri, MANIFEST_FILE);
     const project = this.projects.get(key);
     if (uris.some((uri) => uri.toString() === manifestUri.toString())) {
-      if (!(await exists(manifestUri))) {
+      // A manifest that is being rewritten can be gone for a moment.
+      if (await confirmAbsent(() => exists(manifestUri))) {
         this.removeFolder(folder);
         return;
       }
