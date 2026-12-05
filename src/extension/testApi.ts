@@ -1,5 +1,8 @@
+import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
 import { shownMessages } from './notify';
+import type { OutlineElement } from './outline/outlineProvider';
+import type { OutlineView } from './outline/outlineView';
 import type { Project } from './project/project';
 import type { ProjectManager } from './project/projectManager';
 import type { QueuedPrompter } from './prompts';
@@ -28,6 +31,21 @@ export interface PlainProject {
   sections: PlainSection[];
 }
 
+/** A tree item as the Outline view shows it, with its children. */
+export interface OutlineNode {
+  id: string;
+  kind: string;
+  label: string;
+  description?: string;
+  tooltip?: string;
+  icon?: string;
+  contextValue?: string;
+  resourceUri?: string;
+  command?: string;
+  collapsible: 'none' | 'collapsed' | 'expanded';
+  children: OutlineNode[];
+}
+
 /** What `activate` returns in test mode, for e2e assertions. */
 export interface TestApi {
   readonly prompter: QueuedPrompter;
@@ -35,18 +53,91 @@ export interface TestApi {
   /** Waits until pending loads and reloads have finished. */
   idle(): Promise<void>;
   projects(): PlainProject[];
+  /** The whole Outline view, as `getChildren` and `getTreeItem` return it. */
+  outline(): Promise<OutlineNode[]>;
+  /** The element of a section or scribble, to pass to commands. */
+  element(folder: string, id: string): OutlineElement | undefined;
+  /** The Outline view's current selection, as element keys. */
+  selection(): string[];
 }
 
 export function createTestApi(
   manager: ProjectManager,
   prompter: QueuedPrompter,
+  outline: OutlineView,
 ): TestApi {
+  const { provider } = outline;
+  const plainTree = async (element?: OutlineElement): Promise<OutlineNode[]> =>
+    Promise.all(
+      provider.getChildren(element).map(async (child) => {
+        const item = provider.getTreeItem(child);
+        const node: OutlineNode = {
+          id: child.kind === 'scribble' ? child.nodeId : child.key,
+          kind: child.kind,
+          label: labelText(item.label),
+          collapsible: collapsible(item.collapsibleState),
+          children: await plainTree(child),
+        };
+        if (child.kind === 'section') {
+          node.id = child.sectionId;
+        }
+        if (typeof item.description === 'string') {
+          node.description = item.description;
+        }
+        if (item.tooltip instanceof vscode.MarkdownString) {
+          node.tooltip = item.tooltip.value;
+        } else if (typeof item.tooltip === 'string') {
+          node.tooltip = item.tooltip;
+        }
+        if (item.iconPath instanceof vscode.ThemeIcon) {
+          node.icon = item.iconPath.id;
+        }
+        if (item.contextValue) {
+          node.contextValue = item.contextValue;
+        }
+        if (item.resourceUri) {
+          node.resourceUri = item.resourceUri.fsPath;
+        }
+        if (item.command) {
+          node.command = item.command.command;
+        }
+        return node;
+      }),
+    );
   return {
     prompter,
     messages: shownMessages,
     idle: () => manager.idle(),
     projects: () => manager.list().map(plainProject),
+    outline: () => plainTree(),
+    element: (folder, id) => {
+      const project = manager.get(vscode.Uri.file(folder).toString());
+      if (!project?.manifest) {
+        return undefined;
+      }
+      return project.section(id)
+        ? provider.sectionElement(project, id)
+        : provider.scribbleElement(project, id);
+    },
+    selection: () => outline.treeView.selection.map((element) => element.key),
   };
+}
+
+function labelText(label: string | vscode.TreeItemLabel | undefined): string {
+  return typeof label === 'string' ? label : (label?.label ?? '');
+}
+
+function collapsible(
+  state: vscode.TreeItemCollapsibleState | undefined,
+): OutlineNode['collapsible'] {
+  switch (state) {
+    case vscode.TreeItemCollapsibleState.Collapsed:
+      return 'collapsed';
+    case vscode.TreeItemCollapsibleState.Expanded:
+      return 'expanded';
+    default:
+      return 'none';
+  }
 }
 
 export function plainProject(project: Project): PlainProject {

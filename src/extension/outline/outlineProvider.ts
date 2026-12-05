@@ -1,0 +1,312 @@
+import * as vscode from 'vscode';
+import type { ScribbleNode, Section } from '../../core/manifest';
+import { findNode } from '../../core/tree';
+import { MANIFEST_FILE, type Project } from '../project/project';
+import type { ProjectManager } from '../project/projectManager';
+
+interface Base {
+  /** Stable across refreshes; also the TreeItem id. */
+  key: string;
+  projectKey: string;
+}
+
+export type ProjectElement = Base & { kind: 'project' };
+export type SectionElement = Base & { kind: 'section'; sectionId: string };
+export type ScribbleElement = Base & { kind: 'scribble'; nodeId: string };
+export type ErrorElement = Base & { kind: 'error' };
+
+export type OutlineElement =
+  ProjectElement | SectionElement | ScribbleElement | ErrorElement;
+
+/** Shows the projects' sections and scribbles. */
+export class OutlineProvider
+  implements vscode.TreeDataProvider<OutlineElement>, vscode.Disposable
+{
+  private readonly emitter = new vscode.EventEmitter<
+    OutlineElement | undefined
+  >();
+  readonly onDidChangeTreeData = this.emitter.event;
+  /** Elements by key, so the same item is always the same object. */
+  private readonly elements = new Map<string, OutlineElement>();
+  private readonly subscription: vscode.Disposable;
+
+  constructor(private readonly manager: ProjectManager) {
+    this.subscription = manager.onDidChange(() => this.refresh());
+  }
+
+  dispose(): void {
+    this.subscription.dispose();
+    this.emitter.dispose();
+  }
+
+  refresh(): void {
+    this.emitter.fire(undefined);
+  }
+
+  // -------------------------------------------------------------------------
+  // Elements
+
+  projectElement(project: Project): ProjectElement {
+    return this.cached({
+      kind: 'project',
+      key: `${project.key}|project`,
+      projectKey: project.key,
+    });
+  }
+
+  sectionElement(project: Project, sectionId: string): SectionElement {
+    return this.cached({
+      kind: 'section',
+      key: `${project.key}|section|${sectionId}`,
+      projectKey: project.key,
+      sectionId,
+    });
+  }
+
+  scribbleElement(project: Project, nodeId: string): ScribbleElement {
+    return this.cached({
+      kind: 'scribble',
+      key: `${project.key}|scribble|${nodeId}`,
+      projectKey: project.key,
+      nodeId,
+    });
+  }
+
+  private errorElement(project: Project): ErrorElement {
+    return this.cached({
+      kind: 'error',
+      key: `${project.key}|error`,
+      projectKey: project.key,
+    });
+  }
+
+  private cached<T extends OutlineElement>(element: T): T {
+    const known = this.elements.get(element.key);
+    if (known) {
+      return known as T;
+    }
+    this.elements.set(element.key, element);
+    return element;
+  }
+
+  project(element: OutlineElement): Project | undefined {
+    return this.manager.get(element.projectKey);
+  }
+
+  // -------------------------------------------------------------------------
+  // TreeDataProvider
+
+  getChildren(element?: OutlineElement): OutlineElement[] {
+    if (!element) {
+      const projects = this.manager.list();
+      if (projects.length === 1) {
+        return this.projectChildren(projects[0] as Project);
+      }
+      return projects.map((project) => this.projectElement(project));
+    }
+    const project = this.project(element);
+    const manifest = project?.manifest;
+    if (!project) {
+      return [];
+    }
+    switch (element.kind) {
+      case 'project':
+        return this.projectChildren(project);
+      case 'section': {
+        const section = project.section(element.sectionId);
+        return this.nodeElements(project, section?.children ?? []);
+      }
+      case 'scribble': {
+        const location =
+          manifest && findNode(manifest.sections, element.nodeId);
+        return this.nodeElements(project, location?.node.children ?? []);
+      }
+      default:
+        return [];
+    }
+  }
+
+  private projectChildren(project: Project): OutlineElement[] {
+    const children: OutlineElement[] = [];
+    if (project.errors.length > 0) {
+      children.push(this.errorElement(project));
+    }
+    for (const section of project.manifest?.sections ?? []) {
+      children.push(this.sectionElement(project, section.id));
+    }
+    return children;
+  }
+
+  private nodeElements(
+    project: Project,
+    nodes: readonly ScribbleNode[],
+  ): OutlineElement[] {
+    return nodes.map((node) => this.scribbleElement(project, node.id));
+  }
+
+  getParent(element: OutlineElement): OutlineElement | undefined {
+    const project = this.project(element);
+    if (!project) {
+      return undefined;
+    }
+    const root =
+      this.manager.list().length > 1 ? this.projectElement(project) : undefined;
+    switch (element.kind) {
+      case 'project':
+        return undefined;
+      case 'section':
+      case 'error':
+        return root;
+      case 'scribble': {
+        const location =
+          project.manifest &&
+          findNode(project.manifest.sections, element.nodeId);
+        if (!location) {
+          return undefined;
+        }
+        return location.parentId === null
+          ? this.sectionElement(project, location.sectionId)
+          : this.scribbleElement(project, location.parentId);
+      }
+    }
+  }
+
+  getTreeItem(element: OutlineElement): vscode.TreeItem {
+    const project = this.project(element);
+    if (!project) {
+      return new vscode.TreeItem('');
+    }
+    switch (element.kind) {
+      case 'project':
+        return this.projectItem(project, element);
+      case 'section':
+        return this.sectionItem(project, element);
+      case 'scribble':
+        return this.scribbleItem(project, element);
+      case 'error':
+        return this.errorItem(project, element);
+    }
+  }
+
+  private projectItem(project: Project, element: ProjectElement) {
+    const item = new vscode.TreeItem(
+      project.title,
+      vscode.TreeItemCollapsibleState.Expanded,
+    );
+    item.id = element.key;
+    item.iconPath = new vscode.ThemeIcon('book');
+    if (project.title !== project.folder.name) {
+      item.description = project.folder.name;
+    }
+    item.tooltip = new vscode.MarkdownString()
+      .appendMarkdown(`**${escapeMarkdown(project.title)}**\n\n`)
+      .appendMarkdown(escapeMarkdown(project.folder.uri.fsPath));
+    item.contextValue = 'project';
+    return item;
+  }
+
+  private sectionItem(project: Project, element: SectionElement) {
+    const section = project.section(element.sectionId) as Section;
+    const trash = section.kind === 'trash';
+    const item = new vscode.TreeItem(
+      section.title,
+      trash
+        ? vscode.TreeItemCollapsibleState.Collapsed
+        : vscode.TreeItemCollapsibleState.Expanded,
+    );
+    item.id = element.key;
+    item.iconPath = new vscode.ThemeIcon(trash ? 'trash' : 'folder');
+    const count = countNodes(section.children);
+    item.tooltip = new vscode.MarkdownString()
+      .appendMarkdown(`**${escapeMarkdown(section.title)}**\n\n`)
+      .appendMarkdown(
+        escapeMarkdown(
+          `${section.folder}/ · ${count} scribble${count === 1 ? '' : 's'}`,
+        ),
+      );
+    item.contextValue = trash ? 'section trash' : 'section';
+    return item;
+  }
+
+  private scribbleItem(project: Project, element: ScribbleElement) {
+    const location =
+      project.manifest && findNode(project.manifest.sections, element.nodeId);
+    const scribble = project.scribbles.get(element.nodeId);
+    const hasChildren = (location?.node.children?.length ?? 0) > 0;
+    const item = new vscode.TreeItem(
+      scribble?.title ?? location?.node.file ?? element.nodeId,
+      hasChildren
+        ? vscode.TreeItemCollapsibleState.Expanded
+        : vscode.TreeItemCollapsibleState.None,
+    );
+    item.id = element.key;
+    const trashed =
+      project.section(location?.sectionId ?? '')?.kind === 'trash';
+    item.contextValue = trashed ? 'scribble trashed' : 'scribble';
+    if (!scribble || !location) {
+      return item;
+    }
+    item.resourceUri = scribble.uri;
+    item.iconPath = new vscode.ThemeIcon('file-text');
+    item.description = formatWords(scribble.words);
+    const section = project.section(location.sectionId);
+    item.tooltip = new vscode.MarkdownString()
+      .appendMarkdown(`**${escapeMarkdown(scribble.title)}**\n\n`)
+      .appendMarkdown(
+        escapeMarkdown(
+          `${section ? `${section.folder}/` : ''}${scribble.fileName} · ${formatWords(scribble.words) ?? 'No words yet'}`,
+        ),
+      );
+    return item;
+  }
+
+  private errorItem(project: Project, element: ErrorElement) {
+    const [first] = project.errors;
+    const item = new vscode.TreeItem(`${MANIFEST_FILE} has errors`);
+    item.id = element.key;
+    item.iconPath = new vscode.ThemeIcon(
+      'error',
+      new vscode.ThemeColor('problemsErrorIcon.foreground'),
+    );
+    item.description = first?.message;
+    item.tooltip = new vscode.MarkdownString()
+      .appendMarkdown(
+        project.errors
+          .map((error) => escapeMarkdown(error.message))
+          .join('\n\n'),
+      )
+      .appendMarkdown(
+        project.manifest
+          ? '\n\n*The outline shows the last valid version.*'
+          : '',
+      );
+    item.command = {
+      command: 'scribbles.openManifest',
+      title: 'Open Manifest',
+      arguments: [element],
+    };
+    item.contextValue = 'manifestError';
+    return item;
+  }
+}
+
+/** Escapes text for use inside markdown, without turning spaces into &nbsp;. */
+export function escapeMarkdown(text: string): string {
+  return text.replace(/[\\`*_[\]<>|~#]/g, '\\$&');
+}
+
+function countNodes(nodes: readonly ScribbleNode[]): number {
+  return nodes.reduce(
+    (sum, node) => sum + 1 + countNodes(node.children ?? []),
+    0,
+  );
+}
+
+/** "1,234 words" in the UI language; undefined for 0. */
+export function formatWords(count: number): string | undefined {
+  if (count === 0) {
+    return undefined;
+  }
+  const number = count.toLocaleString(vscode.env.language);
+  return `${number} ${count === 1 ? 'word' : 'words'}`;
+}

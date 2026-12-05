@@ -1,7 +1,24 @@
-# vscode-scribbles
+# Scribbles
 
-Scrivenings extension for VSCode - use vscode for writing like Scrivener (ultra
-light)
+A light, Scrivener-style writing environment for VS Code. A Scribbles project is
+a folder of plain markdown files, one per scribble, organised in an outline in
+the sidebar.
+
+## Features
+
+- An **Outline** view with sections (Draft, Notes, Trash) and nested scribbles,
+  with titles and word counts.
+- One project per workspace folder; multi-root workspaces can hold several.
+
+## Quick start
+
+1. Open a folder in VS Code.
+2. Click the Scribbles icon in the activity bar and choose **Create Scribbles
+   Project**.
+3. Start writing in the first scribble that opens.
+
+More in [Getting started](docs/getting-started.md) and
+[The outliner](docs/outliner.md).
 
 ## Development
 

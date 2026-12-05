@@ -32,6 +32,18 @@
         "title": "Create Project",
         "category": "Scribbles",
         "icon": "$(add)"
+      },
+      {
+        "command": "scribbles.refreshOutline",
+        "title": "Refresh Outline",
+        "category": "Scribbles",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "scribbles.openManifest",
+        "title": "Open Manifest",
+        "category": "Scribbles",
+        "icon": "$(go-to-file)"
       }
     ],
     "viewsContainers": {
@@ -69,6 +81,33 @@
         {
           "command": "scribbles.createProject",
           "when": "workbenchState != empty"
+        },
+        {
+          "command": "scribbles.refreshOutline",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.openManifest",
+          "when": "scribbles.hasProject"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "scribbles.refreshOutline",
+          "when": "view == scribbles.outline && scribbles.hasProject",
+          "group": "navigation@9"
+        },
+        {
+          "command": "scribbles.openManifest",
+          "when": "view == scribbles.outline && scribbles.hasProject",
+          "group": "2_manifest"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "scribbles.openManifest",
+          "when": "view == scribbles.outline && viewItem == project",
+          "group": "9_manifest"
         }
       ]
     }

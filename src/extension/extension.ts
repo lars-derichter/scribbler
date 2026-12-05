@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
+import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
+import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
 import { QueuedPrompter, windowPrompter } from './prompts';
 import type { Services } from './services';
@@ -12,8 +14,9 @@ export async function activate(
   const testMode = context.extensionMode === vscode.ExtensionMode.Test;
   const prompter = testMode ? new QueuedPrompter() : windowPrompter;
   const manager = new ProjectManager();
-  context.subscriptions.push(manager);
-  const services: Services = { context, manager, prompter, testMode };
+  const outline = new OutlineView(manager);
+  context.subscriptions.push(manager, outline);
+  const services: Services = { context, manager, prompter, outline, testMode };
 
   context.subscriptions.push(
     vscode.commands.registerCommand('scribbles.hello', () => {
@@ -22,20 +25,15 @@ export async function activate(
       void vscode.window.showInformationMessage(`Scribbles ${version}`);
       return version;
     }),
-    // The outline view arrives in the next step; until then it stays empty
-    // and shows its welcome content.
-    vscode.window.registerTreeDataProvider('scribbles.outline', {
-      getChildren: () => [],
-      getTreeItem: (element: vscode.TreeItem) => element,
-    }),
   );
   registerProjectCommands(services);
+  registerOutlineCommands(services);
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);
 
   return prompter instanceof QueuedPrompter
-    ? createTestApi(manager, prompter)
+    ? createTestApi(manager, prompter, outline)
     : undefined;
 }
 

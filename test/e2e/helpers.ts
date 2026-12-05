@@ -49,6 +49,7 @@ export interface OutlineNode {
   icon?: string;
   contextValue?: string;
   resourceUri?: string;
+  command?: string;
   collapsible: 'none' | 'collapsed' | 'expanded';
   children: OutlineNode[];
 }
@@ -85,7 +86,10 @@ export interface TestApi {
   messages: { level: string; text: string }[];
   idle(): Promise<void>;
   projects(): PlainProject[];
-  [key: string]: unknown;
+  outline(): Promise<OutlineNode[]>;
+  /** An outline element to pass to commands (opaque to tests). */
+  element(folder: string, id: string): unknown;
+  selection(): string[];
 }
 
 export async function getApi(): Promise<TestApi> {
@@ -120,15 +124,34 @@ function folderIndex(dir: string): number {
   );
 }
 
-/** Adds `dir` as the last workspace folder and waits until it is there. */
+/**
+ * Resolves on the next workspace folder change. VS Code refuses a second
+ * folder update before the first one's event has fired.
+ */
+function nextFolderChange(): Promise<void> {
+  return new Promise((resolve) => {
+    const listener = vscode.workspace.onDidChangeWorkspaceFolders(() => {
+      listener.dispose();
+      resolve();
+    });
+  });
+}
+
+/**
+ * Adds `dir` as the last workspace folder, waits until it is there and the
+ * extension has loaded it.
+ */
 export async function addFolder(dir: string): Promise<vscode.WorkspaceFolder> {
   const count = vscode.workspace.workspaceFolders?.length ?? 0;
+  const changed = nextFolderChange();
   assert.ok(
     vscode.workspace.updateWorkspaceFolders(count, 0, {
       uri: vscode.Uri.file(dir),
     }),
   );
+  await changed;
   await waitFor(() => folderIndex(dir) >= 0);
+  await (await getApi()).idle();
   const folder = vscode.workspace.workspaceFolders?.[folderIndex(dir)];
   assert.ok(folder);
   return folder;
@@ -139,7 +162,9 @@ export async function removeFolder(dir: string): Promise<void> {
   if (index < 0) {
     return;
   }
+  const changed = nextFolderChange();
   assert.ok(vscode.workspace.updateWorkspaceFolders(index, 1));
+  await changed;
   await waitFor(() => folderIndex(dir) < 0);
 }
 

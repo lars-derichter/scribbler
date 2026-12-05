@@ -1,5 +1,8 @@
 import * as vscode from 'vscode';
 import { guard } from './notify';
+import type { OutlineElement } from './outline/outlineProvider';
+import type { OutlineView } from './outline/outlineView';
+import type { Project } from './project/project';
 import type { ProjectManager } from './project/projectManager';
 import type { Prompter } from './prompts';
 
@@ -8,6 +11,7 @@ export interface Services {
   readonly context: vscode.ExtensionContext;
   readonly manager: ProjectManager;
   readonly prompter: Prompter;
+  readonly outline: OutlineView;
   readonly testMode: boolean;
 }
 
@@ -22,4 +26,33 @@ export function registerCommand(
       guard(services.testMode, () => handler(...args)),
     ),
   );
+}
+
+/**
+ * The project a command without a target acts on: the element's project,
+ * else the active editor's, else the only project, else the user's pick.
+ */
+export async function pickProject(
+  services: Services,
+  element?: OutlineElement,
+): Promise<Project | undefined> {
+  const { manager, outline } = services;
+  const fromElement = element && outline.provider.project(element);
+  if (fromElement) {
+    return fromElement;
+  }
+  const editor = vscode.window.activeTextEditor;
+  const fromEditor = editor && manager.projectFor(editor.document.uri);
+  if (fromEditor) {
+    return fromEditor;
+  }
+  const projects = manager.list();
+  if (projects.length <= 1) {
+    return projects[0];
+  }
+  const folder = await services.prompter.pickFolder(
+    projects.map((project) => project.folder),
+    'Pick a Scribbles project',
+  );
+  return folder && manager.get(folder.uri.toString());
 }

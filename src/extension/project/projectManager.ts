@@ -17,7 +17,8 @@ export class ProjectManager implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [];
   /** Last error signature reported per project, so each problem shows once. */
   private readonly reported = new Map<string, string>();
-  private pending = new Set<Promise<unknown>>();
+  private readonly pending = new Set<Promise<unknown>>();
+  private readonly loading = new Map<string, Promise<Project | undefined>>();
 
   constructor() {
     this.disposables.push(this.emitter, this.diagnostics);
@@ -30,7 +31,7 @@ export class ProjectManager implements vscode.Disposable {
           this.removeFolder(folder);
         }
         for (const folder of added) {
-          void this.track(this.addFolder(folder));
+          void this.addFolder(folder);
         }
       }),
     );
@@ -81,23 +82,41 @@ export class ProjectManager implements vscode.Disposable {
   }
 
   /** Starts tracking `folder` when it holds a manifest; returns its project. */
-  async addFolder(
-    folder: vscode.WorkspaceFolder,
-  ): Promise<Project | undefined> {
+  addFolder(folder: vscode.WorkspaceFolder): Promise<Project | undefined> {
     const key = folder.uri.toString();
     const known = this.projects.get(key);
     if (known) {
-      return known;
+      return Promise.resolve(known);
     }
+    let loading = this.loading.get(key);
+    if (!loading) {
+      loading = this.track(this.load(folder)).finally(() =>
+        this.loading.delete(key),
+      );
+      this.loading.set(key, loading);
+    }
+    return loading;
+  }
+
+  private async load(
+    folder: vscode.WorkspaceFolder,
+  ): Promise<Project | undefined> {
     const manifestUri = vscode.Uri.joinPath(folder.uri, MANIFEST_FILE);
-    if (!(await exists(manifestUri)) || this.projects.has(key)) {
-      return this.projects.get(key);
+    if (!(await exists(manifestUri))) {
+      return undefined;
     }
     const project = new Project(folder);
-    this.projects.set(key, project);
     const state = await project.reloadManifest();
-    this.report(project, state);
     await project.refreshFiles();
+    const stillOpen = vscode.workspace.workspaceFolders?.some(
+      (candidate) => candidate.uri.toString() === folder.uri.toString(),
+    );
+    if (!stillOpen) {
+      project.dispose();
+      return undefined;
+    }
+    this.projects.set(project.key, project);
+    this.report(project, state);
     this.updateContext();
     this.emitter.fire(undefined);
     return project;
