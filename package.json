@@ -616,6 +616,11 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "When you save a scribble whose title changed, rename its file to match the new title (for example `the-storm.md`). Open editors follow the file."
+        },
+        "scribbles.statusBar.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the word count of the active scribble in the status bar, with the project total and today's session words in its tooltip."
         }
       }
     },

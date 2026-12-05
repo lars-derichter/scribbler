@@ -109,6 +109,7 @@ export interface TestApi {
   setClock(now: (() => number) | undefined): void;
   select(folder: string, id: string): Promise<void>;
   selectionFlags(): Record<string, boolean>;
+  statusBar(): { visible: boolean; text: string; tooltip: string };
   inspector: {
     state(): InspectorState;
     post(message: Record<string, unknown>): Promise<void>;

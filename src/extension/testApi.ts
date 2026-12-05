@@ -8,6 +8,7 @@ import type { OutlineView } from './outline/outlineView';
 import type { Project } from './project/project';
 import type { ProjectManager } from './project/projectManager';
 import type { QueuedPrompter } from './prompts';
+import type { WordCountStatusBar } from './statusBar';
 
 export interface PlainNode {
   id: string;
@@ -83,6 +84,8 @@ export interface TestApi {
     target: OutlineElement,
     sources: OutlineElement[] | vscode.Uri[],
   ): Promise<void>;
+  /** The word count status bar item. */
+  statusBar(): { visible: boolean; text: string; tooltip: string };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
     state(): InspectorState;
@@ -98,6 +101,7 @@ export function createTestApi(
   prompter: QueuedPrompter,
   outline: OutlineView,
   inspector: InspectorView,
+  statusBar: WordCountStatusBar,
   setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
   const { provider } = outline;
@@ -164,6 +168,17 @@ export function createTestApi(
     },
     selection: () => outline.selection.map((element) => element.key),
     setClock,
+    statusBar: () => {
+      const { tooltip } = statusBar.item;
+      return {
+        visible: statusBar.visible,
+        text: statusBar.item.text,
+        tooltip:
+          tooltip instanceof vscode.MarkdownString
+            ? tooltip.value
+            : (tooltip ?? ''),
+      };
+    },
     inspector: {
       state: () => structuredClone(inspector.state),
       post: (message) => inspector.handle(message),
@@ -175,9 +190,8 @@ export function createTestApi(
         throw new Error(`No project in ${folder}`);
       }
       if (project.section(id)) {
-        await outline.treeView.reveal(provider.sectionElement(project, id), {
-          select: true,
-          focus: true,
+        await outline.selectElement(provider.sectionElement(project, id), {
+          reveal: true,
         });
         return;
       }

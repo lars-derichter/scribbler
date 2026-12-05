@@ -13,6 +13,7 @@ import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
 import { QueuedPrompter, windowPrompter } from './prompts';
 import type { Services } from './services';
+import { SessionTracker, WordCountStatusBar } from './statusBar';
 import { createTestApi, type TestApi } from './testApi';
 
 export async function activate(
@@ -51,13 +52,18 @@ export async function activate(
     scribbleActions,
     testMode,
   );
-  context.subscriptions.push(inspector);
+  const statusBar = new WordCountStatusBar(
+    manager,
+    new SessionTracker(context.workspaceState),
+    inspector,
+  );
+  context.subscriptions.push(inspector, statusBar);
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);
 
   return prompter instanceof QueuedPrompter
-    ? createTestApi(manager, prompter, outline, inspector, (now) => {
+    ? createTestApi(manager, prompter, outline, inspector, statusBar, (now) => {
         clock = now ?? Date.now;
       })
     : undefined;

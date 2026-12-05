@@ -54,3 +54,5 @@ and this project adheres to
 - Word counts follow unsaved text. Scribbles with a target show
   `350 / 1,000 words`, scribbles with children add their total, and sections
   show their words.
+- Status bar word count for the active scribble, with the project total and
+  today's session words in its tooltip (`scribbles.statusBar.enabled`).

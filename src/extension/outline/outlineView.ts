@@ -128,10 +128,20 @@ export class OutlineView implements vscode.Disposable {
     nodeId: string,
     options: { reveal?: boolean; isCurrent?: () => boolean } = {},
   ): Promise<void> {
+    await this.selectElement(
+      this.provider.scribbleElement(project, nodeId),
+      options,
+    );
+  }
+
+  /** `select` for any outline element. */
+  async selectElement(
+    element: OutlineElement,
+    options: { reveal?: boolean; isCurrent?: () => boolean } = {},
+  ): Promise<void> {
     if (!options.reveal && !this.treeView.visible) {
       return;
     }
-    const element = this.provider.scribbleElement(project, nodeId);
     for (let attempt = 0; ; attempt++) {
       if (options.isCurrent && !options.isCurrent()) {
         return;

@@ -133,6 +133,21 @@ overview, or in `scribbles.yaml`:
 targets: { project: 80000, session: 500 }
 ```
 
+## The status bar and today's session
+
+While a scribble is the active editor, the status bar shows its words
+(`1,234 words`), or its progress toward its target (`350 / 1,000`). Hover over
+it for the project's total and **today's session**: the words you added to the
+project today, with the progress toward the session target. Click it to show the
+Inspector.
+
+The session counts net words: deleting text counts down, so it can be negative
+(`−20`). It starts at the first count of each calendar day and survives a
+restart of VS Code on the same day. Words added by other means, such as a
+`git pull`, count too.
+
+Turn the status bar item off with the setting `scribbles.statusBar.enabled`.
+
 ## Statuses or labels the project does not know
 
 When the front matter names a status or label that is not in `scribbles.yaml`,

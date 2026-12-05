@@ -14,6 +14,8 @@ the sidebar.
 - Status, label, synopsis, word target and include-in-export for every scribble,
   set from the outline or the **Inspector** view without typing YAML. Values
   cascade from chapters to scenes.
+- Word counts that follow your typing, word targets per scribble, for the
+  project and per day, and a status bar count with today's session words.
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.
