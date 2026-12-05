@@ -89,6 +89,12 @@ export type MetaField = 'status' | 'label' | 'include' | 'synopsis' | 'target';
 
 export type WebviewMessage =
   | { type: 'ready' }
+  /**
+   * The synopsis as typed so far, sent on every input. The extension writes
+   * it after a pause in typing, or right away when the Inspector closes;
+   * `setMeta` with `synopsis` (on leaving the field) writes it at once.
+   */
+  | { type: 'draftSynopsis'; projectKey: string; ids: string[]; value: string }
   | { type: 'setTitle'; projectKey: string; id: string; title: string }
   | {
       type: 'setMeta';

@@ -193,6 +193,37 @@ suite('Inspector', () => {
     assert.equal(state().status?.value, '');
   });
 
+  test('synopsis typing is written after a pause, or when the view closes', async () => {
+    await vscode.commands.executeCommand('scribbles.inspector.focus');
+    await api.select(dir, 'sc2');
+    const shown = await showing('sc2');
+    const draft = (value: string) =>
+      api.inspector.post({
+        type: 'draftSynopsis',
+        projectKey: shown.projectKey,
+        ids: ['sc2'],
+        value,
+      });
+
+    api.inspector.setSynopsisDelay(50);
+    await draft('She');
+    await draft('She runs.');
+    await waitFor(() => /^synopsis: She runs\.$/m.test(scene(2)));
+
+    // A pause longer than the test: only closing the view writes it.
+    api.inspector.setSynopsisDelay(60_000);
+    try {
+      await draft('She runs home.');
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      assert.match(scene(2), /^synopsis: She runs\.$/m);
+      await vscode.commands.executeCommand('workbench.action.closeSidebar');
+      await waitFor(() => /^synopsis: She runs home\.$/m.test(scene(2)));
+      await api.idle();
+    } finally {
+      api.inspector.setSynopsisDelay(600);
+    }
+  });
+
   test('drops messages it does not expect, without writing', async () => {
     await api.select(dir, 'sc1');
     const shown = await showing('sc1');

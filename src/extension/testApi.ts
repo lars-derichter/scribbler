@@ -93,6 +93,8 @@ export interface TestApi {
     post(message: unknown): Promise<void>;
     /** Why each refused message was dropped, oldest first. */
     dropped(): string[];
+    /** Sets the pause in typing before a synopsis draft is written. */
+    setSynopsisDelay(ms: number): void;
     /** Whether VS Code has created the webview (the view was shown). */
     resolved(): boolean;
   };
@@ -185,6 +187,9 @@ export function createTestApi(
       state: () => structuredClone(inspector.state),
       post: (message) => inspector.handle(message),
       dropped: () => [...inspector.dropped],
+      setSynopsisDelay: (ms) => {
+        inspector.synopsisDelayMs = ms;
+      },
       resolved: () => inspector.resolved,
     },
     select: async (folder, id) => {

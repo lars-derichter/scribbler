@@ -17,6 +17,7 @@ import type {
 } from '../../core/inspectorProtocol';
 
 export const INSPECTOR_VIEW = 'scribbles.inspector';
+const SYNOPSIS_DELAY_MS = 600;
 
 /**
  * The Inspector: a webview below the outline that shows and edits the
@@ -33,6 +34,17 @@ export class InspectorView
   private readonly disposables: vscode.Disposable[] = [];
   /** The state last computed and pushed (or to push once visible). */
   state: InspectorState = { kind: 'empty', message: '' };
+  /** A typed synopsis waiting for a pause in typing. */
+  private draft:
+    | {
+        projectKey: string;
+        ids: string[];
+        value: string;
+        timer: ReturnType<typeof setTimeout>;
+      }
+    | undefined;
+  /** How long typing must pause before a synopsis draft is written. */
+  synopsisDelayMs = SYNOPSIS_DELAY_MS;
   /** Why each refused webview message was dropped, for tests. */
   readonly dropped: string[] = [];
   private readonly log = vscode.window.createOutputChannel('Scribbles', {
@@ -63,6 +75,7 @@ export class InspectorView
   }
 
   dispose(): void {
+    void this.flushDraft();
     vscode.Disposable.from(...this.disposables).dispose();
   }
 
@@ -84,7 +97,9 @@ export class InspectorView
     ];
     view.webview.options = { enableScripts: true, localResourceRoots: roots };
     view.webview.html = this.html(view.webview);
+    // Whatever was typed is written when the Inspector goes away.
     view.onDidDispose(() => {
+      void this.flushDraft();
       if (this.view === view) {
         this.view = undefined;
       }
@@ -92,6 +107,8 @@ export class InspectorView
     view.onDidChangeVisibility(() => {
       if (view.visible) {
         this.push();
+      } else {
+        void this.flushDraft();
       }
     });
     view.webview.onDidReceiveMessage((message: unknown) =>
@@ -181,10 +198,73 @@ export class InspectorView
       // Never written: the webview sent something it should not.
       this.dropped.push(parsed.reason);
       this.log.warn(`Dropped an Inspector message: ${parsed.reason}`);
+    } else if (parsed.message.type === 'draftSynopsis') {
+      this.scheduleDraft(parsed.message);
+      return;
     } else {
       const { message } = parsed;
+      if (
+        message.type === 'setMeta' &&
+        message.field === 'synopsis' &&
+        this.draft?.projectKey === message.projectKey &&
+        this.draft.ids.join() === message.ids.join()
+      ) {
+        // The committed synopsis replaces the draft.
+        clearTimeout(this.draft.timer);
+        this.draft = undefined;
+      } else {
+        await this.flushDraft();
+      }
       await guard(this.testMode, () => this.apply(message));
     }
+    this.update();
+  }
+
+  /** Writes the synopsis after a pause in typing; a newer draft restarts it. */
+  private scheduleDraft(message: {
+    projectKey: string;
+    ids: string[];
+    value: string;
+  }): void {
+    const { projectKey, ids, value } = message;
+    if (
+      this.draft &&
+      (this.draft.projectKey !== projectKey ||
+        this.draft.ids.join() !== ids.join())
+    ) {
+      void this.flushDraft();
+    }
+    if (this.draft) {
+      clearTimeout(this.draft.timer);
+    }
+    this.draft = {
+      projectKey,
+      ids,
+      value,
+      timer: setTimeout(() => void this.flushDraft(), this.synopsisDelayMs),
+    };
+  }
+
+  /** Writes a waiting synopsis draft now. */
+  async flushDraft(): Promise<void> {
+    const draft = this.draft;
+    if (!draft) {
+      return;
+    }
+    clearTimeout(draft.timer);
+    this.draft = undefined;
+    const { projectKey, ids, value } = draft;
+    await this.manager.track(
+      guard(this.testMode, () =>
+        this.apply({
+          type: 'setMeta',
+          projectKey,
+          ids,
+          field: 'synopsis',
+          value,
+        }),
+      ),
+    );
     this.update();
   }
 

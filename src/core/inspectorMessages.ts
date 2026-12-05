@@ -49,6 +49,7 @@ export function parseWebviewMessage(
   if (
     type !== 'setTitle' &&
     type !== 'setMeta' &&
+    type !== 'draftSynopsis' &&
     type !== 'setProjectTarget'
   ) {
     return refuse(`unknown type ${describe(type)}`);
@@ -70,13 +71,22 @@ export function parseWebviewMessage(
       }
       return { ok: true, message: { type, projectKey, id, title } };
     }
+    case 'draftSynopsis': {
+      const { ids: targets, value } = raw;
+      if (!isIdList(targets)) {
+        return refuse('draftSynopsis: ids must be a list of scribble ids');
+      }
+      if (typeof value !== 'string') {
+        return refuse('draftSynopsis: value must be text');
+      }
+      return {
+        ok: true,
+        message: { type, projectKey, ids: [...targets], value },
+      };
+    }
     case 'setMeta': {
       const { ids: targets, field, value } = raw;
-      if (
-        !Array.isArray(targets) ||
-        targets.length === 0 ||
-        !targets.every(isText)
-      ) {
+      if (!isIdList(targets)) {
         return refuse('setMeta: ids must be a list of scribble ids');
       }
       if (!META_FIELDS.includes(field as MetaField)) {
@@ -135,6 +145,10 @@ function metaValue(
         ? [NO_LABEL, ...known.labels]
         : ['include', 'exclude'];
   return allowed.includes(value) ? value : undefined;
+}
+
+function isIdList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length > 0 && value.every(isText);
 }
 
 function isText(value: unknown): value is string {

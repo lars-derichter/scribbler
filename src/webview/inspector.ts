@@ -1,6 +1,7 @@
 /**
  * The Inspector webview. Renders the state the extension pushes and sends
- * edits back; it keeps no state of its own beyond what is being typed.
+ * edits back; it keeps no state of its own beyond what is being typed, and
+ * even that goes to the extension as it is typed.
  */
 import {
   type ExtensionMessage,
@@ -20,7 +21,6 @@ declare function acquireVsCodeApi(): {
 
 const api = acquireVsCodeApi();
 const MIXED = '\u0000mixed';
-const SYNOPSIS_IDLE_MS = 600;
 
 const root = document.getElementById('root') as HTMLElement;
 root.innerHTML = `
@@ -136,10 +136,11 @@ const fields = {
 
 let state: InspectorState = { kind: 'empty', message: '' };
 
-/** A synopsis edit waiting for the idle timer, with the scribbles it is for. */
-let pendingSynopsis:
-  | { projectKey: string; ids: string[]; value: string; timer: number }
-  | undefined;
+/**
+ * True while the synopsis has typing the extension has as a draft but not
+ * as a commit: leaving the field commits it.
+ */
+let synopsisEdited = false;
 
 function post(message: WebviewMessage): void {
   api.postMessage(message);
@@ -159,7 +160,8 @@ function selectionKey(current: InspectorState): string {
 function render(next: InspectorState): void {
   const sameSelection = selectionKey(next) === selectionKey(state);
   if (!sameSelection) {
-    flushSynopsis();
+    // The extension writes the draft of the previous selection.
+    synopsisEdited = false;
   }
   state = next;
   views.empty.hidden = next.kind !== 'empty';
@@ -200,10 +202,7 @@ function renderScribbles(next: ScribblesState, sameSelection: boolean): void {
   fields.title.disabled = !next.titleEditable;
   fields.titleNote.hidden = next.titleEditable;
 
-  const synopsisTyping = sameSelection && pendingSynopsis !== undefined;
-  if (!synopsisTyping) {
-    setText(fields.synopsis, next.synopsis ?? '', sameSelection);
-  }
+  setText(fields.synopsis, next.synopsis ?? '', sameSelection);
   fields.synopsis.placeholder = next.synopsis === null ? 'Mixed' : '';
   grow(fields.synopsis);
 
@@ -322,15 +321,13 @@ function setMeta(field: MetaField, value: string | number | null): void {
   });
 }
 
-/** Sends a waiting synopsis edit now. */
-function flushSynopsis(): void {
-  if (!pendingSynopsis) {
+/** Commits the typed synopsis, when there is typing to commit. */
+function commitSynopsis(): void {
+  if (!synopsisEdited || state.kind !== 'scribbles') {
     return;
   }
-  const { projectKey, ids, value, timer } = pendingSynopsis;
-  window.clearTimeout(timer);
-  pendingSynopsis = undefined;
-  post({ type: 'setMeta', projectKey, ids, field: 'synopsis', value });
+  synopsisEdited = false;
+  setMeta('synopsis', fields.synopsis.value);
 }
 
 /** A whole number above 0, `null` for empty, `undefined` when invalid. */
@@ -366,22 +363,22 @@ fields.title.addEventListener('keydown', (event) => {
   }
 });
 
+// Every keystroke goes to the extension, which writes after a pause in
+// typing: nothing typed is lost when the webview goes away.
 fields.synopsis.addEventListener('input', () => {
   grow(fields.synopsis);
   if (state.kind !== 'scribbles') {
     return;
   }
-  if (pendingSynopsis) {
-    window.clearTimeout(pendingSynopsis.timer);
-  }
-  pendingSynopsis = {
+  synopsisEdited = true;
+  post({
+    type: 'draftSynopsis',
     projectKey: state.projectKey,
     ids: state.ids,
     value: fields.synopsis.value,
-    timer: window.setTimeout(flushSynopsis, SYNOPSIS_IDLE_MS),
-  };
+  });
 });
-fields.synopsis.addEventListener('blur', flushSynopsis);
+fields.synopsis.addEventListener('blur', commitSynopsis);
 
 for (const [select, field] of [
   [fields.status, 'status'],

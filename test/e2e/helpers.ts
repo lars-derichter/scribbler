@@ -114,6 +114,7 @@ export interface TestApi {
     state(): InspectorState;
     post(message: Record<string, unknown>): Promise<void>;
     dropped(): string[];
+    setSynopsisDelay(ms: number): void;
     resolved(): boolean;
   };
 }

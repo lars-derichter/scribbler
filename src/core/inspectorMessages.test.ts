@@ -104,6 +104,28 @@ describe('parseWebviewMessage', () => {
     }
   });
 
+  it('accepts a synopsis draft', () => {
+    const draft = (ids: unknown, value: unknown) =>
+      parse({ type: 'draftSynopsis', projectKey: 'p', ids, value });
+    expect(draft(['a'], 'Typ')).toEqual({
+      ok: true,
+      message: {
+        type: 'draftSynopsis',
+        projectKey: 'p',
+        ids: ['a'],
+        value: 'Typ',
+      },
+    });
+    expect(draft([], 'Typ')).toEqual({
+      ok: false,
+      reason: 'draftSynopsis: ids must be a list of scribble ids',
+    });
+    expect(draft(['a'], null)).toEqual({
+      ok: false,
+      reason: 'draftSynopsis: value must be text',
+    });
+  });
+
   it('checks project targets', () => {
     const target = (target: unknown, value: unknown) =>
       parse({ type: 'setProjectTarget', projectKey: 'p', target, value });
