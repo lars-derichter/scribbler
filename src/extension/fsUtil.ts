@@ -1,5 +1,6 @@
 import { promises as fs } from 'node:fs';
 import * as vscode from 'vscode';
+import { UserError } from './notify';
 
 const decoder = new TextDecoder('utf-8');
 const encoder = new TextEncoder();
@@ -20,12 +21,33 @@ export async function exists(uri: vscode.Uri): Promise<boolean> {
 /** Writes a new file; fails when it already exists, so nothing is overwritten. */
 export async function writeNewFile(
   uri: vscode.Uri,
-  text: string,
+  content: string | Uint8Array,
 ): Promise<void> {
   if (await exists(uri)) {
     throw new Error(`${uri.fsPath} already exists`);
   }
-  await vscode.workspace.fs.writeFile(uri, encoder.encode(text));
+  await vscode.workspace.fs.writeFile(
+    uri,
+    typeof content === 'string' ? encoder.encode(content) : content,
+  );
+}
+
+/**
+ * The bytes of a file to copy, exactly as on disk. A file with unsaved
+ * changes in an editor is refused: copying the disk version would silently
+ * drop them.
+ */
+export async function readForCopy(uri: vscode.Uri): Promise<Uint8Array> {
+  const dirty = vscode.workspace.textDocuments.some(
+    (document) =>
+      document.isDirty && document.uri.toString() === uri.toString(),
+  );
+  if (dirty) {
+    throw new UserError(
+      `${baseName(uri)} has unsaved changes. Save it first, then try again.`,
+    );
+  }
+  return vscode.workspace.fs.readFile(uri);
 }
 
 /** True for the temporary files `writeTextAtomic` leaves while it writes. */

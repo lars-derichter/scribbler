@@ -198,7 +198,7 @@ async function newScribble(
       return {
         manifest: { ...state.manifest, sections: result.sections },
         folders: [project.sectionUri(section)],
-        creates: [{ uri, text }],
+        creates: [{ uri, content: text }],
       };
     }),
   );

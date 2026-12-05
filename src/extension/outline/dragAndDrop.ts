@@ -13,7 +13,7 @@ import {
   trashNodes,
   walk,
 } from '../../core/tree';
-import { baseName, isInside, readText } from '../fsUtil';
+import { baseName, isInside, readForCopy } from '../fsUtil';
 import { guard, showWarning, UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
@@ -167,10 +167,10 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
       );
     }
     // Read files from outside the project before touching anything.
-    const copies = new Map<string, string>();
+    const copies = new Map<string, Uint8Array>();
     for (const uri of markdown) {
       if (!isInside(uri, project.folder.uri)) {
-        copies.set(uri.toString(), await readText(uri));
+        copies.set(uri.toString(), await readForCopy(uri));
       }
     }
 
@@ -243,12 +243,12 @@ function addFiles(
   uris: readonly vscode.Uri[],
   disk: {
     files: (sectionId: string) => ReadonlySet<string>;
-    copies: ReadonlyMap<string, string>;
+    copies: ReadonlyMap<string, Uint8Array>;
   },
 ): {
   sections: Section[];
   moves: FileMove[];
-  creates: { uri: vscode.Uri; text: string }[];
+  creates: { uri: vscode.Uri; content: Uint8Array }[];
   folder: vscode.Uri;
 } {
   const insert = dropInsertTarget(sections, target);
@@ -262,7 +262,7 @@ function addFiles(
   const ids = collectIds(sections);
   const nodes: ScribbleNode[] = [];
   const moves: FileMove[] = [];
-  const creates: { uri: vscode.Uri; text: string }[] = [];
+  const creates: { uri: vscode.Uri; content: Uint8Array }[] = [];
   for (const uri of uris) {
     const name = baseName(uri);
     const id = newId(ids);
@@ -289,7 +289,7 @@ function addFiles(
     const destination = vscode.Uri.joinPath(folder, fileName);
     const copy = disk.copies.get(uri.toString());
     if (copy !== undefined) {
-      creates.push({ uri: destination, text: copy });
+      creates.push({ uri: destination, content: copy });
     } else {
       moves.push({ from: uri, to: destination });
     }

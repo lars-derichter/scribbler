@@ -30,7 +30,7 @@ export interface EditPlan {
   /** Folders to create first (no error when they exist). */
   folders?: vscode.Uri[];
   /** New files; an existing file is never overwritten. */
-  creates?: { uri: vscode.Uri; text: string }[];
+  creates?: { uri: vscode.Uri; content: string | Uint8Array }[];
   moves?: FileMove[];
   /** Files to delete after the manifest is written. */
   deletes?: vscode.Uri[];
@@ -125,7 +125,7 @@ export async function applyEdit(
   };
 
   try {
-    for (const { uri, text: content } of plan.creates ?? []) {
+    for (const { uri, content } of plan.creates ?? []) {
       await writeNewFile(uri, content);
       created.push(uri);
     }

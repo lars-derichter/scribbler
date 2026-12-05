@@ -136,6 +136,32 @@ suite('Reordering', () => {
       /Skipped 1 file that is not markdown/,
     );
 
+    // Copies keep every byte: a BOM, CRLF and text that is not UTF-8.
+    const bytes = Buffer.from([0xef, 0xbb, 0xbf, 0x23, 0x20, 0xe9, 0x0d, 0x0a]);
+    fs.writeFileSync(path.join(elsewhere, 'latin.md'), bytes);
+    await api.drop(element('notes'), [
+      vscode.Uri.file(path.join(elsewhere, 'latin.md')),
+    ]);
+    assert.deepEqual(fs.readFileSync(file('notes', 'latin.md')), bytes);
+
+    // A file with unsaved changes is not copied.
+    fs.writeFileSync(path.join(elsewhere, 'dirty.md'), '# Dirty\n');
+    const dirty = await vscode.window.showTextDocument(
+      vscode.Uri.file(path.join(elsewhere, 'dirty.md')),
+    );
+    await dirty.edit((edit) =>
+      edit.insert(new vscode.Position(1, 0), 'More.\n'),
+    );
+    await api.drop(element('notes'), [dirty.document.uri]);
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /dirty\.md has unsaved changes/,
+    );
+    assert.equal(fs.existsSync(file('notes', 'dirty.md')), false);
+    await vscode.commands.executeCommand(
+      'workbench.action.revertAndCloseActiveEditor',
+    );
+
     // A file the section lists already, under another case or twice, is
     // not added again.
     const count = (project().sections[0]?.children ?? []).length;

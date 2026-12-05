@@ -10,7 +10,7 @@ import {
   sectionFiles,
   updateNode,
 } from '../../core/tree';
-import { baseName, isInside, readText } from '../fsUtil';
+import { baseName, isInside, readForCopy } from '../fsUtil';
 import { showStatus, UserError } from '../notify';
 import type {
   ScribbleElement,
@@ -120,7 +120,7 @@ async function locateFile(services: Services, arg: unknown): Promise<void> {
   // Files from outside the project are copied in, so read them up front.
   const copy = isInside(picked, project.folder.uri)
     ? undefined
-    : await readText(picked);
+    : await readForCopy(picked);
 
   await project.run(() =>
     applyEdit(services.manager, project, (state) => {
@@ -146,7 +146,7 @@ async function locateFile(services: Services, arg: unknown): Promise<void> {
         if (copy === undefined) {
           plan.moves = [{ from: picked, to }];
         } else {
-          plan.creates = [{ uri: to, text: copy }];
+          plan.creates = [{ uri: to, content: copy }];
         }
         plan.folders = [folder];
       }
