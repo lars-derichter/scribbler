@@ -166,10 +166,22 @@ describe('queries', () => {
         index: 0,
       }),
     );
+    const changes = [
+      { id: 'c', from: 'draft', to: 'notes', fromFile: 'c.md', toFile: 'c.md' },
+      { id: 'd', from: 'draft', to: 'notes', fromFile: 'd.md', toFile: 'd.md' },
+      { id: 'e', from: 'draft', to: 'notes', fromFile: 'e.md', toFile: 'e.md' },
+    ];
+    expect(sectionChanges(before, after)).toEqual(changes);
+  });
+
+  it('reports renamed files within a section', () => {
+    const before = sample();
+    const after = updateNode(before, 'b', (node) => ({
+      ...node,
+      file: 'x.md',
+    }));
     expect(sectionChanges(before, after)).toEqual([
-      { id: 'c', from: 'draft', to: 'notes' },
-      { id: 'd', from: 'draft', to: 'notes' },
-      { id: 'e', from: 'draft', to: 'notes' },
+      { id: 'b', from: 'draft', to: 'draft', fromFile: 'b.md', toFile: 'x.md' },
     ]);
   });
 });
@@ -538,6 +550,122 @@ describe('indent and outdent', () => {
     expect(show(outdent(nested, ['a', 'b', 'c']))).toBe(
       'draft: p a b c q | notes: | trash:',
     );
+  });
+});
+
+/** Sets a node's file name, for collision tests. */
+function withFile(sections: Section[], id: string, file: string): Section[] {
+  return updateNode(sections, id, (node) => ({ ...node, file }));
+}
+
+describe('file name collisions', () => {
+  it('renames a file that collides in the trash (QC repro)', () => {
+    // Two different scribbles called chapter.md, one already trashed.
+    let sections = outline('a', '', 'b');
+    sections = withFile(
+      withFile(sections, 'a', 'chapter.md'),
+      'b',
+      'chapter.md',
+    );
+    const result = trashNodes(deepFreeze(sections), ['a']);
+    expect(result.ok && result.changes).toEqual([
+      {
+        id: 'a',
+        from: 'draft',
+        to: 'trash',
+        fromFile: 'chapter.md',
+        toFile: 'chapter-2.md',
+      },
+    ]);
+    const files = [...sectionFiles(ok(result)[2]!)];
+    expect(files).toEqual(['chapter.md', 'chapter-2.md']);
+  });
+
+  it('compares case-insensitively and keeps the extension', () => {
+    let sections = outline('a', 'b');
+    sections = withFile(withFile(sections, 'a', 'Notes.TXT'), 'b', 'notes.txt');
+    const result = moveNodes(sections, ['a'], {
+      sectionId: 'notes',
+      parentId: null,
+      index: 0,
+    });
+    expect(findNode(ok(result), 'a')?.node.file).toBe('Notes-2.TXT');
+  });
+
+  it('renames descendants and nodes that collide with each other', () => {
+    let sections = outline('a(b) c', 'n1', '');
+    sections = withFile(sections, 'b', 'n1.md');
+    sections = withFile(sections, 'c', 'a.md');
+    const result = moveNodes(sections, ['a', 'c'], {
+      sectionId: 'notes',
+      parentId: null,
+      index: Infinity,
+    });
+    const moved = ok(result);
+    expect(['a', 'b', 'c'].map((id) => findNode(moved, id)?.node.file)).toEqual(
+      ['a.md', 'n1-2.md', 'a-2.md'],
+    );
+    expect(result.ok && result.changes.map((c) => c.toFile)).toEqual([
+      'a.md',
+      'n1-2.md',
+      'a-2.md',
+    ]);
+  });
+
+  it('avoids unlisted files on disk', () => {
+    const result = moveNodes(
+      outline('a'),
+      ['a'],
+      { sectionId: 'notes', parentId: null, index: 0 },
+      {
+        extraTaken: (sectionId) =>
+          sectionId === 'notes' ? new Set(['a.md', 'a-2.md']) : new Set(),
+      },
+    );
+    expect(findNode(ok(result), 'a')?.node.file).toBe('a-3.md');
+  });
+
+  it('never renames files that stay in their section', () => {
+    const sections = outline('a(b) c');
+    const result = moveNodes(
+      sections,
+      ['b'],
+      { sectionId: 'draft', parentId: null, index: 0 },
+      { extraTaken: () => new Set(['b.md']) },
+    );
+    expect(findNode(ok(result), 'b')?.node.file).toBe('b.md');
+    expect(result.ok && result.changes).toEqual([]);
+  });
+
+  it('keeps names of nodes moving within a section when others arrive', () => {
+    let sections = outline('a', 'b');
+    sections = withFile(sections, 'b', 'a.md');
+    const result = moveNodes(sections, ['b', 'a'], {
+      sectionId: 'draft',
+      parentId: null,
+      index: 0,
+    });
+    const moved = ok(result);
+    expect(findNode(moved, 'a')?.node.file).toBe('a.md');
+    expect(findNode(moved, 'b')?.node.file).toBe('a-2.md');
+  });
+
+  it('renames on restore when the original name was taken meanwhile', () => {
+    let sections = ok(trashNodes(deepFreeze(outline('a b')), ['a']));
+    sections = withFile(sections, 'b', 'a.md');
+    const result = restoreNodes(sections, ['a'], {
+      extraTaken: () => new Set(['a-2.md']),
+    });
+    expect(findNode(ok(result), 'a')?.node.file).toBe('a-3.md');
+    expect(result.ok && result.changes).toEqual([
+      {
+        id: 'a',
+        from: 'trash',
+        to: 'draft',
+        fromFile: 'a.md',
+        toFile: 'a-3.md',
+      },
+    ]);
   });
 });
 

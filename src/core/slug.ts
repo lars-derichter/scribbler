@@ -45,16 +45,32 @@ function truncate(slug: string): string {
 
 /**
  * `slug.md`, or `slug-2.md`, `slug-3.md`, ... when taken. The comparison
- * ignores case, because macOS and Windows file systems do.
+ * ignores case, because macOS and Windows file systems do. `taken` must hold
+ * every name in the folder: the manifest's files and unlisted files on disk.
  */
 export function uniqueFileName(
   slug: string,
   taken: ReadonlySet<string>,
+  extension = '.md',
 ): string {
   const lower = new Set([...taken].map((name) => name.toLowerCase()));
-  let candidate = `${slug}.md`;
+  let candidate = `${slug}${extension}`;
   for (let n = 2; lower.has(candidate.toLowerCase()); n++) {
-    candidate = `${slug}-${n}.md`;
+    candidate = `${slug}-${n}${extension}`;
   }
   return candidate;
+}
+
+/**
+ * `fileName` itself when free, else the same name with `-2`, `-3`, ...
+ * before its extension (`notes.txt` → `notes-2.txt`).
+ */
+export function freeFileName(
+  fileName: string,
+  taken: ReadonlySet<string>,
+): string {
+  const dot = fileName.lastIndexOf('.');
+  return dot > 0
+    ? uniqueFileName(fileName.slice(0, dot), taken, fileName.slice(dot))
+    : uniqueFileName(fileName, taken, '');
 }

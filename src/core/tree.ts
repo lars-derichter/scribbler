@@ -5,6 +5,7 @@
  * itself, so `result === sections` means "no change". Unknown ids are ignored.
  */
 import type { ScribbleNode, Section } from './manifest/types';
+import { freeFileName } from './slug';
 
 export interface NodeLocation {
   node: ScribbleNode;
@@ -29,13 +30,32 @@ export interface InsertTarget {
 }
 
 export type TreeResult =
-  { ok: true; sections: Section[] } | { ok: false; error: string };
+  | {
+      ok: true;
+      sections: Section[];
+      /** Nodes whose file has to move or be renamed on disk. */
+      changes: SectionChange[];
+    }
+  | { ok: false; error: string };
 
-/** A node whose section changed, so its file has to move between folders. */
+export interface MoveOptions {
+  /**
+   * File names on disk in a section's folder that the manifest does not list
+   * (unlisted files). Moved files are renamed to avoid them too.
+   */
+  extraTaken?: (sectionId: string) => ReadonlySet<string>;
+}
+
+/**
+ * A node whose file moved: to another section's folder, or to a new name
+ * because the old one was taken there. `from` and `to` are section ids.
+ */
 export interface SectionChange {
   id: string;
   from: string;
   to: string;
+  fromFile: string;
+  toFile: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,7 +157,11 @@ export function collectIds(sections: readonly Section[]): Set<string> {
   return ids;
 }
 
-/** File names used in a section. Pass it to `uniqueFileName`. */
+/**
+ * File names the manifest lists in a section. The folder may hold unlisted
+ * files too: merge the folder listing in before passing this to
+ * `uniqueFileName`.
+ */
 export function sectionFiles(section: Section): Set<string> {
   const files = new Set<string>();
   walk([section], ({ node }) => {
@@ -146,20 +170,29 @@ export function sectionFiles(section: Section): Set<string> {
   return files;
 }
 
-/** Nodes that live in a different section in `after` than in `before`. */
+/**
+ * Nodes whose section or file name differs between `before` and `after`, in
+ * the outline order of `after`: the files to move on disk.
+ */
 export function sectionChanges(
   before: readonly Section[],
   after: readonly Section[],
 ): SectionChange[] {
-  const previous = new Map<string, string>();
+  const previous = new Map<string, { section: string; file: string }>();
   walk(before, ({ node, sectionId }) => {
-    previous.set(node.id, sectionId);
+    previous.set(node.id, { section: sectionId, file: node.file });
   });
   const changes: SectionChange[] = [];
   walk(after, ({ node, sectionId }) => {
-    const from = previous.get(node.id);
-    if (from !== undefined && from !== sectionId) {
-      changes.push({ id: node.id, from, to: sectionId });
+    const old = previous.get(node.id);
+    if (old && (old.section !== sectionId || old.file !== node.file)) {
+      changes.push({
+        id: node.id,
+        from: old.section,
+        to: sectionId,
+        fromFile: old.file,
+        toFile: node.file,
+      });
     }
   });
   return changes;
@@ -203,7 +236,7 @@ export function insertNodes(
   }
   const copy = clone(sections);
   insertAt(copy, structuredClone([...nodes]), target);
-  return { ok: true, sections: copy };
+  return { ok: true, sections: copy, changes: [] };
 }
 
 /** Removes nodes with their subtrees; `removed` is in outline order. */
@@ -225,11 +258,14 @@ export function removeNodes(
  * and one of its descendants are both selected, only the ancestor moves (the
  * descendant comes along). `target.index` refers to the outline before the
  * move. Moving into the trash records `trashedFrom`; moving out clears it.
+ * Files moving to another section that collide with a name there are renamed
+ * (`-2`, `-3`); `changes` lists every file to move or rename.
  */
 export function moveNodes(
   sections: readonly Section[],
   ids: readonly string[],
   target: InsertTarget,
+  options: MoveOptions = {},
 ): TreeResult {
   const targetError = checkTarget(sections, target);
   if (targetError) {
@@ -237,7 +273,7 @@ export function moveNodes(
   }
   const selected = selection(sections, ids);
   if (selected.length === 0) {
-    return { ok: true, sections: sections as Section[] };
+    return { ok: true, sections: sections as Section[], changes: [] };
   }
   if (target.parentId !== null) {
     const moved = new Set(selected.flatMap(({ node }) => nodeIds([node])));
@@ -269,8 +305,20 @@ export function moveNodes(
     }
     return detached;
   });
+
+  // Files staying in the target folder keep their names; the others yield.
+  const taken = takenFiles(copy, target.sectionId, options);
+  const arriving = nodes.filter((node, i) => {
+    const staying = selected[i]?.sectionId === target.sectionId;
+    if (staying) {
+      nodeFiles([node]).forEach((file) => taken.add(file));
+    }
+    return !staying;
+  });
+  renameColliding(arriving, taken);
+
   insertAt(copy, nodes, { ...target, index: target.index - before });
-  return { ok: true, sections: copy };
+  return { ok: true, sections: copy, changes: sectionChanges(sections, copy) };
 }
 
 /** Moves each node one place up among its siblings; stops at the top. */
@@ -346,6 +394,7 @@ export function outdent(
 export function trashNodes(
   sections: readonly Section[],
   ids: readonly string[],
+  options: MoveOptions = {},
 ): TreeResult {
   const trash = trashSection(sections);
   if (!trash) {
@@ -358,6 +407,7 @@ export function trashNodes(
     sections,
     live.map(({ node }) => node.id),
     { sectionId: trash.id, parentId: null, index: Infinity },
+    options,
   );
 }
 
@@ -370,6 +420,7 @@ export function trashNodes(
 export function restoreNodes(
   sections: readonly Section[],
   ids: readonly string[],
+  options: MoveOptions = {},
 ): TreeResult {
   const trash = trashSection(sections);
   const pending = selection(sections, ids)
@@ -377,7 +428,7 @@ export function restoreNodes(
     .map(({ node }) => node)
     .reverse();
   if (pending.length === 0) {
-    return { ok: true, sections: sections as Section[] };
+    return { ok: true, sections: sections as Section[], changes: [] };
   }
   const fallback = sections.find((section) => section.kind !== 'trash');
   if (!fallback) {
@@ -396,7 +447,7 @@ export function restoreNodes(
         later.push(node);
         continue;
       }
-      restoreOne(copy, node, fallback.id);
+      restoreOne(copy, node, fallback.id, options);
       for (const id of nodeIds([node])) {
         waiting.delete(id);
       }
@@ -404,13 +455,13 @@ export function restoreNodes(
     if (later.length === queue.length) {
       // Parents that never come back: restore with the fallback rules.
       for (const node of later) {
-        restoreOne(copy, node, fallback.id, true);
+        restoreOne(copy, node, fallback.id, options, true);
       }
       break;
     }
     queue = later;
   }
-  return { ok: true, sections: copy };
+  return { ok: true, sections: copy, changes: sectionChanges(sections, copy) };
 }
 
 // ---------------------------------------------------------------------------
@@ -536,6 +587,7 @@ function restoreOne(
   sections: Section[],
   node: ScribbleNode,
   fallbackSectionId: string,
+  options: MoveOptions,
   parentGone = false,
 ): void {
   const detached = detach(sections, node.id);
@@ -549,18 +601,48 @@ function restoreOne(
   const parentLive =
     origin?.parent === null || parent?.sectionId === liveSection?.id;
 
-  if (origin && liveSection && parentLive) {
-    insertAt(sections, [detached], {
-      sectionId: liveSection.id,
-      parentId: origin.parent,
-      index: origin.index,
-    });
-  } else {
-    insertAt(sections, [detached], {
-      sectionId: liveSection?.id ?? fallbackSectionId,
-      parentId: null,
-      index: Infinity,
-    });
+  const target: InsertTarget =
+    origin && liveSection && parentLive
+      ? {
+          sectionId: liveSection.id,
+          parentId: origin.parent,
+          index: origin.index,
+        }
+      : {
+          sectionId: liveSection?.id ?? fallbackSectionId,
+          parentId: null,
+          index: Infinity,
+        };
+  renameColliding([detached], takenFiles(sections, target.sectionId, options));
+  insertAt(sections, [detached], target);
+}
+
+function nodeFiles(nodes: readonly ScribbleNode[]): string[] {
+  return nodes.flatMap((node) => [
+    node.file,
+    ...nodeFiles(node.children ?? []),
+  ]);
+}
+
+/** Names in use in a section's folder: listed files plus `extraTaken`. */
+function takenFiles(
+  sections: readonly Section[],
+  sectionId: string,
+  options: MoveOptions,
+): Set<string> {
+  const section = findSection(sections, sectionId) as Section;
+  return new Set([
+    ...sectionFiles(section),
+    ...(options.extraTaken?.(sectionId) ?? []),
+  ]);
+}
+
+/** Renames files (whole subtrees, outline order) that collide with `taken`. */
+function renameColliding(nodes: readonly ScribbleNode[], taken: Set<string>) {
+  for (const node of nodes) {
+    node.file = freeFileName(node.file, taken);
+    taken.add(node.file);
+    renameColliding(node.children ?? [], taken);
   }
 }
 

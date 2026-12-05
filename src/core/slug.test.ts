@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SLUG_LENGTH, slugify, uniqueFileName } from './slug';
+import { freeFileName, MAX_SLUG_LENGTH, slugify, uniqueFileName } from './slug';
 
 describe('slugify', () => {
   it.each([
@@ -70,5 +70,27 @@ describe('uniqueFileName', () => {
     expect(
       uniqueFileName('the-storm', new Set(['the-storm.md', 'THE-STORM-2.MD'])),
     ).toBe('the-storm-3.md');
+  });
+});
+
+describe('freeFileName', () => {
+  it('keeps a free name', () => {
+    expect(freeFileName('a.md', new Set(['b.md']))).toBe('a.md');
+  });
+
+  it('numbers before the extension', () => {
+    expect(freeFileName('notes.txt', new Set(['NOTES.txt']))).toBe(
+      'notes-2.txt',
+    );
+    expect(freeFileName('v1.2.md', new Set(['v1.2.md']))).toBe('v1.2-2.md');
+  });
+
+  it('handles names without an extension', () => {
+    expect(freeFileName('README', new Set(['readme']))).toBe('README-2');
+    expect(freeFileName('.hidden', new Set(['.hidden']))).toBe('.hidden-2');
+  });
+
+  it('accepts a custom extension in uniqueFileName', () => {
+    expect(uniqueFileName('a', new Set(['a.txt']), '.txt')).toBe('a-2.txt');
   });
 });
