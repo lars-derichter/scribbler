@@ -317,7 +317,7 @@ export class Project implements vscode.Disposable {
       }
     });
     for (const scribble of await Promise.all(reads)) {
-      if (!deepEqual(this.scribbles.get(scribble.id), scribble)) {
+      if (!sameFile(this.scribbles.get(scribble.id), scribble)) {
         this.scribbles.set(scribble.id, scribble);
         changed = true;
       }
@@ -381,4 +381,17 @@ export class Project implements vscode.Disposable {
     }
     return scribble;
   }
+}
+
+/**
+ * Whether two reads of a scribble agree. Uris compare as strings: two Uri
+ * objects for the same file can differ in their cached fields, which made
+ * every re-read of an unchanged file look like a change.
+ */
+function sameFile(a: ScribbleFile | undefined, b: ScribbleFile): boolean {
+  return (
+    a !== undefined &&
+    a.uri.toString() === b.uri.toString() &&
+    deepEqual({ ...a, uri: undefined }, { ...b, uri: undefined })
+  );
 }
