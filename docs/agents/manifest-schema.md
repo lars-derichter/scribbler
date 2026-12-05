@@ -44,6 +44,10 @@ so a manifest from a newer minor version survives a round trip.
   source text, so `0012` stays `"0012"`.
 - `file` is a file name inside the section's folder (sections are flat, so no
   `/`). Unique within the section, compared case-insensitively.
+- New ids come from `newId` (`src/core/ids.ts`): 4 lowercase base-36 characters,
+  growing to 6 after repeated collisions. New file names come from `slugify` +
+  `uniqueFileName` (`src/core/slug.ts`): ASCII slug of the title, at most 60
+  characters, `-2`, `-3` on a case-insensitive collision.
 - An empty `children: []` is the same as no children.
 - Trashed nodes keep `trashedFrom: {section, parent, index}` for restore;
   `parent` is `null` for a direct child of the section.
