@@ -50,7 +50,7 @@ suite('Outline', () => {
     const opening = byLabel(draft.children, 'Opening');
     assert.equal(opening.icon, 'circle-outline');
     assert.equal(opening.collapsible, 'expanded');
-    assert.equal(opening.description, '8 words');
+    assert.equal(opening.description, '8 words · 14 total');
     assert.equal(opening.contextValue, 'scribble');
     assert.ok(opening.resourceUri?.endsWith(path.join('draft', 'opening.md')));
     assert.match(opening.tooltip ?? '', /Opening/);

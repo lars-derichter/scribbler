@@ -11,7 +11,10 @@ nested.
 - **Scribbles** show their title: the first heading of the file, or the `title`
   in its front matter when the project uses `titleMode: frontmatter`. A file
   without a title shows its file name instead. The word count appears next to
-  the title.
+  the title: `1,234 words`, or `350 / 1,000 words` when the scribble has a word
+  target. A scribble with children adds the total including them
+  (`1,234 words · 5,600 total`), and a section shows the words of all its
+  scribbles. Counts follow what you type, before you save.
 - **The icon** of a scribble shows its status (a pencil for Draft, a check for
   Revised, and so on), tinted with the colour of its label. A scribble without a
   status or label of its own shows the one it inherits from its parent, its

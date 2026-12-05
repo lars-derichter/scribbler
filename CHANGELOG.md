@@ -51,3 +51,6 @@ and this project adheres to
   include in export and word target of the selected scribbles, with inherited
   values and their sources, words and target progress. With nothing selected it
   shows the project's words and targets.
+- Word counts follow unsaved text. Scribbles with a target show
+  `350 / 1,000 words`, scribbles with children add their total, and sections
+  show their words.

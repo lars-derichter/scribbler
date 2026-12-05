@@ -69,3 +69,53 @@ export function formatNumber(count: number, locale: string): string {
 export function formatPercent(fraction: number, locale: string): string {
   return `${formatNumber(Math.floor(fraction * 100), locale)}%`;
 }
+
+/** "1 word", "1,234 words". */
+export function formatWords(count: number, locale: string): string {
+  return `${formatNumber(count, locale)} ${count === 1 ? 'word' : 'words'}`;
+}
+
+/** What a scribble's description in the outline is made of. */
+export interface DescriptionInput {
+  /** Its own words. */
+  words: number;
+  target?: number;
+  /** Words including its children; only for scribbles with children. */
+  total?: number;
+  excluded?: boolean;
+}
+
+/**
+ * A scribble's description: `1,234 words`, `350 / 1,000 words` with a
+ * target, `· 5,600 total` for a scribble with children and `· excluded`
+ * last. Zero counts are left out (a target always shows). Undefined when
+ * there is nothing to say.
+ */
+export function scribbleDescription(
+  input: DescriptionInput,
+  locale: string,
+): string | undefined {
+  const parts: string[] = [];
+  if (input.target !== undefined) {
+    parts.push(
+      `${formatNumber(input.words, locale)} / ${formatWords(input.target, locale)}`,
+    );
+  } else if (input.words > 0) {
+    parts.push(formatWords(input.words, locale));
+  }
+  if (input.total !== undefined && input.total > 0) {
+    parts.push(`${formatNumber(input.total, locale)} total`);
+  }
+  if (input.excluded) {
+    parts.push('excluded');
+  }
+  return parts.length > 0 ? parts.join(' · ') : undefined;
+}
+
+/** A section's description: its total words, or undefined for none. */
+export function sectionDescription(
+  total: number,
+  locale: string,
+): string | undefined {
+  return total > 0 ? formatWords(total, locale) : undefined;
+}

@@ -110,9 +110,28 @@ keep a Notes or Research section out of every export.
 ## Synopsis and word target
 
 **Edit Synopsis…** sets a sentence or two about the scribble. It shows in the
-outline's tooltip. **Set Word Target…** sets how many words the scribble should
-get; leave the box empty to remove the target. Separators are fine: `1,500` is
-read as 1500.
+outline's tooltip and in the Inspector.
+
+## Word counts and targets
+
+The outline shows each scribble's words next to its title, and for a scribble
+with children the total including them: `1,234 words · 5,600 total`. Sections
+show the words of all their scribbles. The counts follow what you type, a moment
+after you stop, without saving. Front matter, comments, link addresses and
+markdown syntax are not counted.
+
+**Set Word Target…** sets how many words a scribble should get; leave the box
+empty to remove the target. Separators are fine: `1,500` is read as 1500. With a
+target, the outline shows the progress (`350 / 1,000 words`) and the tooltip the
+percentage.
+
+For the whole project, set a **project target** (all sections except the Trash)
+and a **session target** (words to add per day) in the Inspector's project
+overview, or in `scribbles.yaml`:
+
+```yaml
+targets: { project: 80000, session: 500 }
+```
 
 ## Statuses or labels the project does not know
 

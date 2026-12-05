@@ -8,13 +8,7 @@ import {
   unknownIds,
 } from '../../core/metadata';
 import { findNode } from '../../core/tree';
-import {
-  formatNumber,
-  formatPercent,
-  progress,
-  projectWords,
-  wordTotals,
-} from '../../core/words';
+import { formatNumber, formatPercent, progress } from '../../core/words';
 import { MANIFEST_FILE, type Project } from '../project/project';
 import {
   INHERIT_VALUE,
@@ -292,11 +286,7 @@ export function projectState(
   if (!manifest) {
     return undefined;
   }
-  const totals = wordTotals(
-    manifest.sections,
-    (id) => project.scribbles.get(id)?.words ?? 0,
-  );
-  const words = projectWords(manifest.sections, totals.sections);
+  const words = project.projectWords();
   const state: ProjectState = {
     kind: 'project',
     projectKey: project.key,

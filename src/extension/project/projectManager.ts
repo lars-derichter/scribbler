@@ -4,6 +4,9 @@ import { baseName, exists, isTempFile } from '../fsUtil';
 import { showError } from '../notify';
 import { MANIFEST_FILE, type ManifestState, Project } from './project';
 
+/** How long after the last keystroke the word count follows. */
+const TYPING_DELAY_MS = 300;
+
 /**
  * Finds the Scribbles projects in the workspace (one per workspace folder
  * with a `scribbles.yaml`), loads them and reports manifest problems.
@@ -29,6 +32,12 @@ export class ProjectManager implements vscode.Disposable {
       timer: ReturnType<typeof setTimeout>;
       release: () => void;
     }
+  >();
+
+  /** Unsaved scribbles waiting for their word count, by uri. */
+  private readonly typing = new Map<
+    string,
+    { timer: ReturnType<typeof setTimeout>; release: () => void }
   >();
 
   constructor() {
@@ -60,7 +69,9 @@ export class ProjectManager implements vscode.Disposable {
     };
     this.disposables.push(
       vscode.workspace.onDidChangeTextDocument(({ document }) => {
-        if (!document.isDirty) {
+        if (document.isDirty) {
+          this.queueTyping(document);
+        } else {
           reread(document);
         }
       }),
@@ -77,7 +88,10 @@ export class ProjectManager implements vscode.Disposable {
       project.dispose();
     }
     this.projects.clear();
-    for (const { timer, release } of this.changes.values()) {
+    for (const { timer, release } of [
+      ...this.changes.values(),
+      ...this.typing.values(),
+    ]) {
       clearTimeout(timer);
       release();
     }
@@ -200,6 +214,45 @@ export class ProjectManager implements vscode.Disposable {
     if (state !== 'unchanged' || filesChanged || options.all) {
       this.emitter.fire(project);
     }
+  }
+
+  /**
+   * Counts the words of a scribble being typed in, a moment after the last
+   * keystroke, so the outline and the status bar follow unsaved text.
+   */
+  private queueTyping(document: vscode.TextDocument): void {
+    const project = this.projectFor(document.uri);
+    if (!project?.findByUri(document.uri)) {
+      return;
+    }
+    const key = document.uri.toString();
+    const entry = this.typing.get(key);
+    if (entry) {
+      clearTimeout(entry.timer);
+    }
+    let release: () => void = () => undefined;
+    if (entry) {
+      release = entry.release;
+    } else {
+      // Tracked from the first keystroke, so `idle()` waits for the count.
+      void this.track(new Promise<void>((resolve) => (release = resolve)));
+    }
+    const timer = setTimeout(() => {
+      this.typing.delete(key);
+      try {
+        if (
+          !document.isClosed &&
+          document.isDirty &&
+          this.projects.has(project.key) &&
+          project.applyUnsavedText(document.uri, document.getText())
+        ) {
+          this.emitter.fire(project);
+        }
+      } finally {
+        release();
+      }
+    }, TYPING_DELAY_MS);
+    this.typing.set(key, { timer, release });
   }
 
   // -------------------------------------------------------------------------

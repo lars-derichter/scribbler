@@ -19,6 +19,7 @@ import { unlistedFiles } from '../../core/outlineFiles';
 import { walk } from '../../core/tree';
 import { deepEqual } from '../../core/util';
 import { countWords } from '../../core/wordcount';
+import { projectWords, wordTotals } from '../../core/words';
 import { listFiles, readText } from '../fsUtil';
 
 export const MANIFEST_FILE = 'scribbles.yaml';
@@ -75,6 +76,7 @@ export class Project implements vscode.Disposable {
 
   private brokenText: string | undefined;
   private resolver: MetaResolver | undefined;
+  private totals: ReturnType<typeof wordTotals> | undefined;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(readonly folder: vscode.WorkspaceFolder) {
@@ -99,6 +101,29 @@ export class Project implements vscode.Disposable {
    */
   resolve(nodeId: string): ResolvedMeta | undefined {
     return this.metaResolver()?.resolve(nodeId);
+  }
+
+  /** Words including descendants, per node and per section. */
+  wordTotals(): ReturnType<typeof wordTotals> {
+    this.totals ??= wordTotals(
+      this.manifest?.sections ?? [],
+      (id) => this.scribbles.get(id)?.words ?? 0,
+    );
+    return this.totals;
+  }
+
+  /** The words of all sections except the trash. */
+  projectWords(): number {
+    return projectWords(
+      this.manifest?.sections ?? [],
+      this.wordTotals().sections,
+    );
+  }
+
+  /** Drops what is computed from the manifest and the files. */
+  private forgetDerived(): void {
+    this.resolver = undefined;
+    this.totals = undefined;
   }
 
   /** The cascade over the current manifest and files; see `MetaResolver`. */
@@ -160,7 +185,7 @@ export class Project implements vscode.Disposable {
     }
     this.manifest = result.manifest;
     this.manifestText = text;
-    this.resolver = undefined;
+    this.forgetDerived();
     this.brokenText = undefined;
     this.errors = [];
     return 'loaded';
@@ -194,6 +219,35 @@ export class Project implements vscode.Disposable {
       }
     }
     return undefined;
+  }
+
+  /**
+   * Takes an editor's unsaved text for the scribble at `uri`: its words and
+   * metadata (not its title, which stays as saved). Returns true when that
+   * changed anything.
+   */
+  applyUnsavedText(uri: vscode.Uri, text: string): boolean {
+    const scribble = this.findByUri(uri);
+    if (!scribble?.exists) {
+      return false;
+    }
+    const { data, error } = splitFrontMatter(text);
+    const next: ScribbleFile = {
+      ...scribble,
+      meta: readScribbleMeta(data),
+      words: countWords(text),
+      keyLines: frontMatterKeyLines(text),
+    };
+    delete next.frontMatterError;
+    if (error) {
+      next.frontMatterError = error;
+    }
+    if (deepEqual(next, scribble)) {
+      return false;
+    }
+    this.scribbles.set(scribble.id, next);
+    this.forgetDerived();
+    return true;
   }
 
   /**
@@ -275,7 +329,7 @@ export class Project implements vscode.Disposable {
       }
     }
     if (changed) {
-      this.resolver = undefined;
+      this.forgetDerived();
     }
     return changed;
   }

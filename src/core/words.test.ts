@@ -5,6 +5,8 @@ import {
   formatPercent,
   progress,
   projectWords,
+  scribbleDescription,
+  sectionDescription,
   wordTotals,
 } from './words';
 
@@ -88,5 +90,46 @@ describe('formatting', () => {
   it('floors percentages', () => {
     expect(formatPercent(0.999, 'en')).toBe('99%');
     expect(formatPercent(1.5, 'en')).toBe('150%');
+  });
+});
+
+describe('scribbleDescription', () => {
+  const describeIt = (input: Parameters<typeof scribbleDescription>[0]) =>
+    scribbleDescription(input, 'en');
+
+  it('shows own words, or progress toward a target', () => {
+    expect(describeIt({ words: 1234 })).toBe('1,234 words');
+    expect(describeIt({ words: 1 })).toBe('1 word');
+    expect(describeIt({ words: 350, target: 1000 })).toBe('350 / 1,000 words');
+    expect(describeIt({ words: 0, target: 1 })).toBe('0 / 1 word');
+  });
+
+  it('appends the subtree total and excluded last', () => {
+    expect(describeIt({ words: 1234, total: 5600 })).toBe(
+      '1,234 words · 5,600 total',
+    );
+    expect(
+      describeIt({ words: 350, target: 1000, total: 900, excluded: true }),
+    ).toBe('350 / 1,000 words · 900 total · excluded');
+  });
+
+  it('hides zero counts', () => {
+    expect(describeIt({ words: 0 })).toBeUndefined();
+    expect(describeIt({ words: 0, total: 0 })).toBeUndefined();
+    expect(describeIt({ words: 0, total: 40 })).toBe('40 total');
+    expect(describeIt({ words: 0, excluded: true })).toBe('excluded');
+  });
+
+  it('follows the locale', () => {
+    expect(scribbleDescription({ words: 1234, total: 5600 }, 'de')).toBe(
+      '1.234 words · 5.600 total',
+    );
+  });
+});
+
+describe('sectionDescription', () => {
+  it('shows the total, not zero', () => {
+    expect(sectionDescription(5600, 'en')).toBe('5,600 words');
+    expect(sectionDescription(0, 'en')).toBeUndefined();
   });
 });

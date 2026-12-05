@@ -7,6 +7,14 @@ import {
 import { exclusionPhrase, sourcePhrase, unknownIds } from '../../core/metadata';
 import { findNode } from '../../core/tree';
 import {
+  type DescriptionInput,
+  formatPercent,
+  formatWords,
+  progress,
+  scribbleDescription,
+  sectionDescription,
+} from '../../core/words';
+import {
   MANIFEST_FILE,
   type Project,
   type ScribbleFile,
@@ -314,11 +322,13 @@ export class OutlineProvider
     item.id = element.key;
     item.iconPath = new vscode.ThemeIcon(trash ? 'trash' : 'folder');
     const count = countNodes(section.children);
+    const total = project.wordTotals().sections.get(section.id) ?? 0;
+    item.description = sectionDescription(total, vscode.env.language);
     item.tooltip = new vscode.MarkdownString()
       .appendMarkdown(`**${escapeMarkdown(section.title)}**\n\n`)
       .appendMarkdown(
         escapeMarkdown(
-          `${section.folder}/ · ${count} scribble${count === 1 ? '' : 's'}`,
+          `${section.folder}/ · ${count} scribble${count === 1 ? '' : 's'} · ${formatWords(total, vscode.env.language)}`,
         ),
       );
     item.contextValue = trash ? 'section trash' : 'section';
@@ -370,10 +380,18 @@ export class OutlineProvider
     };
     const look = scribbleLook(project, scribble);
     item.iconPath = look.icon;
-    item.description =
-      [formatWords(scribble.words), look.excluded && 'excluded']
-        .filter(Boolean)
-        .join(' · ') || undefined;
+    const description: DescriptionInput = {
+      words: scribble.words,
+      excluded: look.excluded,
+    };
+    if (scribble.meta.target !== undefined) {
+      description.target = scribble.meta.target;
+    }
+    if (hasChildren) {
+      description.total =
+        project.wordTotals().nodes.get(scribble.id) ?? scribble.words;
+    }
+    item.description = scribbleDescription(description, vscode.env.language);
     item.tooltip = scribbleTooltip(project, scribble);
     return item;
   }
@@ -477,7 +495,7 @@ function scribbleTooltip(
       );
     }
   }
-  lines.push(formatWords(scribble.words) ?? 'No words yet');
+  lines.push(wordsLine(project, scribble));
   const excluded = resolved && exclusionPhrase(resolved, name);
   if (excluded) {
     lines.push(excluded);
@@ -511,11 +529,21 @@ function countNodes(nodes: readonly ScribbleNode[]): number {
   );
 }
 
-/** "1,234 words" in the UI language; undefined for 0. */
-export function formatWords(count: number): string | undefined {
-  if (count === 0) {
-    return undefined;
-  }
-  const number = count.toLocaleString(vscode.env.language);
-  return `${number} ${count === 1 ? 'word' : 'words'}`;
+/** "350 words, 35% of 1,000", and the total with children. */
+function wordsLine(project: Project, scribble: ScribbleFile): string {
+  const locale = vscode.env.language;
+  const words =
+    scribble.words === 0 ? 'No words yet' : formatWords(scribble.words, locale);
+  const target = scribble.meta.target;
+  const fraction = progress(scribble.words, target);
+  const own =
+    fraction === undefined || target === undefined
+      ? words
+      : `${words}, ${formatPercent(fraction, locale)} of ${formatWords(target, locale)}`;
+  const location =
+    project.manifest && findNode(project.manifest.sections, scribble.id);
+  const total = project.wordTotals().nodes.get(scribble.id);
+  return (location?.node.children?.length ?? 0) > 0 && total !== undefined
+    ? `${own}  \n${formatWords(total, locale)} including children`
+    : own;
 }
