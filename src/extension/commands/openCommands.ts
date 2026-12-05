@@ -109,12 +109,17 @@ async function followEditor(
   if (outline.selection.includes(element)) {
     return;
   }
+  const isCurrent = () => generation === followGeneration;
+  let held: boolean;
   try {
-    await outline.select(project, scribble.id, {
-      isCurrent: () => generation === followGeneration,
-    });
+    held = await outline.select(project, scribble.id, { isCurrent });
   } catch {
-    // Still not in the tree after the retries; the next change tries again.
+    held = false;
+  }
+  if (!held && isCurrent()) {
+    // Not in the tree, or the selection kept being dropped, after the
+    // retries: the next model change tries again.
+    pendingFollow = uri;
   }
 }
 

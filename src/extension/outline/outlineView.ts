@@ -134,17 +134,21 @@ export class OutlineView implements vscode.Disposable {
 
   /**
    * Selects the scribble. Right after a change the view may not know the
-   * new item yet, so this retries for about a second. By default it only
-   * acts while the view is visible and leaves the focus where it is;
-   * `reveal` opens the view and focuses it, for Reveal in Outline. A retry
-   * stops when `isCurrent` says a newer request took over.
+   * new item yet, and right after a refresh or while the view opens VS Code
+   * can drop a new selection, so this retries for a few seconds until the
+   * selection holds. By default it only acts while the view is visible and
+   * leaves the focus where it is; `reveal` opens the view and focuses it,
+   * for Reveal in Outline. A retry stops when `isCurrent` says a newer
+   * request took over, and, without `reveal`, when the selection changed to
+   * something else in the meantime (the user picked another item). Returns
+   * false when it gave up without the selection holding.
    */
   async select(
     project: Project,
     nodeId: string,
     options: { reveal?: boolean; isCurrent?: () => boolean } = {},
-  ): Promise<void> {
-    await this.selectElement(
+  ): Promise<boolean> {
+    return this.selectElement(
       this.provider.scribbleElement(project, nodeId),
       options,
     );
@@ -154,41 +158,47 @@ export class OutlineView implements vscode.Disposable {
   async selectElement(
     element: OutlineElement,
     options: { reveal?: boolean; isCurrent?: () => boolean } = {},
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (!options.reveal && !this.treeView.visible) {
-      return;
+      return true;
     }
     for (let attempt = 0; ; attempt++) {
       if (options.isCurrent && !options.isCurrent()) {
-        return;
+        return true;
       }
+      const before = this.selected;
       try {
         await this.treeView.reveal(element, {
           select: true,
           focus: options.reveal ?? false,
           expand: options.reveal ?? false,
         });
-        if (!options.reveal || (await this.selectionHolds(element))) {
-          return;
-        }
-        // Right after the sidebar closes, a view that opens again can
-        // drop the new selection: reveal once more.
-        if (attempt >= 20) {
-          return;
-        }
       } catch (error) {
         if (attempt >= 20) {
           throw error;
         }
         await new Promise((resolve) => setTimeout(resolve, 50));
+        continue;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      if (this.selected.includes(element)) {
+        return true;
+      }
+      if (options.isCurrent && !options.isCurrent()) {
+        return true;
+      }
+      const userPicked =
+        !options.reveal &&
+        this.selected.length > 0 &&
+        !sameElements(this.selected, before);
+      if (userPicked) {
+        return true;
+      }
+      // Dropped: reveal once more.
+      if (attempt >= 20) {
+        return false;
       }
     }
-  }
-
-  /** Whether `element` is still selected a moment after a reveal. */
-  private async selectionHolds(element: OutlineElement): Promise<boolean> {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    return this.selected.includes(element);
   }
 
   scribbleTargets(arg?: unknown, args?: unknown): ScribbleElement[] {
@@ -196,6 +206,13 @@ export class OutlineView implements vscode.Disposable {
       (element): element is ScribbleElement => element.kind === 'scribble',
     );
   }
+}
+
+function sameElements(
+  a: readonly OutlineElement[],
+  b: readonly OutlineElement[],
+): boolean {
+  return a.length === b.length && a.every((element) => b.includes(element));
 }
 
 function isElement(value: unknown): value is OutlineElement {
