@@ -1,0 +1,178 @@
+import * as vscode from 'vscode';
+import type { Manifest, Section } from '../../core/manifest';
+import {
+  addSection,
+  moveSection,
+  removeSection,
+  renameSection,
+} from '../../core/sections';
+import { listFiles } from '../fsUtil';
+import { UserError } from '../notify';
+import type { SectionElement } from '../outline/outlineProvider';
+import type { Project } from '../project/project';
+import { applyEdit } from '../project/transaction';
+import { pickProject, registerCommand, type Services } from '../services';
+
+export function registerSectionCommands(services: Services): void {
+  registerCommand(services, 'scribbles.addSection', (arg) =>
+    addSectionCommand(services, arg),
+  );
+  registerCommand(services, 'scribbles.renameSection', (arg) =>
+    renameSectionCommand(services, arg),
+  );
+  registerCommand(services, 'scribbles.deleteSection', (arg) =>
+    deleteSectionCommand(services, arg),
+  );
+  registerCommand(services, 'scribbles.moveSectionUp', (arg) =>
+    moveSectionCommand(services, arg, -1),
+  );
+  registerCommand(services, 'scribbles.moveSectionDown', (arg) =>
+    moveSectionCommand(services, arg, 1),
+  );
+}
+
+/** The section a command acts on: its argument or the selected section. */
+function targetSection(
+  services: Services,
+  arg: unknown,
+): { project: Project; section: Section } {
+  const element = services.outline
+    .targets(arg)
+    .find(
+      (candidate): candidate is SectionElement => candidate.kind === 'section',
+    );
+  const project = element && services.outline.provider.project(element);
+  const section = element && project?.section(element.sectionId);
+  if (!project || !section) {
+    throw new UserError('Select a section in the outline first.');
+  }
+  return { project, section };
+}
+
+function sectionsEdit(
+  services: Services,
+  project: Project,
+  edit: (manifest: Manifest) => Section[] | undefined,
+): Promise<boolean> {
+  return project.run(() =>
+    applyEdit(services.manager, project, (state) => {
+      const sections = edit(state.manifest);
+      return sections && sections !== state.manifest.sections
+        ? { manifest: { ...state.manifest, sections } }
+        : undefined;
+    }),
+  );
+}
+
+async function addSectionCommand(
+  services: Services,
+  arg: unknown,
+): Promise<void> {
+  const [element] = services.outline.targets(arg);
+  const project = await pickProject(services, element);
+  if (!project?.manifest) {
+    throw new UserError('There is no Scribbles project in this workspace.');
+  }
+  const title = await services.prompter.input({
+    title: 'Add Section',
+    prompt: 'Title of the new section; its folder is named after it',
+    placeHolder: 'Research',
+    validateInput: (value) =>
+      value.trim() === '' ? 'Enter a title for the section.' : undefined,
+  });
+  if (title === undefined) {
+    return;
+  }
+  const onDisk = await vscode.workspace.fs.readDirectory(project.folder.uri);
+  const folders = new Set(
+    onDisk
+      .filter(([, type]) => type & vscode.FileType.Directory)
+      .map(([name]) => name),
+  );
+  await project.run(() =>
+    applyEdit(services.manager, project, (state) => {
+      const { sections, section } = addSection(
+        state.manifest.sections,
+        title,
+        folders,
+      );
+      return {
+        manifest: { ...state.manifest, sections },
+        folders: [project.sectionUri(section)],
+      };
+    }),
+  );
+}
+
+async function renameSectionCommand(
+  services: Services,
+  arg: unknown,
+): Promise<void> {
+  const { project, section } = targetSection(services, arg);
+  if (section.kind === 'trash') {
+    throw new UserError('The Trash cannot be renamed.');
+  }
+  const title = await services.prompter.input({
+    title: 'Rename Section',
+    prompt: `New title of the section (its folder stays ${section.folder}/)`,
+    value: section.title,
+    validateInput: (value) =>
+      value.trim() === '' ? 'Enter a title for the section.' : undefined,
+  });
+  if (title === undefined) {
+    return;
+  }
+  await sectionsEdit(services, project, (manifest) => {
+    const result = renameSection(manifest.sections, section.id, title);
+    if (!result.ok) {
+      throw new UserError(result.error);
+    }
+    return result.sections;
+  });
+}
+
+async function deleteSectionCommand(
+  services: Services,
+  arg: unknown,
+): Promise<void> {
+  const { project, section } = targetSection(services, arg);
+  const folder = project.sectionUri(section);
+  await project.run(() =>
+    applyEdit(services.manager, project, async (state) => {
+      const result = removeSection(state.manifest.sections, section.id);
+      if (!result.ok) {
+        throw new UserError(result.error);
+      }
+      const files = await listFiles(folder);
+      if (files.some((name) => /\.md$/i.test(name))) {
+        throw new UserError(
+          `The folder ${section.folder}/ still holds markdown files that are not in the outline. Add them to the outline or move them away first.`,
+        );
+      }
+      return { manifest: { ...state.manifest, sections: result.sections } };
+    }),
+  );
+  // Only an empty folder goes; a folder with other files stays on disk.
+  await vscode.workspace.fs
+    .readDirectory(folder)
+    .then(async (entries) => {
+      if (entries.length === 0) {
+        await vscode.workspace.fs.delete(folder, { recursive: false });
+      }
+    })
+    .then(undefined, () => undefined);
+}
+
+async function moveSectionCommand(
+  services: Services,
+  arg: unknown,
+  direction: -1 | 1,
+): Promise<void> {
+  const { project, section } = targetSection(services, arg);
+  if (section.kind === 'trash') {
+    throw new UserError('The Trash stays at its place in the outline.');
+  }
+  await sectionsEdit(services, project, (manifest) =>
+    moveSection(manifest.sections, section.id, direction),
+  );
+}

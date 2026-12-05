@@ -118,6 +118,34 @@
         "title": "Outdent",
         "category": "Scribbles",
         "icon": "$(arrow-left)"
+      },
+      {
+        "command": "scribbles.addSection",
+        "title": "Add Section",
+        "category": "Scribbles",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "scribbles.renameSection",
+        "title": "Rename Section",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.deleteSection",
+        "title": "Delete Section",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.moveSectionUp",
+        "title": "Move Section Up",
+        "category": "Scribbles",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "scribbles.moveSectionDown",
+        "title": "Move Section Down",
+        "category": "Scribbles",
+        "icon": "$(arrow-down)"
       }
     ],
     "viewsContainers": {
@@ -215,6 +243,26 @@
         {
           "command": "scribbles.outdent",
           "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.addSection",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.renameSection",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.deleteSection",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.moveSectionUp",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.moveSectionDown",
+          "when": "scribbles.hasProject"
         }
       ],
       "view/title": [
@@ -222,6 +270,11 @@
           "command": "scribbles.newScribble",
           "when": "view == scribbles.outline && scribbles.hasProject",
           "group": "navigation@1"
+        },
+        {
+          "command": "scribbles.addSection",
+          "when": "view == scribbles.outline && scribbles.hasProject",
+          "group": "navigation@2"
         },
         {
           "command": "scribbles.refreshOutline",
@@ -304,6 +357,31 @@
           "submenu": "scribbles.move",
           "when": "view == scribbles.outline && viewItem =~ /^scribble/",
           "group": "3_move@1"
+        },
+        {
+          "command": "scribbles.addSection",
+          "when": "view == scribbles.outline && viewItem =~ /^section/",
+          "group": "1_new@3"
+        },
+        {
+          "command": "scribbles.addSection",
+          "when": "view == scribbles.outline && viewItem == project",
+          "group": "1_new@3"
+        },
+        {
+          "command": "scribbles.renameSection",
+          "when": "view == scribbles.outline && viewItem == section",
+          "group": "5_edit@1"
+        },
+        {
+          "submenu": "scribbles.moveSection",
+          "when": "view == scribbles.outline && viewItem == section",
+          "group": "3_move@1"
+        },
+        {
+          "command": "scribbles.deleteSection",
+          "when": "view == scribbles.outline && viewItem == section",
+          "group": "9_delete@1"
         }
       ],
       "editor/context": [
@@ -336,6 +414,16 @@
         {
           "command": "scribbles.outdent",
           "group": "2_level@2"
+        }
+      ],
+      "scribbles.moveSection": [
+        {
+          "command": "scribbles.moveSectionUp",
+          "group": "1_order@1"
+        },
+        {
+          "command": "scribbles.moveSectionDown",
+          "group": "1_order@2"
         }
       ]
     },
@@ -395,6 +483,10 @@
     "submenus": [
       {
         "id": "scribbles.move",
+        "label": "Move"
+      },
+      {
+        "id": "scribbles.moveSection",
         "label": "Move"
       }
     ]

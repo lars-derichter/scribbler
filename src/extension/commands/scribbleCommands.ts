@@ -246,6 +246,12 @@ async function renameScribble(
   arg: unknown,
   args: unknown,
 ): Promise<void> {
+  // F2 renames whatever is selected: a section has its own command.
+  const [target] = services.outline.targets(arg, args);
+  if (target?.kind === 'section') {
+    await vscode.commands.executeCommand('scribbles.renameSection', target);
+    return;
+  }
   const [element] = services.outline.scribbleTargets(arg, args);
   const project = element && services.outline.provider.project(element);
   const scribble = project?.scribbles.get(element?.nodeId ?? '');
@@ -473,8 +479,13 @@ async function moveToTrash(
 ): Promise<void> {
   const selected = scribbleSelection(services, arg, args);
   if (!selected) {
+    const section = services.outline
+      .targets(arg, args)
+      .some((element) => element.kind === 'section');
     throw new UserError(
-      'Select the scribbles to move to the Trash in the outline.',
+      section
+        ? 'Sections cannot be moved to the Trash. Empty a section, then use Delete Section.'
+        : 'Select the scribbles to move to the Trash in the outline.',
     );
   }
   const { project } = selected;

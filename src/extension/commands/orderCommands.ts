@@ -1,3 +1,4 @@
+import * as vscode from 'vscode';
 import type { Section } from '../../core/manifest';
 import { indent, moveDown, moveUp, outdent } from '../../core/tree';
 import { UserError } from '../notify';
@@ -9,18 +10,28 @@ type Reorder = (
   ids: readonly string[],
 ) => Section[];
 
-const COMMANDS: [string, Reorder][] = [
-  ['scribbles.moveUp', moveUp],
-  ['scribbles.moveDown', moveDown],
-  ['scribbles.indent', indent],
-  ['scribbles.outdent', outdent],
+/** Command, tree operation, and the section command for a selected section. */
+const COMMANDS: [string, Reorder, string | undefined][] = [
+  ['scribbles.moveUp', moveUp, 'scribbles.moveSectionUp'],
+  ['scribbles.moveDown', moveDown, 'scribbles.moveSectionDown'],
+  ['scribbles.indent', indent, undefined],
+  ['scribbles.outdent', outdent, undefined],
 ];
 
 export function registerOrderCommands(services: Services): void {
-  for (const [id, reorder] of COMMANDS) {
-    registerCommand(services, id, (arg, args) =>
-      reorderSelection(services, reorder, arg, args),
-    );
+  for (const [id, reorder, sectionCommand] of COMMANDS) {
+    registerCommand(services, id, async (arg, args) => {
+      // Alt+Up and Alt+Down on a section move the section.
+      const [first] = services.outline.targets(arg, args);
+      if (first?.kind === 'section') {
+        if (!sectionCommand) {
+          throw new UserError('Sections cannot be indented or outdented.');
+        }
+        await vscode.commands.executeCommand(sectionCommand, first);
+        return;
+      }
+      await reorderSelection(services, reorder, arg, args);
+    });
   }
 }
 

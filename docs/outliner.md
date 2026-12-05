@@ -77,6 +77,27 @@ section to add them to the outline. Files inside the project folder are moved
 into the section's folder; files from elsewhere are copied. Other file types are
 skipped.
 
+## Manage sections
+
+Every project has Draft, Notes and Trash. Add your own sections for research,
+cut scenes or anything else:
+
+- **Add Section** (the folder button in the view's title bar, or the context
+  menu of a section) asks for a title and creates a folder named after it, for
+  example `research/`. The new section goes right above the Trash.
+- **Rename Section** (or F2 on a section) changes the title shown in the
+  outline. The folder keeps its name, so links between files, git history and
+  anything else that points into the folder keep working. Rename the folder by
+  hand in `scribbles.yaml` and on disk if you need to.
+- **Move Section Up / Down** (or Alt+Up and Alt+Down on a section) changes the
+  order of the sections.
+- **Delete Section** removes an empty section from the outline, and its folder
+  when that is empty too. A section with scribbles, or with markdown files that
+  are not in the outline, cannot be deleted: move them first.
+
+The Trash cannot be renamed, moved or deleted, and the last section besides the
+Trash cannot be deleted either.
+
 ## Rename a scribble
 
 Select a scribble and press F2, or choose **Rename Scribble** in the context
@@ -108,11 +129,19 @@ In the Trash:
 
 These work while the outline has the focus.
 
-| Key                             | Action        |
-| ------------------------------- | ------------- |
-| F2                              | Rename        |
-| Delete, Cmd+Backspace (macOS)   | Move to Trash |
-| Ctrl+Backspace (Windows, Linux) | Move to Trash |
+| Key                             | Action                             |
+| ------------------------------- | ---------------------------------- |
+| Alt+Up                          | Move Up (scribbles and sections)   |
+| Alt+Down                        | Move Down (scribbles and sections) |
+| Alt+Right                       | Indent                             |
+| Alt+Left                        | Outdent                            |
+| F2                              | Rename (scribbles and sections)    |
+| Delete, Cmd+Backspace (macOS)   | Move to Trash                      |
+| Ctrl+Backspace (Windows, Linux) | Move to Trash                      |
+
+On Windows and Linux, Alt+Left and Alt+Right normally mean Go Back and Go
+Forward. In the outline they indent and outdent instead; everywhere else they
+keep their usual meaning.
 
 The outline reads the files on disk. If something looks out of date, click
 **Refresh Outline** in the view's title bar.

@@ -4,6 +4,7 @@ import { registerOrderCommands } from './commands/orderCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
 import { registerScribbleCommands } from './commands/scribbleCommands';
+import { registerSectionCommands } from './commands/sectionCommands';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
 import { QueuedPrompter, windowPrompter } from './prompts';
@@ -34,6 +35,7 @@ export async function activate(
   registerOpenCommands(services);
   registerScribbleCommands(services);
   registerOrderCommands(services);
+  registerSectionCommands(services);
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);
