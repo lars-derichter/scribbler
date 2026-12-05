@@ -168,7 +168,14 @@ export class OutlineView implements vscode.Disposable {
           focus: options.reveal ?? false,
           expand: options.reveal ?? false,
         });
-        return;
+        if (!options.reveal || (await this.selectionHolds(element))) {
+          return;
+        }
+        // Right after the sidebar closes, a view that opens again can
+        // drop the new selection: reveal once more.
+        if (attempt >= 20) {
+          return;
+        }
       } catch (error) {
         if (attempt >= 20) {
           throw error;
@@ -176,6 +183,12 @@ export class OutlineView implements vscode.Disposable {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
     }
+  }
+
+  /** Whether `element` is still selected a moment after a reveal. */
+  private async selectionHolds(element: OutlineElement): Promise<boolean> {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return this.selected.includes(element);
   }
 
   scribbleTargets(arg?: unknown, args?: unknown): ScribbleElement[] {
