@@ -168,19 +168,39 @@ export async function applyEdit(
   const created: vscode.Uri[] = [];
   const rewritten: FileRewrite[] = [];
   const moved: FileMove[] = [];
-  const undo = async () => {
+  /**
+   * Undoes what was done so far; returns what could not be put back. When
+   * a rewritten file cannot get its old text back, the new files stay:
+   * the text that moved out of it may be in them and nowhere else.
+   */
+  const undo = async (): Promise<string[]> => {
+    const problems: string[] = [];
     for (const move of [...moved].reverse()) {
-      await renameFile(move.to, move.from);
+      if (!(await renameFile(move.to, move.from).catch(() => false))) {
+        problems.push(`${relative(move.from)} is now ${relative(move.to)}`);
+      }
     }
+    let restored = true;
     for (const rewrite of [...rewritten].reverse()) {
-      await writeTextAtomic(rewrite.uri, rewrite.before).then(
-        undefined,
-        () => undefined,
-      );
+      try {
+        await writeTextAtomic(rewrite.uri, rewrite.before);
+      } catch {
+        restored = false;
+        problems.push(`${relative(rewrite.uri)} keeps its new text`);
+      }
+    }
+    if (!restored) {
+      if (created.length > 0) {
+        problems.push(
+          `the new ${created.length === 1 ? 'file' : 'files'} ${created.map(relative).join(', ')} ${created.length === 1 ? 'stays' : 'stay'}, so no text is lost: ${created.length === 1 ? 'it holds' : 'they hold'} the rest of the text`,
+        );
+      }
+      return problems;
     }
     for (const uri of created) {
       await vscode.workspace.fs.delete(uri).then(undefined, () => undefined);
     }
+    return problems;
   };
 
   try {
@@ -227,7 +247,13 @@ export async function applyEdit(
     project.setManifestText(newText);
     applied = { before: bom + text, after: newBom + newText };
   } catch (error) {
-    await undo();
+    const problems = await undo();
+    if (problems.length > 0) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new UserError(
+        `Scribbles could not finish this change (${message.replace(/\.$/, '')}) and could not undo all of it: ${problems.join('; ')}. Check these files before you go on; the outline was not changed.`,
+      );
+    }
     throw error;
   }
 
@@ -315,4 +341,8 @@ export function movesFor(
 /** Names taken in a section folder: listed in the manifest or on disk. */
 export function takenNames(state: EditState, section: Section): Set<string> {
   return new Set([...sectionFiles(section), ...state.files(section.id)]);
+}
+
+function relative(uri: vscode.Uri): string {
+  return vscode.workspace.asRelativePath(uri, false);
 }

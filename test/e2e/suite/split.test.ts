@@ -324,4 +324,38 @@ suite('Split', () => {
     );
     assert.deepEqual(snapshot(), before);
   });
+
+  test('a failed split that cannot be rolled back keeps the new file', async () => {
+    const before = snapshot();
+    await openAt('draft/calm.md', 'Nobody');
+    api.prompter.queue('Nobody');
+    // The manifest cannot be written, and calm.md only once: the split
+    // writes it, its rollback cannot.
+    let calmWrites = 0;
+    api.failWrites(
+      (written) =>
+        written.endsWith('scribbles.yaml') ||
+        (written.endsWith('calm.md') && ++calmWrites > 1),
+    );
+    try {
+      await run('splitAtCursor');
+    } finally {
+      api.failWrites(undefined);
+    }
+
+    assert.equal(
+      read(file('draft', 'calm.md')),
+      '# Calm\n\nThe sea was flat.\n',
+    );
+    assert.equal(
+      read(file('draft', 'nobody.md')),
+      '# Nobody\n\nNobody spoke.\n',
+    );
+    assert.equal(read(file('scribbles.yaml')), before['scribbles.yaml']);
+    assert.equal(
+      lastMessage()?.text,
+      'Scribbles could not finish this change (Could not write scribbles.yaml) and could not undo all of it: draft/calm.md keeps its new text; the new file draft/nobody.md stays, so no text is lost: it holds the rest of the text. Check these files before you go on; the outline was not changed.',
+    );
+    assert.equal(lastMessage()?.level, 'warning');
+  });
 });

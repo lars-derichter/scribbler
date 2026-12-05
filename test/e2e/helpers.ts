@@ -108,6 +108,7 @@ export interface TestApi {
   selection(): string[];
   drop(target: unknown, sources: unknown[]): Promise<void>;
   setClock(now: (() => number) | undefined): void;
+  failWrites(fail: ((path: string) => boolean) | undefined): void;
   select(folder: string, id: string): Promise<void>;
   selectionFlags(): Record<string, boolean>;
   statusBar(): { visible: boolean; text: string; tooltip: string };

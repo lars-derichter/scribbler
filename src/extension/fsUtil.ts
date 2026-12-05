@@ -91,6 +91,12 @@ export function isTempFile(name: string): boolean {
 }
 
 /**
+ * Test hook (e2e only): `check` returns true for a write that should fail,
+ * to test how an edit recovers from a full or locked disk.
+ */
+export const writeFaults: { check?: (uri: vscode.Uri) => boolean } = {};
+
+/**
  * Writes `text` to a temporary file next to `uri`, then renames it over
  * `uri`, so readers never see a half-written file and the file is never
  * absent. On disk the rename is node's: `workspace.fs.rename` with
@@ -101,6 +107,9 @@ export async function writeTextAtomic(
   uri: vscode.Uri,
   text: string,
 ): Promise<void> {
+  if (writeFaults.check?.(uri)) {
+    throw new Error(`Could not write ${baseName(uri)}`);
+  }
   const name = uri.path.split('/').pop() ?? 'file';
   const random = Math.random().toString(36).slice(2, 10);
   const temp = vscode.Uri.joinPath(

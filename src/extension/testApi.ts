@@ -1,3 +1,4 @@
+import { writeFaults } from './fsUtil';
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
 import { shownMessages } from './notify';
@@ -78,6 +79,11 @@ export interface TestApi {
   selectionFlags(): Record<string, boolean>;
   /** Replaces the clock of click detection; undefined restores it. */
   setClock(now: (() => number) | undefined): void;
+  /**
+   * Makes atomic writes fail for the files (by path) `fail` returns true
+   * for, as a full or locked disk would; undefined restores writing.
+   */
+  failWrites(fail: ((path: string) => boolean) | undefined): void;
   /**
    * Drags `sources` (outline elements, or file uris as from the Explorer)
    * and drops them on `target`, through the view's drag and drop controller.
@@ -178,6 +184,9 @@ export function createTestApi(
     },
     selection: () => outline.selection.map((element) => element.key),
     setClock,
+    failWrites: (fail) => {
+      writeFaults.check = fail && ((uri) => fail(uri.fsPath));
+    },
     statusBar: () => {
       const { tooltip } = statusBar.item;
       return {
