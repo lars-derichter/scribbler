@@ -15,12 +15,33 @@ export interface SelectedItem {
 export interface SelectionFlags {
   /** Something is selected and all of it is scribbles in the trash. */
   inTrash: boolean;
+  /** At least one scribble is selected. */
+  scribble: boolean;
+  /** At least one scribble outside the trash is selected. */
+  liveScribble: boolean;
+  /** At least one scribble in the trash is selected. */
+  trashed: boolean;
+  /** At least one scribble with a missing file is selected. */
+  missing: boolean;
+  /** At least one unlisted file is selected. */
+  unlisted: boolean;
+  /** At least one section other than the trash is selected. */
+  section: boolean;
 }
 
 export function selectionFlags(items: readonly SelectedItem[]): SelectionFlags {
+  const scribbles = items.filter((item) => item.kind === 'scribble');
   return {
     inTrash:
       items.length > 0 &&
       items.every((item) => item.kind === 'scribble' && item.trash === true),
+    scribble: scribbles.length > 0,
+    liveScribble: scribbles.some((item) => item.trash !== true),
+    trashed: scribbles.some((item) => item.trash === true),
+    missing: scribbles.some((item) => item.missing === true),
+    unlisted: items.some((item) => item.kind === 'unlistedFile'),
+    section: items.some(
+      (item) => item.kind === 'section' && item.trash !== true,
+    ),
   };
 }

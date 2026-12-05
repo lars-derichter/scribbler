@@ -172,5 +172,8 @@ On Windows and Linux, Alt+Left and Alt+Right normally mean Go Back and Go
 Forward. In the outline they indent and outdent instead; everywhere else they
 keep their usual meaning.
 
+Commands that act on the selection in the outline, such as Indent or Locate
+File…, appear in the Command Palette only while that selection fits them.
+
 If the outline ever looks out of date, click **Refresh Outline** in the view's
 title bar to read every file again.

@@ -223,23 +223,23 @@
         },
         {
           "command": "scribbles.newChildScribble",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.liveScribble"
         },
         {
           "command": "scribbles.renameScribble",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section)"
         },
         {
           "command": "scribbles.moveToTrash",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.liveScribble"
         },
         {
           "command": "scribbles.restoreFromTrash",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.trashed"
         },
         {
           "command": "scribbles.deletePermanently",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.trashed"
         },
         {
           "command": "scribbles.emptyTrash",
@@ -247,19 +247,19 @@
         },
         {
           "command": "scribbles.moveUp",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section)"
         },
         {
           "command": "scribbles.moveDown",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section)"
         },
         {
           "command": "scribbles.indent",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.scribble"
         },
         {
           "command": "scribbles.outdent",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.scribble"
         },
         {
           "command": "scribbles.addSection",
@@ -267,31 +267,31 @@
         },
         {
           "command": "scribbles.renameSection",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.section"
         },
         {
           "command": "scribbles.deleteSection",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.section"
         },
         {
           "command": "scribbles.moveSectionUp",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.section"
         },
         {
           "command": "scribbles.moveSectionDown",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.section"
         },
         {
           "command": "scribbles.addToOutline",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.unlisted"
         },
         {
           "command": "scribbles.locateFile",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.missing"
         },
         {
           "command": "scribbles.removeFromOutline",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.selection.missing"
         }
       ],
       "view/title": [

@@ -21,4 +21,33 @@ describe('selectionFlags', () => {
       false,
     );
   });
+
+  it('describes what kinds of items are selected', () => {
+    expect(
+      selectionFlags([
+        { kind: 'scribble', trash: true, missing: true },
+        { kind: 'section' },
+        { kind: 'unlistedFile' },
+      ]),
+    ).toEqual({
+      inTrash: false,
+      scribble: true,
+      liveScribble: false,
+      trashed: true,
+      missing: true,
+      unlisted: true,
+      section: true,
+    });
+    expect(
+      selectionFlags([{ kind: 'scribble' }, { kind: 'section', trash: true }]),
+    ).toEqual({
+      inTrash: false,
+      scribble: true,
+      liveScribble: true,
+      trashed: false,
+      missing: false,
+      unlisted: false,
+      section: false,
+    });
+  });
 });
