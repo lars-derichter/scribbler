@@ -92,6 +92,7 @@ export interface TestApi {
   unlistedFile(folder: string, sectionId: string, fileName: string): unknown;
   selection(): string[];
   drop(target: unknown, sources: unknown[]): Promise<void>;
+  setClock(now: (() => number) | undefined): void;
 }
 
 export async function getApi(): Promise<TestApi> {

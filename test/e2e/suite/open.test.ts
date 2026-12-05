@@ -33,13 +33,31 @@ suite('Open scribbles', () => {
   });
 
   test('a click opens a preview, a double click keeps the editor', async () => {
-    const calm = api.element(dir, 'calm');
-    await vscode.commands.executeCommand('scribbles.openScribble', calm);
-    assert.equal(activeFile(), path.join(dir, 'draft', 'calm.md'));
-    assert.equal(activeTabIsPreview(), true);
+    // The test sets the time, so a slow machine cannot split the double click.
+    let time = 0;
+    api.setClock(() => time);
+    try {
+      const calm = api.element(dir, 'calm');
+      await vscode.commands.executeCommand('scribbles.openScribble', calm);
+      assert.equal(activeFile(), path.join(dir, 'draft', 'calm.md'));
+      assert.equal(activeTabIsPreview(), true);
 
-    await vscode.commands.executeCommand('scribbles.openScribble', calm);
-    assert.equal(activeTabIsPreview(), false);
+      time = 2000;
+      const storm = api.element(dir, 'stor');
+      await vscode.commands.executeCommand('scribbles.openScribble', storm);
+      assert.equal(activeFile(), path.join(dir, 'draft', 'the-storm.md'));
+      assert.equal(
+        activeTabIsPreview(),
+        true,
+        'a click on another scribble is a single click',
+      );
+
+      time = 2300;
+      await vscode.commands.executeCommand('scribbles.openScribble', storm);
+      assert.equal(activeTabIsPreview(), false);
+    } finally {
+      api.setClock(undefined);
+    }
   });
 
   test('the outline follows the active editor', async () => {

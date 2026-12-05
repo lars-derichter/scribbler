@@ -65,6 +65,8 @@ export interface TestApi {
   ): OutlineElement | undefined;
   /** The Outline view's current selection, as element keys. */
   selection(): string[];
+  /** Replaces the clock of click detection; undefined restores it. */
+  setClock(now: (() => number) | undefined): void;
   /**
    * Drags `sources` (outline elements, or file uris as from the Explorer)
    * and drops them on `target`, through the view's drag and drop controller.
@@ -79,6 +81,7 @@ export function createTestApi(
   manager: ProjectManager,
   prompter: QueuedPrompter,
   outline: OutlineView,
+  setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
   const { provider } = outline;
   const plainTree = async (element?: OutlineElement): Promise<OutlineNode[]> =>
@@ -140,6 +143,7 @@ export function createTestApi(
         : undefined;
     },
     selection: () => outline.treeView.selection.map((element) => element.key),
+    setClock,
     drop: async (target, sources) => {
       const dataTransfer = new vscode.DataTransfer();
       const uris = sources.filter((source) => source instanceof vscode.Uri);

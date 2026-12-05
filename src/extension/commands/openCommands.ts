@@ -1,15 +1,15 @@
 import * as vscode from 'vscode';
+import { ClickTracker } from '../../core/clicks';
 import { openFile } from '../editors';
 import { UserError } from '../notify';
 import type { ScribbleElement } from '../outline/outlineProvider';
 import { registerCommand, type Services } from '../services';
 
-/** Two clicks on the same item within this time count as a double click. */
-const DOUBLE_CLICK_MS = 500;
-
-export function registerOpenCommands(services: Services): void {
+export function registerOpenCommands(
+  services: Services,
+  clicks = new ClickTracker(),
+): void {
   const { manager, outline, context } = services;
-  let lastClick: { key: string; time: number } | undefined;
 
   // Run by a click on a scribble. A single click opens a preview editor (if
   // previews are on), a double click keeps the editor open, like the
@@ -19,11 +19,11 @@ export function registerOpenCommands(services: Services): void {
     if (!element) {
       return;
     }
-    const now = Date.now();
-    const double =
-      lastClick?.key === element.key && now - lastClick.time < DOUBLE_CLICK_MS;
-    lastClick = double ? undefined : { key: element.key, time: now };
+    const double = clicks.click(element.key);
     await openScribble(services, element, double ? { preview: false } : {});
+    if (!double) {
+      clicks.done(element.key);
+    }
   });
 
   registerCommand(services, 'scribbles.revealInOutline', async (arg) => {
