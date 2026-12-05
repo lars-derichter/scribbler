@@ -21,3 +21,12 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   hercontrole een flaky e2e-test. Op vraag van Lars gepauzeerd na M3; de
   QC-review van M3 volgt na de pauze. Zie
   [mijlpalen/M3-outliner.md](mijlpalen/M3-outliner.md).
+- **Na de pauze:** Lars geeft groen licht voor de QC-review van M3 en het
+  oplossen van de flaky test, maar niet voor M4:
+
+  > You can finish the qc review and fix the flaky test, but wait for M4 until I
+  > say so. I agree with your judgment on the rename decision.
+
+- **M3 QC-ronde:** reviewer (twaalf bevindingen) en een e2e-lus (oorzaak flaky
+  test) parallel. Fix-agent onderbroken door de verbruikslimiet, na de reset
+  hervat; veertien fix-commits, e2e 16 keer na elkaar groen. M4 wacht op Lars.

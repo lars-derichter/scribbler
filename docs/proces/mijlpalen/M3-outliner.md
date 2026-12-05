@@ -145,7 +145,7 @@ Eerlijkheidshalve: de agent meldde zelf welke onderdelen niet in een echte UI
 getest zijn (drag-and-drop met de muis, de sneltoetsen, het icoon in lichte,
 donkere en high-contrast thema's). Die moeten door een mens bekeken worden.
 
-**Geen QC-agent voor deze mijlpaal, voorlopig.** Zie hieronder.
+De QC-review volgde na de pauze; zie verderop.
 
 ## Tussenkomst: pauze om verbruik
 
@@ -185,3 +185,110 @@ meteen te zien.
 - Een brief in een bestand in plaats van in het bericht aan de agent maakt het
   verslag eenvoudiger en exacter: wat in het logboek staat is letterlijk wat de
   agent las.
+
+## QC-ronde na de pauze
+
+### Twee sporen tegelijk
+
+De manager liet twee dingen parallel lopen: een QC-agent (Opus, alleen-lezen) en
+een eenvoudige shell-lus die de e2e-suite twaalf keer na elkaar draaide en elke
+uitvoer bewaarde. De QC-agent kreeg de opdracht de e2e-suite zelf niet te
+draaien, omdat twee gelijktijdige runs elkaar verstoren.
+
+De brief aan de reviewer, letterlijk:
+
+```text
+You are the QC reviewer for milestone M3 (outliner) of "Scribbles", a VS Code extension in /Users/lars/-work/programming/vscode-scribbles. Read-only review: do not edit repo files, do not commit, and do NOT run the e2e suite (another process is running it in a loop; running it concurrently corrupts both). Unit tests and scratch scripts are fine; put scratch files only under /private/tmp/claude-501/s/702723154598/scratchpad/qc-m3/.
+
+Read AGENTS.md, docs/agents/ux-conventions.md, docs/plan.md ("UX outline"), the implementation brief at /private/tmp/claude-501/s/702723154598/scratchpad/brief-M3.md, docs/outliner.md, then review the M3 diff: `git diff d1583bd..b517cd6 -- src/ test/ package.json .vscode-test.mjs`.
+
+459 unit tests and 46 e2e tests pass, so don't report coverage in general. Look for what the tests miss, in this priority order:
+
+1. DATA-LOSS: any path where a writer's text or a file can be lost or overwritten: trash/restore/delete, drag-and-drop (including Explorer files dropped in), auto-rename on save (dirty documents, two editors, a title that slugifies to an existing file, case-only renames on macOS), rollback when a move fails halfway, manifest written while the user has it open with unsaved edits, watcher echoes causing a reload over fresh state.
+2. BUG: wrong behaviour for realistic use (multi-root, multi-select, nested children, empty sections, unlisted/missing files, a manifest with errors).
+3. UX: violations of docs/agents/ux-conventions.md, confusing messages, commands visible where they make no sense (check `when` clauses and `menus` in package.json), keybinding conflicts with VS Code defaults on macOS.
+4. ROBUSTNESS: races (concurrent commands, rapid saves), unhandled promise rejections, disposables not disposed.
+5. Also look specifically for causes of e2e flakiness in test/e2e (fixed timeouts, shared state between tests, order dependence, not awaiting the watcher/debounce, reveal retries). One e2e test failed once in five runs; which one is unknown.
+
+Report at most 12 findings, most severe first. For each: file:line, label (DATA-LOSS, BUG, UX, ROBUSTNESS, FLAKY, NIT), the concrete scenario → actual vs expected, and a suggested fix in one or two sentences. Skip style preferences. If something is fine, don't list it.
+```
+
+### Wat de lus vond
+
+Twee mislukte runs op twaalf, beide in dezelfde test (_Empty Trash deletes
+everything in the Trash_), met dezelfde melding: het project was even verdwenen.
+De manager las de code en kwam tot een hypothese: het "atomisch" wegschrijven
+van het manifest gebruikt `workspace.fs.rename` met `overwrite`, en VS Code
+verwijdert in dat geval eerst het doelbestand. `scribbles.yaml` bestaat dus heel
+even niet. Als de file watcher net op dat moment kijkt, concludeert de extensie
+dat het project weg is, en toont de zijbalk een fractie van een seconde het
+welkomstscherm. Geen testprobleem dus, maar een echte bug die een gebruiker ook
+zou zien.
+
+### Wat de reviewer vond
+
+Twaalf bevindingen, waaronder één met risico op dataverlies (een bestand uit de
+Explorer slepen dat al in de outline staat, gaf twee nodes voor hetzelfde
+bestand; de "dubbele" definitief verwijderen wist de enige kopie), een reeks
+bugs rond automatisch hernoemen, en een paar UX-punten. Twee ontwerpvragen
+beantwoordde de manager zelf:
+
+- **Automatisch hernoemen alleen voor bestanden die Scribbles zelf een naam
+  gaf.** Anders verliest een geïmporteerd project met `01-opening.md` zijn
+  nummering bij de eerste titelwijziging.
+- **Niet hernoemen bij `files.autoSave: afterDelay`.** Anders wordt een bestand
+  bij elke typpauze hernoemd: `the-s.md`, `the-sto.md`, enzovoort.
+
+De reviewer gokte dat de flaky test door de dubbelkliktiming kwam. Dat bleek
+niet zo: de lus wees een andere test en een andere oorzaak aan, die de reviewer
+niet zag.
+
+### Fixes
+
+De bevindingen gingen terug naar de implementatie-agent van M3, die de code al
+kende. Halverwege liep het verbruiksvenster vol: de agent stopte met een
+foutmelding (_"You've hit your 5-hour limit"_) voor hij één commit had gemaakt.
+Lars vroeg na de reset:
+
+> Pick up where you were blocked. Try to revive agents where they got stoped.
+
+De manager controleerde eerst de toestand van de repo (geen halve commits, geen
+gewijzigde code) en liet daarna dezelfde agent verdergaan met zijn bewaarde
+context, in plaats van een nieuwe agent te starten die alles opnieuw moest
+verkennen.
+
+Resultaat: veertien commits, één per bevinding plus de flaky test en de
+testdocumentatie. 477 unit tests en 52 e2e-tests. De agent draaide de e2e-suite
+tien keer na elkaar (10 op 10 groen), de manager daarna nog zes keer (6 op 6).
+
+De agent bevestigde de diagnose van de manager, met één correctie: het
+verwijderen gebeurt niet in de schijfprovider maar een laag hoger, in de
+`FileService` van VS Code. De oplossing heeft twee delen: lokale bestanden
+worden nu met de echte, atomische `rename` van Node vervangen, en de watcher
+controleert drie keer met tussenpozen of het manifest echt weg is voor hij het
+project laat vallen.
+
+Eerlijk gemeld door de agent: de nieuwe e2e-regressietest reproduceert de oude
+fout niet (hij slaagde ook met de fix teruggedraaid). Hij blijft als vangnet,
+maar het echte bewijs zijn de unit test van de herhaalde controle, het
+bronnenonderzoek en de herhaalde runs.
+
+### Reflectie bij de QC-ronde
+
+- Code lezen en code draaien vinden verschillende fouten. De reviewer vond
+  twaalf problemen door te lezen, maar niet de oorzaak van de flaky test. Een
+  domme lus die twaalf keer dezelfde tests draait, vond die wel, en kostte bijna
+  niets. Herhaald draaien is een goedkope en onderschatte vorm van testen.
+- Een flaky test is een symptoom, geen ergernis. Hier wees hij een bug aan die
+  gebruikers zouden zien (het welkomstscherm dat even opflitst). Een test
+  "opnieuw proberen tot hij slaagt" had die bug verstopt.
+- De beslissingen over automatisch hernoemen gaan over hoe schrijvers werken,
+  niet over code. Daar moet een mens (of een manager met die mens in het
+  achterhoofd) knopen doorhakken; de reviewer kon het probleem aanwijzen maar
+  niet beslissen wat de juiste verwachting is.
+- Een verbruikslimiet midden in het werk is geen ramp als het werk in kleine
+  commits gebeurt en de agent zijn context bewaart. Eerst de toestand
+  controleren, dan hervatten: dezelfde discipline als na een crash.
+- De agent meldde uit zichzelf dat zijn regressietest niets bewijst. Dat soort
+  eerlijkheid is waardevoller dan een extra groene test, en het is precies wat
+  de brief vraagt ("report anything fragile").
