@@ -10,7 +10,7 @@ import {
 } from 'yaml';
 import { deepEqual, isPlainObject } from '../util';
 import { stringifyYaml } from '../yamlText';
-import { KNOWN_KEYS, manifestFromValue } from './parse';
+import { documentLocator, KNOWN_KEYS, manifestFromValue } from './parse';
 import type { Manifest, ScribbleNode, Section } from './types';
 
 /** Lines longer than this switch from flow (`{ ... }`) to block style. */
@@ -36,7 +36,12 @@ export function updateManifestDocument(
   document: Document,
   manifest: Manifest,
 ): string {
-  const before = manifestToValue(manifestFromValue(document.toJS()).manifest);
+  // Same locator as parseManifest, so `id: 0012` reads as "0012" here too.
+  const { manifest: current } = manifestFromValue(
+    document.toJS(),
+    documentLocator(document),
+  );
+  const before = manifestToValue(current);
   const after = manifestToValue(manifest);
   new Writer(document).sync([], before, after, { indent: 0, prefix: 0 });
   return stringifyYaml(document);

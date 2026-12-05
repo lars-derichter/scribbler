@@ -79,8 +79,26 @@ export function parseManifest(text: string): ParseResult {
     };
   }
 
-  const locator: SourceLocator = {
+  const locator = documentLocator(document, lineCounter);
+  const { manifest, errors } = manifestFromValue(document.toJS(), locator);
+  return errors.length > 0
+    ? { ok: false, errors }
+    : { ok: true, manifest, document };
+}
+
+/**
+ * Source information from a parsed document. Without a line counter, `line`
+ * returns undefined; `source` still keeps `0012` from becoming 12.
+ */
+export function documentLocator(
+  document: Document,
+  lineCounter?: LineCounter,
+): SourceLocator {
+  return {
     line(path) {
+      if (!lineCounter) {
+        return undefined;
+      }
       for (let depth = path.length; depth >= 0; depth--) {
         const node: unknown = document.getIn(path.slice(0, depth), true);
         const range = (node as { range?: [number, number, number] } | null)
@@ -98,11 +116,6 @@ export function parseManifest(text: string): ParseResult {
         : undefined;
     },
   };
-
-  const { manifest, errors } = manifestFromValue(document.toJS(), locator);
-  return errors.length > 0
-    ? { ok: false, errors }
-    : { ok: true, manifest, document };
 }
 
 /** Strips yaml's "at line X, column Y:" suffix and code excerpt. */

@@ -224,6 +224,32 @@ sections:
     ).toBe(text.replace('title: T', 'title: U'));
   });
 
+  it('keeps numeric ids and their comments in a round trip (QC repro)', () => {
+    const text = `version: 1
+title: T
+sections:
+  - id: draft
+    folder: draft
+    children:
+      - id: 0012 # numeric id comment
+        file: a.md
+        children:
+          - { id: abcd, file: b.md } # keep me
+      - { id: 1e10, file: c.md }
+`;
+    expect(edit(text, () => {})).toBe(text);
+    expect(
+      edit(text, (m) => {
+        m.title = 'New';
+      }),
+    ).toBe(text.replace('title: T', 'title: New'));
+    expect(
+      edit(text, (m) => {
+        draft(m).children[1]!.file = 'd.md';
+      }),
+    ).toBe(text.replace('file: c.md', 'file: d.md'));
+  });
+
   it('keeps comments when changing a scalar', () => {
     const output = edit(fixture, (m) => {
       m.title = 'The Storm';
