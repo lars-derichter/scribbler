@@ -50,7 +50,11 @@ so a manifest from a newer minor version survives a round trip.
   characters, `-2`, `-3` on a case-insensitive collision.
 - An empty `children: []` is the same as no children.
 - Trashed nodes keep `trashedFrom: {section, parent, index}` for restore;
-  `parent` is `null` for a direct child of the section.
+  `parent` is `null` for a direct child of the section. Only the trashed root
+  carries it, its descendants travel along. Nodes trashed together record their
+  index as if removed one by one in outline order, and `restoreNodes` restores
+  last-trashed first, so every node lands back in its place. Moving a node out
+  of the trash in any other way drops `trashedFrom`.
 
 ### Export presets
 
