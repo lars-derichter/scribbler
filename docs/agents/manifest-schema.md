@@ -16,12 +16,20 @@ shapes, `parse.ts` for validation and defaults); keep this page in sync with it.
 | `labels`    | list of `{id, label, color}` | `[]`                        | `color` is a ThemeColor id                                      |
 | `sections`  | list                         | required                    | `{id, title, folder, kind?, defaults?, children}`               |
 | `exports`   | list                         | `[]`                        | Presets: `{name, select, output, headings?, pandoc?}`           |
+| `targets`   | map                          | `{}`                        | `project` and `session` word targets, whole numbers above 0     |
 | `git`       | map                          | all off, interval 10        | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`  |
 
 Default statuses: `todo` (To do, `circle-outline`), `draft` (Draft, `edit`),
 `revised` (Revised, `check`), `final` (Final, `pass-filled`). A status without
 `label` uses its id, without `icon` uses `circle-outline`. A label without
 `color` uses `foreground`.
+
+The label id `none` is reserved (`NO_LABEL`): `label: none` in front matter or
+defaults means "no label" and clears an inherited label. A label in `labels`
+with id `none` is an error.
+
+`targets.project` is the word target for all sections except the trash;
+`targets.session` is the number of words to add per day. Both are optional.
 
 Unknown top-level keys are kept (`Manifest.extra`) and written back untouched,
 so a manifest from a newer minor version survives a round trip.
@@ -90,7 +98,7 @@ Optional YAML block at the top of the file, opened by `---` on the first line
 | `title`    | string           | Title in `frontmatter` mode; numbers read as text |
 | `synopsis` | string           | Shown in tooltips and the inspector               |
 | `status`   | status id        | Cascading                                         |
-| `label`    | label id         | Cascading                                         |
+| `label`    | label id         | Cascading; `none` clears an inherited label       |
 | `include`  | boolean          | Cascading; see the include exception below        |
 | `target`   | positive integer | Word count target                                 |
 
@@ -110,7 +118,13 @@ Cascading keys: `status`, `label`, `include`. Resolution
 (`src/core/cascade.ts`): document → nearest ancestor → section `defaults` →
 project `defaults` → built-in (first status in `statuses`, no label,
 `include: true`). Every resolved value carries its source (`self`, `ancestor`
-with the node id, `section`, `project`, `builtin`) for the inspector.
+with the node id, `section`, `project`, `builtin`) for the inspector. A resolved
+`label: none` has the value `undefined` with the source that set it.
+
+Status and label ids in front matter that the manifest does not list are ignored
+by the UI (`knownMeta` in `src/core/metadata.ts`), so the value is inherited;
+they get a warning diagnostic with quick fixes. The manifest itself rejects
+unknown ids in `defaults`.
 
 Exception: an ancestor with effective `include: false` excludes its whole
 subtree from export, even when a descendant says `include: true`. `resolveMeta`

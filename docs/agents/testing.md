@@ -74,10 +74,12 @@ the e2e tsconfig does not include `src/`. Change both together.
 - `prompter`: a `QueuedPrompter` that replaces input boxes, confirmations and
   pickers. `queue(...answers)` queues answers in order: a string (or `undefined`
   to cancel) for an input box, a boolean for a confirmation, a folder name for
-  the folder picker, a `Uri` for the file picker. A prompt with nothing queued
+  the folder picker, a `Uri` for the file picker, a choice id (`inherit`,
+  `none`, a status or label id) for a quick pick. A prompt with nothing queued
   throws, and an answer that fails the input box's validation throws too.
-  `asked` lists every prompt shown; `pending()` counts unused answers, so assert
-  it is 0 after the command.
+  `asked` lists every prompt shown; `picks` holds the choices of every quick
+  pick (labels, icons, colours, which one is current); `pending()` counts unused
+  answers, so assert it is 0 after the command.
 
 ## Before committing
 

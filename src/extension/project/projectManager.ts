@@ -48,6 +48,24 @@ export class ProjectManager implements vscode.Disposable {
         }
       }),
     );
+    // Metadata follows unsaved changes (see ScribbleFile.meta): when they
+    // are reverted or discarded, the file on disk counts again.
+    const reread = (document: vscode.TextDocument) => {
+      const project = this.projectFor(document.uri);
+      if (project?.findByUri(document.uri)) {
+        void this.reload(project, {
+          changed: new Set([document.uri.toString()]),
+        });
+      }
+    };
+    this.disposables.push(
+      vscode.workspace.onDidChangeTextDocument(({ document }) => {
+        if (!document.isDirty) {
+          reread(document);
+        }
+      }),
+      vscode.workspace.onDidCloseTextDocument(reread),
+    );
     const folders = vscode.workspace.workspaceFolders ?? [];
     folders.forEach((folder) => this.watch(folder));
     await Promise.all(folders.map((folder) => this.addFolder(folder)));

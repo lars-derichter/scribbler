@@ -3,8 +3,13 @@
  * matter names that the project does not know, the cascade with those ids
  * ignored, and phrases that say where an inherited value comes from.
  */
-import { type MetaSource, resolveMeta, type ResolvedMeta } from './cascade';
-import type { CascadingMeta, Manifest } from './manifest/types';
+import {
+  type MetaSource,
+  type Resolved,
+  resolveMeta,
+  type ResolvedMeta,
+} from './cascade';
+import { type CascadingMeta, type Manifest, NO_LABEL } from './manifest/types';
 import { cascadeInputFor } from './project';
 
 type Lists = Pick<Manifest, 'statuses' | 'labels'>;
@@ -19,8 +24,9 @@ export function isKnownStatus(lists: Lists, id: string): boolean {
   return lists.statuses.some((status) => status.id === id);
 }
 
+/** True for the project's labels and the reserved `none` (no label). */
 export function isKnownLabel(lists: Lists, id: string): boolean {
-  return lists.labels.some((label) => label.id === id);
+  return id === NO_LABEL || lists.labels.some((label) => label.id === id);
 }
 
 /** The status and label ids in `meta` that the project does not know. */
@@ -86,7 +92,15 @@ export class MetaResolver {
    * What the node would get for `key` without its own value: the value the
    * "Inherit" choice stands for.
    */
-  inherited(nodeId: string, key: 'status' | 'label' | 'include') {
+  inherited(nodeId: string, key: 'include'): Resolved<boolean> | undefined;
+  inherited(
+    nodeId: string,
+    key: 'status' | 'label',
+  ): Resolved<string | undefined> | undefined;
+  inherited(
+    nodeId: string,
+    key: 'status' | 'label' | 'include',
+  ): Resolved<string | undefined> | Resolved<boolean> | undefined {
     const input = cascadeInputFor(this.manifest, this.known, nodeId);
     if (!input) {
       return undefined;

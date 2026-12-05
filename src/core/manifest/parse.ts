@@ -13,6 +13,8 @@ import {
   type LabelDef,
   MANIFEST_VERSION,
   type Manifest,
+  NO_LABEL,
+  type ProjectTargets,
   type ScribbleNode,
   type Section,
   type StatusDef,
@@ -42,6 +44,7 @@ export const KNOWN_KEYS = [
   'labels',
   'sections',
   'exports',
+  'targets',
   'git',
 ] as const;
 
@@ -173,6 +176,7 @@ class Reader {
       labels,
       sections: this.sections(root.sections, known),
       exports: this.exports(root.exports),
+      targets: this.targets(root.targets),
       git: this.git(root.git),
       extra,
     };
@@ -300,6 +304,13 @@ class Reader {
         if (!def) {
           return [];
         }
+        if (def.id === NO_LABEL) {
+          this.fail(
+            [...path, 'id'],
+            `The label id '${NO_LABEL}' is reserved: label: ${NO_LABEL} means no label. Use another id`,
+          );
+          return [];
+        }
         const color = this.optionalText(
           def.raw,
           'color',
@@ -402,7 +413,10 @@ class Reader {
     if (value.label !== undefined) {
       if (typeof value.label !== 'string') {
         this.fail([...path, 'label'], `label in ${where} must be text`);
-      } else if (!known.labels.some((l) => l.id === value.label)) {
+      } else if (
+        value.label !== NO_LABEL &&
+        !known.labels.some((l) => l.id === value.label)
+      ) {
         this.fail(
           [...path, 'label'],
           `Unknown label '${value.label}' in ${where}`,
@@ -777,6 +791,39 @@ class Reader {
       headings.emit = emit;
     }
     return headings;
+  }
+
+  private targets(value: unknown): ProjectTargets {
+    if (value === undefined || value === null) {
+      return {};
+    }
+    if (!isPlainObject(value)) {
+      this.fail(
+        ['targets'],
+        'targets must be a map, such as { project: 80000 }',
+      );
+      return {};
+    }
+    const targets: ProjectTargets = {};
+    for (const key of ['project', 'session'] as const) {
+      const target = value[key];
+      if (target === undefined || target === null) {
+        continue;
+      }
+      if (
+        typeof target === 'number' &&
+        Number.isInteger(target) &&
+        target > 0
+      ) {
+        targets[key] = target;
+      } else {
+        this.fail(
+          ['targets', key],
+          `targets ${key} must be a whole number of words above 0`,
+        );
+      }
+    }
+    return targets;
   }
 
   private git(value: unknown): GitSettings {

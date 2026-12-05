@@ -1,0 +1,97 @@
+# Metadata
+
+Every scribble can carry a status, a label, a synopsis, a word target and
+whether it goes into an export. You set them with commands, never by typing
+YAML; Scribbles stores them in the front matter at the top of the file.
+
+```markdown
+---
+status: draft
+label: anna
+synopsis: Anna finds the letter and decides to leave.
+target: 1500
+---
+
+# The Letter
+```
+
+## Where to find the commands
+
+- Right-click scribbles in the outline and open the **Metadata** submenu.
+- Or run them from the Command Palette: **Scribbles: Set Status…**, **Scribbles:
+  Set Label…**, **Scribbles: Toggle Include in Export**, **Scribbles: Edit
+  Synopsis…** and **Scribbles: Set Word Target…**.
+
+They act on the scribbles selected in the outline. With nothing selected, they
+act on the scribble in the active editor. Set Status, Set Label, Toggle Include
+in Export and Set Word Target change every selected scribble at once.
+
+If a scribble is open in an editor, the change goes into the editor. An editor
+without unsaved changes is saved right away; one with unsaved changes keeps
+them, with the new metadata added, until you save. The outline shows the new
+values right away in both cases.
+
+## Inherited values
+
+Status, label and include in export **cascade**: a scribble without its own
+value takes its parent's, then its section's defaults, then the project's
+defaults (`defaults` in `scribbles.yaml`). So setting a chapter to Draft makes
+all its scenes Draft, until you give a scene a status of its own.
+
+The pickers start with **Inherit**, which shows what the scribble would get
+("Inherit (currently: Draft from Chapter 1)"). Choosing it removes the
+scribble's own value.
+
+## Set a status
+
+**Set Status…** offers the project's statuses with their icons. The status is
+the scribble's icon in the outline. A new project has To do, Draft, Revised and
+Final; edit the list with **Scribbles: Edit Statuses and Labels**, which opens
+`scribbles.yaml` at the `statuses:` key. Each status has an `id`, a `label` and
+an `icon` from the
+[codicon set](https://microsoft.github.io/vscode-codicons/dist/codicon.html).
+
+## Use labels for point-of-view characters
+
+A label is a colour on the scribble's icon. A common use is the point-of-view
+character of each scene, so you see at a glance whose chapter it is.
+
+1. Run **Scribbles: New Label…**, or choose **New Label…** at the end of the
+   **Set Label…** list.
+2. Type a name, such as "POV Anna", and pick a colour.
+3. Select Anna's scenes in the outline and choose **Set Label…** › POV Anna.
+
+Set the label on a chapter to colour all its scenes. To take an inherited label
+off one scene, choose **No label** (stored as `label: none`).
+
+## Exclude notes from export
+
+**Toggle Include in Export** decides whether a scribble goes into an export.
+Excluded scribbles have a dimmed icon and `excluded` after their word count.
+With a mix of included and excluded scribbles selected, the first toggle
+excludes them all.
+
+An excluded scribble excludes everything below it, even children that say
+`include: true`: a scene never ends up in a manuscript without its chapter.
+Hover over a dimmed scribble to see why it is excluded: "Excluded from export by
+_Part 2_" names the scribble above it, and "by the section defaults" means its
+section's `defaults` say `include: false`. Section defaults are a good way to
+keep a Notes or Research section out of every export.
+
+## Synopsis and word target
+
+**Edit Synopsis…** sets a sentence or two about the scribble. It shows in the
+outline's tooltip. **Set Word Target…** sets how many words the scribble should
+get; leave the box empty to remove the target. Separators are fine: `1,500` is
+read as 1500.
+
+## Statuses or labels the project does not know
+
+When the front matter names a status or label that is not in `scribbles.yaml`,
+for example after a typo, Scribbles ignores it and shows the inherited value.
+The tooltip and the Problems panel warn about it. Put the cursor on the line and
+press Cmd+. (Ctrl+. on Windows and Linux) to add it to the project or remove it
+from the file.
+
+When the front matter itself is not valid YAML, Scribbles does not change the
+file. Fix it first; the warning has an **Open File** button.

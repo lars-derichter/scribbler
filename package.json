@@ -165,6 +165,41 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.setStatus",
+        "title": "Set Status…",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.setLabel",
+        "title": "Set Label…",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.toggleInclude",
+        "title": "Toggle Include in Export",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.editSynopsis",
+        "title": "Edit Synopsis…",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.setTarget",
+        "title": "Set Word Target…",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.newLabel",
+        "title": "New Label…",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.editStatusesAndLabels",
+        "title": "Edit Statuses and Labels",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.addMetaId",
         "title": "Add Status or Label to Project",
         "category": "Scribbles"
@@ -304,6 +339,34 @@
           "when": "scribbles.hasProject && scribbles.selection.missing"
         },
         {
+          "command": "scribbles.setStatus",
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+        },
+        {
+          "command": "scribbles.setLabel",
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+        },
+        {
+          "command": "scribbles.toggleInclude",
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+        },
+        {
+          "command": "scribbles.editSynopsis",
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+        },
+        {
+          "command": "scribbles.setTarget",
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+        },
+        {
+          "command": "scribbles.newLabel",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.editStatusesAndLabels",
+          "when": "scribbles.hasProject"
+        },
+        {
           "command": "scribbles.addMetaId",
           "when": "false"
         },
@@ -406,6 +469,11 @@
           "group": "3_move@1"
         },
         {
+          "submenu": "scribbles.metadata",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\bmissing\\b)/",
+          "group": "4_metadata@1"
+        },
+        {
           "command": "scribbles.addSection",
           "when": "view == scribbles.outline && viewItem =~ /^section/",
           "group": "1_new@3"
@@ -497,6 +565,36 @@
           "command": "scribbles.moveSectionDown",
           "group": "1_order@2"
         }
+      ],
+      "scribbles.metadata": [
+        {
+          "command": "scribbles.setStatus",
+          "group": "1_set@1"
+        },
+        {
+          "command": "scribbles.setLabel",
+          "group": "1_set@2"
+        },
+        {
+          "command": "scribbles.toggleInclude",
+          "group": "1_set@3"
+        },
+        {
+          "command": "scribbles.editSynopsis",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "scribbles.setTarget",
+          "group": "2_edit@2"
+        },
+        {
+          "command": "scribbles.newLabel",
+          "group": "3_lists@1"
+        },
+        {
+          "command": "scribbles.editStatusesAndLabels",
+          "group": "3_lists@2"
+        }
       ]
     },
     "configuration": {
@@ -571,6 +669,10 @@
       {
         "id": "scribbles.moveSection",
         "label": "Move"
+      },
+      {
+        "id": "scribbles.metadata",
+        "label": "Metadata"
       }
     ]
   },

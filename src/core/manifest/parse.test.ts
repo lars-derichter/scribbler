@@ -108,6 +108,7 @@ describe('parseManifest', () => {
         { id: 'draft', title: 'Draft', folder: 'draft', children: [] },
       ],
       exports: [],
+      targets: {},
       git: {
         autosave: false,
         intervalMinutes: 10,
@@ -116,6 +117,26 @@ describe('parseManifest', () => {
       },
       extra: {},
     });
+  });
+
+  it('reads project and session targets', () => {
+    expect(
+      ok(parseManifest(`targets: { project: 80000, session: 500 }\n${MINIMAL}`))
+        .targets,
+    ).toEqual({ project: 80000, session: 500 });
+    expect(
+      ok(parseManifest(`targets: { session: 500 }\n${MINIMAL}`)).targets,
+    ).toEqual({ session: 500 });
+    expect(ok(parseManifest(`targets:\n${MINIMAL}`)).targets).toEqual({});
+  });
+
+  it('accepts label none in defaults', () => {
+    const manifest = ok(
+      parseManifest(`sections:
+  - { id: draft, folder: draft, defaults: { label: none } }
+`),
+    );
+    expect(manifest.sections[0]?.defaults).toEqual({ label: 'none' });
   });
 
   it('does not share the default status objects', () => {
@@ -255,6 +276,26 @@ sections:
       ).toEqual([
         "Unknown status 'wip' in defaults",
         "Unknown label 'blue' in defaults",
+      ]);
+    });
+
+    it('rejects invalid targets', () => {
+      expect(
+        messages(`targets: { project: -5, session: lots }\n${MINIMAL}`),
+      ).toEqual([
+        'targets project must be a whole number of words above 0',
+        'targets session must be a whole number of words above 0',
+      ]);
+      expect(messages(`targets: 500\n${MINIMAL}`)).toEqual([
+        'targets must be a map, such as { project: 80000 }',
+      ]);
+    });
+
+    it('reserves the label id none', () => {
+      expect(
+        messages(`labels:\n  - { id: none, label: Nobody }\n${MINIMAL}`),
+      ).toEqual([
+        "The label id 'none' is reserved: label: none means no label. Use another id",
       ]);
     });
 

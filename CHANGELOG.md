@@ -41,3 +41,9 @@ and this project adheres to
   excluded from export are dimmed. Tooltips show the synopsis, status and label
   with where inherited values come from. Unknown statuses and labels in front
   matter get a warning with quick fixes.
+- Metadata commands, in the outline's Metadata submenu and the palette: Set
+  Status…, Set Label…, Toggle Include in Export, Edit Synopsis… and Set Word
+  Target…, with Inherit and No label choices. New Label… and Edit Statuses and
+  Labels manage the lists.
+- `label: none` clears an inherited label; `targets` in `scribbles.yaml` holds
+  project and session word targets.

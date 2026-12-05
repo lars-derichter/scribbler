@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import type { Choice } from '../core/choices';
 
 /**
  * Every question the extension asks the user goes through a Prompter, so e2e
@@ -17,6 +18,29 @@ export interface Prompter {
     placeHolder: string,
   ): Promise<vscode.WorkspaceFolder | undefined>;
   pickFile(options: vscode.OpenDialogOptions): Promise<vscode.Uri | undefined>;
+  /** A quick pick; the current choice is highlighted when it opens. */
+  pick(
+    choices: readonly Choice[],
+    options: { title: string; placeHolder: string },
+  ): Promise<Choice | undefined>;
+}
+
+interface ChoiceItem extends vscode.QuickPickItem {
+  choice: Choice;
+}
+
+function pickItem(choice: Choice): ChoiceItem {
+  const item: ChoiceItem = { label: choice.label, choice };
+  if (choice.description) {
+    item.description = choice.description;
+  }
+  if (choice.icon) {
+    item.iconPath = new vscode.ThemeIcon(
+      choice.icon,
+      choice.color ? new vscode.ThemeColor(choice.color) : undefined,
+    );
+  }
+  return item;
 }
 
 export const windowPrompter: Prompter = {
@@ -46,6 +70,29 @@ export const windowPrompter: Prompter = {
     const [uri] = (await vscode.window.showOpenDialog(options)) ?? [];
     return uri;
   },
+  pick(choices, { title, placeHolder }) {
+    return new Promise((resolve) => {
+      const quickPick = vscode.window.createQuickPick<ChoiceItem>();
+      const items = choices.map(pickItem);
+      quickPick.title = title;
+      quickPick.placeholder = placeHolder;
+      quickPick.items = items;
+      const current = items.find((item) => item.choice.current);
+      if (current) {
+        quickPick.activeItems = [current];
+      }
+      let picked: Choice | undefined;
+      quickPick.onDidAccept(() => {
+        picked = quickPick.selectedItems[0]?.choice;
+        quickPick.hide();
+      });
+      quickPick.onDidHide(() => {
+        quickPick.dispose();
+        resolve(picked);
+      });
+      quickPick.show();
+    });
+  },
 };
 
 /** Answers prompts from a queue, for e2e tests. */
@@ -53,10 +100,13 @@ export class QueuedPrompter implements Prompter {
   private readonly answers: unknown[] = [];
   /** The prompt or message of every question asked, in order. */
   readonly asked: string[] = [];
+  /** The choices of every quick pick shown, in order. */
+  readonly picks: { title: string; choices: Choice[] }[] = [];
 
   /**
    * Queues answers: a string (or undefined to cancel) for input, a boolean
-   * for confirm, a folder name for pickFolder, a Uri for pickFile.
+   * for confirm, a folder name for pickFolder, a Uri for pickFile, a
+   * choice id for pick.
    */
   queue(...answers: unknown[]): void {
     this.answers.push(...answers);
@@ -98,6 +148,27 @@ export class QueuedPrompter implements Prompter {
   ): Promise<vscode.Uri | undefined> {
     const uri = this.next(options.title ?? 'file');
     return Promise.resolve(uri instanceof vscode.Uri ? uri : undefined);
+  }
+
+  async pick(
+    choices: readonly Choice[],
+    options: { title: string; placeHolder: string },
+  ): Promise<Choice | undefined> {
+    this.picks.push({
+      title: options.title,
+      choices: choices.map((choice) => ({ ...choice })),
+    });
+    const id = this.next(options.placeHolder);
+    if (id === undefined) {
+      return Promise.resolve(undefined);
+    }
+    const choice = choices.find((candidate) => candidate.id === id);
+    if (!choice) {
+      throw new Error(
+        `No choice '${JSON.stringify(id)}' in ${choices.map((c) => c.id).join(', ')}`,
+      );
+    }
+    return Promise.resolve(choice);
   }
 
   private next(question: string): unknown {

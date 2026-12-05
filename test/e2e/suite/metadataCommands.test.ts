@@ -1,0 +1,262 @@
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  addFolder,
+  closeAllEditors,
+  copyFixture,
+  findNode,
+  getApi,
+  read,
+  removeFolder,
+  type TestApi,
+  waitFor,
+} from '../helpers';
+
+suite('Metadata commands', () => {
+  let api: TestApi;
+  let dir: string;
+
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const scene = (n: number) => read(file('draft', `scene-${n}.md`));
+  const element = (id: string) => api.element(dir, id);
+  const run = (command: string, ...args: unknown[]) =>
+    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+  /** Runs a command on `ids` as a context menu on a multi-selection does. */
+  const runOn = (command: string, ...ids: string[]) => {
+    const elements = ids.map(element);
+    return run(command, elements[0], elements);
+  };
+  const node = async (id: string) => {
+    await api.idle();
+    const found = await findNode(api, dir, id);
+    assert.ok(found, `no outline node ${id}`);
+    return found;
+  };
+  const lastPick = () => api.prompter.picks[api.prompter.picks.length - 1];
+  const lastMessage = () => api.messages[api.messages.length - 1]?.text;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('metadata');
+    await addFolder(dir);
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  teardown(() => {
+    assert.equal(api.prompter.pending(), 0, 'unused test answers');
+  });
+
+  test('Set Status offers every status and Inherit', async () => {
+    api.prompter.queue('final');
+    await runOn('setStatus', 'sc1');
+    const pick = lastPick();
+    assert.equal(pick?.title, 'Set Status');
+    assert.deepEqual(
+      pick?.choices.map((choice) => [choice.label, choice.icon]),
+      [
+        ['Inherit (currently: Draft from Chapter 1)', 'type-hierarchy-super'],
+        ['To do', 'circle-outline'],
+        ['Draft', 'edit'],
+        ['Revised', 'check'],
+        ['Final', 'pass-filled'],
+      ],
+    );
+    assert.equal(pick?.choices[0]?.current, true);
+    assert.equal(
+      scene(1),
+      '---\nsynopsis: Anna wakes up.\nstatus: final\n---\n\n# Scene 1\n\nAnna wakes up early.\n',
+    );
+    assert.equal((await node('sc1')).icon, 'pass-filled');
+  });
+
+  test('Set Status applies to every selected scribble', async () => {
+    api.prompter.queue('revised');
+    await runOn('setStatus', 'sc1', 'sc3');
+    assert.match(scene(1), /status: revised/);
+    assert.equal(
+      scene(3),
+      '---\nstatus: revised\n---\n# Scene 3\n\nBen arrives.\n',
+    );
+    assert.equal((await node('sc3')).icon, 'check');
+    assert.match((await node('sc3')).tooltip ?? '', /Status: Revised {2}\n/);
+  });
+
+  test('Inherit removes the key', async () => {
+    api.prompter.queue('inherit');
+    await runOn('setStatus', 'sc1', 'sc3');
+    assert.equal(lastPick()?.choices[4]?.description, undefined);
+    assert.equal(lastPick()?.choices[3]?.description, 'current');
+    assert.doesNotMatch(scene(1), /status/);
+    assert.equal(scene(3), '# Scene 3\n\nBen arrives.\n');
+    assert.equal((await node('sc1')).icon, 'edit');
+  });
+
+  test('Set Label sets a label and No label clears the inherited one', async () => {
+    api.prompter.queue('ben');
+    await runOn('setLabel', 'sc1');
+    assert.deepEqual(
+      lastPick()?.choices.map((choice) => [choice.id, choice.color]),
+      [
+        ['inherit', undefined],
+        ['none', undefined],
+        ['anna', 'charts.red'],
+        ['ben', 'charts.blue'],
+        ['new', undefined],
+      ],
+    );
+    assert.match(scene(1), /label: ben/);
+    assert.equal((await node('sc1')).iconColor, 'charts.blue');
+
+    api.prompter.queue('none');
+    await runOn('setLabel', 'sc1');
+    assert.match(scene(1), /label: none/);
+    const cleared = await node('sc1');
+    assert.equal(cleared.iconColor, undefined);
+    assert.doesNotMatch(cleared.tooltip ?? '', /Label:/);
+  });
+
+  test('Toggle Include excludes, and includes again by removing the key', async () => {
+    await runOn('toggleInclude', 'ch1');
+    assert.match(read(file('draft', 'chapter-1.md')), /include: false/);
+    assert.equal((await node('sc2')).iconColor, 'disabledForeground');
+
+    await runOn('toggleInclude', 'ch1');
+    assert.doesNotMatch(read(file('draft', 'chapter-1.md')), /include/);
+    assert.notEqual((await node('sc2')).iconColor, 'disabledForeground');
+  });
+
+  test('Toggle Include excludes a mixed selection first', async () => {
+    await runOn('toggleInclude', 'sc1', 'idea');
+    assert.match(scene(1), /include: false/);
+    assert.equal(
+      read(file('notes', 'ideas.md')),
+      '# Ideas\n\nA storm, maybe.\n',
+    );
+
+    // Both excluded now: including writes include: true where the section
+    // excludes by default.
+    await runOn('toggleInclude', 'sc1', 'idea');
+    assert.doesNotMatch(scene(1), /include/);
+    assert.match(read(file('notes', 'ideas.md')), /^---\ninclude: true\n---\n/);
+  });
+
+  test('Toggle Include explains an exclusion by an ancestor', async () => {
+    await runOn('toggleInclude', 'sc3');
+    assert.match(scene(3), /include: true/);
+    assert.equal(
+      lastMessage(),
+      'Scene 3 stays out of exports because Chapter 2 above it is excluded.',
+    );
+  });
+
+  test('Edit Synopsis writes and removes the synopsis', async () => {
+    api.prompter.queue('Anna finds the letter.');
+    await runOn('editSynopsis', 'sc1');
+    assert.match(scene(1), /synopsis: Anna finds the letter\./);
+    assert.match(
+      (await node('sc1')).tooltip ?? '',
+      /> Anna finds the letter\./,
+    );
+
+    api.prompter.queue('');
+    await runOn('editSynopsis', 'sc1');
+    assert.doesNotMatch(scene(1), /synopsis/);
+  });
+
+  test('Set Word Target accepts separators and applies to all', async () => {
+    api.prompter.queue('1,500');
+    await runOn('setTarget', 'sc1', 'sc3');
+    assert.match(scene(1), /target: 1500/);
+    assert.match(scene(3), /target: 1500/);
+
+    api.prompter.queue('');
+    await runOn('setTarget', 'sc3');
+    assert.doesNotMatch(scene(3), /target/);
+  });
+
+  test('a dirty editor stays dirty, with the change applied', async () => {
+    const uri = vscode.Uri.file(file('draft', 'scene-2.md'));
+    const editor = await vscode.window.showTextDocument(uri);
+    await editor.edit((edit) =>
+      edit.insert(new vscode.Position(6, 0), 'Unsaved words here.\n'),
+    );
+    api.prompter.queue('final');
+    await runOn('setStatus', 'sc2');
+
+    assert.equal(editor.document.isDirty, true);
+    assert.equal(
+      editor.document.getText(),
+      '---\nstatus: final\n---\n\n# Scene 2\n\nUnsaved words here.\nShe walks to the harbour.\n',
+    );
+    // The file on disk is untouched; the outline shows the unsaved status.
+    assert.match(read(file('draft', 'scene-2.md')), /status: wip/);
+    assert.equal((await node('sc2')).icon, 'pass-filled');
+
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    await closeAllEditors();
+    await api.idle();
+    await waitFor(async () => (await node('sc2')).icon === 'edit');
+  });
+
+  test('a clean editor is saved after the change', async () => {
+    const uri = vscode.Uri.file(file('draft', 'scene-3.md'));
+    const editor = await vscode.window.showTextDocument(uri);
+    api.prompter.queue('anna');
+    await runOn('setLabel', 'sc3');
+    assert.equal(editor.document.isDirty, false);
+    assert.match(scene(3), /^---\ninclude: true\nlabel: anna\n---\n/);
+    await closeAllEditors();
+  });
+
+  test('malformed front matter is refused and left alone', async () => {
+    const broken = '---\nstatus: [draft\n---\n# Scene 1\n';
+    fs.writeFileSync(file('draft', 'scene-1.md'), broken);
+    await api.idle();
+    api.prompter.queue('final');
+    await runOn('setStatus', 'sc1');
+    assert.equal(scene(1), broken);
+    assert.match(lastMessage() ?? '', /scene-1\.md is not valid YAML/);
+    assert.equal(api.messages[api.messages.length - 1]?.level, 'warning');
+  });
+
+  test('New Label adds a label with the picked colour', async () => {
+    api.prompter.queue('POV Carl', 'charts.green');
+    await run('newLabel', element('sc3'));
+    const colours = lastPick();
+    assert.equal(colours?.choices.length, 6);
+    // The first unused colour is suggested.
+    assert.equal(
+      colours?.choices.find((choice) => choice.current)?.id,
+      'charts.orange',
+    );
+    assert.match(
+      read(file('scribbles.yaml')),
+      /- \{ id: pov-carl, label: POV Carl, color: charts\.green \}/,
+    );
+  });
+
+  test('Set Label can create the label it sets', async () => {
+    api.prompter.queue('new', 'Dana', 'charts.purple');
+    await runOn('setLabel', 'sc3');
+    assert.match(read(file('scribbles.yaml')), /id: dana, label: Dana/);
+    assert.match(scene(3), /label: dana/);
+    assert.equal((await node('sc3')).iconColor, 'disabledForeground');
+  });
+
+  test('Edit Statuses and Labels opens the manifest at statuses', async () => {
+    await run('editStatusesAndLabels', element('sc1'));
+    await waitFor(
+      () =>
+        vscode.window.activeTextEditor?.document.uri.fsPath ===
+        file('scribbles.yaml'),
+    );
+    assert.equal(vscode.window.activeTextEditor?.selection.active.line, 5);
+    await closeAllEditors();
+  });
+});

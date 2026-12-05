@@ -78,12 +78,24 @@ export interface PlainProject {
   }[];
 }
 
+/** A quick pick entry (src/core/choices.ts). */
+export interface Choice {
+  id: string;
+  label: string;
+  description?: string;
+  icon?: string;
+  color?: string;
+  current?: boolean;
+}
+
 /** Mirrors src/extension/testApi.ts (kept loose: out of this tsconfig). */
 export interface TestApi {
   prompter: {
     queue(...answers: unknown[]): void;
     pending(): number;
     asked: string[];
+    /** The choices of every quick pick shown. */
+    picks: { title: string; choices: Choice[] }[];
   };
   messages: { level: string; text: string }[];
   idle(): Promise<void>;

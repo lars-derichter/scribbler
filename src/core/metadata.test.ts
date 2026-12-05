@@ -57,6 +57,11 @@ describe('unknownIds', () => {
     ]);
   });
 
+  it('knows the reserved label none', () => {
+    expect(unknownIds({ label: 'none' }, lists)).toEqual([]);
+    expect(knownMeta({ label: 'none' }, lists)).toEqual({ label: 'none' });
+  });
+
   it('is empty for known ids and missing keys', () => {
     expect(unknownIds({ status: 'draft', label: 'anna' }, lists)).toEqual([]);
     expect(unknownIds({ include: false }, lists)).toEqual([]);

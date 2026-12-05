@@ -201,3 +201,38 @@ describe('isExported', () => {
     ).toBe(true);
   });
 });
+
+describe('label none', () => {
+  it('clears an inherited label, keeping its source', () => {
+    const resolved = resolveMeta({
+      statuses,
+      project: { label: 'anna' },
+      ancestors: [{ id: 'ch1', meta: { label: 'none' } }],
+    });
+    expect(resolved.label).toEqual({
+      value: undefined,
+      source: { kind: 'ancestor', nodeId: 'ch1' },
+    });
+  });
+
+  it('clears a label for the node itself', () => {
+    expect(
+      resolveMeta({
+        statuses,
+        section: { label: 'anna' },
+        self: { label: 'none' },
+        selfId: 'a',
+      }).label,
+    ).toEqual({ value: undefined, source: { kind: 'self', nodeId: 'a' } });
+  });
+
+  it('can be overridden below', () => {
+    expect(
+      resolveMeta({
+        statuses,
+        ancestors: [{ id: 'ch1', meta: { label: 'none' } }],
+        self: { label: 'ben' },
+      }).label.value,
+    ).toBe('ben');
+  });
+});

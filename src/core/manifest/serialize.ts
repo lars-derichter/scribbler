@@ -75,6 +75,7 @@ export function manifestToValue(manifest: Manifest): Record<string, unknown> {
       headings: preset.headings,
       pandoc: preset.pandoc,
     })),
+    targets: { ...manifest.targets },
     git: { ...manifest.git },
   };
   for (const [key, extra] of Object.entries(manifest.extra)) {

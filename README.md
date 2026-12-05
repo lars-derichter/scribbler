@@ -11,6 +11,9 @@ the sidebar.
   status and label colour.
 - Add, rename and reorder scribbles with the keyboard or drag and drop. File
   names follow the titles.
+- Status, label, synopsis, word target and include-in-export for every scribble,
+  set from the outline without typing YAML. Values cascade from chapters to
+  scenes.
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.
@@ -23,8 +26,8 @@ the sidebar.
    Project**.
 3. Start writing in the first scribble that opens.
 
-More in [Getting started](docs/getting-started.md) and
-[The outliner](docs/outliner.md).
+More in [Getting started](docs/getting-started.md),
+[The outliner](docs/outliner.md) and [Metadata](docs/metadata.md).
 
 ## Development
 

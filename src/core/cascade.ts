@@ -1,4 +1,4 @@
-import type { CascadingMeta, StatusDef } from './manifest/types';
+import { type CascadingMeta, NO_LABEL, type StatusDef } from './manifest/types';
 
 /** Where an effective value comes from, nearest level first. */
 export type MetaSourceKind =
@@ -54,8 +54,10 @@ type Key = keyof CascadingMeta;
  * Resolves the cascading keys (`status`, `label`, `include`) for one node:
  * its own value wins, then the nearest ancestor, the section defaults, the
  * project defaults, and finally the built-in fallback (first status, no
- * label, included). Values are passed through as they are; checking that a
- * status or label id exists is the caller's job.
+ * label, included). The reserved label `none` resolves to no label, with the
+ * source that set it, so it clears an inherited label. Other values are
+ * passed through as they are; checking that a status or label id exists is
+ * the caller's job.
  */
 export function resolveMeta(input: CascadeInput): ResolvedMeta {
   const ancestors = input.ancestors ?? [];
@@ -63,9 +65,13 @@ export function resolveMeta(input: CascadeInput): ResolvedMeta {
     .map((_, index) => resolveKey(sliceFor(input, index), 'include', true))
     .find((resolved) => !resolved.value);
   const include = resolveKey(input, 'include', true);
+  const label = resolveKey<string | undefined>(input, 'label', undefined);
+  if (label.value === NO_LABEL) {
+    label.value = undefined;
+  }
   const resolved: ResolvedMeta = {
     status: resolveKey(input, 'status', input.statuses?.[0]?.id),
-    label: resolveKey<string | undefined>(input, 'label', undefined),
+    label,
     include,
     exported: excluding === undefined && include.value,
   };

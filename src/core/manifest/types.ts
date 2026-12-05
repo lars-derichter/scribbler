@@ -74,6 +74,14 @@ export interface ExportPreset {
   pandoc?: { args: string[] };
 }
 
+/** Word count targets for the whole project. */
+export interface ProjectTargets {
+  /** Words for all sections except the trash. */
+  project?: number;
+  /** Words to add in one day (a session). */
+  session?: number;
+}
+
 export interface GitSettings {
   autosave: boolean;
   intervalMinutes: number;
@@ -92,6 +100,7 @@ export interface Manifest {
   labels: LabelDef[];
   sections: Section[];
   exports: ExportPreset[];
+  targets: ProjectTargets;
   git: GitSettings;
   /** Unknown top-level keys, kept for forward compatibility. */
   extra: Record<string, unknown>;
@@ -116,6 +125,12 @@ export const DEFAULT_GIT_SETTINGS: Readonly<GitSettings> = {
 
 /** Icon used for a status that does not name one. */
 export const DEFAULT_STATUS_ICON = 'circle-outline';
+
+/**
+ * The reserved label id that means "no label": `label: none` clears a label
+ * the scribble would otherwise inherit. No label in the manifest may use it.
+ */
+export const NO_LABEL = 'none';
 
 /** Colour used for a label that does not name one. */
 export const DEFAULT_LABEL_COLOR = 'foreground';

@@ -421,6 +421,41 @@ sections:
   });
 });
 
+describe('targets', () => {
+  it('adds targets in flow style', () => {
+    const output = edit('sections: [{ id: d, folder: d }]\n', (m) => {
+      m.targets = { project: 80000 };
+    });
+    expect(output).toBe(
+      'sections: [{ id: d, folder: d }]\ntargets: { project: 80000 }\n',
+    );
+  });
+
+  it('changes and removes one target', () => {
+    const text =
+      'targets: { project: 80000, session: 500 }\nsections: [{ id: d, folder: d }]\n';
+    expect(
+      edit(text, (m) => {
+        m.targets.session = 750;
+      }),
+    ).toBe(text.replace('500', '750'));
+    expect(
+      edit(text, (m) => {
+        delete m.targets.session;
+      }),
+    ).toBe(text.replace(', session: 500', ''));
+  });
+
+  it('does not write empty targets', () => {
+    const text = 'sections: [{ id: d, folder: d }]\n';
+    expect(
+      edit(text, (m) => {
+        m.title = 'Book';
+      }),
+    ).toBe(`${text}title: Book\n`);
+  });
+});
+
 describe('unknown keys and comments on moved items', () => {
   const text = `version: 1
 sections:

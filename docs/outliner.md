@@ -33,6 +33,9 @@ nested.
 In a multi-root workspace with more than one project, each project gets its own
 top-level node.
 
+To change a scribble's status, label and other metadata, see
+[Metadata](metadata.md).
+
 ## Open a scribble
 
 Click a scribble to open it. Like in the Explorer, a single click opens a
