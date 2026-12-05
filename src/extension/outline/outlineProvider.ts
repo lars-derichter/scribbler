@@ -1,7 +1,16 @@
 import * as vscode from 'vscode';
-import type { ScribbleNode, Section } from '../../core/manifest';
+import {
+  DEFAULT_STATUS_ICON,
+  type ScribbleNode,
+  type Section,
+} from '../../core/manifest';
+import { exclusionPhrase, sourcePhrase, unknownIds } from '../../core/metadata';
 import { findNode } from '../../core/tree';
-import { MANIFEST_FILE, type Project } from '../project/project';
+import {
+  MANIFEST_FILE,
+  type Project,
+  type ScribbleFile,
+} from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 
 interface Base {
@@ -354,21 +363,18 @@ export class OutlineProvider
       return item;
     }
     item.resourceUri = scribble.uri;
-    item.iconPath = new vscode.ThemeIcon('file-text');
     item.command = {
       command: 'scribbles.openScribble',
       title: 'Open Scribble',
       arguments: [element],
     };
-    item.description = formatWords(scribble.words);
-    const section = project.section(location.sectionId);
-    item.tooltip = new vscode.MarkdownString()
-      .appendMarkdown(`**${escapeMarkdown(scribble.title)}**\n\n`)
-      .appendMarkdown(
-        escapeMarkdown(
-          `${section ? `${section.folder}/` : ''}${scribble.fileName} · ${formatWords(scribble.words) ?? 'No words yet'}`,
-        ),
-      );
+    const look = scribbleLook(project, scribble);
+    item.iconPath = look.icon;
+    item.description =
+      [formatWords(scribble.words), look.excluded && 'excluded']
+        .filter(Boolean)
+        .join(' · ') || undefined;
+    item.tooltip = scribbleTooltip(project, scribble);
     return item;
   }
 
@@ -400,6 +406,97 @@ export class OutlineProvider
     item.contextValue = 'manifestError';
     return item;
   }
+}
+
+/**
+ * A scribble's icon: its status's codicon, tinted with its label's colour,
+ * or dimmed when it is excluded from export. Uses the cascaded values.
+ */
+export function scribbleLook(
+  project: Project,
+  scribble: ScribbleFile,
+): { icon: vscode.ThemeIcon; excluded: boolean } {
+  const manifest = project.manifest;
+  const resolved = project.resolve(scribble.id);
+  const status = manifest?.statuses.find(
+    (candidate) => candidate.id === resolved?.status.value,
+  );
+  const label = manifest?.labels.find(
+    (candidate) => candidate.id === resolved?.label.value,
+  );
+  const excluded = resolved?.exported === false;
+  const color = excluded
+    ? new vscode.ThemeColor('disabledForeground')
+    : label && new vscode.ThemeColor(label.color);
+  return {
+    icon: new vscode.ThemeIcon(status?.icon ?? DEFAULT_STATUS_ICON, color),
+    excluded,
+  };
+}
+
+/** Title, synopsis, metadata with its sources, words and file path. */
+function scribbleTooltip(
+  project: Project,
+  scribble: ScribbleFile,
+): vscode.MarkdownString {
+  const manifest = project.manifest;
+  const resolved = project.resolve(scribble.id);
+  const name = (id: string) =>
+    `*${escapeMarkdown(project.scribbles.get(id)?.title ?? id)}*`;
+  const tooltip = new vscode.MarkdownString();
+  tooltip.supportThemeIcons = true;
+  tooltip.supportHtml = true;
+  tooltip.appendMarkdown(`**${escapeMarkdown(scribble.title)}**\n\n`);
+  const synopsis = scribble.meta.synopsis?.trim();
+  if (synopsis) {
+    tooltip.appendMarkdown(
+      `${synopsis
+        .split(/\r?\n/)
+        .map((line) => `> ${escapeMarkdown(line)}`)
+        .join('\n')}\n\n`,
+    );
+  }
+  const lines: string[] = [];
+  if (manifest && resolved) {
+    const status = manifest.statuses.find(
+      (candidate) => candidate.id === resolved.status.value,
+    );
+    if (status) {
+      const from = sourcePhrase(resolved.status.source, name);
+      lines.push(
+        `Status: ${escapeMarkdown(status.label)}${from ? `, ${from}` : ''}`,
+      );
+    }
+    const label = manifest.labels.find(
+      (candidate) => candidate.id === resolved.label.value,
+    );
+    if (label) {
+      const from = sourcePhrase(resolved.label.source, name);
+      lines.push(
+        `Label: ${escapeMarkdown(label.label)}${from ? `, ${from}` : ''}`,
+      );
+    }
+  }
+  lines.push(formatWords(scribble.words) ?? 'No words yet');
+  const excluded = resolved && exclusionPhrase(resolved, name);
+  if (excluded) {
+    lines.push(excluded);
+  }
+  tooltip.appendMarkdown(`${lines.join('  \n')}\n\n`);
+  if (manifest) {
+    for (const { key, id } of unknownIds(scribble.meta, manifest)) {
+      tooltip.appendMarkdown(
+        `<span style="color:var(--vscode-editorWarning-foreground);">$(warning)</span> Unknown ${key} '${escapeMarkdown(id)}' in the front matter: it is not in ${MANIFEST_FILE}, so the ${key} is inherited.\n\n`,
+      );
+    }
+  }
+  const section = project.section(scribble.sectionId);
+  tooltip.appendMarkdown(
+    escapeMarkdown(
+      `${section ? `${section.folder}/` : ''}${scribble.fileName}`,
+    ),
+  );
+  return tooltip;
 }
 
 /** Escapes text for use inside markdown, without turning spaces into &nbsp;. */

@@ -39,6 +39,8 @@ export interface OutlineNode {
   description?: string;
   tooltip?: string;
   icon?: string;
+  /** ThemeColor id of the icon, if tinted. */
+  iconColor?: string;
   contextValue?: string;
   resourceUri?: string;
   command?: string;
@@ -112,6 +114,9 @@ export function createTestApi(
         }
         if (item.iconPath instanceof vscode.ThemeIcon) {
           node.icon = item.iconPath.id;
+          if (item.iconPath.color) {
+            node.iconColor = item.iconPath.color.id;
+          }
         }
         if (item.contextValue) {
           node.contextValue = item.contextValue;

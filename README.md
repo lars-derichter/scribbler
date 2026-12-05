@@ -7,7 +7,8 @@ the sidebar.
 ## Features
 
 - An **Outline** view with sections (Draft, Notes, Trash and your own) and
-  nested scribbles, with titles and word counts.
+  nested scribbles, with titles and word counts. Icons show each scribble's
+  status and label colour.
 - Add, rename and reorder scribbles with the keyboard or drag and drop. File
   names follow the titles.
 - A Trash to recover deleted scribbles.

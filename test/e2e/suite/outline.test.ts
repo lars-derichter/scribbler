@@ -48,13 +48,14 @@ suite('Outline', () => {
       ['Opening', 'Calm'],
     );
     const opening = byLabel(draft.children, 'Opening');
-    assert.equal(opening.icon, 'file-text');
+    assert.equal(opening.icon, 'circle-outline');
     assert.equal(opening.collapsible, 'expanded');
     assert.equal(opening.description, '8 words');
     assert.equal(opening.contextValue, 'scribble');
     assert.ok(opening.resourceUri?.endsWith(path.join('draft', 'opening.md')));
     assert.match(opening.tooltip ?? '', /Opening/);
-    assert.match(opening.tooltip ?? '', /draft\/opening\.md · 8 words/);
+    assert.match(opening.tooltip ?? '', /8 words/);
+    assert.match(opening.tooltip ?? '', /draft\/opening\.md$/);
     assert.deepEqual(
       opening.children.map((node) => [node.label, node.collapsible]),
       [['The Storm', 'none']],

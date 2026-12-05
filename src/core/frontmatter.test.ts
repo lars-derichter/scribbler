@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  frontMatterKeyLines,
   readScribbleMeta,
   setFrontMatter,
   splitFrontMatter,
@@ -283,5 +284,28 @@ describe('readScribbleMeta', () => {
       status: 'draft',
       label: 'anna',
     });
+  });
+});
+
+describe('frontMatterKeyLines', () => {
+  it('gives the file line of each top-level key', () => {
+    const text = '---\ntitle: A\n# note\nstatus: wip\nlabel: x\n---\n# A\n';
+    expect(frontMatterKeyLines(text)).toEqual({
+      title: 1,
+      status: 3,
+      label: 4,
+    });
+  });
+
+  it('counts lines the same with a BOM and CRLF', () => {
+    expect(
+      frontMatterKeyLines('\uFEFF---\r\nstatus: wip\r\n---\r\nText\r\n'),
+    ).toEqual({ status: 1 });
+  });
+
+  it('is empty without a valid block', () => {
+    expect(frontMatterKeyLines('# A\n')).toEqual({});
+    expect(frontMatterKeyLines('---\nstatus: [\n---\n')).toEqual({});
+    expect(frontMatterKeyLines('---\n- a\n---\n')).toEqual({});
   });
 });

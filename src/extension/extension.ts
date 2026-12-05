@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { ClickTracker } from '../core/clicks';
 import { registerFileCommands } from './commands/fileCommands';
+import { registerMetadataCommands } from './commands/metadataCommands';
 import { registerOpenCommands } from './commands/openCommands';
 import { registerOrderCommands } from './commands/orderCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
@@ -41,6 +42,7 @@ export async function activate(
   registerOrderCommands(services);
   registerSectionCommands(services);
   registerFileCommands(services);
+  registerMetadataCommands(services);
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);

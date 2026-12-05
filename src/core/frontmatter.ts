@@ -1,4 +1,4 @@
-import { Document, isMap } from 'yaml';
+import { Document, isMap, isScalar, LineCounter } from 'yaml';
 import { deepEqual, detectEol, isPlainObject } from './util';
 import { parseYaml, stringifyYaml } from './yamlText';
 
@@ -173,6 +173,32 @@ export function setFrontMatter(
 
 function withEol(text: string, eol: string): string {
   return eol === '\n' ? text : text.replace(/\r?\n/g, eol);
+}
+
+/**
+ * The 0-based lines in `text` of the top-level keys of its front matter, for
+ * diagnostics. Empty when there is no block or it is not a valid map.
+ */
+export function frontMatterKeyLines(text: string): Record<string, number> {
+  const block = findBlock(text);
+  if (!block) {
+    return {};
+  }
+  const lineCounter = new LineCounter();
+  const document = parseYaml(block.raw, { lineCounter });
+  const map: unknown = document.contents;
+  if (document.errors.length > 0 || !isMap(map)) {
+    return {};
+  }
+  const lines: Record<string, number> = {};
+  for (const pair of map.items) {
+    const key: unknown = pair.key;
+    if (isScalar(key) && key.range) {
+      // linePos is 1-based within the block; the opening fence is line 0.
+      lines[String(key.value)] = lineCounter.linePos(key.range[0]).line;
+    }
+  }
+  return lines;
 }
 
 /** Reads the known scribble keys from front matter data, ignoring wrong types. */

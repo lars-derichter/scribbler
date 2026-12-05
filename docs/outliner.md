@@ -11,7 +11,21 @@ nested.
 - **Scribbles** show their title: the first heading of the file, or the `title`
   in its front matter when the project uses `titleMode: frontmatter`. A file
   without a title shows its file name instead. The word count appears next to
-  the title; hover for the file name.
+  the title.
+- **The icon** of a scribble shows its status (a pencil for Draft, a check for
+  Revised, and so on), tinted with the colour of its label. A scribble without a
+  status or label of its own shows the one it inherits from its parent, its
+  section or the project.
+- **Excluded scribbles**, which an export leaves out, have a dimmed icon and
+  `excluded` after the word count.
+- **Hover** over a scribble for its synopsis, status, label, word count and file
+  name. For an inherited value the tooltip says where it comes from ("Status:
+  Draft, inherited from _Chapter 1_"), and for an excluded scribble why
+  ("Excluded from export by _Part 2_").
+- **A status or label that the project does not know**, such as a typo in the
+  front matter, is ignored: the scribble shows the inherited value instead. The
+  tooltip and the Problems panel warn about it, and the quick fix (Cmd+. or
+  Ctrl+. on the line) adds it to the project or removes it from the file.
 - **Errors in `scribbles.yaml`** appear as the first item of the outline. Click
   it to open the manifest at the problem. Until you fix it, the outline shows
   the last valid version.

@@ -46,6 +46,8 @@ folders without VS Code reloading the window. It also deletes
   mutate a project add their own copy in `suiteSetup` and remove it in
   `suiteTeardown`, so they never share state with other suites.
 - `projectAt(api, dir)` is the test API's view of the project in `dir`.
+- `findNode(api, dir, id)` finds a scribble or section node in that project's
+  part of the outline.
 - `read(file)`, `closeAllEditors()` and `waitFor(...)`.
 
 `TestApi` in `helpers.ts` mirrors `src/extension/testApi.ts` by hand, because
@@ -55,7 +57,8 @@ the e2e tsconfig does not include `src/`. Change both together.
 
 - `projects()`: every loaded project as plain data (sections, nodes, files on
   disk, manifest errors). `outline()`: the Outline view as `getChildren` and
-  `getTreeItem` return it (labels, descriptions, icons, context values).
+  `getTreeItem` return it (labels, descriptions, tooltips, icons and their
+  colours, context values).
 - `element(folder, id)` and `unlistedFile(folder, sectionId, file)`: tree
   elements to pass to commands, as a context menu would.
 - `selection()`, `select(folder, id)` and `selectionFlags()`: the view's

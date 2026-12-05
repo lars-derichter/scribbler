@@ -1,0 +1,34 @@
+# Fixture for the metadata e2e tests. Tests copy it before changing it.
+version: 1
+title: Metadata
+titleMode: heading
+defaults: { status: todo }
+statuses:
+  - { id: todo, label: To do, icon: circle-outline }
+  - { id: draft, label: Draft, icon: edit }
+  - { id: revised, label: Revised, icon: check }
+  - { id: final, label: Final, icon: pass-filled }
+labels:
+  - { id: anna, label: POV Anna, color: charts.red }
+  - { id: ben, label: POV Ben, color: charts.blue }
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: ch1
+        file: chapter-1.md
+        children:
+          - { id: sc1, file: scene-1.md }
+          - { id: sc2, file: scene-2.md }
+      - id: ch2
+        file: chapter-2.md
+        children:
+          - { id: sc3, file: scene-3.md }
+  - id: notes
+    title: Notes
+    folder: notes
+    defaults: { include: false }
+    children:
+      - { id: idea, file: ideas.md }
+  - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }

@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
+import type { ResolvedMeta } from '../../core/cascade';
 import {
+  frontMatterKeyLines,
   readScribbleMeta,
   type ScribbleMeta,
   splitFrontMatter,
@@ -11,6 +13,7 @@ import {
   type Section,
 } from '../../core/manifest';
 import { deriveTitle } from '../../core/markdown';
+import { MetaResolver } from '../../core/metadata';
 import { explicitTitle } from '../../core/naming';
 import { unlistedFiles } from '../../core/outlineFiles';
 import { walk } from '../../core/tree';
@@ -31,9 +34,24 @@ export interface ScribbleFile {
   title: string;
   /** The title the file sets itself, if any. */
   explicitTitle: string | undefined;
+  /**
+   * Front matter metadata. Like `words`, `keyLines` and `frontMatterError`,
+   * it comes from the editor's text while the file has unsaved changes;
+   * the titles always come from the file on disk.
+   */
   meta: ScribbleMeta;
   words: number;
+  /** 0-based lines of the front matter keys, for diagnostics. */
+  keyLines: Record<string, number>;
   frontMatterError?: string;
+}
+
+/** The text of an editor with unsaved changes to `uri`, if any. */
+export function unsavedText(uri: vscode.Uri): string | undefined {
+  const key = uri.toString();
+  return vscode.workspace.textDocuments
+    .find((document) => document.isDirty && document.uri.toString() === key)
+    ?.getText();
 }
 
 export type ManifestState = 'unchanged' | 'loaded' | 'error';
@@ -56,6 +74,7 @@ export class Project implements vscode.Disposable {
   readonly folderFiles = new Map<string, string[]>();
 
   private brokenText: string | undefined;
+  private resolver: MetaResolver | undefined;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(readonly folder: vscode.WorkspaceFolder) {
@@ -72,6 +91,31 @@ export class Project implements vscode.Disposable {
 
   dispose(): void {
     this.scribbles.clear();
+  }
+
+  /**
+   * The resolved cascading metadata of a node, with status and label ids
+   * the manifest does not know ignored. Undefined for unknown nodes.
+   */
+  resolve(nodeId: string): ResolvedMeta | undefined {
+    return this.metaResolver()?.resolve(nodeId);
+  }
+
+  /** The cascade over the current manifest and files; see `MetaResolver`. */
+  metaResolver(): MetaResolver | undefined {
+    if (!this.manifest) {
+      return undefined;
+    }
+    if (!this.resolver) {
+      const meta = new Map(
+        [...this.scribbles.values()].map((scribble) => [
+          scribble.id,
+          scribble.meta,
+        ]),
+      );
+      this.resolver = new MetaResolver(this.manifest, meta);
+    }
+    return this.resolver;
   }
 
   /**
@@ -116,6 +160,7 @@ export class Project implements vscode.Disposable {
     }
     this.manifest = result.manifest;
     this.manifestText = text;
+    this.resolver = undefined;
     this.brokenText = undefined;
     this.errors = [];
     return 'loaded';
@@ -229,6 +274,9 @@ export class Project implements vscode.Disposable {
         changed = true;
       }
     }
+    if (changed) {
+      this.resolver = undefined;
+    }
     return changed;
   }
 
@@ -249,6 +297,9 @@ export class Project implements vscode.Disposable {
       }
     }
     const { data, body, error } = splitFrontMatter(text ?? '');
+    // Metadata and words follow unsaved changes; titles stay as saved.
+    const live = text === undefined ? undefined : unsavedText(uri);
+    const current = live === undefined ? undefined : splitFrontMatter(live);
     const scribble: ScribbleFile = {
       id,
       sectionId,
@@ -266,11 +317,13 @@ export class Project implements vscode.Disposable {
         body,
         data,
       }),
-      meta: readScribbleMeta(data),
-      words: text === undefined ? 0 : countWords(text),
+      meta: readScribbleMeta(current?.data ?? data),
+      words: countWords(live ?? text ?? ''),
+      keyLines: frontMatterKeyLines(live ?? text ?? ''),
     };
-    if (error) {
-      scribble.frontMatterError = error;
+    const problem = current ? current.error : error;
+    if (problem) {
+      scribble.frontMatterError = problem;
     }
     return scribble;
   }

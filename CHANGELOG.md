@@ -37,3 +37,7 @@ and this project adheres to
 - The outline follows changes on disk. Missing files show a warning with Locate
   File… and Remove from Outline; unlisted markdown files appear under Unlisted
   files with Add to Outline.
+- Scribble icons show the status, tinted with the label colour; scribbles
+  excluded from export are dimmed. Tooltips show the synopsis, status and label
+  with where inherited values come from. Unknown statuses and labels in front
+  matter get a warning with quick fixes.

@@ -163,6 +163,16 @@
         "command": "scribbles.removeFromOutline",
         "title": "Remove from Outline",
         "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.addMetaId",
+        "title": "Add Status or Label to Project",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.removeMetaKey",
+        "title": "Remove Status or Label from Scribble",
+        "category": "Scribbles"
       }
     ],
     "viewsContainers": {
@@ -292,6 +302,14 @@
         {
           "command": "scribbles.removeFromOutline",
           "when": "scribbles.hasProject && scribbles.selection.missing"
+        },
+        {
+          "command": "scribbles.addMetaId",
+          "when": "false"
+        },
+        {
+          "command": "scribbles.removeMetaKey",
+          "when": "false"
         }
       ],
       "view/title": [

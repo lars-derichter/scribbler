@@ -47,6 +47,8 @@ export interface OutlineNode {
   description?: string;
   tooltip?: string;
   icon?: string;
+  /** ThemeColor id of the icon, if tinted. */
+  iconColor?: string;
   contextValue?: string;
   resourceUri?: string;
   command?: string;
@@ -178,6 +180,33 @@ export function projectAt(api: TestApi, dir: string): PlainProject | undefined {
   return api
     .projects()
     .find((project) => project.folder === vscode.Uri.file(dir).fsPath);
+}
+
+/** Finds a node in the outline of the project folder `dir`. */
+export async function findNode(
+  api: TestApi,
+  dir: string,
+  id: string,
+): Promise<OutlineNode | undefined> {
+  const name = path.basename(dir);
+  const roots = await api.outline();
+  // With several projects, each one has its own top-level node.
+  const projectNode = roots.find(
+    (node) => node.kind === 'project' && node.id.includes(`/${name}|`),
+  );
+  const search = (nodes: OutlineNode[]): OutlineNode | undefined => {
+    for (const node of nodes) {
+      if (node.id === id) {
+        return node;
+      }
+      const found = search(node.children);
+      if (found) {
+        return found;
+      }
+    }
+    return undefined;
+  };
+  return search(projectNode ? projectNode.children : roots);
 }
 
 export function read(file: string): string {
