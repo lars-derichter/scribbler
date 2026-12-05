@@ -17,3 +17,7 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
 - **M2 afgerond:** kernmodel in zes commits. Een QC-agent vond tien problemen,
   waarvan drie met risico op dataverlies; negen fix-commits later alles groen.
   Zie [mijlpalen/M2-core.md](mijlpalen/M2-core.md).
+- **M3 afgerond:** outliner in zeven commits (46 e2e-tests). De manager vond bij
+  hercontrole een flaky e2e-test. Op vraag van Lars gepauzeerd na M3; de
+  QC-review van M3 volgt na de pauze. Zie
+  [mijlpalen/M3-outliner.md](mijlpalen/M3-outliner.md).
