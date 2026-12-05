@@ -1,0 +1,235 @@
+import { describe, expect, it } from 'vitest';
+import { countWords } from './wordcount';
+
+describe('countWords', () => {
+  describe('plain text', () => {
+    it.each([
+      ['', 0],
+      ['   \n\t\n  ', 0],
+      ['one', 1],
+      ['The quick brown fox', 4],
+      ['  leading and trailing  ', 3],
+      ['tabs\tand\nnewlines\r\nmixed', 4],
+      ['non\u00a0breaking space', 3],
+    ])('counts %j as %i', (input, expected) => {
+      expect(countWords(input)).toBe(expected);
+    });
+
+    it('counts across paragraphs', () => {
+      expect(countWords('First paragraph here.\n\nSecond one.')).toBe(5);
+    });
+
+    it('ignores punctuation that stands alone', () => {
+      expect(countWords('Wait - what ? ... yes !')).toBe(3);
+      expect(countWords('A — dash and a – dash')).toBe(5);
+    });
+
+    it('counts numbers as words', () => {
+      expect(countWords('In 2026 we wrote 1,000 words and 3.5 pages')).toBe(9);
+    });
+  });
+
+  describe('word boundaries', () => {
+    it('counts hyphenated words once', () => {
+      expect(countWords('a well-known state-of-the-art fact')).toBe(4);
+    });
+
+    it('counts contractions once', () => {
+      expect(countWords("don't won't it's l'amour")).toBe(4);
+    });
+
+    it('counts words in any script', () => {
+      expect(countWords('café naïve façade')).toBe(3);
+      expect(countWords('Ελληνικά κείμενα')).toBe(2);
+      expect(countWords('Привет мир')).toBe(2);
+      expect(countWords('מילה אחת')).toBe(2);
+    });
+
+    it('treats unspaced CJK text as one token', () => {
+      expect(countWords('日本語の文章')).toBe(1);
+    });
+
+    it('does not count emoji or symbols on their own', () => {
+      expect(countWords('hello 👋 world → done')).toBe(3);
+    });
+  });
+
+  describe('YAML front matter', () => {
+    it('ignores front matter at the start', () => {
+      const md = '---\ntitle: The Storm\nstatus: draft\n---\nIt was dark.';
+      expect(countWords(md)).toBe(3);
+    });
+
+    it('accepts ... as the closing fence', () => {
+      expect(countWords('---\ntitle: X\n...\nBody text')).toBe(2);
+    });
+
+    it('handles empty front matter', () => {
+      expect(countWords('---\n---\nBody')).toBe(1);
+    });
+
+    it('handles front matter with CRLF line endings and a BOM', () => {
+      expect(countWords('\uFEFF---\r\ntitle: X\r\n---\r\nBody text')).toBe(2);
+    });
+
+    it('handles front matter without a body', () => {
+      expect(countWords('---\ntitle: Only metadata\n---')).toBe(0);
+    });
+
+    it('only treats a block at the very start as front matter', () => {
+      const md = 'Intro line\n\n---\ntitle: not front matter\n---\n';
+      expect(countWords(md)).toBe(6);
+    });
+
+    it('counts an unclosed opening fence as text', () => {
+      expect(countWords('---\nno closing fence here')).toBe(4);
+    });
+  });
+
+  describe('HTML', () => {
+    it('ignores HTML comments', () => {
+      expect(countWords('before <!-- hidden note --> after')).toBe(2);
+    });
+
+    it('ignores multi-line comments', () => {
+      expect(countWords('one\n<!--\nhidden\nlines\n-->\ntwo')).toBe(2);
+    });
+
+    it('ignores Scrivenings boundary markers', () => {
+      const md =
+        '<!-- scribble:k3f9 -->\n# Opening\n\nText.\n<!-- scribble:p2q8 -->\nMore.';
+      expect(countWords(md)).toBe(3);
+    });
+
+    it('ignores an unclosed comment to the end', () => {
+      expect(countWords('visible <!-- never closed\nstill hidden')).toBe(1);
+    });
+
+    it('ignores tags but counts their content', () => {
+      expect(countWords('<span class="x">styled words</span> here')).toBe(3);
+      expect(countWords('line<br>break')).toBe(2);
+      expect(countWords('<div>\nblock\n</div>')).toBe(1);
+    });
+
+    it('ignores entities', () => {
+      expect(countWords('Tom &amp; Jerry &#8212; &#x2014; &nbsp;')).toBe(2);
+    });
+  });
+
+  describe('markdown syntax', () => {
+    it('ignores heading markers', () => {
+      expect(countWords('# Chapter One\n\n### Scene')).toBe(3);
+      expect(countWords('##')).toBe(0);
+    });
+
+    it('ignores setext underlines and thematic breaks', () => {
+      expect(countWords('Title\n=====\n\nSub\n---\n\n***\n___\n- - -')).toBe(2);
+    });
+
+    it('ignores emphasis markers', () => {
+      expect(countWords('*one* **two** ***three*** _four_ __five__')).toBe(5);
+      expect(countWords('~~struck~~ text')).toBe(2);
+      expect(countWords('spaced * stars * and _ underscores _')).toBe(4);
+    });
+
+    it('ignores blockquote markers', () => {
+      expect(countWords('> quoted text\n> > nested quote\n>')).toBe(4);
+    });
+
+    it('ignores unordered list markers', () => {
+      expect(countWords('- one\n* two\n+ three\n  - nested four')).toBe(5);
+    });
+
+    it('ignores ordered list markers', () => {
+      expect(countWords('1. first\n2. second\n10) tenth')).toBe(3);
+    });
+
+    it('ignores task list checkboxes', () => {
+      expect(countWords('- [ ] todo item\n- [x] done item\n1. [X] ok')).toBe(5);
+    });
+
+    it('keeps text that only looks like a list marker mid-line', () => {
+      expect(countWords('Chapter 1. Begins')).toBe(3);
+    });
+
+    it('counts table cells separately and ignores separator rows', () => {
+      const md = '| Name | Role |\n|---|:---:|\n|Anna|Lead|';
+      expect(countWords(md)).toBe(4);
+    });
+
+    it('counts inline code content', () => {
+      expect(countWords('run `npm test` now')).toBe(4);
+    });
+
+    it('ignores code fence lines but counts the code', () => {
+      expect(countWords('```js\nconst x = 1;\n```\n~~~\nplain\n~~~')).toBe(4);
+    });
+
+    it('ignores escaped syntax characters', () => {
+      expect(countWords('\\* not a list \\# not a heading')).toBe(6);
+    });
+  });
+
+  describe('links and images', () => {
+    it('counts link text and ignores the URL', () => {
+      expect(countWords('see [the docs](https://example.com/a/b) here')).toBe(
+        4,
+      );
+    });
+
+    it('ignores link titles', () => {
+      expect(countWords('[text](https://example.com "A long title")')).toBe(1);
+    });
+
+    it('handles URLs with parentheses', () => {
+      expect(
+        countWords('[Foo](https://en.wikipedia.org/wiki/Foo_(bar)) end'),
+      ).toBe(2);
+    });
+
+    it('counts image alt text and ignores the path', () => {
+      expect(countWords('![A stormy sea](img/storm.png)')).toBe(3);
+      expect(countWords('![](img/storm.png)')).toBe(0);
+    });
+
+    it('counts reference link text', () => {
+      expect(countWords('a [full ref][docs] and [collapsed][] link')).toBe(6);
+    });
+
+    it('ignores reference link definitions', () => {
+      expect(countWords('Text.\n\n[docs]: https://example.com "Docs"')).toBe(1);
+    });
+
+    it('counts an autolink as one word', () => {
+      expect(countWords('visit <https://example.com/path> today')).toBe(3);
+    });
+
+    it('ignores footnote references but counts footnote text', () => {
+      expect(countWords('A claim.[^1]\n\n[^1]: The source.')).toBe(4);
+    });
+  });
+
+  it('counts a realistic scribble', () => {
+    const md = [
+      '---',
+      'title: The Storm',
+      'status: draft',
+      'synopsis: Anna reaches the harbour.',
+      '---',
+      '<!-- scribble:p2q8 -->',
+      '# The Storm',
+      '',
+      'Anna ran down to the *harbour*, where the [ferry](https://ferry.example)',
+      'had already left. She thought:',
+      '',
+      '> Not again.',
+      '',
+      '- rope',
+      '- lantern',
+      '',
+    ].join('\n');
+    // The Storm (2) + Anna ran down to the harbour, where the ferry (9)
+    // + had already left. She thought: (5) + Not again. (2) + rope lantern (2)
+    expect(countWords(md)).toBe(20);
+  });
+});
