@@ -125,9 +125,10 @@ after you stop, without saving. Front matter, comments, link addresses and
 markdown syntax are not counted.
 
 **Set Word Target…** sets how many words a scribble should get; leave the box
-empty to remove the target. Separators are fine: `1,500` is read as 1500. With a
-target, the outline shows the progress (`350 / 1,000 words`) and the tooltip the
-percentage.
+empty to remove the target. Thousands separators are fine: `1,500`, `1.500` and
+`1 500` are read as 1500. A separator anywhere else is an error, so `2.5` is
+refused rather than read as 25. With a target, the outline shows the progress
+(`350 / 1,000 words`) and the tooltip the percentage.
 
 For the whole project, set a **project target** (all sections except the Trash)
 and a **session target** (words to add per day) in the Inspector's project

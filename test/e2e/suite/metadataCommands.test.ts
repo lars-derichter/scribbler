@@ -178,6 +178,14 @@ suite('Metadata commands', () => {
     api.prompter.queue('');
     await runOn('setTarget', 'sc3');
     assert.doesNotMatch(scene(3), /target/);
+
+    // A separator outside a thousands position is an error, not 25.
+    api.prompter.queue('2.5');
+    await assert.rejects(
+      async () => runOn('setTarget', 'sc3'),
+      /Invalid input '2\.5': Enter a whole number of words/,
+    );
+    assert.doesNotMatch(scene(3), /target/);
   });
 
   test('a file that cannot be written does not stop the others', async () => {
