@@ -148,7 +148,10 @@ export function setFrontMatter(
   text: string,
   changes: Record<string, unknown>,
 ): string {
-  const eol = detectEol(text);
+  // Fences end in LF or CRLF (see findBlock): a CR-only text gets LF here,
+  // or its new front matter would not be front matter.
+  const detected = detectEol(text);
+  const eol = detected === '\r' ? '\n' : detected;
   const block = findBlock(text);
 
   if (block === 'unclosed') {

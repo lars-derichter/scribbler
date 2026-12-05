@@ -351,6 +351,19 @@ describe('splitTextByHeadings', () => {
     );
   });
 
+  it('keeps CR line endings', () => {
+    expect(
+      splitTextByHeadings('# T\r\rIntro\r\r## A\rx\r## B\ry', 2, 'heading'),
+    ).toEqual({
+      ok: true,
+      original: '# T\r\rIntro\r',
+      parts: [
+        { title: 'A', body: 'x\r' },
+        { title: 'B', body: 'y\r' },
+      ],
+    });
+  });
+
   it('leaves an original with only its title when the intro is empty', () => {
     expect(splitTextByHeadings('# T\n\n## A\nx\n', 2, 'heading')).toEqual({
       ok: true,

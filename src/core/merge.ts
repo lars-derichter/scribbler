@@ -21,7 +21,7 @@ import {
   type TreeResult,
   walk,
 } from './tree';
-import { detectEol } from './util';
+import { detectEol, type Eol } from './util';
 
 /** A scribble merged into the target. */
 export interface MergeSource {
@@ -35,6 +35,8 @@ export interface MergeOptions {
   /** Keep each merged scribble's title as a heading. */
   keepTitles: boolean;
   titleMode: TitleMode;
+  /** The whole file's line ending; detected on the target when not given. */
+  eol?: Eol;
 }
 
 /**
@@ -51,7 +53,7 @@ export function mergeBodies(
   others: readonly MergeSource[],
   options: MergeOptions,
 ): string {
-  const eol = detectEol(target);
+  const eol = options.eol ?? detectEol(target);
   const targetLevel =
     options.titleMode === 'heading' ? (getTitleHeading(target)?.level ?? 1) : 1;
   const level = Math.min(targetLevel + 1, 6);
@@ -108,7 +110,7 @@ export function mergeTexts(
           body: splitFrontMatter(other.text).body,
           title: other.title,
         })),
-        options,
+        { ...options, eol: detectEol(target) },
       ),
   };
 }

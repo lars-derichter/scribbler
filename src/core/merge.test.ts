@@ -43,6 +43,22 @@ describe('mergeTexts', () => {
     expect(result).toEqual({ ok: true, text: crlf(fixture('keep.md')) });
   });
 
+  it('takes the line ending from the whole target, CR included', () => {
+    const other = [{ text: '# X\n\nx\n', title: 'X', name: 'x.md' }];
+    const options = { ...heading, keepTitles: false };
+    // A one-line body says nothing; the front matter does.
+    expect(
+      mergeTexts('---\r\nstatus: x\r\n---\r\nOne line', other, options),
+    ).toEqual({
+      ok: true,
+      text: '---\r\nstatus: x\r\n---\r\nOne line\r\n\r\nx\r\n',
+    });
+    expect(mergeTexts('# T\r\rBody\r', other, options)).toEqual({
+      ok: true,
+      text: '# T\r\rBody\r\rx\r',
+    });
+  });
+
   it('refuses front matter without a closing fence', () => {
     expect(
       mergeTexts(

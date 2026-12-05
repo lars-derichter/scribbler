@@ -106,6 +106,12 @@ describe('splitFrontMatter', () => {
 });
 
 describe('setFrontMatter', () => {
+  it('writes LF fences into a CR-only text, so they still parse', () => {
+    const text = setFrontMatter('# T\rBody\r', { status: 'draft' });
+    expect(text).toBe('---\nstatus: draft\n---\n# T\rBody\r');
+    expect(splitFrontMatter(text).data).toEqual({ status: 'draft' });
+  });
+
   const doc = [
     '---',
     '# Scene metadata',

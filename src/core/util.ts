@@ -37,7 +37,19 @@ function definedKeys(object: Record<string, unknown>): string[] {
   return Object.keys(object).filter((key) => object[key] !== undefined);
 }
 
-/** Detects the line ending of a text: CRLF if any line uses it, else LF. */
-export function detectEol(text: string): '\n' | '\r\n' {
-  return text.includes('\r\n') ? '\r\n' : '\n';
+/** A line ending. */
+export type Eol = '\n' | '\r\n' | '\r';
+
+/**
+ * Detects the line ending of a text: CRLF if any line uses it, else LF if
+ * any line uses it, else CR if any line uses it, else LF.
+ */
+export function detectEol(text: string): Eol {
+  if (text.includes('\r\n')) {
+    return '\r\n';
+  }
+  if (text.includes('\n')) {
+    return '\n';
+  }
+  return text.includes('\r') ? '\r' : '\n';
 }

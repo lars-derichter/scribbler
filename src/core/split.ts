@@ -16,7 +16,7 @@ import {
   setTitle,
   shiftHeadings,
 } from './markdown';
-import { detectEol } from './util';
+import { detectEol, type Eol } from './util';
 
 /** Why a split was refused. */
 export type SplitRefusal = 'frontmatter' | 'title' | 'empty';
@@ -158,7 +158,7 @@ export function splitScribbleText(input: {
   title: string | undefined;
   body: string;
   meta: CascadingMeta;
-  eol: '\n' | '\r\n';
+  eol: Eol;
 }): string {
   const { titleMode, body, eol } = input;
   const meta = {
@@ -244,11 +244,13 @@ export interface HeadingPart {
  * Splits a body at every top-level heading of `level` (headings in code
  * blocks do not count). `intro` is the text before the first one, as
  * written; without headings of that level it is the whole body and there
- * are no parts.
+ * are no parts. `eol` is the line ending of the whole file, detected on the
+ * body when not given.
  */
 export function splitByHeadings(
   body: string,
   level: number,
+  eol: Eol = detectEol(body),
 ): { intro: string; parts: HeadingPart[] } {
   const headings = getHeadings(body).filter(
     (heading) => heading.level === level,
@@ -259,7 +261,6 @@ export function splitByHeadings(
   }
   const lines = rawLines(body);
   const slice = (from: number, to: number) => lines.slice(from, to).join('');
-  const eol = detectEol(body);
   return {
     intro: slice(0, first.startLine),
     parts: headings.map((heading, i) => ({
@@ -320,7 +321,8 @@ export function splitTextByHeadings(
   if (!split) {
     return { ok: false, message: UNCLOSED };
   }
-  const { intro, parts } = splitByHeadings(split.rest, level);
+  const eol = detectEol(text);
+  const { intro, parts } = splitByHeadings(split.rest, level, eol);
   if (parts.length === 0) {
     return {
       ok: false,
@@ -329,7 +331,7 @@ export function splitTextByHeadings(
   }
   return {
     ok: true,
-    original: closeText(split.head + intro, detectEol(text)),
+    original: closeText(split.head + intro, eol),
     parts,
   };
 }
