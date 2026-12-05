@@ -18,7 +18,7 @@ the sidebar.
   project and per day, and a status bar count with today's session words.
 - Split a scribble at the cursor (Cmd+Alt+K or Ctrl+Alt+K), with a selection as
   the new title, or into one scribble per heading. Merge selected scribbles into
-  one.
+  one. Both can be undone in one step.
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.

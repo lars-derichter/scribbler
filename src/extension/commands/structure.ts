@@ -5,6 +5,9 @@ import { showInfo, UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { Services } from '../services';
 
+/** The command that undoes the last split or merge. */
+export const UNDO_COMMAND = 'scribbles.undoSplitOrMerge';
+
 /**
  * Saves every document of `uris` that has unsaved changes: split and merge
  * work on the saved text. A file that is not UTF-8 on disk, or not saved as
@@ -33,9 +36,19 @@ export async function saveFirst(uris: readonly vscode.Uri[]): Promise<void> {
   }
 }
 
-/** Shows the outcome of a split or merge. */
-export function reportDone(message: string): void {
-  showInfo(message);
+/** Shows the outcome of a split or merge with an Undo button. */
+export function offerUndo(
+  project: Project,
+  snapshotId: number,
+  message: string,
+): void {
+  showInfo(message, [
+    {
+      title: 'Undo',
+      run: () =>
+        vscode.commands.executeCommand(UNDO_COMMAND, project.key, snapshotId),
+    },
+  ]);
 }
 
 export function plural(count: number, word = 'scribble'): string {

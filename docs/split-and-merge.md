@@ -6,7 +6,8 @@ between files.
 
 Split and merge work on saved text. Before they change anything, Scribbles saves
 every scribble involved that has unsaved changes. If a save fails, nothing
-changes.
+changes. Every split and merge either completes or leaves all files and the
+outline as they were, and you can undo it in one step.
 
 ## Split at the cursor
 
@@ -38,11 +39,11 @@ title heading, or when only blank lines follow it. A message says why.
 
 Scrivener splits with Cmd+K, but in VS Code Cmd+K (Ctrl+K) starts a chord such
 as Cmd+K Cmd+S, so Scribbles uses **Cmd+Alt+K** on macOS and **Ctrl+Alt+K** on
-Windows and Linux. VS Code itself does not use these keys in the editor. It
-works only while a scribble's editor has the focus. Some extensions (Bookmarks,
-for one) use the same keys, and on some Windows keyboard layouts Ctrl+Alt+K
-types a character (Ctrl+Alt is AltGr there). To change it, open **Keyboard
-Shortcuts** and search for `scribbles.splitAtCursor`.
+Windows and Linux. VS Code's default shortcuts do not use these keys in a text
+editor. The shortcut works only while a scribble's editor has the focus. Some
+extensions (Bookmarks, for one) use the same keys, and on some Windows keyboard
+layouts Ctrl+Alt+K types a character (Ctrl+Alt is AltGr there). To change it,
+open **Keyboard Shortcuts** and search for `scribbles.splitAtCursor`.
 
 ## Split with a selection as the title
 
@@ -117,3 +118,23 @@ Then:
 Scribbles does not merge scribbles from different projects, scribbles in the
 Trash, scribbles whose file is missing, or unlisted files. A message says which
 one stands in the way.
+
+## Undo a split or merge
+
+After a split or merge, a notification says what happened ("Split 'The Storm'
+into 2 scribbles", "Merged 3 scribbles into 'The Storm'") and has an **Undo**
+button. **Scribbles: Undo Last Split or Merge** in the Command Palette does the
+same. Undo puts every file and the outline back exactly as they were: the
+original text returns, scribbles a split created are deleted (their editors
+close), and merged scribbles come back from the Trash with their children.
+
+Scribbles remembers one split or merge per project: the last one. A new split or
+merge takes its place. Undo also refuses, and changes nothing, when one of the
+files involved or the outline changed after the split or merge, for example
+because you typed in the new scribble and saved it or moved a scribble. The
+message names what changed; undo those changes first, or restore the old text by
+hand (merged scribbles stay in the Trash until you empty it). A file with
+unsaved changes has to be saved or reverted before undo can check it.
+
+VS Code's own Undo (Cmd+Z, Ctrl+Z) does not undo a split or merge: it works
+inside one editor, and a split or merge changes several files.

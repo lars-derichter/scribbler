@@ -89,6 +89,14 @@ writes the result with `updateManifestDocument`. Titles and metadata come from
 each file: `splitFrontMatter`, then `deriveTitle` and `readScribbleMeta`, then
 `resolveMeta` with the ancestors' metadata for what the tree and inspector show.
 
+Split and merge go through the same transaction (`applyEdit` in
+`src/extension/project/transaction.ts`), which can also rewrite existing files:
+new files, rewrites, moves and the manifest are written in that order and undone
+on failure. Each split or merge records an `UndoSnapshot`
+(`src/extension/project/undo.ts`): the manifest and rewritten files as they
+were, and a hash of every file it touched, so that undo can check nothing
+changed since before it puts the old versions back.
+
 `ProjectManager.onDidChange` fires when a project changed and every view
 redraws. Typing in a scribble counts its unsaved text a moment after the last
 keystroke; when only the word count changed, `onDidChangeWords` fires instead,

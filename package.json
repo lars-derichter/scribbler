@@ -220,6 +220,11 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.undoSplitOrMerge",
+        "title": "Undo Last Split or Merge",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.addMetaId",
         "title": "Add Status or Label to Project",
         "category": "Scribbles"
@@ -408,6 +413,10 @@
         {
           "command": "scribbles.mergeScribbles",
           "when": "scribbles.hasProject && scribbles.selection.multipleScribbles"
+        },
+        {
+          "command": "scribbles.undoSplitOrMerge",
+          "when": "scribbles.hasProject"
         },
         {
           "command": "scribbles.addMetaId",

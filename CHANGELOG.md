@@ -70,3 +70,6 @@ and this project adheres to
   outline order, keeping their titles as headings or discarding them. The merged
   scribbles move to the Trash unchanged; their children move to the first
   scribble.
+- Undo for split and merge: the notification's Undo button or Undo Last Split or
+  Merge restores the files and the outline exactly, unless one of them changed
+  since.

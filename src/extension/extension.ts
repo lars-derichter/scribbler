@@ -10,6 +10,7 @@ import { registerProjectCommands } from './commands/projectCommands';
 import { registerScribbleCommands } from './commands/scribbleCommands';
 import { registerSectionCommands } from './commands/sectionCommands';
 import { registerSplitCommands } from './commands/splitCommands';
+import { registerUndoCommands } from './commands/undoCommands';
 import { InspectorView } from './inspector/inspectorView';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
@@ -57,6 +58,7 @@ export async function activate(
   registerMetadataCommands(services);
   registerSplitCommands(services);
   registerMergeCommands(services);
+  registerUndoCommands(services);
   const inspector = new InspectorView(
     context.extensionUri,
     manager,

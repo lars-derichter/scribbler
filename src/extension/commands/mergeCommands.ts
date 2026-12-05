@@ -11,7 +11,7 @@ import type { Project } from '../project/project';
 import { applyEdit, type FileMove, movesFor } from '../project/transaction';
 import { hashFile } from '../project/undo';
 import { registerCommand, type Services } from '../services';
-import { plural, reportDone, saveFirst, selectQuietly } from './structure';
+import { offerUndo, plural, saveFirst, selectQuietly } from './structure';
 
 export function registerMergeCommands(services: Services): void {
   registerCommand(services, 'scribbles.mergeScribbles', (arg, args) =>
@@ -102,7 +102,7 @@ async function mergeScribbles(
       { id: 'discard', label: 'Discard titles' },
     ],
     {
-      title: `Merge ${plural(ids.length)} into '${targetTitle}'`,
+      title: `Merge ${plural(otherIds.length)} into '${targetTitle}'`,
       placeHolder: 'What happens to the titles of the merged scribbles?',
     },
   );
@@ -114,7 +114,7 @@ async function mergeScribbles(
   // Saving can rename files to match new titles: wait for that.
   await project.run(() => Promise.resolve());
 
-  let done = false;
+  let snapshotId: number | undefined;
   await project.run(() =>
     applyEdit(services.manager, project, async (state) => {
       const { sections, titleMode } = state.manifest;
@@ -176,7 +176,6 @@ async function mergeScribbles(
         tree.sections,
         findNode(tree.sections, targetId)?.sectionId ?? '',
       );
-      done = true;
       return {
         manifest: { ...state.manifest, sections: tree.sections },
         folders: [trash, home].flatMap((section) =>
@@ -185,7 +184,7 @@ async function mergeScribbles(
         rewrites,
         moves,
         onApplied: (manifest) => {
-          services.undo.record(project, {
+          snapshotId = services.undo.record(project, {
             kind: 'merge',
             title: targetTitle,
             nodeId: targetId,
@@ -198,8 +197,12 @@ async function mergeScribbles(
       };
     }),
   );
-  if (done) {
-    reportDone(`Merged ${plural(otherIds.length)} into '${targetTitle}'`);
+  if (snapshotId !== undefined) {
+    offerUndo(
+      project,
+      snapshotId,
+      `Merged ${plural(otherIds.length)} into '${targetTitle}'`,
+    );
     await selectQuietly(services, project, targetId);
   }
 }

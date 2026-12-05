@@ -109,7 +109,7 @@ suite('Merge', () => {
 
     assert.equal(
       api.prompter.picks.at(-1)?.title,
-      "Merge 2 scribbles into 'The Storm'",
+      "Merge 1 scribble into 'The Storm'",
     );
     assert.equal(
       read(file('draft', 'the-storm.md')),

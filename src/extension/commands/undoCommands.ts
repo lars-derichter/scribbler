@@ -1,0 +1,28 @@
+import { showStatus, UserError } from '../notify';
+import { pickProject, registerCommand, type Services } from '../services';
+import { selectQuietly, UNDO_COMMAND } from './structure';
+
+export function registerUndoCommands(services: Services): void {
+  // The Undo button passes the project and the operation it belongs to;
+  // the palette passes nothing.
+  registerCommand(services, UNDO_COMMAND, async (key, id) => {
+    const project =
+      typeof key === 'string'
+        ? services.manager.get(key)
+        : await pickProject(services);
+    if (!project) {
+      throw new UserError('There is no Scribbles project in this workspace.');
+    }
+    const snapshot = await services.undo.undo(
+      services.manager,
+      project,
+      typeof id === 'number' ? id : undefined,
+    );
+    showStatus(
+      snapshot.kind === 'split'
+        ? `Undid the split of '${snapshot.title}'`
+        : `Undid the merge into '${snapshot.title}'`,
+    );
+    await selectQuietly(services, project, snapshot.nodeId);
+  });
+}

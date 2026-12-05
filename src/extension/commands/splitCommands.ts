@@ -30,7 +30,7 @@ import type { ScribbleElement } from '../outline/outlineProvider';
 import type { Project, ScribbleFile } from '../project/project';
 import { applyEdit, takenNames } from '../project/transaction';
 import { registerCommand, type Services } from '../services';
-import { plural, reportDone, saveFirst, selectQuietly } from './structure';
+import { offerUndo, plural, saveFirst, selectQuietly } from './structure';
 
 export function registerSplitCommands(services: Services): void {
   registerCommand(services, 'scribbles.splitAtCursor', () =>
@@ -107,6 +107,7 @@ async function applySplit(
   },
 ): Promise<{ ids: string[]; uris: vscode.Uri[] } | undefined> {
   let created: { ids: string[]; uris: vscode.Uri[] } | undefined;
+  let snapshotId = 0;
   await project.run(() =>
     applyEdit(services.manager, project, async (state) => {
       const { sections } = state.manifest;
@@ -164,7 +165,7 @@ async function applySplit(
         creates,
         rewrites,
         onApplied: (manifest) => {
-          services.undo.record(project, {
+          snapshotId = services.undo.record(project, {
             kind: 'split',
             title: input.title,
             nodeId: input.nodeId,
@@ -178,7 +179,11 @@ async function applySplit(
     }),
   );
   if (created) {
-    reportDone(`Split '${input.title}' into ${plural(input.parts.length + 1)}`);
+    offerUndo(
+      project,
+      snapshotId,
+      `Split '${input.title}' into ${plural(input.parts.length + 1)}`,
+    );
   }
   return created;
 }
