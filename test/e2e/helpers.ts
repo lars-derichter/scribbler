@@ -110,6 +110,8 @@ export interface TestApi {
   setClock(now: (() => number) | undefined): void;
   failWrites(fail: ((path: string) => boolean) | undefined): void;
   select(folder: string, id: string): Promise<void>;
+  selectQuietly(folder: string, id: string): Promise<boolean>;
+  outlineVisible(): boolean;
   selectionFlags(): Record<string, boolean>;
   statusBar(): { visible: boolean; text: string; tooltip: string };
   inspector: {

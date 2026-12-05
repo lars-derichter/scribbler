@@ -190,4 +190,27 @@ suite('Merge', () => {
     }
     await waitFor(() => api.selectionFlags().multipleScribbles === true);
   });
+
+  test('selecting a new scribble afterwards never reopens a hidden view', async () => {
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await waitFor(() => api.outlineVisible());
+    // The view does not know the scribble yet, as right after a split: the
+    // select retries until it shows up.
+    const pending = api.selectQuietly(dir, 'late');
+    await vscode.commands.executeCommand('workbench.action.closeSidebar');
+    await waitFor(() => !api.outlineVisible());
+    fs.writeFileSync(file('draft', 'late.md'), '# Late\n');
+    const manifest = file('scribbles.yaml');
+    fs.writeFileSync(
+      manifest,
+      read(manifest).replace(
+        '  - id: notes',
+        '      - { id: late, file: late.md }\n  - id: notes',
+      ),
+    );
+    await waitFor(() => section('draft').some((node) => node.id === 'late'));
+    await pending;
+    assert.equal(api.outlineVisible(), false);
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+  });
 });

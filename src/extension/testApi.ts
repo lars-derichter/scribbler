@@ -75,6 +75,13 @@ export interface TestApi {
   selection(): string[];
   /** Selects a scribble or section in the Outline view, as a click would. */
   select(folder: string, id: string): Promise<void>;
+  /**
+   * Selects a scribble as a split or merge does afterwards: quietly, only
+   * while the view is visible. Resolves to whether the selection held.
+   */
+  selectQuietly(folder: string, id: string): Promise<boolean>;
+  /** Whether the Outline view is visible. */
+  outlineVisible(): boolean;
   /** The selection facts behind the `scribbles.selection.*` context keys. */
   selectionFlags(): Record<string, boolean>;
   /** Replaces the clock of click detection; undefined restores it. */
@@ -220,6 +227,14 @@ export function createTestApi(
       }
       await outline.select(project, id, { reveal: true });
     },
+    selectQuietly: async (folder, id) => {
+      const project = manager.get(vscode.Uri.file(folder).toString());
+      if (!project) {
+        throw new Error(`No project in ${folder}`);
+      }
+      return outline.select(project, id).catch(() => false);
+    },
+    outlineVisible: () => outline.treeView.visible,
     selectionFlags: () => ({ ...outline.selectionFlags() }),
     drop: async (target, sources) => {
       const dataTransfer = new vscode.DataTransfer();

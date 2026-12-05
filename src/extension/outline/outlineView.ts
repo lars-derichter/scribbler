@@ -148,8 +148,9 @@ export class OutlineView implements vscode.Disposable {
    * selection holds. By default it only acts while the view is visible and
    * leaves the focus where it is; `reveal` opens the view and focuses it,
    * for Reveal in Outline. A retry stops when `isCurrent` says a newer
-   * request took over, and, without `reveal`, when the selection changed to
-   * something else in the meantime (the user picked another item). Returns
+   * request took over, and, without `reveal`, when the view was hidden (a
+   * reveal would open it again) or the selection changed to something else
+   * in the meantime (the user picked another item). Returns
    * false when it gave up without the selection holding.
    */
   async select(
@@ -168,11 +169,11 @@ export class OutlineView implements vscode.Disposable {
     element: OutlineElement,
     options: { reveal?: boolean; isCurrent?: () => boolean } = {},
   ): Promise<boolean> {
-    if (!options.reveal && !this.treeView.visible) {
-      return true;
-    }
     for (let attempt = 0; ; attempt++) {
       if (options.isCurrent && !options.isCurrent()) {
+        return true;
+      }
+      if (!options.reveal && !this.treeView.visible) {
         return true;
       }
       const before = this.selected;
