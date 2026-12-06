@@ -80,13 +80,19 @@ export type CompositeErrorKind =
   /** There is text above the first marker. */
   | 'textBeforeFirst';
 
-/** A line edit that puts a marker back. */
+/**
+ * A line edit that puts a marker back. It never takes out text of a
+ * scribble: text joined onto a marker line goes onto a line of its own.
+ */
 export interface MarkerFix {
   /** 0-based line. */
   line: number;
   /** Replace that line with `text`, or insert `text` as a new line before it. */
   replace: boolean;
-  /** The marker line, without line break. */
+  /**
+   * The marker line, without line break; for a replace, with the text that
+   * shared its line on lines of their own around it.
+   */
   text: string;
 }
 
@@ -99,6 +105,8 @@ export interface CompositeError {
   line: number;
   /** The scribble the marker belongs to, where known. */
   id?: string;
+  /** The marker line also holds text of a scribble. */
+  joined?: boolean;
   /** Puts the marker back, when it is clear where it goes. */
   fix?: MarkerFix;
 }
@@ -265,12 +273,20 @@ export function parseComposite(
           ? following.id === expectedIds[next + 1]
           : next === expectedIds.length - 1);
       if (fits) {
-        errors.push({
+        const line = lines[marker.line] ?? '';
+        const error: CompositeError = {
           kind: 'malformed',
           line: marker.line,
           id: slot,
-          fix: { line: marker.line, replace: true, text: markerLine(slot) },
-        });
+        };
+        if (hasText(line, marker.named)) {
+          error.joined = true;
+        }
+        const fix = restoreMarker(line, marker.line, slot, marker.named);
+        if (fix) {
+          error.fix = fix;
+        }
+        errors.push(error);
         starts.push({ id: slot, line: marker.line });
         seen.add(slot);
         previousLine = marker.line;
@@ -281,7 +297,15 @@ export function parseComposite(
       if (marker.named !== undefined && position.has(marker.named)) {
         // Said once: not also as removed.
         broken.add(marker.named);
-        errors.push({ kind: 'malformed', line: marker.line, id: marker.named });
+        const error: CompositeError = {
+          kind: 'malformed',
+          line: marker.line,
+          id: marker.named,
+        };
+        if (hasText(lines[marker.line] ?? '', marker.named)) {
+          error.joined = true;
+        }
+        errors.push(error);
       } else {
         errors.push({
           kind: isWellFormed ? 'unknown' : 'malformed',
@@ -384,6 +408,55 @@ export function parseComposite(
     return { id: start.id, text: body, line: start.line };
   });
   return { ok: true, segments };
+}
+
+/**
+ * Whether a damaged marker line holds more than the marker's remains: text
+ * besides `<!--`, `scribble`, the id it names, `:`, `-->` and whitespace.
+ */
+function hasText(line: string, named: string | undefined): boolean {
+  const exact = named === undefined ? -1 : line.indexOf(markerLine(named));
+  if (exact >= 0 && named !== undefined) {
+    return (
+      `${line.slice(0, exact)}${line.slice(exact + markerLine(named).length)}`.trim() !==
+      ''
+    );
+  }
+  let rest = line.replace(/scribble/i, '');
+  if (named !== undefined) {
+    rest = rest.replace(named, '');
+  }
+  return !/^[\s<!:>-]*$/.test(rest);
+}
+
+/**
+ * Restores the damaged marker line of `id`, without taking out any text:
+ * a line with nothing but the marker's remains becomes the marker; a line
+ * that holds the intact marker and text (a line joined onto it, text
+ * typed after it) is split, the text on lines of its own above or below.
+ * Undefined when the text cannot be told apart from the marker.
+ */
+function restoreMarker(
+  line: string,
+  index: number,
+  id: string,
+  named: string | undefined,
+): MarkerFix | undefined {
+  const marker = markerLine(id);
+  const at = line.indexOf(marker);
+  if (at >= 0) {
+    const before = line.slice(0, at);
+    const after = line.slice(at + marker.length);
+    const parts = [
+      ...(before.trim() === '' ? [] : [before]),
+      marker,
+      ...(after.trim() === '' ? [] : [after]),
+    ];
+    return { line: index, replace: true, text: parts.join('\n') };
+  }
+  return hasText(line, named)
+    ? undefined
+    : { line: index, replace: true, text: marker };
 }
 
 /**
@@ -580,6 +653,9 @@ export function describeCompositeError(
     case 'removed':
       return `The marker for ${name ?? 'a scribble'} was removed. Restore it to save this view.`;
     case 'malformed':
+      if (name && error.joined) {
+        return `Text was joined onto the marker line for ${name}. Put the text on a line of its own to save this view.`;
+      }
       return name
         ? `The marker for ${name} was changed. Restore it to save this view.`
         : 'This line looks like a Scrivenings marker but is not one. Remove it or restore the marker to save this view.';

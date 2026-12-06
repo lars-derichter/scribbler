@@ -70,7 +70,11 @@ offers:
 
 - **Restore marker**, when Scribbles knows where the marker belongs: a marker
   you changed, or one you deleted while the text around it stayed as it was. It
-  puts the marker back, and nothing else changes.
+  puts the marker back, and nothing else changes. When text ended up on the
+  marker's line (a Backspace at the start of a scribble joins its first line
+  onto the marker), Restore marker puts that text on a line of its own: it never
+  takes out a word. When the text and the remains of the marker cannot be told
+  apart, it is not offered.
 - **Revert Scrivenings**, always: back to the saved text, your unsaved changes
   in this view gone.
 

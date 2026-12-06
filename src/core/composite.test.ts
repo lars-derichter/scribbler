@@ -271,6 +271,46 @@ describe('parseComposite', () => {
     }
   });
 
+  it('puts text joined onto a marker line on a line of its own, never dropping it', () => {
+    const marker = '<!-- scribble:p2q8 -->';
+    const first = serialized().split('\n')[lineOf(serialized(), marker) + 1];
+    // Backspace at the start of the body joins its first line onto the marker.
+    const joined = serialized().replace(`${marker}\n`, marker);
+    const line = lineOf(joined, `${marker}${first}`);
+    const errors = errorsOf(joined);
+    expect(errors).toEqual([
+      {
+        kind: 'malformed',
+        id: 'p2q8',
+        line,
+        joined: true,
+        fix: { line, replace: true, text: `${marker}\n${first}` },
+      },
+    ]);
+    expect(applyFix(joined, errors[0])).toBe(serialized());
+
+    // Text typed after the marker goes below it, as typed.
+    const typed = serialized().replace(marker, `${marker} Rain fell.`);
+    const fixed = applyFix(typed, errorsOf(typed)[0]);
+    expect(fixed).toBe(serialized().replace(marker, `${marker}\n Rain fell.`));
+    const parsed = parseComposite(fixed, ids);
+    expect(parsed.ok && parsed.segments[1]?.text).toMatch(/^ Rain fell\.\n/);
+  });
+
+  it('offers no fix for a damaged marker that shares its line with text', () => {
+    const text = serialized().replace(
+      '<!-- scribble:p2q8 -->',
+      '<!-- scribble:p2q8 -- Rain fell.',
+    );
+    const [error] = errorsOf(text);
+    expect(error).toMatchObject({
+      kind: 'malformed',
+      id: 'p2q8',
+      joined: true,
+    });
+    expect(error?.fix).toBeUndefined();
+  });
+
   it('restores a changed last marker', () => {
     const text = serialized().replace(
       '<!-- scribble:a1b2 -->',
@@ -557,6 +597,9 @@ describe('describeCompositeError', () => {
     const say = (error: CompositeError) => describeCompositeError(error, title);
     expect(say({ kind: 'malformed', line: 3, id: 'p2q8' })).toBe(
       "The marker for 'The Storm' was changed. Restore it to save this view.",
+    );
+    expect(say({ kind: 'malformed', line: 3, id: 'p2q8', joined: true })).toBe(
+      "Text was joined onto the marker line for 'The Storm'. Put the text on a line of its own to save this view.",
     );
     expect(say({ kind: 'removed', line: 3, id: 'p2q8' })).toBe(
       "The marker for 'The Storm' was removed. Restore it to save this view.",
