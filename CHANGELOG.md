@@ -140,6 +140,11 @@ and this project adheres to
   and label (in the label colour) and "excluded from export" where it applies. A
   hover shows the file with an Open scribble link; each scribble folds from its
   marker.
+- Damaged Scrivenings markers are flagged while you type, in the editor and the
+  Problems panel, with the quick fixes Restore marker (where its place is
+  certain) and Revert Scrivenings. On auto-save a refusal message shows once per
+  reason. Unsaved Scrivenings text kept across a restart is never saved on a
+  guess: the refusal offers Copy to New Editor, Compare and Revert Scrivenings.
 
 ### Security
 

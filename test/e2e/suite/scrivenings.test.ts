@@ -111,6 +111,14 @@ suite('Scrivenings', () => {
   });
 
   teardown(async () => {
+    // A failed test may leave a view with unsaved changes: revert it, so
+    // the next test reads the files again.
+    for (const document of vscode.workspace.textDocuments) {
+      if (document.isDirty) {
+        await vscode.window.showTextDocument(document);
+        await vscode.commands.executeCommand('workbench.action.files.revert');
+      }
+    }
     await closeAllEditors();
   });
 
@@ -265,6 +273,155 @@ suite('Scrivenings', () => {
     await api.pressMessageButton('Revert Scrivenings');
     await waitFor(() => !editor.document.isDirty);
     assert.match(editor.document.getText(), /<!-- scribble:stor -->/);
+  });
+
+  /** The Scribbles diagnostics of a view, once they say `messages`. */
+  async function diagnostics(
+    uri: vscode.Uri,
+    ...messages: string[]
+  ): Promise<vscode.Diagnostic[]> {
+    const ours = () =>
+      vscode.languages
+        .getDiagnostics(uri)
+        .filter((diagnostic) => diagnostic.source === 'Scribbles');
+    await waitFor(
+      () =>
+        JSON.stringify(ours().map((diagnostic) => diagnostic.message)) ===
+        JSON.stringify(messages),
+    );
+    return ours();
+  }
+
+  async function quickFixes(
+    uri: vscode.Uri,
+    range: vscode.Range,
+  ): Promise<vscode.CodeAction[]> {
+    const all = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+      'vscode.executeCodeActionProvider',
+      uri,
+      range,
+      vscode.CodeActionKind.QuickFix.value,
+    );
+    // Without the chat's own actions (Fix, Explain).
+    return all.filter(
+      (action) =>
+        action.title === 'Restore marker' ||
+        action.title === 'Revert Scrivenings',
+    );
+  }
+
+  test('a removed marker is flagged at once and Restore marker puts it back', async () => {
+    const editor = await open('ch01');
+    const { uri } = editor.document;
+    const opened = editor.document.getText();
+    const before = snapshot();
+    await replace(editor, '<!-- scribble:stor -->\n', '');
+    const [diagnostic] = await diagnostics(
+      uri,
+      "The marker for 'The Storm' was removed. Restore it to save this view.",
+    );
+    assert.ok(diagnostic);
+    assert.equal(diagnostic.severity, vscode.DiagnosticSeverity.Error);
+    assert.equal(
+      editor.document.lineAt(diagnostic.range.start.line).text,
+      '<!-- scribble:cut1 -->',
+    );
+    assert.equal(await editor.document.save(), false);
+    assert.deepEqual(snapshot(), before);
+
+    const fixes = await quickFixes(uri, diagnostic.range);
+    assert.deepEqual(
+      fixes.map((fix) => fix.title),
+      ['Restore marker', 'Revert Scrivenings'],
+    );
+    const restore = fixes[0]?.edit;
+    assert.ok(restore);
+    assert.ok(await vscode.workspace.applyEdit(restore));
+    assert.equal(editor.document.getText(), opened);
+    await diagnostics(uri);
+    assert.ok(await editor.document.save());
+    assert.deepEqual(snapshot(), before);
+  });
+
+  test('a changed marker is restored in place', async () => {
+    const editor = await open('ch01');
+    const { uri } = editor.document;
+    const opened = editor.document.getText();
+    await replace(editor, '<!-- scribble:harb -->', '<!-- scribble:hab -->');
+    const [diagnostic] = await diagnostics(
+      uri,
+      "The marker for 'The Harbour' was changed. Restore it to save this view.",
+    );
+    assert.ok(diagnostic);
+    const [fix] = await quickFixes(uri, diagnostic.range);
+    assert.equal(fix?.title, 'Restore marker');
+    assert.ok(fix?.edit && (await vscode.workspace.applyEdit(fix.edit)));
+    assert.equal(editor.document.getText(), opened);
+    await diagnostics(uri);
+    await revert(editor);
+  });
+
+  test('a marker-like line typed in the text is flagged, with Revert only', async () => {
+    const editor = await open('ch01');
+    const { uri } = editor.document;
+    await replace(editor, 'Boats rocked', '<!-- scribble\nBoats rocked');
+    const [diagnostic] = await diagnostics(
+      uri,
+      'This line looks like a Scrivenings marker but is not one. Remove it or restore the marker to save this view.',
+    );
+    assert.ok(diagnostic);
+    assert.equal(
+      editor.document.lineAt(diagnostic.range.start.line).text,
+      '<!-- scribble',
+    );
+    const fixes = await quickFixes(uri, diagnostic.range);
+    assert.deepEqual(
+      fixes.map((fix) => fix.title),
+      ['Revert Scrivenings'],
+    );
+    const command = fixes[0]?.command;
+    assert.equal(command?.command, 'scribbles.revertScrivenings');
+    assert.equal(
+      (command?.arguments?.[0] as vscode.Uri | undefined)?.toString(),
+      uri.toString(),
+    );
+    await vscode.commands.executeCommand(command.command, uri);
+    await waitFor(() => !editor.document.isDirty);
+    await diagnostics(uri);
+  });
+
+  test('without a known base, a save keeps the text and offers a way out', async () => {
+    const editor = await open('ch01');
+    const before = snapshot();
+    await replace(editor, 'The mast held.', 'The mast held, just.');
+    // As after a restart that restored unsaved text (hot exit).
+    api.scrivenings.forgetBase(editor.document.uri);
+    const unsaved = editor.document.getText();
+    assert.equal(await editor.document.save(), false);
+    assert.match(
+      lastMessage()?.text ?? '',
+      /^This Scrivenings view has unsaved changes from before VS Code restarted/,
+    );
+    assert.deepEqual(lastMessage()?.actions, [
+      'Copy to New Editor',
+      'Compare',
+      'Revert Scrivenings',
+    ]);
+    assert.deepEqual(snapshot(), before);
+    await api.pressMessageButton('Copy to New Editor');
+    const copy = vscode.window.activeTextEditor?.document;
+    assert.equal(copy?.isUntitled, true);
+    assert.equal(copy?.languageId, 'markdown');
+    assert.equal(copy?.getText(), unsaved);
+    await vscode.commands.executeCommand(
+      'workbench.action.revertAndCloseActiveEditor',
+    );
+    await revert(editor);
+    // Read again: saving works as before.
+    const again = await vscode.window.showTextDocument(editor.document);
+    await replace(again, 'The mast held.', 'The mast held fast.');
+    assert.ok(await again.document.save());
+    assert.match(read(file('draft', 'the-storm.md')), /The mast held fast\./);
   });
 
   test('a clean view reloads when a file changes on disk', async () => {

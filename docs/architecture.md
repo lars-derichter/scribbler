@@ -163,6 +163,11 @@ writes only the changed scribbles in one `applyEdit` transaction inside
 `project.run`; every refusal is a `UserError` with buttons, and VS Code keeps
 the editor dirty. `compositeDecorations.ts` draws the markers (dimmed, with the
 title and metadata after them) and provides their hover and folding.
+`compositeGuard.ts` parses a view while you type (debounced) against the
+segments `writeFile` would use as its base, turns the parse errors into
+diagnostics, and offers their `fix` as a Restore marker quick fix. A view
+without a known base (unsaved text restored by hot exit) is refused before
+parsing, with a way to copy its text out.
 
 Save points live in `src/extension/git/`. `GitFeature` keeps a `ProjectGit` per
 project, refreshes its `GitState` (the history from `GitProject.history`, the

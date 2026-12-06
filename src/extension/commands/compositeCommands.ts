@@ -9,6 +9,7 @@ import {
   CompositeDecorations,
   OPEN_AT_COMMAND,
 } from '../composite/compositeDecorations';
+import { CompositeGuard } from '../composite/compositeGuard';
 import {
   COMPOSITE_SAVED_SCHEME,
   COMPOSITE_SCHEME,
@@ -27,6 +28,7 @@ import type { ScribbleActions } from './scribbleCommands';
 export interface Composites {
   files: CompositeFileSystem;
   decorations: CompositeDecorations;
+  guard: CompositeGuard;
 }
 
 /** Registers the Scrivenings file system, views and commands. */
@@ -36,9 +38,11 @@ export function registerCompositeCommands(
 ): Composites {
   const files = new CompositeFileSystem(services.manager, actions);
   const decorations = new CompositeDecorations(services.manager);
+  const guard = new CompositeGuard(services.manager, files);
   services.context.subscriptions.push(
     files,
     decorations,
+    guard,
     vscode.workspace.registerFileSystemProvider(COMPOSITE_SCHEME, files, {
       isCaseSensitive: true,
     }),
@@ -65,7 +69,7 @@ export function registerCompositeCommands(
     (projectKey, id, line, character) =>
       openScribbleAt(services, projectKey, id, line, character),
   );
-  return { files, decorations };
+  return { files, decorations, guard };
 }
 
 /**

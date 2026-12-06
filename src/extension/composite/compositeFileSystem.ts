@@ -348,6 +348,24 @@ export class CompositeFileSystem
     return this.states.get(compositeKey(uri))?.base;
   }
 
+  /**
+   * The scribbles a view should show, for its diagnostics: those of its
+   * base, else of the text served last.
+   */
+  expectedOf(uri: vscode.Uri): Snapshot | undefined {
+    const state = this.states.get(compositeKey(uri));
+    return state?.base ?? [...(state?.served.values() ?? [])].pop();
+  }
+
+  /** Test hook: forgets the base, as after a restart with unsaved text. */
+  forgetBase(uri: vscode.Uri): void {
+    const state = this.states.get(compositeKey(uri));
+    if (state) {
+      state.base = undefined;
+      state.served.clear();
+    }
+  }
+
   // -------------------------------------------------------------------------
   // Changes on disk
 
@@ -412,20 +430,22 @@ export class CompositeFileSystem
               [],
               'error',
             );
-      const repeated =
-        reason === vscode.TextDocumentSaveReason.AfterDelay &&
-        state.lastRefusal === refusal.message;
-      if (!repeated) {
+      // VS Code shows its own "failed to save" message too; it cannot be
+      // left out. Scribbles adds its message with buttons on a save the
+      // writer asked for, and on an auto-save only when it says something
+      // new, so auto-save does not repeat it on every pause.
+      const explicit =
+        reason === undefined || reason === vscode.TextDocumentSaveReason.Manual;
+      if (explicit || state.lastRefusal !== refusal.message) {
         (refusal.level === 'error' ? showError : showWarning)(
           refusal.message,
           refusal.actions,
         );
       }
       state.lastRefusal = refusal.message;
-      // VS Code keeps the editor dirty and says the save failed.
-      throw new Error('Scribbles saved nothing. Its message says why.', {
-        cause: error,
-      });
+      // VS Code keeps the editor dirty and says the save failed, with
+      // this text.
+      throw new Error(refusal.message, { cause: error });
     }
   }
 
@@ -439,9 +459,18 @@ export class CompositeFileSystem
     const revert = { title: 'Revert Scrivenings', run: () => this.revert(uri) };
     const compare = { title: 'Compare', run: () => this.compare(uri) };
     if (!base) {
+      // Never guess what the unsaved text was made on: offer to keep it.
+      const unsaved = decodeUtf8(content)?.text ?? lossy.decode(content);
       throw new UserError(
-        'Scribbles cannot tell which text this Scrivenings view was opened with (VS Code restored it after a restart), so it saved nothing. Compare it with the saved text, copy your changes, then revert it.',
-        [compare, revert],
+        'This Scrivenings view has unsaved changes from before VS Code restarted, and Scribbles cannot tell which text they were made on, so it saved nothing rather than guess. Copy to New Editor keeps your text; Compare shows the files now next to it. Then revert this view and bring your changes over.',
+        [
+          {
+            title: 'Copy to New Editor',
+            run: () => copyToNewEditor(unsaved),
+          },
+          compare,
+          revert,
+        ],
       );
     }
     const decoded = decodeUtf8(content);
@@ -793,6 +822,15 @@ function list(names: readonly string[]): string {
     return names.join('');
   }
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''}`;
+}
+
+/** Opens `text` in a new untitled markdown editor, so it cannot be lost. */
+export async function copyToNewEditor(text: string): Promise<void> {
+  const document = await vscode.workspace.openTextDocument({
+    language: 'markdown',
+    content: text,
+  });
+  await vscode.window.showTextDocument(document, { preview: false });
 }
 
 /** Shows a 0-based line of a composite editor. */

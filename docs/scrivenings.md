@@ -44,12 +44,26 @@ markdown preview does not show them. In the editor a marker line is dimmed, with
 the scribble's title after it, its status and label (tinted with the label
 colour), and "excluded from export" for a scribble that is. Hover over a marker
 to see the scribble's file, with a link to open it. Each scribble folds from its
-marker, so you can fold the scenes you are not working on. Leave them as they
-are: write above and below them, never on them. Scribbles does not save
-Scrivenings while a marker is removed, changed, doubled or moved, or while there
-is text above the first one. A message says which marker and on which line, with
-**Show Problem** to go there and **Revert Scrivenings** to start again from the
-saved text.
+marker, so you can fold the scenes you are not working on.
+
+Leave the markers as they are: write above and below them, never on them.
+Scribbles does not save Scrivenings while a marker is removed, changed, doubled
+or moved, while there is text above the first one, or while a line looks like a
+marker but is not one (such as `<!-- scribble` typed or pasted in the text).
+
+You do not have to save to find out. As soon as you damage a marker, its line is
+underlined in red and the problem shows in the Problems panel, saying which
+scribble it belongs to. The quick fix (the light bulb, or Cmd+. or Ctrl+.)
+offers:
+
+- **Restore marker**, when Scribbles knows where the marker belongs: a marker
+  you changed, or one you deleted while the text around it stayed as it was. It
+  puts the marker back, and nothing else changes.
+- **Revert Scrivenings**, always: back to the saved text, your unsaved changes
+  in this view gone.
+
+If you save anyway, the save fails with a message that says which marker and on
+which line, with **Show Problem** to go there and **Revert Scrivenings**.
 
 The front matter of each scribble (status, synopsis and so on) is hidden in
 Scrivenings and stays as it is when you save. Change metadata in the Inspector
@@ -91,6 +105,13 @@ editor:
 - **A file is not UTF-8.** Scribbles never rewrites such a file. Convert it to
   UTF-8 first.
 
+A refused save keeps the editor dirty, and VS Code reports the save as failed,
+with the same explanation. When you saved yourself, Scribbles also shows its own
+message with the buttons, so you see two notifications. With auto-save on,
+Scribbles shows its message only the first time a save is refused for a reason,
+not after every pause in your typing; the red underline stays until the problem
+is gone.
+
 When a file of the view changes on disk while you have unsaved changes, VS Code
 says the file on disk is newer when you save, with **Compare** and
 **Overwrite**. Overwrite is safe here: Scribbles still writes only the scribbles
@@ -107,6 +128,11 @@ any Scrivenings view with unsaved changes, so nothing you wrote there is lost.
   outline; open Scrivenings again to see the new order.
 - It does not show unsaved text from other editors, or metadata.
 - It does not split or merge. Split in the scribble itself.
-- After VS Code restarts with unsaved changes in a Scrivenings view, Scribbles
-  cannot tell which text the view started from, so it refuses to save it. Use
-  **Compare**, copy your changes, and revert.
+- It does not save unsaved changes kept from before VS Code restarted. VS Code
+  restores them in the view, but Scribbles no longer knows which text they were
+  made on, so it cannot tell your changes from changes on disk, and it never
+  guesses. The save is refused with **Copy to New Editor**, which puts the
+  view's whole text in a new untitled editor so nothing you typed is lost,
+  **Compare**, which shows the files as they are now next to the view, and
+  **Revert Scrivenings**. Copy, revert, then bring your changes over from the
+  copy.

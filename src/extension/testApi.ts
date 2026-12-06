@@ -156,6 +156,8 @@ export interface TestApi {
     markers(uri: vscode.Uri): MarkerLook[];
     /** The folding ranges of a Scrivenings document. */
     folding(uri: vscode.Uri): { start: number; end: number }[];
+    /** Forgets what a view was read with, as a restart with unsaved text. */
+    forgetBase(uri: vscode.Uri): void;
   };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
@@ -359,6 +361,7 @@ export function createTestApi(
     },
     scrivenings: {
       markers: (uri) => composites.decorations.looks(uri),
+      forgetBase: (uri) => composites.files.forgetBase(uri),
       folding: (uri) => {
         const document = vscode.workspace.textDocuments.find(
           (candidate) => candidate.uri.toString() === uri.toString(),
