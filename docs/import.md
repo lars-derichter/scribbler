@@ -14,7 +14,7 @@ into scribbles in one step and leaves the originals alone.
    folders: their dialogs cannot do both at once.)
 3. Scribbles reads what you picked (a large folder shows its progress in a
    notification, where **Cancel** stops it) and asks for a last check: _Import
-   23 files into Draft as 4 scribbles with 19 children. 2 files will be
+   23 files into Draft as 4 scribbles with 19 nested scribbles. 2 files will be
    skipped._ Click **Import** to go ahead, or **Show Plan** to see every
    scribble it will create, with its title and new file name, what it skips and
    why, and what you should check afterwards.

@@ -750,16 +750,17 @@ export function importNodes(plan: ImportPlan): ScribbleNode[] {
 
 /**
  * The preview's question: "Import 23 files into Draft as 4 scribbles with
- * 19 children. 2 files will be skipped."
+ * 19 nested scribbles. 2 files will be skipped." Nested scribbles are all
+ * those below the top-level ones, at any depth.
  */
 export function describeImport(plan: ImportPlan): string {
   const total = plannedScribbles(plan).length;
   const top = plan.scribbles.length;
-  const children = total - top;
+  const nested = total - top;
   const verb = plan.mode === 'move' ? 'Move' : 'Import';
   let text = `${verb} ${count(plan.files, 'file')} into ${plan.target.label} as ${count(top, 'scribble')}`;
-  if (children > 0) {
-    text += ` with ${count(children, 'child', 'children')}`;
+  if (nested > 0) {
+    text += ` with ${count(nested, 'nested scribble')}`;
   }
   text += '.';
   const skipped = skippedFiles(plan);

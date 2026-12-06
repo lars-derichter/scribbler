@@ -1,6 +1,6 @@
 # Import plan
 
-Import 7 files into Draft as 1 scribble with 7 children. 3 files will be skipped.
+Import 7 files into Draft as 1 scribble with 7 nested scribbles. 3 files will be skipped.
 
 New files go into draft/; the originals are not changed.
 

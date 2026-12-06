@@ -123,7 +123,7 @@ suite('Import markdown', () => {
     assert.equal(api.prompter.pending(), 0);
 
     const preview =
-      'Import 7 files into Draft as 1 scribble with 7 children. 3 files will be skipped.';
+      'Import 7 files into Draft as 1 scribble with 7 nested scribbles. 3 files will be skipped.';
     // After Show Plan a notification asks; no move or copy question.
     assert.deepEqual(api.prompter.asked.slice(asked), [
       'Pick the section to import into',
@@ -545,7 +545,7 @@ suite('Import a markdown folder as a new project', () => {
       'Import Markdown Folder',
       'Title of the project',
       'These files are in the project folder already',
-      'Move 3 files into Draft as 2 scribbles with 1 child. 1 file will be skipped.',
+      'Move 3 files into Draft as 2 scribbles with 1 nested scribble. 1 file will be skipped.',
     ]);
 
     const project = projectAt(api, dir);

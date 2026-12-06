@@ -672,9 +672,9 @@ describe('describing the plan', () => {
     file('.DS_Store'),
   ];
 
-  it('counts files, scribbles, children and skipped files', () => {
+  it('counts files, scribbles, nested scribbles and skipped files', () => {
     expect(describeImport(plan(entries()))).toBe(
-      'Import 4 files into Draft as 2 scribbles with 3 children. 2 files will be skipped.',
+      'Import 4 files into Draft as 2 scribbles with 3 nested scribbles. 2 files will be skipped.',
     );
     expect(
       describeImport(plan([file('a.md', '# A\n')], { mode: 'move' })),
@@ -685,7 +685,9 @@ describe('describing the plan', () => {
           target: { ...TARGET, label: "'Chapter One'" },
         }),
       ),
-    ).toBe("Import 1 file into 'Chapter One' as 1 scribble with 1 child.");
+    ).toBe(
+      "Import 1 file into 'Chapter One' as 1 scribble with 1 nested scribble.",
+    );
   });
 
   it('keeps names and titles from forging plan lines or links', () => {
@@ -728,6 +730,20 @@ describe('describing the plan', () => {
     ).toBe('Move 2 files into Draft?');
   });
 
+  it('counts nested scribbles at every depth', () => {
+    const deep = plan([
+      folder('part', (dir) => [
+        folder('chapter', (sub) => [file('scene.md', '# Scene\n', sub)], dir),
+      ]),
+    ]);
+    expect(shape(deep)).toBe(
+      'Part=part.md(Chapter=chapter.md(Scene=scene.md))',
+    );
+    expect(describeImport(deep)).toBe(
+      'Import 1 file into Draft as 1 scribble with 2 nested scribbles.',
+    );
+  });
+
   it('says when there are many files', () => {
     const many = Array.from({ length: MANY_FILES + 1 }, (_, i) =>
       file(`${i}.md`, `# N${i}\n`),
@@ -743,7 +759,7 @@ describe('describing the plan', () => {
       [
         '# Import plan',
         '',
-        'Import 5 files into Draft as 3 scribbles with 3 children. 2 files will be skipped.',
+        'Import 5 files into Draft as 3 scribbles with 3 nested scribbles. 2 files will be skipped.',
         '',
         'New files go into draft/; the originals are not changed.',
         '',
