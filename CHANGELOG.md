@@ -156,7 +156,8 @@ and this project adheres to
   Here… (section and scribble context menus) turn markdown files and folders
   into scribbles: folders become scribbles with their contents as children
   (`index.md`, `README.md` or `_index.md` as their text), in natural order by
-  name, with titles from the first heading, the front matter or the file name. A
+  name, with titles from the first heading, the front matter or the file name; a
+  title added to front matter is one new line, the rest left byte for byte. A
   preview counts what will happen and Show Plan lists every scribble, skipped
   file and warning. Files from outside the project are copied and never changed;
   notes already in the project folder can be moved instead, so git keeps their

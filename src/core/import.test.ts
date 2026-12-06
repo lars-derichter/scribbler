@@ -362,6 +362,59 @@ describe('planImport', () => {
       );
     });
 
+    it('adds the title as one line, leaving every other byte alone', () => {
+      const odd =
+        '---\n# Obsidian properties\naliases:   [x, "y"]\ntags:\n    - a\n    - b\nnote: >\n  folded\n  text\nempty:\nquote: \'single\'  # why\n---\nBody\n';
+      const result = plan(
+        [
+          file('01-odd.md', odd),
+          file('02-crlf.md', '---\r\nstatus:  draft\r\n---\r\nBody\r\n'),
+          file('03-cr only.md', 'line one\rline two\r'),
+          file('04-empty.md', '---\n---\nBody\n'),
+          file('05-final.md', '---\ntags: [a]\n---'),
+          file('06-quote.md', '# Act 1: The "Storm"\n'),
+        ],
+        frontmatter,
+      );
+      expect(textOf(result, 'odd.md')).toBe(
+        odd.replace('why\n---', 'why\ntitle: Odd\n---'),
+      );
+      expect(textOf(result, 'crlf.md')).toBe(
+        '---\r\nstatus:  draft\r\ntitle: Crlf\r\n---\r\nBody\r\n',
+      );
+      expect(textOf(result, 'cr-only.md')).toBe(
+        '---\ntitle: Cr only\n---\nline one\rline two\r',
+      );
+      expect(textOf(result, 'empty.md')).toBe('---\ntitle: Empty\n---\nBody\n');
+      expect(textOf(result, 'final.md')).toBe(
+        '---\ntags: [a]\ntitle: Final\n---',
+      );
+      const quoted = textOf(result, 'act-1-the-storm.md');
+      expect(quoted).toBe(
+        '---\ntitle: \'Act 1: The "Storm"\'\n---\n# Act 1: The "Storm"\n',
+      );
+      expect(splitFrontMatter(quoted).data).toEqual({
+        title: 'Act 1: The "Storm"',
+      });
+    });
+
+    it('rewrites the front matter when a line cannot be added', () => {
+      const result = plan(
+        [
+          file('a.md', '---\ntitle:\nstatus: draft\n---\n'),
+          file('b.md', '---\n{status: draft}\n---\n'),
+        ],
+        frontmatter,
+      );
+      expect(textOf(result, 'a.md')).toBe(
+        '---\ntitle: A\nstatus: draft\n---\n',
+      );
+      expect(splitFrontMatter(textOf(result, 'b.md')).data).toEqual({
+        status: 'draft',
+        title: 'B',
+      });
+    });
+
     it('imports unreadable front matter unchanged, with a warning', () => {
       const result = plan(
         [

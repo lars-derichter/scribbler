@@ -9,8 +9,10 @@
  */
 import { isMarkerLike } from './composite';
 import { BOM } from './encoding';
+import { Document } from 'yaml';
 import {
   FrontMatterError,
+  frontMatterBlock,
   readScribbleMeta,
   setFrontMatter,
   splitFrontMatter,
@@ -21,7 +23,8 @@ import type { ScribbleNode, TitleMode } from './manifest/types';
 import { getTitleHeading, setTitle } from './markdown';
 import { newScribbleText } from './project';
 import { slugify, uniqueFileName } from './slug';
-import { detectEol } from './util';
+import { deepEqual, detectEol } from './util';
+import { stringifyYaml } from './yamlText';
 
 /**
  * What the extension reads before it gives up with a message, so a
@@ -396,7 +399,9 @@ function fromText(
     title = own ?? headingTitle ?? nameTitle;
     if (!own) {
       try {
-        result = setFrontMatter(content, { title });
+        result =
+          withFrontMatterTitle(content, split.data, title) ??
+          setFrontMatter(content, { title });
       } catch (error) {
         if (!(error instanceof FrontMatterError)) {
           throw error;
@@ -446,6 +451,45 @@ function withTitleHeading(
   const eol = detectEol(content);
   const fenceEnd = prefix === '' || /[\r\n]$/.test(prefix) ? '' : eol;
   return prefix + fenceEnd + setTitle('', title).replace(/\n$/, eol);
+}
+
+/**
+ * `content` with a `title` key for `title` added as one line at the end of
+ * its front matter (or in a new block), in the block's line ending, every
+ * other byte left as it is. Undefined when that would not give valid front
+ * matter with exactly that title added: a `title` key without a usable
+ * value, YAML that does not parse, a flow map. `setFrontMatter` handles
+ * those, rewriting the block.
+ */
+function withFrontMatterTitle(
+  content: string,
+  data: Record<string, unknown>,
+  title: string,
+): string | undefined {
+  const line = stringifyYaml(new Document({ title })).replace(/\r?\n$/, '');
+  const block = frontMatterBlock(content);
+  if (block === 'unclosed' || line.includes('\n') || 'title' in data) {
+    return undefined;
+  }
+  let result: string;
+  if (block === undefined) {
+    // Fences end in LF or CRLF: a CR-only file gets LF fences.
+    const eol = detectEol(content) === '\r\n' ? '\r\n' : '\n';
+    result = `---${eol}${line}${eol}---${eol}${content}`;
+  } else {
+    const eol = block.open.endsWith('\r\n') ? '\r\n' : '\n';
+    const raw =
+      block.raw === '' || /\n$/.test(block.raw) ? block.raw : block.raw + eol;
+    result =
+      block.bom + block.open + raw + line + eol + block.close + block.body;
+  }
+  const check = splitFrontMatter(result);
+  const { title: added, ...rest } = check.data;
+  return check.error === undefined &&
+    readScribbleMeta({ title: added }).title === title &&
+    deepEqual(rest, data)
+    ? result
+    : undefined;
 }
 
 /**

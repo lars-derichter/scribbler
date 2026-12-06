@@ -94,6 +94,35 @@ function findBlock(text: string): Block | 'unclosed' | undefined {
   }
 }
 
+/** The pieces of a leading front matter block, byte for byte. */
+export interface FrontMatterBlock {
+  /** A byte order mark before the opening fence, or ''. */
+  bom: string;
+  /** The opening fence line, with its line ending. */
+  open: string;
+  /** The YAML between the fences. */
+  raw: string;
+  /** The closing fence line, with its line ending if it has one. */
+  close: string;
+  body: string;
+}
+
+/**
+ * The leading front matter block of `text` in pieces that join back to
+ * the text, for edits that must leave every other byte alone; 'unclosed'
+ * for an opening fence without a closing one, undefined without a block.
+ */
+export function frontMatterBlock(
+  text: string,
+): FrontMatterBlock | 'unclosed' | undefined {
+  const block = findBlock(text);
+  if (block === undefined || block === 'unclosed') {
+    return block;
+  }
+  const { bom, open, raw, close, body } = block;
+  return { bom, open, raw, close, body };
+}
+
 /**
  * Makes sure a text meant to have no front matter does not open with one:
  * when its first line is a `---` fence (a scene break, say), a blank line

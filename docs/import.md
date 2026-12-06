@@ -73,10 +73,12 @@ In a project with the default `titleMode: heading`:
   storm_.
 
 In a project with `titleMode: frontmatter`, a `title` in the file's front matter
-wins, then a heading that opens the file, then the file name. The title is
-written to the front matter when it was not there. The heading stays in the
-text; delete it if you do not want the title twice in an export. Other front
-matter keys (tags, dates, aliases) stay as they are, in both modes.
+wins, then a heading that opens the file, then the file name. When the front
+matter has no title yet, Scribbles adds a `title:` line at its end (or a new
+front matter block at the top); the rest of the front matter stays exactly as
+you wrote it, spacing and comments included. The heading stays in the text;
+delete it if you do not want the title twice in an export. Other front matter
+keys (tags, dates, aliases) stay as they are, in both modes.
 
 Apart from that added title, the text stays exactly as it was, line endings and
 byte order mark included.
