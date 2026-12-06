@@ -52,5 +52,3 @@ Short scene.
 ### Orphan
 
 Its parent's file is missing.
-
-# Notes & Ideas

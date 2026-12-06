@@ -236,10 +236,11 @@ describe('compile in heading mode', () => {
     expect(run('novel', []).markdown).toBe('');
   });
 
-  it('emits a section title even when the section exports nothing', () => {
-    expect(run('novel', ['notes'], { sectionTitles: true }).markdown).toBe(
-      '# Notes & Ideas\n',
-    );
+  it('emits no section title for a section that exports nothing', () => {
+    expect(run('novel', ['notes'], { sectionTitles: true }).markdown).toBe('');
+    expect(
+      run('novel', ['draft', 'notes'], { sectionTitles: true }).markdown,
+    ).not.toContain('Notes & Ideas');
   });
 
   it('leaves out a scribble with no text and no emitted title', () => {

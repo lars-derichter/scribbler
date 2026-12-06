@@ -109,7 +109,8 @@ The rules in full:
 - With `emit: { 3: false }` in a preset, the titles at depth 3 are left out, for
   scenes without headings. Their text moves as if the title were there.
 - With `sectionTitles: true`, a selected section's title is a heading at
-  `baseLevel`, and everything below it moves down one level.
+  `baseLevel`, and everything below it moves down one level. A section that
+  exports nothing gets no heading.
 
 ## The YAML header
 

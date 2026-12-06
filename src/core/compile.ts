@@ -119,6 +119,15 @@ export function compile(input: CompileInput): CompileResult {
   const resolver = new MetaResolver(manifest, meta);
 
   const blocks: string[] = [];
+  /** A section title, written once its section exports something. */
+  let pendingTitle: string | undefined;
+  const push = (block: string): void => {
+    if (pendingTitle !== undefined) {
+      blocks.push(pendingTitle);
+      pendingTitle = undefined;
+    }
+    blocks.push(block);
+  };
   const emitNode = (
     node: ScribbleNode,
     folder: string,
@@ -137,7 +146,7 @@ export function compile(input: CompileInput): CompileResult {
         emitTitle: options.emit?.[depth] !== false,
       });
       if (rendered.text !== '') {
-        blocks.push(rendered.text);
+        push(rendered.text);
       }
       if (part.problem) {
         result.warnings.push(`${folder}/${node.file}: ${part.problem}`);
@@ -171,12 +180,13 @@ export function compile(input: CompileInput): CompileResult {
     if (root.kind === 'section') {
       let offset = 0;
       if (options.sectionTitles) {
-        blocks.push(heading(baseLevel, section.title));
+        pendingTitle = heading(baseLevel, section.title);
         offset = 1;
       }
       for (const child of section.children) {
         emitNode(child, section.folder, 1, offset);
       }
+      pendingTitle = undefined;
     } else {
       emitNode(root.node, section.folder, 1, 0);
     }
