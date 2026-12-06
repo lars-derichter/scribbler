@@ -83,6 +83,35 @@ describe('locating the repository', () => {
     expect(await project.isWholeRepo()).toBe(false);
   });
 
+  it('never uses a repository above the project folder unless allowed', async () => {
+    const outer = await novelInCode();
+    const project = new GitProject(nodeHost(), outer.folder);
+    expect(await project.locate()).toBeUndefined();
+    expect((await refusal(project.autosave())).reason).toBe('notRepo');
+    expect(await project.outerRepository()).toBe(
+      git(root, 'rev-parse', '--show-toplevel'),
+    );
+    project.useOuterRepository = true;
+    expect((await project.locate())?.prefix).toBe('book/');
+  });
+
+  it('is not misled by a dotfiles repository that ignores everything', async () => {
+    const home = await repoWith(root, {
+      '.gitignore': '*\n!.gitignore\n',
+    });
+    await writeFiles(root, {
+      'Documents/novel/scribbles.yaml': manifest([]),
+    });
+    const project = new GitProject(nodeHost(), join(root, 'Documents/novel'));
+    expect(await project.locate()).toBeUndefined();
+    await project.init();
+    await project.savePoint('Start', '');
+    expect(
+      git(join(root, 'Documents/novel'), 'ls-tree', '--name-only', 'HEAD'),
+    ).toBe('scribbles.yaml');
+    expect(git(home.folder, 'log', '--format=%s')).toBe('First');
+  });
+
   it('finds the project at the top of its repository', async () => {
     const project = await repoWith(root, { 'scribbles.yaml': manifest([]) });
     expect((await project.locate())?.projectPath).toBe('.');
@@ -345,6 +374,7 @@ describe('save points', () => {
     const project = await novelInCode();
     await writeFiles(root, { 'other/scribbles.yaml': manifest([]) });
     const other = new GitProject(nodeHost(), join(root, 'other'));
+    other.useOuterRepository = true;
     writeFileSync(book('draft/one.md'), 'a\n');
     await project.autosave();
     await writeFiles(root, { 'other/draft/x.md': 'x\n' });
@@ -842,8 +872,20 @@ describe('starting a history', () => {
 
     await fs.mkdir(join(root, 'nested'));
     const nested = new GitProject(nodeHost(), join(root, 'nested'));
+    nested.useOuterRepository = true;
     expect((await refusal(nested.init())).reason).toBe('alreadyRepo');
     expect(existsSync(join(root, 'nested', '.git'))).toBe(false);
+  });
+
+  it('starts a repository of its own inside one it may not use', async () => {
+    await new GitProject(nodeHost(), root).init();
+    await writeFiles(root, { 'book/scribbles.yaml': manifest([]) });
+    const project = new GitProject(nodeHost(), book());
+    expect(await project.outerRepository()).toBeDefined();
+    await project.init();
+    expect(existsSync(book('.git'))).toBe(true);
+    expect((await project.locate())?.prefix).toBe('');
+    expect(await project.outerRepository()).toBeUndefined();
   });
 
   it('refuses to start without a name and email, before writing anything', async () => {

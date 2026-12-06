@@ -24,6 +24,11 @@ export interface GitState {
   changes: number;
   /** Why writes are refused right now, if they are. */
   blocked?: GitRefusal;
+  /**
+   * For `noRepo`: the top of a repository above the project folder that
+   * the writer has not agreed to use (yet).
+   */
+  outer?: string;
 }
 
 /** What one autosave attempt did. */
@@ -112,7 +117,16 @@ export class ProjectGit implements vscode.Disposable {
       return { kind: gate, changes: 0 };
     }
     try {
-      const location = await this.core.locate();
+      let location = await this.core.locate();
+      if (!location && !this.core.useOuterRepository) {
+        const outer = await this.core.outerRepository();
+        if (outer && this.outerApproved(outer)) {
+          this.core.useOuterRepository = true;
+          location = await this.core.locate();
+        } else if (outer) {
+          return { kind: 'noRepo', changes: 0, outer };
+        }
+      }
       if (!location) {
         return { kind: 'noRepo', changes: 0 };
       }
@@ -178,6 +192,9 @@ export class ProjectGit implements vscode.Disposable {
       await this.refresh();
     }
   }
+
+  /** Set by the feature: whether the repository at `top` may be used. */
+  outerApproved: (top: string) => boolean = () => false;
 
   /** Set by the feature: reloads the project's files after a restore. */
   reloadProject: () => Promise<void> = () => Promise.resolve();

@@ -88,7 +88,8 @@ and this project adheres to
 - Save Points view below the Inspector. **Start Tracking History** starts a git
   history in the project folder, with a `.gitignore` and a first save point
   "Start"; a project inside an existing repository uses that one, limited to the
-  project folder. `scribbles.git.enabled` turns every git feature off, and in an
+  project folder, after asking once; git never looks above the project folder
+  otherwise. `scribbles.git.enabled` turns every git feature off, and in an
   untrusted workspace Scribbles runs no git at all.
 - Autosave: after the first save point, the project's saved changes go into its
   history every `git.intervalMinutes` (10) when something changed, limited to

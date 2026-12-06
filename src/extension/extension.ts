@@ -19,6 +19,7 @@ import { registerVersionCommands } from './commands/versionCommands';
 import { GitFeature } from './git/gitFeature';
 import { GitStatusBar } from './git/gitStatusBar';
 import { gitHost } from './git/runner';
+import { outerRepositories } from './git/outerRepository';
 import { SAVE_POINTS_VIEW, SavePointsProvider } from './git/savePointsView';
 import {
   VERSION_SCHEME,
@@ -45,7 +46,12 @@ export async function activate(
   // One output channel for the whole extension: export results, refused
   // Inspector messages.
   const log = vscode.window.createOutputChannel('Scribbles', { log: true });
-  const git = new GitFeature(manager, gitHost(log), log);
+  const git = new GitFeature(
+    manager,
+    gitHost(log),
+    log,
+    outerRepositories(context.workspaceState, prompter),
+  );
   const savePoints = new SavePointsProvider(manager, git);
   const savePointsView = vscode.window.createTreeView(SAVE_POINTS_VIEW, {
     treeDataProvider: savePoints,

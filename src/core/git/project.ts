@@ -157,11 +157,33 @@ export const REFUSALS = {
  */
 export class GitProject {
   private versionChecked = false;
+  /**
+   * Whether a repository above the project folder may be used. Off by
+   * default: git then stops looking at the project folder
+   * (`GIT_CEILING_DIRECTORIES` is its parent), so no repository the writer
+   * did not choose (a dotfiles repository in the home folder, say) is
+   * read, written, or gets to run its hooks.
+   */
+  useOuterRepository = false;
 
   constructor(
     private readonly host: GitHost,
     readonly folder: string,
   ) {}
+
+  /** The parent of the project folder, where git stops looking. */
+  private get ceiling(): string {
+    const trimmed = this.folder.replace(/[/\\]+$/, '');
+    const cut = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
+    if (cut < 0) {
+      return trimmed;
+    }
+    const parent = trimmed.slice(0, cut);
+    // The parent of `/book` is `/`, of `C:\book` it is `C:\`.
+    return parent === '' || /^[A-Za-z]:$/.test(parent)
+      ? trimmed.slice(0, cut + 1)
+      : parent;
+  }
 
   /** Runs git in the project folder with literal pathspecs. */
   private async git(
@@ -172,7 +194,13 @@ export class GitProject {
     const result = await this.host.run(args, {
       ...rest,
       cwd: this.folder,
-      env: { GIT_LITERAL_PATHSPECS: '1', ...rest.env },
+      env: {
+        GIT_LITERAL_PATHSPECS: '1',
+        ...(this.useOuterRepository
+          ? {}
+          : { GIT_CEILING_DIRECTORIES: this.ceiling }),
+        ...rest.env,
+      },
     });
     if (result.code !== 0 && !allowFail) {
       throw new GitCommandError(args, result.code, result.stderr);
@@ -266,6 +294,26 @@ export class GitProject {
       projectPath: prefix === '' ? '.' : prefix.replace(/\/$/, ''),
       gitDir,
     };
+  }
+
+  /**
+   * The top folder of a repository above the project folder, found when
+   * git may look past it; undefined when there is none, or when the
+   * project folder has a repository of its own.
+   */
+  async outerRepository(): Promise<string | undefined> {
+    await this.checkGit();
+    const result = await this.git(
+      ['rev-parse', '--show-toplevel', '--show-prefix'],
+      { allowFail: true, env: { GIT_CEILING_DIRECTORIES: '' } },
+    );
+    if (result.code !== 0) {
+      return undefined;
+    }
+    const [top = '', prefix = ''] = result.stdout
+      .replace(/\r/g, '')
+      .split('\n');
+    return prefix === '' ? undefined : top;
   }
 
   /** The repository, or a refusal when there is none. */

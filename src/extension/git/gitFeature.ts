@@ -3,6 +3,10 @@ import { gitGate, type GitGate } from '../../core/git/history';
 import type { GitHost } from '../../core/git/project';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
+import {
+  NO_OUTER_REPOSITORIES,
+  type OuterRepositories,
+} from './outerRepository';
 import { ProjectGit } from './projectGit';
 
 /** How long after a change the state is read again. */
@@ -24,11 +28,14 @@ export class GitFeature implements vscode.Disposable {
   private readonly watchers = new Map<string, vscode.Disposable>();
   private readonly pending = new Set<Promise<unknown>>();
   private context = '';
+  /** Projects asked about a repository above them in this session. */
+  private readonly askedOuter = new Set<string>();
 
   constructor(
     private readonly manager: ProjectManager,
     private readonly host: GitHost,
     private readonly log: vscode.LogOutputChannel,
+    private readonly outer: OuterRepositories = NO_OUTER_REPOSITORIES,
   ) {
     this.disposables.push(
       this.emitter,
@@ -121,6 +128,32 @@ export class GitFeature implements vscode.Disposable {
     return this.track(git.refresh());
   }
 
+  /**
+   * Asks once per session whether a project may use the repository found
+   * above its folder; a yes is kept and the state read again.
+   */
+  private askOuter(git: ProjectGit): void {
+    const top = git.state.kind === 'noRepo' ? git.state.outer : undefined;
+    if (!top || this.askedOuter.has(git.project.key)) {
+      return;
+    }
+    this.askedOuter.add(git.project.key);
+    void this.track(
+      this.outer.ask(git.project, top).then(
+        async (yes) => {
+          if (yes) {
+            await git.refresh();
+          }
+        },
+        (error: unknown) => {
+          this.log.warn(
+            `Asking about the repository above ${git.project.title}: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        },
+      ),
+    );
+  }
+
   /** Counts `promise` as git work, so `idle` waits for it. */
   track(promise: Promise<void>): Promise<void> {
     this.pending.add(promise);
@@ -192,9 +225,11 @@ export class GitFeature implements vscode.Disposable {
         this.log,
       );
       git.reloadProject = () => this.manager.reload(project, { all: true });
+      git.outerApproved = (top) => this.outer.approved(project, top);
       git.onDidChange(() => {
         this.updateContext();
         this.emitter.fire(git);
+        this.askOuter(git);
       });
       this.projects.set(project.key, git);
       this.watchers.set(project.key, this.watch(project));

@@ -89,12 +89,21 @@ suite('Save points: a project inside a larger repository', () => {
     git(repo, 'init', '-q', '-b', 'main');
     git(repo, 'add', '-A');
     git(repo, 'commit', '-q', '-m', 'Code and book');
+    api.prompter.queue(true);
     await addFolder(dir);
     await api.idle();
   });
 
   suiteTeardown(async () => {
     await removeFolder(dir);
+  });
+
+  test('asks once before using the repository around the project', () => {
+    assert.equal(api.prompter.pending(), 0);
+    assert.match(
+      api.prompter.asked.at(-1) ?? '',
+      /^Keep the history of Basic in the repository around it\?/,
+    );
   });
 
   test('uses the repository around the project and never starts a new one', async () => {
@@ -140,5 +149,42 @@ suite('Save points: a project inside a larger repository', () => {
     await api.idle();
     assert.equal((await api.git.autosave(dir)).kind, 'saved');
     assert.equal(git(repo, 'status', '--porcelain'), 'M code.txt');
+  });
+});
+
+suite('Save points: declining the repository around the project', () => {
+  let api: TestApi;
+  let repo: string;
+  let dir: string;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    repo = path.dirname(dir);
+    fs.writeFileSync(path.join(repo, '.gitignore'), '*\n!.gitignore\n');
+    git(repo, 'init', '-q', '-b', 'main');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'Dotfiles');
+    api.prompter.queue(false);
+    await addFolder(dir);
+    await api.idle();
+  });
+
+  suiteTeardown(async () => {
+    await removeFolder(dir);
+  });
+
+  test('a project whose writer says no has no history, and starts its own', async () => {
+    assert.equal(api.prompter.pending(), 0);
+    assert.equal(api.git.state(dir)?.kind, 'noRepo');
+    await vscode.commands.executeCommand(
+      'scribbles.startTrackingHistory',
+      vscode.Uri.file(dir).toString(),
+    );
+    await api.idle();
+    assert.equal(fs.existsSync(path.join(dir, '.git')), true);
+    assert.equal(git(dir, 'log', '--format=%s'), 'Start');
+    assert.equal(git(repo, 'log', '--format=%s'), 'Dotfiles');
+    assert.equal(api.git.state(dir)?.kind, 'ready');
   });
 });

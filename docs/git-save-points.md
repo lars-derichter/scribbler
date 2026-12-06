@@ -27,11 +27,20 @@ them.
 ### A project inside a larger repository
 
 If the project folder is already inside a git repository, for example next to
-the code of a website, Scribbles uses that repository. It never starts a second
-one inside it. Everything Scribbles does is limited to the project folder: save
-points hold only the project's files, and going back to a save point only
-changes files in the project folder. Your other files, and changes you have
-staged for them, stay exactly as they are.
+the code of a website, Scribbles asks once whether to keep the project's history
+in that repository. Running git there also runs that repository's own settings
+and hooks, so Scribbles never uses a repository that starts above your project
+folder without asking. Scribbles remembers a yes for this workspace.
+
+- **Yes**: Scribbles uses that repository and never starts a second one inside
+  it. Everything Scribbles does is limited to the project folder: save points
+  hold only the project's files, and going back to a save point only changes
+  files in the project folder. Your other files, and changes you have staged for
+  them, stay exactly as they are.
+- **No**: the project has no history yet. **Start Tracking History** then starts
+  one in the project folder itself, separate from the repository around it. Say
+  no, for example, when the repository around the project keeps the settings in
+  your home folder.
 
 ## Make a save point
 

@@ -150,5 +150,8 @@ export async function repoWith(
   await writeFiles(root, files);
   git(root, 'add', '-A');
   git(root, 'commit', '-q', '-m', 'First');
-  return new GitProject(nodeHost(run), join(root, projectDir));
+  const project = new GitProject(nodeHost(run), join(root, projectDir));
+  // A project below the top of `root` uses the repository around it.
+  project.useOuterRepository = projectDir !== '.';
+  return project;
 }

@@ -213,6 +213,7 @@ suite('Save points: sending from a project inside a larger repository', () => {
     git(repo, 'init', '-q', '--bare', '-b', 'main', remote);
     git(repo, 'remote', 'add', 'origin', remote);
     git(repo, 'push', '-q', '-u', 'origin', 'main');
+    api.prompter.queue(true);
     await addFolder(dir);
   });
 
