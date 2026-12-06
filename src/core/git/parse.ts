@@ -351,3 +351,34 @@ export function remoteProblem(output: string): RemoteProblem {
   }
   return 'other';
 }
+
+/**
+ * The host name in a remote's URL, for messages: `github.com` for
+ * `https://user@github.com/a/b.git`, `ssh://git@github.com:22/a/b` and
+ * `git@github.com:a/b.git`. Undefined for a local path or `file://` URL.
+ */
+export function remoteHost(url: string): string | undefined {
+  const trimmed = url.trim();
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\/([^/]*)/i.exec(trimmed);
+  if (withScheme) {
+    if (/^file:/i.test(trimmed)) {
+      return undefined;
+    }
+    const authority = (withScheme[1] ?? '').replace(/^.*@/, '');
+    const host = authority.startsWith('[')
+      ? authority.slice(1, authority.indexOf(']'))
+      : authority.replace(/:\d*$/, '');
+    return host || undefined;
+  }
+  // scp-like `[user@]host:path`; a colon after a slash is a local path.
+  const scp = /^(?:[^@/]+@)?([^:/\\]+):(?!\/\/)/.exec(trimmed);
+  if (scp && !/^[a-z]$/i.test(scp[1] ?? '')) {
+    return scp[1];
+  }
+  return undefined;
+}
+
+/** What a remote is called in messages: its host, else "the server". */
+export function serverName(url: string): string {
+  return remoteHost(url) ?? 'the server';
+}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   isAutosave,
+  remoteHost,
+  serverName,
   autosaveMessage,
   cleanName,
   decodeBinary,
@@ -234,5 +236,34 @@ describe('isAutosave', () => {
         'book',
       ),
     ).toBe(false);
+  });
+});
+
+describe('remoteHost', () => {
+  it.each([
+    ['https://github.com/writer/novel.git', 'github.com'],
+    ['https://writer:token@gitlab.com:8443/writer/novel', 'gitlab.com'],
+    ['ssh://git@github.com:22/writer/novel.git', 'github.com'],
+    ['git@github.com:writer/novel.git', 'github.com'],
+    ['bitbucket.org:writer/novel.git', 'bitbucket.org'],
+    ['ssh://git@[::1]:2222/novel', '::1'],
+  ])('finds the host in %s', (url, host) => {
+    expect(remoteHost(url)).toBe(host);
+  });
+
+  it.each([
+    '/Users/writer/remote.git',
+    '../remote.git',
+    'file:///Users/writer/remote.git',
+    'C:\\Users\\writer\\remote.git',
+    'C:/remote.git',
+    '',
+  ])('has none for the local %s', (url) => {
+    expect(remoteHost(url)).toBeUndefined();
+  });
+
+  it('calls a remote without a host "the server"', () => {
+    expect(serverName('/tmp/remote.git')).toBe('the server');
+    expect(serverName('git@github.com:a/b.git')).toBe('github.com');
   });
 });

@@ -1019,6 +1019,7 @@ describe('the remote', () => {
       remote: 'origin',
       remoteRef: 'refs/heads/main',
       trackingRef: 'refs/remotes/origin/main',
+      url: remote,
     });
     await project.savePoint('Pushed', '');
     expect(await project.push()).toEqual({ kind: 'pushed' });

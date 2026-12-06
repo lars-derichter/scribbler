@@ -199,7 +199,8 @@ git:
   view's **…** menu, does the same whenever you like.
 
 Both run in the background, with a spinner in the status bar, and give up when
-the server takes too long to answer.
+the server takes too long to answer. Messages name the server by its host, such
+as `github.com`, or call it "the server" when it is a folder on this computer.
 
 The habit that keeps this simple: make a save point before you leave one
 computer, and let the other one get the latest changes when you start. When that

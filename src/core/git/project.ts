@@ -100,6 +100,8 @@ export interface Upstream {
   remoteRef: string;
   /** The local copy of it, e.g. `refs/remotes/origin/main`. */
   trackingRef: string;
+  /** The remote's URL; empty when git can't tell. */
+  url: string;
 }
 
 export type PushResult =
@@ -1178,9 +1180,18 @@ export class GitProject {
     const [remote = '', remoteRef = '', trackingRef = ''] = result.stdout
       .trim()
       .split('\0');
-    return remote && remoteRef && trackingRef
-      ? { remote, remoteRef, trackingRef }
-      : undefined;
+    if (!remote || !remoteRef || !trackingRef) {
+      return undefined;
+    }
+    const url = await this.git(['remote', 'get-url', '--', remote], {
+      allowFail: true,
+    });
+    return {
+      remote,
+      remoteRef,
+      trackingRef,
+      url: url.code === 0 ? url.stdout.trim() : '',
+    };
   }
 
   /** Whether the project folder is the whole repository. */

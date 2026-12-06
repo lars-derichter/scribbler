@@ -76,7 +76,10 @@ suite('Save points: sending save points to a remote', () => {
       git(remote, 'rev-parse', 'main'),
       git(dir, 'rev-parse', 'HEAD'),
     );
-    assert.equal(api.messages.at(-1)?.text, 'Sent the save point to origin');
+    assert.equal(
+      api.messages.at(-1)?.text,
+      'Sent the save point to the server',
+    );
   });
 
   test('autosave never sends anything', async () => {
@@ -113,7 +116,7 @@ suite('Save points: sending save points to a remote', () => {
     assert.equal(remoteSubject(), 'From the laptop');
     const message = api.messages.at(-1);
     assert.equal(message?.level, 'warning');
-    assert.match(message?.text ?? '', /^origin has newer changes/);
+    assert.match(message?.text ?? '', /^The server has newer changes/);
     assert.deepEqual(message?.actions, ['Get Latest Changes', 'Show Output']);
 
     const before = head();
@@ -171,7 +174,7 @@ suite('Save points: getting the latest changes on open', () => {
     assert.equal(api.git.state(dir)?.entries[0]?.name, 'Laptop');
     assert.ok(
       api.messages.some(
-        (message) => message.text === 'Got the latest changes from origin',
+        (message) => message.text === 'Got the latest changes from the server',
       ),
     );
   });
@@ -247,7 +250,7 @@ suite('Save points: sending from a project inside a larger repository', () => {
     assert.equal(asked(), before + 3);
     assert.match(
       api.prompter.asked.at(-1) ?? '',
-      /^Send the save points of Basic to origin\?/,
+      /^Send the save points of Basic to the server\?/,
     );
     assert.equal(
       git(remote, 'log', '-1', '--format=%s', 'main'),

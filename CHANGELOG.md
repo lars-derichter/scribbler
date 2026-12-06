@@ -123,7 +123,7 @@ and this project adheres to
   that changes nothing on this computer but moving forward. **Get Latest
   Changes** does the same on demand. Diverged histories, changes in the way,
   sign-in problems and another program busy with the history change nothing and
-  are explained in plain words.
+  are explained in plain words, naming the server by its host.
 
 ### Security
 

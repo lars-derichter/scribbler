@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { RemoteProblem } from '../../core/git/parse';
+import { type RemoteProblem, serverName } from '../../core/git/parse';
 import { GitSpawnError } from '../../core/git/runner';
 import { showOutputAction, withGitErrors } from '../git/gitErrors';
 import type { ProjectGit } from '../git/projectGit';
@@ -85,7 +85,7 @@ async function network<T>(
     if (error instanceof GitSpawnError && error.reason === 'timeout') {
       services.log.warn(error.message);
       throw new UserError(
-        `${remote} took too long to answer, so Scribbles stopped waiting. Nothing changed.`,
+        `${capitalize(remote)} took too long to answer, so Scribbles stopped waiting. Nothing changed.`,
         [showOutputAction(services.log)],
       );
     }
@@ -107,11 +107,11 @@ async function sendSavePoints(
   );
   if (!upstream) {
     services.log.info(
-      `${project.title}: no remote to send save points to; they stay on this computer.`,
+      `${project.title}: no upstream to send save points to; they stay on this computer.`,
     );
     return;
   }
-  const remote = upstream.remote;
+  const remote = serverName(upstream.url);
   if (!(await git.core.isWholeRepo())) {
     const key = `${SEND_APPROVED}:${project.key}`;
     if (!services.context.workspaceState.get<boolean>(key)) {
@@ -168,11 +168,11 @@ async function getLatestChanges(
   );
   if (!upstream) {
     if (!onOpen) {
-      showInfo(`${project.title} has no remote to get changes from.`);
+      showInfo(`${project.title} isn't connected to a server.`);
     }
     return;
   }
-  const remote = upstream.remote;
+  const remote = serverName(upstream.url);
   if (unsavedInProject(project).length > 0) {
     if (onOpen) {
       services.log.info(
@@ -209,13 +209,13 @@ async function getLatestChanges(
     case 'ahead':
       if (!onOpen) {
         showInfo(
-          `${remote} has nothing new. This computer has save points that ${remote} doesn't have yet.`,
+          `${capitalize(remote)} has nothing new. This computer has save points that ${remote} doesn't have yet.`,
         );
       }
       return;
     case 'noUpstream':
       if (!onOpen) {
-        showInfo(`${project.title} has no remote to get changes from.`);
+        showInfo(`${project.title} isn't connected to a server.`);
       }
       return;
     case 'diverged':
@@ -258,7 +258,7 @@ function remoteError(
   switch (result.problem) {
     case 'rejected':
       return new UserError(
-        `${remote} has newer changes than this computer, so the save point was not sent. It is safe on this computer.`,
+        `${capitalize(remote)} has newer changes than this computer, so the save point was not sent. It is safe on this computer.`,
         [
           {
             title: 'Get Latest Changes',
@@ -273,7 +273,7 @@ function remoteError(
       );
     case 'auth':
       return new UserError(
-        `${remote} did not let git sign in, and Scribbles cannot ask for a password. Set up git to sign in without asking (a credential helper or an SSH key), then try again.`,
+        `${capitalize(remote)} did not let git sign in, and Scribbles cannot ask for a password. Set up git to sign in without asking (a credential helper or an SSH key), then try again.`,
         [output],
       );
     case 'network':
@@ -291,4 +291,9 @@ function remoteError(
         [output],
       );
   }
+}
+
+/** "github.com" stays as it is; "the server" starts a sentence as "The server". */
+function capitalize(text: string): string {
+  return text.startsWith('the ') ? `T${text.slice(1)}` : text;
 }
