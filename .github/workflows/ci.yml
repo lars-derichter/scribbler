@@ -44,6 +44,10 @@ jobs:
           path: .vscode-test/vscode-*
           key: vscode-test-${{ runner.os }}-${{ steps.engine.outputs.version }}
 
+      # The export suite runs an export preset's pandoc step to a .docx.
+      - name: Install pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+
       - run: xvfb-run -a npm run test:e2e
 
   unit-macos:

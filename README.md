@@ -21,7 +21,8 @@ the sidebar.
   one. Both can be undone in one step.
 - Export the outline, a selection or chosen sections to one markdown file, ready
   for pandoc: heading levels follow the outline, a pandoc YAML header comes from
-  the project's metadata, and presets save an export for next time.
+  the project's metadata, and presets save an export for next time. A preset can
+  run pandoc right after, to make a Word document, PDF or EPUB.
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.

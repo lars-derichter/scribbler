@@ -123,4 +123,6 @@ Export (`src/extension/export/exporter.ts`, commands in
 the sections the selection touches, unsaved editor text first, hands it to
 `compile` and writes the result with `writeTextAtomic`. Warnings go to the
 **Scribbles** output channel, which `activate` creates once and passes to every
-feature through `Services.log`.
+feature through `Services.log`. A preset's pandoc step (`src/core/pandoc.ts`
+decides whether it runs, `src/extension/export/pandoc.ts` runs it) goes through
+`execFile` without a shell, in the project folder, only in a trusted workspace.

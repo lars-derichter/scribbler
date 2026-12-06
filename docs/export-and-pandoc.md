@@ -152,3 +152,68 @@ Only `name`, `select` and `output` are required. The ids in `select` are the
 `id`s in the outline part of `scribbles.yaml`; a preset you made with **Save as
 Preset…** has them filled in. The output path must stay inside the project
 folder.
+
+## Run pandoc after the export
+
+A preset with a `pandoc` step runs [pandoc](https://pandoc.org) on the markdown
+right after writing it:
+
+```yaml
+exports:
+  - name: Manuscript (Word)
+    select: [draft]
+    output: build/manuscript.md
+    pandoc:
+      args: [-o, build/manuscript.docx]
+```
+
+Scribbles runs `pandoc build/manuscript.md -o build/manuscript.docx` in the
+project folder: the exported file first, then the `args` as written, each list
+item one argument. No shell is involved, so spaces, quotes and `*` in an
+argument reach pandoc as they are. A notification shows the progress; cancel it
+to stop pandoc. The full command line and pandoc's messages go to the
+**Scribbles** output channel.
+
+When pandoc is not on your `PATH`, or you want another one, set
+`scribbles.pandoc.path` to the executable, for example `/opt/local/bin/pandoc`.
+
+Paths in the arguments are relative to the project folder, like `output`. Some
+recipes for the `pandoc` key of a preset:
+
+A Word document styled after a reference document of your own (make one with
+`pandoc -o styles/reference.docx --print-default-data-file reference.docx` and
+change its styles in Word):
+
+```yaml
+pandoc:
+  args: [-o, build/novel.docx, --reference-doc=styles/reference.docx]
+```
+
+A PDF, through LaTeX (needs a TeX distribution such as TeX Live):
+
+```yaml
+pandoc:
+  args: [-o, build/novel.pdf, --pdf-engine=xelatex, -V, geometry:a5paper]
+```
+
+An EPUB with a cover and a table of contents:
+
+```yaml
+pandoc:
+  args: [-o, build/novel.epub, --epub-cover-image=cover.jpg, --toc]
+```
+
+For a book, add `--top-level-division=chapter`: pandoc then starts a new chapter
+at every level 1 heading, in Word, PDF and EPUB alike.
+
+### Trust
+
+A preset can run pandoc with any arguments, and pandoc filters (`--filter`,
+`--lua-filter`) run code. Running the export preset of a project you got from
+someone else is like running its build script. Scribbles therefore runs pandoc
+steps only from presets in the project's own `scribbles.yaml`, and only in a
+workspace you trust (VS Code's
+[Workspace Trust](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)).
+In restricted mode the export still writes the markdown, says that the pandoc
+step did not run, and offers to manage workspace trust; `scribbles.pandoc.path`
+from the workspace's settings is ignored there too.

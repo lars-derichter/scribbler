@@ -19,6 +19,15 @@
   "activationEvents": [
     "workspaceContains:scribbles.yaml"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In an untrusted workspace, export presets write their markdown but do not run their pandoc step: pandoc runs with whatever arguments a preset gives it, and pandoc filters can run code.",
+      "restrictedConfigurations": [
+        "scribbles.pandoc.path"
+      ]
+    }
+  },
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
@@ -739,6 +748,11 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Show the word count of the active scribble in the status bar, with the project total and today's session words in its tooltip."
+        },
+        "scribbles.pandoc.path": {
+          "type": "string",
+          "default": "pandoc",
+          "markdownDescription": "The pandoc executable that export presets with a `pandoc` step run, for example `/opt/local/bin/pandoc`. The default finds `pandoc` on your `PATH`."
         }
       }
     },

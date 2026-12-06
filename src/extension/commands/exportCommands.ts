@@ -279,6 +279,7 @@ export function presetRequest(
     output: vscode.Uri.joinPath(project.folder.uri, ...relative.split('/')),
     relative,
     options: presetOptions(preset),
+    ...(preset.pandoc ? { pandoc: { args: [...preset.pandoc.args] } } : {}),
   };
 }
 

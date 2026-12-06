@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -205,4 +206,80 @@ suite('Export', () => {
         .text.startsWith('exports:'),
     );
   });
+
+  suite('pandoc step', () => {
+    const setPandoc = (value: string | undefined) =>
+      vscode.workspace
+        .getConfiguration('scribbles')
+        .update('pandoc.path', value, vscode.ConfigurationTarget.Global);
+
+    teardown(() => setPandoc(undefined));
+
+    test('a preset with pandoc args writes a .docx', async function () {
+      const pandoc = findPandoc();
+      if (!pandoc) {
+        console.log('      pandoc is not installed: skipping the .docx test');
+        this.skip();
+      }
+      await setPandoc(pandoc);
+      fs.rmSync(file('build'), { recursive: true, force: true });
+      await exportWith('preset:Manuscript docx');
+      assert.equal(
+        lastMessage()?.text,
+        'Exported 5 scribbles (39 words) to build/manuscript-docx.md; pandoc wrote build/manuscript.docx',
+      );
+      const docx = fs.readFileSync(file('build', 'manuscript.docx'));
+      assert.equal(docx.subarray(0, 2).toString(), 'PK', 'not a zip file');
+      assert.deepEqual(lastMessage()?.actions, [
+        'Open',
+        'Reveal in Explorer',
+        'Show Details',
+      ]);
+    });
+
+    test('a missing pandoc says how to fix it', async () => {
+      await setPandoc(path.join(dir, 'no-such-pandoc'));
+      await exportWith('preset:Manuscript docx');
+      const message = lastMessage();
+      assert.equal(message?.level, 'error');
+      assert.equal(
+        message?.text,
+        'Pandoc was not found. Install it or set scribbles.pandoc.path.',
+      );
+      assert.deepEqual(message?.actions, ['Open pandoc.org', 'Open Settings']);
+      assert.ok(fs.existsSync(file('build', 'manuscript-docx.md')));
+    });
+
+    test('a failing pandoc shows an error with its output', async function () {
+      if (process.platform === 'win32') {
+        this.skip();
+      }
+      // /usr/bin/false stands in for a pandoc that exits with an error.
+      await setPandoc('/usr/bin/false');
+      await exportWith('preset:Manuscript docx');
+      const message = lastMessage();
+      assert.equal(message?.level, 'error');
+      assert.match(message?.text ?? '', /^Pandoc failed \(exit code 1\)\. /);
+      assert.deepEqual(message?.actions, ['Show Output']);
+    });
+  });
 });
+
+/** A pandoc that runs, from the PATH or a usual install folder. */
+function findPandoc(): string | undefined {
+  for (const candidate of [
+    'pandoc',
+    '/opt/local/bin/pandoc',
+    '/opt/homebrew/bin/pandoc',
+    '/usr/local/bin/pandoc',
+    '/usr/bin/pandoc',
+  ]) {
+    try {
+      execFileSync(candidate, ['--version'], { stdio: 'ignore' });
+      return candidate;
+    } catch {
+      // Not this one.
+    }
+  }
+  return undefined;
+}

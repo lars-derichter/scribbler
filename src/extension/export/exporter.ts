@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
   type CompileFile,
@@ -12,16 +13,24 @@ import {
   presetFor,
   presetNameProblem,
 } from '../../core/exportPresets';
+import { commandLine, pandocOutput, pandocStep } from '../../core/pandoc';
 import { walk } from '../../core/tree';
 import { formatNumber } from '../../core/words';
 import { plural } from '../commands/structure';
 import { openFile } from '../editors';
 import { baseName, writeTextAtomic } from '../fsUtil';
-import { showInfo, showStatus, UserError } from '../notify';
+import {
+  showError,
+  showInfo,
+  showStatus,
+  showWarning,
+  UserError,
+} from '../notify';
 import { MANIFEST_FILE, type Project, unsavedText } from '../project/project';
 import { openManifest } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
 import type { Services } from '../services';
+import { runPandoc } from './pandoc';
 
 /** One export to run: what, where and how. */
 export interface ExportRequest {
@@ -35,6 +44,8 @@ export interface ExportRequest {
   /** `output` relative to the project folder; unset when outside it. */
   relative?: string;
   options: CompileOptions;
+  /** Pandoc arguments, from a preset's pandoc step. */
+  pandoc?: { args: string[] };
 }
 
 /** What the last export wrote, for e2e tests. */
@@ -81,8 +92,9 @@ export async function runExport(
     {
       location: vscode.ProgressLocation.Notification,
       title: `Exporting ${request.label}`,
+      cancellable: request.pandoc !== undefined,
     },
-    async () => {
+    async (progress, token) => {
       const { files, warnings } = await readFiles(project, request.select);
       const result = compile({
         manifest,
@@ -100,6 +112,52 @@ export async function runExport(
       const shownPath = request.relative ?? request.output.fsPath;
       const summary = `Exported ${plural(result.stats.scribbles)} (${formatNumber(result.stats.words, vscode.env.language)} words) to ${shownPath}`;
       const details = logOutcome(services, project, summary, result);
+      const detailsAction = details
+        ? [{ title: 'Show Details', run: () => services.log.show(true) }]
+        : [];
+
+      const step = pandocStep(request, vscode.workspace.isTrusted);
+      if (step.kind === 'run' && request.relative !== undefined) {
+        if (token.isCancellationRequested) {
+          showInfo(
+            `Export cancelled before pandoc ran. The markdown is in ${shownPath}.`,
+          );
+          return outcome;
+        }
+        progress.report({ message: 'Running pandoc…' });
+        const ran = await pandoc(
+          services,
+          project,
+          request.relative,
+          step.args,
+          token,
+        );
+        if (!ran) {
+          return outcome;
+        }
+        const target = pandocOutput(step.args);
+        if (target !== undefined) {
+          const targetUri = vscode.Uri.file(
+            path.resolve(project.folder.uri.fsPath, target),
+          );
+          showInfo(`${summary}; pandoc wrote ${target}`, [
+            { title: 'Open', run: () => vscode.env.openExternal(targetUri) },
+            {
+              title: 'Reveal in Explorer',
+              run: () =>
+                vscode.commands.executeCommand('revealInExplorer', targetUri),
+            },
+            ...detailsAction,
+          ]);
+          return outcome;
+        }
+        showInfo(`${summary}, then ran pandoc`, [
+          { title: 'Open', run: () => openFile(request.output) },
+          ...detailsAction,
+        ]);
+        return outcome;
+      }
+
       showInfo(summary, [
         { title: 'Open', run: () => openFile(request.output) },
         {
@@ -107,9 +165,7 @@ export async function runExport(
           run: () =>
             vscode.commands.executeCommand('revealInExplorer', request.output),
         },
-        ...(details
-          ? [{ title: 'Show Details', run: () => services.log.show(true) }]
-          : []),
+        ...detailsAction,
         ...(request.presetName === undefined && request.relative !== undefined
           ? [
               {
@@ -119,9 +175,92 @@ export async function runExport(
             ]
           : []),
       ]);
+      if (step.kind === 'untrusted') {
+        showWarning(
+          `The pandoc step of '${request.label}' did not run: pandoc steps are off in a workspace you have not trusted. Trust the workspace to run it.`,
+          [
+            {
+              title: 'Manage Workspace Trust',
+              run: () =>
+                vscode.commands.executeCommand('workbench.trust.manage'),
+            },
+          ],
+        );
+      }
       return outcome;
     },
   );
+}
+
+/**
+ * Runs pandoc on the exported markdown (`input`, relative to the project
+ * folder, which is the working directory). Shows what went wrong; returns
+ * true when pandoc succeeded.
+ */
+async function pandoc(
+  services: Services,
+  project: Project,
+  input: string,
+  args: readonly string[],
+  token: vscode.CancellationToken,
+): Promise<boolean> {
+  const configured = vscode.workspace
+    .getConfiguration('scribbles', project.folder.uri)
+    .get<string>('pandoc.path', 'pandoc')
+    .trim();
+  const executable = configured === '' ? 'pandoc' : configured;
+  const fullArgs = [input, ...args];
+  services.log.info(`Running ${commandLine(executable, fullArgs)}`);
+  const result = await runPandoc({
+    executable,
+    args: fullArgs,
+    cwd: project.folder.uri.fsPath,
+    token,
+    log: services.log,
+  });
+  const showOutput = {
+    title: 'Show Output',
+    run: () => services.log.show(true),
+  };
+  switch (result.kind) {
+    case 'ok':
+      services.log.info('Pandoc finished');
+      return true;
+    case 'notFound':
+      services.log.error(`Pandoc was not found at '${executable}'`);
+      showError(
+        'Pandoc was not found. Install it or set scribbles.pandoc.path.',
+        [
+          {
+            title: 'Open pandoc.org',
+            run: () =>
+              vscode.env.openExternal(
+                vscode.Uri.parse('https://pandoc.org/installing.html'),
+              ),
+          },
+          {
+            title: 'Open Settings',
+            run: () =>
+              vscode.commands.executeCommand(
+                'workbench.action.openSettings',
+                'scribbles.pandoc.path',
+              ),
+          },
+        ],
+      );
+      return false;
+    case 'cancelled':
+      services.log.info('Pandoc was cancelled');
+      showInfo(`Pandoc was cancelled. The markdown is in ${input}.`);
+      return false;
+    case 'failed':
+      services.log.error(result.message);
+      showError(
+        `Pandoc failed${result.code === null ? '' : ` (exit code ${result.code})`}. The markdown is in ${input}; the output channel has pandoc's messages.`,
+        [showOutput],
+      );
+      return false;
+  }
 }
 
 /**

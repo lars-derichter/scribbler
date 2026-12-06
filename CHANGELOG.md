@@ -81,3 +81,7 @@ and this project adheres to
   `metadata` becomes a pandoc YAML header. Unsaved editor text is exported. Save
   as Preset… keeps an ad hoc export in `scribbles.yaml`; Edit Export Presets
   opens them. Warnings go to the Scribbles output channel.
+- Export presets can run pandoc after the export (`pandoc: { args: [...] }`),
+  with progress and cancel, the command line and pandoc's messages in the output
+  channel, and `scribbles.pandoc.path` to point at the executable. Pandoc steps
+  run only in a trusted workspace.
