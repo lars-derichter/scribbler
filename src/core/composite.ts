@@ -173,15 +173,18 @@ export function normalizeEol(text: string): string {
 }
 
 /**
- * The body a composite shows for a file's text: without byte order mark and
- * front matter, with `\n` line endings. A front matter block that cannot be
+ * The body a composite shows for a file's text: without byte order mark
+ * (before or after the front matter) and front matter, with `\n` line endings. A front matter block that cannot be
  * read is hidden all the same, and kept when the file is written back
  * (see `restoreFile`); one without a closing fence is no front matter, so
  * the whole text is the body.
  */
 export function compositeBody(fileText: string): string {
   const text = fileText.startsWith(BOM) ? fileText.slice(1) : fileText;
-  return normalizeEol(splitFrontMatter(text).body);
+  const body = splitFrontMatter(text).body;
+  // A byte order mark after front matter is no text either. Taken out
+  // here, so the view and the base of a save are the same text.
+  return normalizeEol(body.startsWith(BOM) ? body.slice(1) : body);
 }
 
 /**

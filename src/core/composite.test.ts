@@ -108,6 +108,36 @@ describe('serializeComposite', () => {
     expect(compositeBody(`${BOM}# Title\r\n`)).toBe('# Title\n');
   });
 
+  it('shows the same text it takes as the base, a byte order mark after front matter included', () => {
+    const file = `---\ntitle: x\n---\n${BOM}body\n`;
+    const body = compositeBody(file);
+    expect(body).toBe('body\n');
+    const shown = serializeComposite([
+      { id: 'a', title: 'A', text: body },
+      { id: 'b', title: 'B', text: 'b\n' },
+    ]);
+    if (!shown.ok) {
+      throw new Error('not serialized');
+    }
+    const parsed = parseComposite(shown.text, ['a', 'b']);
+    if (!parsed.ok) {
+      throw new Error('not parsed');
+    }
+    const base = [
+      { id: 'a', text: body },
+      { id: 'b', text: 'b\n' },
+    ];
+    const plan = planCompositeSave(
+      base,
+      parsed.segments,
+      new Map([
+        ['a', compositeBody(file)],
+        ['b', 'b\n'],
+      ]),
+    );
+    expect(plan).toEqual({ ok: true, writes: [] });
+  });
+
   it('is empty for no scribbles', () => {
     expect(serializeComposite([])).toEqual({ ok: true, text: '' });
     expect(parseComposite('', [])).toEqual({ ok: true, segments: [] });
