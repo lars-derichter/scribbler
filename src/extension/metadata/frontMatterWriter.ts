@@ -2,7 +2,12 @@ import * as vscode from 'vscode';
 import { FrontMatterError, setFrontMatter } from '../../core/frontmatter';
 import { minimalChange } from '../../core/textEdit';
 import { openFile } from '../editors';
-import { baseName, readTextToRewrite, writeTextAtomic } from '../fsUtil';
+import {
+  assertInsideProject,
+  baseName,
+  readTextToRewrite,
+  writeTextAtomic,
+} from '../fsUtil';
 import { UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
@@ -98,7 +103,7 @@ export function writeFrontMatter(
     try {
       for (const file of planned) {
         try {
-          await apply(file);
+          await apply(file, project.folder.uri);
         } catch (error) {
           failed.push({ uri: file.uri, error });
         }
@@ -124,18 +129,20 @@ export function writeFrontMatter(
   });
 }
 
-/** Writes one planned change: through its editor when open, else to disk. */
-async function apply({
-  uri,
-  document,
-  bom,
-  before,
-  after,
-}: Planned): Promise<void> {
+/**
+ * Writes one planned change: through its editor when open, else to disk.
+ * `root` is the project folder the file must stay in.
+ */
+async function apply(
+  { uri, document, bom, before, after }: Planned,
+  root: vscode.Uri,
+): Promise<void> {
   if (!document) {
-    await writeTextAtomic(uri, bom + after);
+    await writeTextAtomic(uri, bom + after, root);
     return;
   }
+  // Saving the editor writes through a link at the file, too.
+  await assertInsideProject(uri, root, { itself: true });
   const wasDirty = document.isDirty;
   const change = minimalChange(before, after);
   if (change) {

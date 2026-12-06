@@ -43,7 +43,9 @@ so a manifest from a newer minor version survives a round trip.
   absolute paths, not the project root itself (`.`). It is normalized:
   backslashes become `/`, and `.` segments, empty segments and a trailing `/`
   are dropped, so `./draft/` is `draft`. Two sections cannot share a normalized
-  folder (compared case-insensitively).
+  folder (compared case-insensitively). No segment may start with `.` (`.git`,
+  `.vscode`, `book/.hidden`): ordinary actions write into section folders, and a
+  manifest from someone else must not aim them at hidden folders.
 - `kind: trash` marks the trash section. At most one section is trash.
 - `defaults` holds cascading metadata; statuses and labels must exist.
 
@@ -171,3 +173,9 @@ defaults) as `excludedVia`.
   are never wrapped. Parse with `parseYaml` and print with `stringifyYaml` for
   this to work; it applies to the manifest and to front matter.
 - Writes are atomic: write to a temp file in the same folder, then rename.
+- Every write stays in the project folder once links are resolved
+  (`assertInsideProject` in `src/extension/fsUtil.ts`): a section folder that is
+  a symlink to a folder elsewhere is read, but `writeTextAtomic`,
+  `writeNewFile`, `applyEdit` (folders, new files, rewrites, moves, deletes) and
+  saving an open scribble refuse to write through it. `applyEdit` checks every
+  target before it writes anything.

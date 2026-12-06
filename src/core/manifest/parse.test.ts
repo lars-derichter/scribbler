@@ -477,6 +477,14 @@ sections:
         "Section 'a' has an invalid folder 'C:\\x'; use a folder inside the project",
       ],
       [
+        'sections: [{ id: a, folder: .git }]',
+        "Section 'a' has an invalid folder '.git'; a folder whose name starts with a dot is hidden, and Scribbles won't write there",
+      ],
+      [
+        'sections: [{ id: a, folder: book/.vscode/x }]',
+        "Section 'a' has an invalid folder 'book/.vscode/x'; a folder whose name starts with a dot is hidden, and Scribbles won't write there",
+      ],
+      [
         'sections: [{ id: a, folder: x }, { id: b, folder: X/ }]',
         "Sections 'a' and 'b' use the same folder 'X'",
       ],

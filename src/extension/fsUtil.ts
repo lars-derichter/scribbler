@@ -54,11 +54,17 @@ export async function exists(uri: vscode.Uri): Promise<boolean> {
   }
 }
 
-/** Writes a new file; fails when it already exists, so nothing is overwritten. */
+/**
+ * Writes a new file; fails when it already exists, so nothing is
+ * overwritten. `root` is the project folder the file must stay in (see
+ * `assertInsideProject`), or null for a place the user chose.
+ */
 export async function writeNewFile(
   uri: vscode.Uri,
   content: string | Uint8Array,
+  root: vscode.Uri | null,
 ): Promise<void> {
+  await assertInsideProject(uri, root);
   if (await exists(uri)) {
     throw new Error(`${uri.fsPath} already exists`);
   }
@@ -103,11 +109,15 @@ export const writeFaults: { check?: (uri: vscode.Uri) => boolean } = {};
  * absent. On disk the rename is node's: `workspace.fs.rename` with
  * `overwrite` deletes the target first (VS Code's file service does that
  * before every overwriting move), which leaves a moment without the file.
+ * `root` is the project folder the file must stay in (see
+ * `assertInsideProject`), or null for a place the user chose.
  */
 export async function writeTextAtomic(
   uri: vscode.Uri,
   text: string,
+  root: vscode.Uri | null,
 ): Promise<void> {
+  await assertInsideProject(uri, root);
   if (writeFaults.check?.(uri)) {
     throw new Error(`Could not write ${baseName(uri)}`);
   }
@@ -234,4 +244,31 @@ export async function realRelative(
     path.isAbsolute(relative)
     ? undefined
     : relative.split(path.sep).join('/');
+}
+
+/**
+ * Refuses to write `target` when, links resolved, it would land outside
+ * `root`, the project folder: a section folder can be a committed symlink
+ * to a folder elsewhere, and an untrusted project must not carry ordinary
+ * actions (set a status, rename, split) there. Checks the target's folder;
+ * with `itself`, the target's own real path, for writes that follow a link
+ * at the target too (saving an editor). A null `root` checks nothing.
+ */
+export async function assertInsideProject(
+  target: vscode.Uri,
+  root: vscode.Uri | null,
+  { itself = false }: { itself?: boolean } = {},
+): Promise<void> {
+  if (root === null) {
+    return;
+  }
+  // The real folder of a child is the real path of the target itself.
+  const probe = itself ? vscode.Uri.joinPath(target, 'child') : target;
+  if (!(await isInsideReally(probe, root))) {
+    throw new UserError(
+      `Scribbles won't write ${vscode.workspace.asRelativePath(target, false)}: it leads outside the project folder through a link.`,
+      [],
+      'error',
+    );
+  }
 }

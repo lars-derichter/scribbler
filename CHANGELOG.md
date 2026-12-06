@@ -85,3 +85,9 @@ and this project adheres to
   with progress and cancel, the command line and pandoc's messages in the output
   channel, and `scribbles.pandoc.path` to point at the executable. Pandoc steps
   run only in a trusted workspace.
+
+### Security
+
+- Section folders whose name starts with a dot (`.git`, `.vscode`) are refused
+  in `scribbles.yaml`, and Scribbles refuses any write that a linked section
+  folder would carry outside the project folder.

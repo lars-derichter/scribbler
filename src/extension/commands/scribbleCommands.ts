@@ -28,7 +28,7 @@ import {
   updateNode,
 } from '../../core/tree';
 import { openFile } from '../editors';
-import { assertSafeToSave } from '../fsUtil';
+import { assertInsideProject, assertSafeToSave } from '../fsUtil';
 import { showStatus, showWarning, UserError } from '../notify';
 import type {
   OutlineElement,
@@ -317,6 +317,10 @@ async function renameScribbleTo(
     const { parsed } = await readManifestForEdit(services.manager, project);
     const manifest = parsed.manifest;
     const document = await vscode.workspace.openTextDocument(scribble.uri);
+    // Saving the editor writes through links: keep it in the project.
+    await assertInsideProject(scribble.uri, project.folder.uri, {
+      itself: true,
+    });
     await assertSafeToSave(document);
     const wasDirty = document.isDirty;
     const before = document.getText();

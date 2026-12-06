@@ -122,7 +122,13 @@ export async function runExport(
         vscode.Uri.joinPath(request.output, '..'),
       );
       await checkReallyInside(project, request);
-      await writeTextAtomic(request.output, result.markdown);
+      // A preset's output must stay in the project; an ad hoc output goes
+      // where the user chose in the save dialog.
+      await writeTextAtomic(
+        request.output,
+        result.markdown,
+        request.presetName === undefined ? null : project.folder.uri,
+      );
       const outcome = { output: request.output.fsPath, result };
       exportOutcomes.last = outcome;
       const shownPath = request.relative ?? request.output.fsPath;

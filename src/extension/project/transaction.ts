@@ -7,6 +7,7 @@ import {
 } from '../../core/manifest';
 import { type SectionChange, sectionFiles } from '../../core/tree';
 import {
+  assertInsideProject,
   exists,
   listFiles,
   readTextToRewrite,
@@ -161,6 +162,21 @@ export async function applyEdit(
     return false;
   }
 
+  // Nothing is written when any target leads out of the project through a
+  // link, so a refused edit leaves no half-done state behind.
+  const root = project.folder.uri;
+  for (const folder of plan.folders ?? []) {
+    await assertInsideProject(folder, root, { itself: true });
+  }
+  for (const uri of [
+    ...(plan.creates ?? []).map((create) => create.uri),
+    ...(plan.rewrites ?? []).map((rewrite) => rewrite.uri),
+    ...(plan.moves ?? []).flatMap((move) => [move.from, move.to]),
+    ...(plan.deletes ?? []),
+  ]) {
+    await assertInsideProject(uri, root);
+  }
+
   for (const folder of plan.folders ?? []) {
     await vscode.workspace.fs.createDirectory(folder);
   }
@@ -183,7 +199,7 @@ export async function applyEdit(
     let restored = true;
     for (const rewrite of [...rewritten].reverse()) {
       try {
-        await writeTextAtomic(rewrite.uri, rewrite.before);
+        await writeTextAtomic(rewrite.uri, rewrite.before, root);
       } catch {
         restored = false;
         problems.push(`${relative(rewrite.uri)} keeps its new text`);
@@ -205,12 +221,12 @@ export async function applyEdit(
 
   try {
     for (const { uri, content } of plan.creates ?? []) {
-      await writeNewFile(uri, content);
+      await writeNewFile(uri, content, root);
       created.push(uri);
     }
     for (const rewrite of plan.rewrites ?? []) {
       await checkUnchanged(rewrite);
-      await writeTextAtomic(rewrite.uri, rewrite.after);
+      await writeTextAtomic(rewrite.uri, rewrite.after, root);
       rewritten.push(rewrite);
     }
     for (const move of plan.moves ?? []) {
@@ -242,7 +258,7 @@ export async function applyEdit(
       newText = plan.manifestText.slice(newBom.length);
     }
     if (newBom + newText !== bom + text) {
-      await writeTextAtomic(project.manifestUri, newBom + newText);
+      await writeTextAtomic(project.manifestUri, newBom + newText, root);
     }
     project.setManifestText(newText);
     applied = { before: bom + text, after: newBom + newText };

@@ -31,6 +31,10 @@ In a multi-root workspace every workspace folder can hold its own project.
 
 Each section is one folder, and the folders are flat: nesting exists only in the
 manifest, so moving a scribble in the outline never moves it between subfolders.
+A section folder's name cannot start with a dot (`.git`, `.vscode`), and
+Scribbles never writes outside the project folder: when a section folder is a
+link to a folder elsewhere, Scribbles shows its scribbles but refuses to change
+them.
 
 You can edit `scribbles.yaml` by hand. Scribbles keeps your comments outside the
 `sections` list. When the file has an error, Scribbles shows it in the Problems

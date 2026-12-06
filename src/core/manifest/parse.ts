@@ -571,6 +571,15 @@ class Reader {
       );
       return undefined;
     }
+    // `.git`, `.vscode`: ordinary actions (rename, split) write into section
+    // folders, and an untrusted manifest must not aim them there.
+    if (segments.some((segment) => segment.startsWith('.'))) {
+      this.fail(
+        [...path, 'folder'],
+        `Section '${id}' has an invalid folder '${value}'; a folder whose name starts with a dot is hidden, and Scribbles won't write there`,
+      );
+      return undefined;
+    }
     return folder;
   }
 

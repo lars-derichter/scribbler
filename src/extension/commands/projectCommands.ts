@@ -108,13 +108,14 @@ async function createProject(
   if (!inserted.ok) {
     throw new Error(inserted.error);
   }
-  await writeNewFile(fileUri, text);
+  await writeNewFile(fileUri, text, folder.uri);
   await writeTextAtomic(
     manifestUri,
     updateManifestDocument(document, {
       ...manifest,
       sections: inserted.sections,
     }),
+    folder.uri,
   );
 
   await services.manager.addFolder(folder);
