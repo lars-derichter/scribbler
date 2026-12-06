@@ -757,4 +757,26 @@ suite('Scrivenings', () => {
     await new Promise((resolve) => setTimeout(resolve, 500));
     assert.doesNotMatch(editor.document.getText(), /truly/);
   });
+
+  test('a line break typed at the end of a scribble is saved and stays', async () => {
+    // A file without a final line break.
+    const name = file('draft', 'chapter-one.md');
+    fs.writeFileSync(name, read(name).replace(/\n+$/, ''));
+    const editor = await open('ch01');
+    await waitFor(
+      () => !/\n\n<!-- scribble:harb/.test(editor.document.getText()),
+    );
+    const marker = editor.document.getText().indexOf('\n<!-- scribble:harb');
+    assert.ok(marker > 0);
+    // Enter at the end of the scribble's last line.
+    const end = editor.document.positionAt(marker);
+    assert.ok(await editor.edit((edit) => edit.insert(end, '\n')));
+    const typed = editor.document.getText();
+    assert.ok(await editor.document.save());
+    await api.idle();
+    assert.match(read(name), /[^\n]\n$/);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.equal(editor.document.getText(), typed);
+    assert.equal(editor.document.isDirty, false);
+  });
 });

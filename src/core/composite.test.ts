@@ -14,6 +14,7 @@ import {
   planCompositeSave,
   restoreFile,
   segmentAt,
+  sameIgnoringTrailingBreaks,
   segmentRanges,
   serializeComposite,
 } from './composite';
@@ -591,15 +592,14 @@ describe('restoreFile', () => {
     expect(restoreFile('# A\rText\r', '# A\nNew\n')).toBe('# A\rNew\r');
   });
 
-  it('keeps a missing final line break missing', () => {
+  it('ends the body as it ends in the view, a typed line break included', () => {
     const storm = fixture('storm.md');
-    expect(restoreFile(storm, 'New end\n')).toBe('New end');
-    expect(restoreFile(storm, 'New end\n\n\n')).toBe('New end');
-  });
-
-  it('keeps a final line break', () => {
+    expect(storm.endsWith('\n')).toBe(false);
+    expect(restoreFile(storm, 'New end')).toBe('New end');
+    expect(restoreFile(storm, 'New end\n')).toBe('New end\n');
+    expect(restoreFile(storm, 'New end\n\n\n')).toBe('New end\n\n\n');
     expect(restoreFile(opening, '# Opening\n\nNo break')).toBe(
-      opening.replace('The harbour was quiet.\n', 'No break\n'),
+      opening.replace('The harbour was quiet.\n', 'No break'),
     );
     expect(restoreFile(opening, '')).toBe(
       opening.slice(0, opening.indexOf('# Opening')),
@@ -642,6 +642,34 @@ describe('restoreFile', () => {
         BOM + crlf(file),
       );
     }
+  });
+});
+
+describe('sameIgnoringTrailingBreaks', () => {
+  it('ignores only the line breaks that end a body', () => {
+    const a = [
+      { id: 'a', text: 'x\n' },
+      { id: 'b', text: 'y' },
+    ];
+    expect(
+      sameIgnoringTrailingBreaks(a, [
+        { id: 'a', text: 'x' },
+        { id: 'b', text: 'y\n\n' },
+      ]),
+    ).toBe(true);
+    expect(sameIgnoringTrailingBreaks(a, [{ id: 'a', text: 'x' }])).toBe(false);
+    expect(
+      sameIgnoringTrailingBreaks(a, [
+        { id: 'a', text: 'x\n' },
+        { id: 'b', text: 'y\nz' },
+      ]),
+    ).toBe(false);
+    expect(
+      sameIgnoringTrailingBreaks(a, [
+        { id: 'b', text: 'x\n' },
+        { id: 'a', text: 'y' },
+      ]),
+    ).toBe(false);
   });
 });
 

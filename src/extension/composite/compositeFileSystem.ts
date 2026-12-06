@@ -9,6 +9,7 @@ import {
   parseComposite,
   planCompositeSave,
   restoreFile,
+  sameIgnoringTrailingBreaks,
   serializeComposite,
 } from '../../core/composite';
 import { BOM, decodeUtf8 } from '../../core/encoding';
@@ -686,9 +687,14 @@ export class CompositeFileSystem
     state.base = snapshot;
     // The editor shows the saved text; when the files hold another (a
     // scribble that changed on disk meanwhile, a body the save adjusted),
-    // read it again once VS Code has taken this save.
+    // read it again once VS Code has taken this save. Never for line
+    // breaks at the end of a body alone: the cursor may be on that line.
     const now = await this.render(state.key);
-    if (now.kind !== 'ok' || now.text !== normalizeEol(text)) {
+    if (
+      now.kind !== 'ok' ||
+      (now.text !== normalizeEol(text) &&
+        !sameIgnoringTrailingBreaks(now.snapshot.segments, parsed.segments))
+    ) {
       this.queueChange(state, true);
     }
   }

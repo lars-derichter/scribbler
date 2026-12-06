@@ -616,9 +616,8 @@ export function planCompositeSave(
 /**
  * A file's new text with `body` (from a composite, `\n` line endings) in
  * place of its body. The byte order mark and front matter stay byte for
- * byte, the body gets the file's line endings, and the file's trailing line
- * break convention holds: a body that ended in a line break still does, one
- * that did not still does not. Text that would open with a `---` fence in a
+ * byte, the body gets the file's line endings and ends as `body` does (the view
+ * shows a body's last line breaks as they are). Text that would open with a `---` fence in a
  * file without front matter gets a blank line in front, so it stays text,
  * and a body after front matter that ended the file without a line break
  * starts on a line of its own.
@@ -630,15 +629,9 @@ export function restoreFile(fileText: string, body: string): string {
   const prefix = text.slice(0, text.length - split.body.length);
   // A file without any line break gets `\n`, as `detectEol` says.
   const eol = detectEol(text);
+  // The end as in the view: the view shows a body's last line breaks as
+  // they are, so a line break typed there is the writer's.
   let next = normalizeEol(body);
-  if (split.body !== '') {
-    const endsWithBreak = /[\r\n]$/.test(split.body);
-    if (endsWithBreak && next !== '' && !next.endsWith('\n')) {
-      next += '\n';
-    } else if (!endsWithBreak) {
-      next = next.replace(/\n+$/, '');
-    }
-  }
   if (eol !== '\n') {
     next = next.replace(/\n/g, eol);
   }
@@ -650,6 +643,28 @@ export function restoreFile(fileText: string, body: string): string {
     next = eol + next;
   }
   return bom + prefix + next;
+}
+
+/**
+ * Whether two lists of segments differ at most in the line breaks that
+ * end their bodies: such a difference is no reason to read a view again.
+ */
+export function sameIgnoringTrailingBreaks(
+  a: readonly Segment[],
+  b: readonly Segment[],
+): boolean {
+  const trim = (text: string) => text.replace(/\n+$/, '');
+  return (
+    a.length === b.length &&
+    a.every((segment, index) => {
+      const other = b[index];
+      return (
+        other !== undefined &&
+        other.id === segment.id &&
+        trim(other.text) === trim(segment.text)
+      );
+    })
+  );
 }
 
 /** Where a line of a composite falls: in which segment, at which body line. */

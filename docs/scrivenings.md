@@ -104,9 +104,10 @@ Save Scrivenings as any file (Cmd+S or Ctrl+S, or auto-save). Scribbles then:
 
 A scribble you did not change is never written, even if its file changed on disk
 in the meantime. A written file keeps its front matter, its line endings (CRLF
-stays CRLF), a byte order mark and whether it ends with a line break. Saving a
-new title follows `scribbles.autoRenameFiles`, as saving the scribble itself
-would: the file is renamed to match the title.
+stays CRLF) and a byte order mark. Its text ends as the scribble ends in the
+view: a line break you type at the end of a scribble is saved, and one you
+delete is gone. Saving a new title follows `scribbles.autoRenameFiles`, as
+saving the scribble itself would: the file is renamed to match the title.
 
 ## When Scribbles refuses to save
 
