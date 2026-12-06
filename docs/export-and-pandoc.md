@@ -48,6 +48,14 @@ never overwrites a scribble or `scribbles.yaml`.
   between two `---` lines at the top (no `key: value` pairs) is exported with
   the lines as scene breaks (`* * *`); YAML with a mistake in it is left out.
   Each case gets a warning that names the file.
+- Relative links and images are rewritten to work from the export's folder:
+  `![Map](img/map.png)` in a scribble in `draft/` becomes
+  `![Map](../draft/img/map.png)` in `build/manuscript.md`. This covers inline
+  links and images and reference definitions (`[map]: img/map.png`). Links with
+  a scheme (`https:`, `mailto:`), anchors (`#part`), absolute paths and anything
+  in code stay as written. A destination Scribbles cannot tell apart in the text
+  (the same text in a code span, a link in a table) stays as written too, with a
+  warning.
 - Front matter and Scrivenings markers are removed. Other HTML comments stay
   (pandoc leaves them out of most formats).
 - Each scribble is separated from the next by one blank line, and every heading
@@ -184,6 +192,10 @@ item one argument. No shell is involved, so spaces, quotes and `*` in an
 argument reach pandoc as they are. A notification shows the progress; cancel it
 to stop pandoc. The full command line and pandoc's messages go to the
 **Scribbles** output channel.
+
+Pandoc looks for images relative to its working directory, so Scribbles adds
+`--resource-path=build:.` (the export's folder, then the project folder) to the
+arguments; set `--resource-path` in `args` to choose your own.
 
 When pandoc is not on your `PATH`, or you want another one, set
 `scribbles.pandoc.path` to the executable, for example `/opt/local/bin/pandoc`.

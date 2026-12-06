@@ -16,6 +16,7 @@ import {
   setHeadingLevel,
   shiftHeadings,
 } from './markdown';
+import { normalizePath, rebaseLinks, relativePath } from './links';
 import { MetaResolver } from './metadata';
 import { countWords } from './wordcount';
 
@@ -76,6 +77,12 @@ export interface CompileInput {
   /** Section and node ids; each brings its subtree. Order does not matter. */
   selection: readonly string[];
   options?: CompileOptions;
+  /**
+   * The project folder and the output's folder, absolute with `/`. When
+   * set, relative link and image destinations are rewritten to work from
+   * the output's folder.
+   */
+  paths?: { project: string; output: string };
 }
 
 /** Deepest markdown heading level. */
@@ -140,7 +147,16 @@ export function compile(input: CompileInput): CompileResult {
     }
     const part = parts.get(node.id);
     if (part) {
+      const paths = input.paths;
       const rendered = render(part, node.file, {
+        rebase:
+          paths &&
+          ((path) =>
+            relativePath(
+              paths.output,
+              normalizePath(`${paths.project}/${folder}/${path}`),
+            )),
+        label: `${folder}/${node.file}`,
         titleMode: manifest.titleMode,
         level: baseLevel + depth - 1 + offset,
         emitTitle: options.emit?.[depth] !== false,
@@ -287,9 +303,26 @@ function skipSubtree(node: ScribbleNode, result: CompileResult): void {
 function render(
   part: Part,
   fileName: string,
-  opts: { titleMode: Manifest['titleMode']; level: number; emitTitle: boolean },
+  opts: {
+    titleMode: Manifest['titleMode'];
+    level: number;
+    emitTitle: boolean;
+    rebase: ((path: string) => string) | undefined;
+    /** The file, for warnings: `draft/a.md`. */
+    label: string;
+  },
 ): { text: string; title: string; warnings: string[] } {
-  const body = removeScribbleMarkers(part.body);
+  let body = removeScribbleMarkers(part.body);
+  const warnings: string[] = [];
+  if (opts.rebase) {
+    const rebased = rebaseLinks(body, opts.rebase);
+    body = rebased.text;
+    for (const href of rebased.unlocated) {
+      warnings.push(
+        `${opts.label}: the link to ${href} could not be told apart in the text, so it was left as written`,
+      );
+    }
+  }
   const title = deriveTitle({
     titleMode: opts.titleMode,
     body,
@@ -304,7 +337,6 @@ function render(
   const others = getHeadings(body, { nested: true }).filter(
     (h) => h.startLine !== titleHeading?.startLine,
   );
-  const warnings: string[] = [];
   if (opts.titleMode === 'heading' && !titleHeading && others.length > 0) {
     warnings.push(
       `'${title}' has headings but does not open with one, so its title came from the file name: is a paragraph above its title heading?`,

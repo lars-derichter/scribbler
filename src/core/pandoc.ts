@@ -65,3 +65,27 @@ function quote(arg: string): string {
   }
   return `'${arg.replace(/'/g, `'\\''`)}'`;
 }
+
+/**
+ * The arguments pandoc runs with: the exported file, then the preset's
+ * arguments. Pandoc looks for images relative to its working directory
+ * (the project folder), while the export's links are relative to the
+ * exported file, so the file's folder goes first on the resource path,
+ * unless the preset sets its own. `delimiter` is the platform's path list
+ * separator (`:`, or `;` on Windows).
+ */
+export function pandocArgs(
+  input: string,
+  args: readonly string[],
+  delimiter: string,
+): string[] {
+  const folder = input.includes('/')
+    ? input.slice(0, input.lastIndexOf('/'))
+    : '';
+  const own = args.some(
+    (arg) => arg === '--resource-path' || arg.startsWith('--resource-path='),
+  );
+  return folder === '' || own
+    ? [input, ...args]
+    : [input, `--resource-path=${folder}${delimiter}.`, ...args];
+}

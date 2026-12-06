@@ -246,6 +246,32 @@ describe('compile in heading mode', () => {
     );
   });
 
+  it('rewrites relative links to work from the output folder', () => {
+    const { manifest } = project('novel');
+    const files = new Map<string, CompileFile>([
+      [
+        'ch2',
+        {
+          text: '# Two\n\n![Map](img/map.png) [web](https://x.org)\n',
+          exists: true,
+        },
+      ],
+      ['s3', { text: '# Three\n\n[a](a.md) and `](a.md)`\n', exists: true }],
+    ]);
+    const result = compile({
+      manifest,
+      files,
+      selection: ['ch2'],
+      paths: { project: '/p/novel', output: '/p/novel/build' },
+    });
+    expect(result.markdown).toBe(
+      '# Two\n\n![Map](../draft/img/map.png) [web](https://x.org)\n\n## Three\n\n[a](a.md) and `](a.md)`\n',
+    );
+    expect(result.warnings).toEqual([
+      'draft/scene-three.md: the link to a.md could not be told apart in the text, so it was left as written',
+    ]);
+  });
+
   it('returns nothing for an empty selection', () => {
     expect(run('novel', []).markdown).toBe('');
   });

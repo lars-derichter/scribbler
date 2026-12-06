@@ -18,6 +18,8 @@ Gulls, and rope.
 
 The engine coughs twice.
 
+![A dot on the horizon](../draft/img/dot.png)
+
 He does not wave.
 
 #### His hands

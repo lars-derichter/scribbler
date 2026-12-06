@@ -13,7 +13,12 @@ import {
   presetFor,
   presetNameProblem,
 } from '../../core/exportPresets';
-import { commandLine, pandocOutput, pandocStep } from '../../core/pandoc';
+import {
+  commandLine,
+  pandocArgs,
+  pandocOutput,
+  pandocStep,
+} from '../../core/pandoc';
 import { walk } from '../../core/tree';
 import { formatNumber } from '../../core/words';
 import { plural } from '../commands/structure';
@@ -101,6 +106,10 @@ export async function runExport(
         files,
         selection: request.select,
         options: request.options,
+        paths: {
+          project: project.folder.uri.path,
+          output: path.posix.dirname(request.output.path),
+        },
       });
       result.warnings.unshift(...warnings);
       await vscode.workspace.fs.createDirectory(
@@ -209,7 +218,7 @@ async function pandoc(
     .get<string>('pandoc.path', 'pandoc')
     .trim();
   const executable = configured === '' ? 'pandoc' : configured;
-  const fullArgs = [input, ...args];
+  const fullArgs = pandocArgs(input, args, path.delimiter);
   services.log.info(`Running ${commandLine(executable, fullArgs)}`);
   const result = await runPandoc({
     executable,

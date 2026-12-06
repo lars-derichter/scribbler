@@ -56,7 +56,7 @@ suite('Export', () => {
     const message = lastMessage();
     assert.equal(
       message?.text,
-      'Exported 5 scribbles (39 words) to build/manuscript.md',
+      'Exported 5 scribbles (44 words) to build/manuscript.md',
     );
     assert.deepEqual(message?.actions, [
       'Open',
@@ -226,10 +226,12 @@ suite('Export', () => {
       await exportWith('preset:Manuscript docx');
       assert.equal(
         lastMessage()?.text,
-        'Exported 5 scribbles (39 words) to build/manuscript-docx.md; pandoc wrote build/manuscript.docx',
+        'Exported 5 scribbles (44 words) to build/manuscript-docx.md; pandoc wrote build/manuscript.docx',
       );
       const docx = fs.readFileSync(file('build', 'manuscript.docx'));
       assert.equal(docx.subarray(0, 2).toString(), 'PK', 'not a zip file');
+      // The image, linked from draft/the-boat.md, made it into the document.
+      assert.ok(docx.includes('word/media/'), 'the image is missing');
       assert.deepEqual(lastMessage()?.actions, [
         'Open',
         'Reveal in Explorer',
