@@ -51,7 +51,8 @@ scribble that **Create Project** adds.
   is skipped.
 - **Hidden files and folders** (names that start with a dot, such as `.git`,
   `.obsidian` and `.DS_Store`) and `node_modules` are left out. The plan says
-  how many.
+  how many. A hidden file or folder you pick yourself, such as `~/.notes`, is
+  imported; what is hidden inside it is still left out.
 - **Order** follows the names, with numbers in their natural order: `2-scene.md`
   comes before `10-scene.md`. Files and folders are sorted together. Numbering
   your files is the easiest way to get the order you want.

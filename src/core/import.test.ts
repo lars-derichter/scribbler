@@ -227,6 +227,22 @@ describe('planImport', () => {
     expect(skippedFiles(result)).toBe(1);
   });
 
+  it('imports a hidden folder or file that was picked on purpose', () => {
+    const notes = {
+      ...folder('.notes', (dir) => [
+        file('a.md', '# A\n', dir),
+        file('.draft.md', '# Draft\n', dir),
+      ]),
+      picked: true as const,
+    };
+    const draft = { ...file('.draft.md', '# Hidden\n'), picked: true as const };
+    const result = plan([notes, draft]);
+    expect(shape(result)).toBe('Hidden=hidden.md Notes=notes.md(A=a.md)');
+    // What is inside a picked folder still follows the rule.
+    expect(result.hidden).toBe(1);
+    expect(shape(plan([file('.draft.md', '# Hidden\n')]))).toBe('');
+  });
+
   it('skips other kinds with a reason, hidden ones silently', () => {
     const result = plan([
       file('notes.txt'),

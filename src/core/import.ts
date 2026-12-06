@@ -58,6 +58,11 @@ export interface ImportEntry {
   encodingError?: true;
   /** Why the reader left the entry out: a link, too large, unreadable. */
   skipped?: string;
+  /**
+   * Picked by the writer: read and imported even with a hidden name (a
+   * `~/.notes` folder picked on purpose). Only for top-level entries.
+   */
+  picked?: true;
   children?: ImportEntry[];
 }
 
@@ -170,7 +175,7 @@ function* importedFiles(
   entries: readonly ImportEntry[],
 ): Generator<{ entry: ImportEntry; nameTitle: string }> {
   for (const entry of entries) {
-    if (isIgnoredName(entry.name) || entry.skipped !== undefined) {
+    if (leftOut(entry) || entry.skipped !== undefined) {
       continue;
     }
     if (entry.kind === 'file') {
@@ -239,6 +244,11 @@ export function isIgnoredName(name: string): boolean {
   return name.startsWith('.') || name.toLowerCase() === 'node_modules';
 }
 
+/** Left out silently: an ignored name, unless the writer picked it. */
+function leftOut(entry: ImportEntry): boolean {
+  return entry.picked !== true && isIgnoredName(entry.name);
+}
+
 /** Names of a folder's own text, in order of preference. */
 const INDEX_NAMES = ['index', 'readme', '_index'];
 
@@ -258,10 +268,13 @@ export function naturalCompare(a: string, b: string): number {
  * dashes and underscores as spaces, the first letter capitalized. An ISO
  * date at the start stays whole: `2024-05-03-meeting` gives `2024-05-03
  * meeting`. A number that reads as part of the title stays (`1984 notes`,
- * `100 days`). `Untitled` when nothing is left.
+ * `100 days`). The dot of a hidden name goes too. `Untitled` when nothing
+ * is left.
  */
 export function titleFromName(name: string, kind: 'file' | 'folder'): string {
-  const base = kind === 'file' ? name.replace(/\.(?:md|markdown)$/i, '') : name;
+  const base = (
+    kind === 'file' ? name.replace(/\.(?:md|markdown)$/i, '') : name
+  ).replace(/^\.+/, '');
   const clean = (text: string) => text.replace(/[-_\s]+/g, ' ').trim();
   const date = /^\d{4}-\d{2}-\d{2}(?=$|[-_\s])/.exec(base)?.[0];
   if (date) {
@@ -360,7 +373,7 @@ function visit(
   context: Context,
 ): PlannedScribble[] {
   const shown = displayPath(entry, base);
-  if (isIgnoredName(entry.name)) {
+  if (leftOut(entry)) {
     context.hidden++;
     return [];
   }
@@ -444,7 +457,7 @@ function visitFolder(
 /** Whether a folder holds a markdown file to import, at any depth. */
 function hasMarkdown(entry: ImportEntry): boolean {
   return (entry.children ?? []).some((child) => {
-    if (isIgnoredName(child.name) || child.skipped !== undefined) {
+    if (leftOut(child) || child.skipped !== undefined) {
       return false;
     }
     return child.kind === 'folder' ? hasMarkdown(child) : importable(child);
@@ -458,7 +471,7 @@ function importable(entry: ImportEntry): boolean {
     !entry.encodingError &&
     entry.skipped === undefined &&
     entry.text !== undefined &&
-    !isIgnoredName(entry.name)
+    !leftOut(entry)
   );
 }
 

@@ -133,7 +133,8 @@ class Reader {
     if (kind === 'folder') {
       await this.refuseInsideProject(uri, name);
     }
-    return this.entry(uri, name, type, 0);
+    // Picked on purpose: read even when its name is hidden.
+    return { ...(await this.entry(uri, name, type, 0)), picked: true };
   }
 
   /**
@@ -178,7 +179,7 @@ class Reader {
       path: uri.path,
       kind: isFolder ? 'folder' : 'file',
     };
-    if (isIgnoredName(name)) {
+    if (depth > 0 && isIgnoredName(name)) {
       // Counted, not read.
       return entry;
     }

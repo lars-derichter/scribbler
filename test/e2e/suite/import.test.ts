@@ -434,6 +434,27 @@ suite('Import markdown', () => {
     await closeAllEditors();
   });
 
+  test('reads a hidden folder that was picked', async () => {
+    const hidden = emptyFolder('.notes');
+    fs.writeFileSync(path.join(hidden, 'idea.md'), '# Idea\n');
+    fs.mkdirSync(path.join(hidden, '.obsidian'));
+    fs.writeFileSync(path.join(hidden, '.obsidian', 'x.md'), '# X\n');
+    api.prompter.queue([vscode.Uri.file(hidden)], 'Import');
+    await vscode.commands.executeCommand(
+      'scribbles.importMarkdownHere',
+      api.element(dir, 'draft'),
+    );
+    await api.idle();
+    const added = section('draft').slice(2);
+    assert.deepEqual(
+      added.map((node) => [node.title, node.children.map((c) => c.title)]),
+      [['Notes', ['Idea']]],
+    );
+    await api.pressMessageButton('Undo');
+    await api.idle();
+    assert.equal(section('draft').length, 2);
+  });
+
   test('stops before reading past a limit', async () => {
     api.importLimits({ files: 2 });
     try {
