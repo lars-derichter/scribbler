@@ -158,9 +158,10 @@ and this project adheres to
   (`index.md`, `README.md` or `_index.md` as their text), in natural order by
   name, with titles from the first heading, the front matter or the file name; a
   title added to front matter is one new line, the rest left byte for byte. A
-  preview counts what will happen and Show Plan lists every scribble, skipped
-  file and warning; reading and planning a large folder shows its progress and
-  can be cancelled. Files from outside the project are copied and never changed;
+  preview counts what will happen and Show Plan opens a list of every scribble,
+  skipped file and warning, with the question in a notification so the plan can
+  be read first; reading and planning a large folder shows its progress and can
+  be cancelled. Files from outside the project are copied and never changed;
   notes already in the project folder can be moved instead, so git keeps their
   history. One Undo takes the whole import back. Links are not followed, hidden
   folders, `node_modules` and other Scribbles projects (folders with their own

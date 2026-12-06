@@ -124,12 +124,12 @@ suite('Import markdown', () => {
 
     const preview =
       'Import 7 files into Draft as 1 scribble with 7 children. 3 files will be skipped.';
-    // The preview comes back after Show Plan; no move or copy question.
+    // After Show Plan a notification asks; no move or copy question.
     assert.deepEqual(api.prompter.asked.slice(asked), [
       'Pick the section to import into',
       'Import Markdown into Draft',
       preview,
-      preview,
+      'Import 7 files into Draft?',
     ]);
     const plan = vscode.workspace.textDocuments.find(
       (document) => document.uri.scheme === 'scribbles-import',
@@ -399,6 +399,39 @@ suite('Import markdown', () => {
     );
     assert.equal(section('draft').length, 2);
     assert.equal(fs.existsSync(file('draft', 'note.md')), false);
+  });
+
+  test('asks again in a notification after Show Plan', async () => {
+    const elsewhere = emptyFolder('offered');
+    const note = path.join(elsewhere, 'note.md');
+    fs.writeFileSync(note, '# Note\n\nAs read.\n');
+    const pick = vscode.Uri.file(elsewhere);
+    // Closing the notification cancels.
+    api.prompter.queue([pick], 'Show Plan', undefined);
+    await vscode.commands.executeCommand(
+      'scribbles.importMarkdownHere',
+      api.element(dir, 'draft'),
+    );
+    assert.equal(section('draft').length, 2);
+    assert.equal(
+      api.prompter.asked[api.prompter.asked.length - 1],
+      'Import 1 file into Draft?',
+    );
+    // The notification leaves time to change a file: the import refuses.
+    api.prompter.queue([pick], 'Show Plan', () => {
+      fs.writeFileSync(note, '# Note\n\nChanged while the plan was open.\n');
+      return 'Import';
+    });
+    await vscode.commands.executeCommand(
+      'scribbles.importMarkdownHere',
+      api.element(dir, 'draft'),
+    );
+    assert.match(
+      lastMessage()?.text ?? '',
+      /note\.md changed since Scribbles read it\. Import again; Scribbles changed nothing\.$/,
+    );
+    assert.equal(section('draft').length, 2);
+    await closeAllEditors();
   });
 
   test('stops before reading past a limit', async () => {

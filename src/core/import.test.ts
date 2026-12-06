@@ -5,6 +5,7 @@ import {
   type ImportEntry,
   type ImportOptions,
   importNodes,
+  importQuestion,
   isIgnoredName,
   isMarkdownName,
   MANY_FILES,
@@ -671,6 +672,17 @@ describe('describing the plan', () => {
     expect(
       document.split('\n').filter((line) => line.startsWith('- ')),
     ).toHaveLength(5);
+  });
+
+  it('asks the question once the plan is open', () => {
+    expect(importQuestion(plan([file('a.md', '# A\n')]))).toBe(
+      'Import 1 file into Draft?',
+    );
+    expect(
+      importQuestion(
+        plan([file('a.md', '# A\n'), file('b.md', 'B\n')], { mode: 'move' }),
+      ),
+    ).toBe('Move 2 files into Draft?');
   });
 
   it('says when there are many files', () => {

@@ -15,9 +15,12 @@ into scribbles in one step and leaves the originals alone.
 3. Scribbles reads what you picked (a large folder shows its progress in a
    notification, where **Cancel** stops it) and asks for a last check: _Import
    23 files into Draft as 4 scribbles with 19 children. 2 files will be
-   skipped._ Click **Show Plan** to see every scribble it will create, with its
-   title and new file name, what it skips and why, and what you should check
-   afterwards. Click **Import** to go ahead.
+   skipped._ Click **Import** to go ahead, or **Show Plan** to see every
+   scribble it will create, with its title and new file name, what it skips and
+   why, and what you should check afterwards.
+4. After **Show Plan**, the plan opens in an editor and a notification asks
+   again: _Import 23 files into Draft?_ Read the plan, then click **Import** in
+   the notification. Closing the notification cancels the import.
 
 To import into a particular place, right-click a section or a scribble in the
 outline and choose **Import Markdown Here…**. On a section, the new scribbles go

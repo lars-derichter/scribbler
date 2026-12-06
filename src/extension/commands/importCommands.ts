@@ -8,6 +8,7 @@ import {
   type ImportScan,
   type ImportTarget,
   importNodes,
+  importQuestion,
   newImportScan,
   planDocument,
   planImport,
@@ -564,7 +565,11 @@ export function assertImportable(services: Services, plan: ImportPlan): void {
   }
 }
 
-/** Shows the preview until the writer imports (true) or cancels (false). */
+/**
+ * The preview: a modal with Import and Show Plan. Show Plan opens the plan
+ * and asks again in a notification, so the writer can read the plan (and
+ * scroll it) first; closing the notification cancels. True to import.
+ */
 export async function confirmPlan(
   services: Services,
   plans: PlanDocuments,
@@ -574,17 +579,20 @@ export async function confirmPlan(
     plan.mode === 'move'
       ? `The files move into ${plan.target.folderLabel} and are renamed after their titles; git keeps their history. You can undo the import afterwards.`
       : `Scribbles writes new files into ${plan.target.folderLabel} and leaves the originals unchanged. You can undo the import afterwards.`;
-  for (;;) {
-    const answer = await services.prompter.choose({
-      message: describeImport(plan),
-      detail,
-      actions: ['Import', 'Show Plan'],
-    });
-    if (answer !== 'Show Plan') {
-      return answer === 'Import';
-    }
-    await plans.show(plan);
+  const answer = await services.prompter.choose({
+    message: describeImport(plan),
+    detail,
+    actions: ['Import', 'Show Plan'],
+  });
+  if (answer !== 'Show Plan') {
+    return answer === 'Import';
   }
+  await plans.show(plan);
+  const offered = await services.prompter.offer({
+    message: importQuestion(plan),
+    actions: ['Import'],
+  });
+  return offered === 'Import';
 }
 
 export interface ImportOutcome {

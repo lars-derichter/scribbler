@@ -36,6 +36,14 @@ export interface Prompter {
     detail: string;
     actions: readonly string[];
   }): Promise<string | undefined>;
+  /**
+   * A notification (not modal) with buttons: the title of the button
+   * picked, or undefined when it is closed.
+   */
+  offer(options: {
+    message: string;
+    actions: readonly string[];
+  }): Promise<string | undefined>;
   /** A quick pick; the current choice is highlighted when it opens. */
   pick(
     choices: readonly Choice[],
@@ -148,6 +156,9 @@ export const windowPrompter: Prompter = {
       ...actions,
     );
   },
+  async offer({ message, actions }) {
+    return vscode.window.showInformationMessage(message, ...actions);
+  },
   pick(choices, { title, placeHolder }) {
     return new Promise((resolve) => {
       const quickPick = vscode.window.createQuickPick<ChoiceItem>();
@@ -202,7 +213,7 @@ export class QueuedPrompter implements Prompter {
    * Queues answers: a string (or undefined to cancel) for input, a boolean
    * for confirm, a folder name for pickFolder, a Uri for pickFile and
    * saveFile, a Uri or a list of them for pickSources, a button title for
-   * choose, a choice id for pick, a list of choice ids for pickMany. A function is called when the question is asked,
+   * choose and offer, a choice id for pick, a list of choice ids for pickMany. A function is called when the question is asked,
    * and what it returns is the answer: to change things while a prompt is
    * open.
    */
@@ -276,6 +287,22 @@ export class QueuedPrompter implements Prompter {
     actions: readonly string[];
   }): Promise<string | undefined> {
     this.details.push(options.detail);
+    const answer = this.next(options.message);
+    if (answer === undefined) {
+      return Promise.resolve(undefined);
+    }
+    if (typeof answer !== 'string' || !options.actions.includes(answer)) {
+      throw new Error(
+        `No button ${JSON.stringify(answer)} in ${options.actions.join(', ')}`,
+      );
+    }
+    return Promise.resolve(answer);
+  }
+
+  async offer(options: {
+    message: string;
+    actions: readonly string[];
+  }): Promise<string | undefined> {
     const answer = this.next(options.message);
     if (answer === undefined) {
       return Promise.resolve(undefined);

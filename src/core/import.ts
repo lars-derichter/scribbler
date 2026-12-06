@@ -748,6 +748,12 @@ export function describeImport(plan: ImportPlan): string {
   return text;
 }
 
+/** The question once the plan is open: "Import 23 files into Draft?" */
+export function importQuestion(plan: ImportPlan): string {
+  const verb = plan.mode === 'move' ? 'Move' : 'Import';
+  return `${verb} ${count(plan.files, 'file')} into ${plan.target.label}?`;
+}
+
 /** Files (not folders) the import leaves out, hidden ones not counted. */
 export function skippedFiles(plan: ImportPlan): number {
   return plan.skipped.filter((entry) => entry.kind === 'file').length;
