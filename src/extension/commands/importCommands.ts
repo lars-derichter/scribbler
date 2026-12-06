@@ -19,6 +19,7 @@ import {
   insertNodes,
   sectionFiles,
 } from '../../core/tree';
+import { listFiles } from '../fsUtil';
 import { type ReadSources, readSources, relate } from '../import/reader';
 import { showInfo, UserError } from '../notify';
 import { MANIFEST_FILE, type Project } from '../project/project';
@@ -31,6 +32,13 @@ import {
 } from '../project/transaction';
 import { hashFile, hashText } from '../project/undo';
 import { pickProject, registerCommand, type Services } from '../services';
+import {
+  askProjectTitle,
+  folderForNewProject,
+  freeFolders,
+  newProjectManifest,
+  writeProject,
+} from './projectCommands';
 import { plural, selectQuietly, UNDO_COMMAND } from './structure';
 
 /** The scheme of the read-only Show Plan document. */
@@ -62,6 +70,9 @@ export function registerImportCommands(services: Services): PlanDocuments {
   );
   registerCommand(services, 'scribbles.importMarkdownHere', (arg) =>
     importHere(services, plans, arg),
+  );
+  registerCommand(services, 'scribbles.importMarkdownFolder', () =>
+    importFolderAsProject(services, plans),
   );
   return plans;
 }
@@ -159,6 +170,11 @@ function loaded(project: Project | undefined): LoadedProject {
   if (!project) {
     throw new UserError('There is no Scribbles project in this workspace.', [
       {
+        title: 'Import Markdown Folder…',
+        run: () =>
+          vscode.commands.executeCommand('scribbles.importMarkdownFolder'),
+      },
+      {
         title: 'Create Project',
         run: () => vscode.commands.executeCommand('scribbles.createProject'),
       },
@@ -255,6 +271,114 @@ async function importInto(
     return;
   }
   const outcome = await writeImport(services, project, place, read, mode);
+  if (outcome) {
+    await reportImport(services, project, outcome);
+  }
+}
+
+/**
+ * The welcome view's Import Markdown Folder…: a new project in a workspace
+ * folder, with the picked folder's files and subfolders imported into
+ * Draft. Nothing is written until the writer confirms the preview.
+ */
+async function importFolderAsProject(
+  services: Services,
+  plans: PlanDocuments,
+): Promise<void> {
+  if ((vscode.workspace.workspaceFolders ?? []).length === 0) {
+    // Says to open a folder first.
+    await folderForNewProject(services);
+    return;
+  }
+  const free = freeFolders(services);
+  if (free.length === 0) {
+    showInfo(
+      'Every workspace folder already has a Scribbles project. Import into it instead.',
+      [
+        {
+          title: 'Import Markdown…',
+          run: () => vscode.commands.executeCommand('scribbles.importMarkdown'),
+        },
+      ],
+    );
+    return;
+  }
+  const [source] =
+    (await services.prompter.pickSources({
+      title: 'Import Markdown Folder',
+      kind: 'folder',
+      ...(free[0] ? { defaultUri: free[0].uri } : {}),
+    })) ?? [];
+  if (!source) {
+    return;
+  }
+  // The project goes in the workspace folder that holds the notes, if it
+  // has no project yet.
+  const owner = vscode.workspace.getWorkspaceFolder(source);
+  const folder =
+    owner && free.includes(owner)
+      ? await folderForNewProject(services, owner.uri)
+      : await folderForNewProject(services);
+  if (!folder) {
+    return;
+  }
+  const title = await askProjectTitle(services, folder);
+  if (title === undefined) {
+    return;
+  }
+  const { manifest } = newProjectManifest(title);
+  const draft = defaultSection(manifest.sections);
+  if (!draft) {
+    throw new Error('The new manifest has no section for scribbles');
+  }
+  const folderOf = (section: Section) =>
+    vscode.Uri.joinPath(folder.uri, ...section.folder.split('/'));
+  const { read, canMove } = await readPicked(
+    [source],
+    folder.uri,
+    manifest.sections.map(folderOf),
+  );
+  const [root] = read.entries;
+  if (root?.skipped !== undefined) {
+    throw new UserError(
+      `Scribbles can't import ${root.name}: it is ${root.skipped}.`,
+    );
+  }
+  // The folder's contents, not the folder itself: it is the project now.
+  const contents: ReadSources = {
+    entries: root?.children ?? [],
+    uris: read.uris,
+  };
+  const draftUri = folderOf(draft);
+  const existingNames = new Set(await listFiles(draftUri));
+  const planFor = (mode: ImportOptions['mode']) =>
+    planImport(contents.entries, {
+      titleMode: manifest.titleMode,
+      mode,
+      target: importTarget(draft.title, draftUri, draft),
+      existingNames,
+      takenIds: collectIds(manifest.sections),
+    });
+  assertImportable(services, planFor('copy'));
+  const mode = canMove ? await askMode(services, draft) : 'copy';
+  if (!mode) {
+    return;
+  }
+  if (!(await confirmPlan(services, plans, planFor(mode)))) {
+    return;
+  }
+  await writeProject(services, folder, title, { firstScribble: false });
+  const project = services.manager.get(folder.uri.toString());
+  if (!project) {
+    throw new Error('The new project did not load');
+  }
+  const outcome = await writeImport(
+    services,
+    project,
+    { sectionId: draft.id, parentId: null },
+    contents,
+    mode,
+  );
   if (outcome) {
     await reportImport(services, project, outcome);
   }

@@ -48,6 +48,9 @@ the sidebar.
    Project**.
 3. Start writing in the first scribble that opens.
 
+Already have markdown notes? Choose **Import Markdown Folder…** in step 2
+instead: Scribbles creates the project and turns the files into scribbles.
+
 More in [Getting started](docs/getting-started.md),
 [The outliner](docs/outliner.md), [Metadata](docs/metadata.md) and
 [Split and merge](docs/split-and-merge.md), [Scrivenings](docs/scrivenings.md),

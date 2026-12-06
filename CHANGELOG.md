@@ -163,6 +163,10 @@ and this project adheres to
   history. One Undo takes the whole import back. Links are not followed, hidden
   folders and `node_modules` are left out, and a pick that holds too many or too
   large files stops with a message.
+- Import Markdown Folder… in the welcome view (and the palette) creates a
+  project and imports a folder's files and subfolders into Draft in one step,
+  without the empty first scribble. Notes already in the workspace folder can be
+  moved into the project.
 
 ### Security
 

@@ -6,6 +6,7 @@ import {
   addFolder,
   closeAllEditors,
   copyFixture,
+  emptyFolder,
   getApi,
   golden,
   type PlainNode,
@@ -322,5 +323,116 @@ suite('Import markdown', () => {
     );
     await api.idle();
     assert.deepEqual(snapshot(dir), before);
+  });
+});
+
+suite('Import a markdown folder as a new project', () => {
+  let api: TestApi;
+  const added: string[] = [];
+
+  async function freshFolder(
+    name: string,
+    files: Record<string, string> = {},
+  ): Promise<string> {
+    const dir = emptyFolder(name);
+    for (const [relative, text] of Object.entries(files)) {
+      const target = path.join(dir, ...relative.split('/'));
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, text);
+    }
+    await addFolder(dir);
+    added.push(dir);
+    return dir;
+  }
+
+  const draft = (dir: string): PlainNode[] =>
+    projectAt(api, dir)?.sections.find((section) => section.id === 'draft')
+      ?.children ?? [];
+  const shape = (nodes: PlainNode[]): string =>
+    nodes
+      .map((node) =>
+        node.children.length > 0
+          ? `${node.file}(${shape(node.children)})`
+          : node.file,
+      )
+      .join(' ');
+
+  suiteSetup(async () => {
+    api = await getApi();
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    for (const dir of added) {
+      await removeFolder(dir);
+    }
+  });
+
+  test('turns the notes in a workspace folder into a project, moving them', async () => {
+    const dir = await freshFolder('my-notes', {
+      '01-start.md': 'Start.\n',
+      'part/index.md': '# Part\n\nAbout.\n',
+      'part/scene.md': '# Scene\n',
+      'cover.png': 'not a picture\n',
+      'notes/old.md': '# Old\n',
+    });
+    const asked = api.prompter.asked.length;
+    api.prompter.queue([vscode.Uri.file(dir)], 'My Notes', 'move', 'Import');
+    await vscode.commands.executeCommand('scribbles.importMarkdownFolder');
+    await api.idle();
+    assert.equal(api.prompter.pending(), 0);
+    assert.deepEqual(api.prompter.asked.slice(asked), [
+      'Import Markdown Folder',
+      'Title of the project',
+      'These files are in the project folder already',
+      'Move 3 files into Draft as 2 scribbles with 1 child. 1 file will be skipped.',
+    ]);
+
+    const project = projectAt(api, dir);
+    assert.equal(project?.title, 'My Notes');
+    assert.equal(shape(draft(dir)), 'start.md part.md(scene.md)');
+    const file = (...parts: string[]) => path.join(dir, ...parts);
+    assert.equal(read(file('draft', 'start.md')), '# Start\n\nStart.\n');
+    assert.equal(read(file('draft', 'part.md')), '# Part\n\nAbout.\n');
+    assert.equal(read(file('draft', 'scene.md')), '# Scene\n');
+    for (const moved of ['01-start.md', 'part/index.md', 'part/scene.md']) {
+      assert.equal(fs.existsSync(file(moved)), false, moved);
+    }
+    assert.ok(fs.statSync(file('part')).isDirectory());
+    // No empty first scribble; files that were not imported stay put.
+    assert.equal(fs.existsSync(file('draft', 'untitled.md')), false);
+    assert.equal(read(file('cover.png')), 'not a picture\n');
+    assert.equal(read(file('notes', 'old.md')), '# Old\n');
+    assert.deepEqual(
+      project?.sections.find((section) => section.id === 'notes')?.files,
+      ['old.md'],
+    );
+    assert.deepEqual(api.messages[api.messages.length - 1], {
+      level: 'info',
+      text: 'Imported 3 scribbles into Draft.',
+      actions: ['Undo', 'Show Details'],
+    });
+  });
+
+  test('copies a folder from elsewhere; cancelling first writes nothing', async () => {
+    const dir = await freshFolder('fresh');
+    const notes = copyFixture('import-notes');
+    const sources = snapshot(notes);
+
+    api.prompter.queue([vscode.Uri.file(notes)], 'Fresh', undefined);
+    await vscode.commands.executeCommand('scribbles.importMarkdownFolder');
+    assert.deepEqual(fs.readdirSync(dir), []);
+    assert.equal(projectAt(api, dir), undefined);
+
+    api.prompter.queue([vscode.Uri.file(notes)], 'Fresh', 'Import');
+    await vscode.commands.executeCommand('scribbles.importMarkdownFolder');
+    await api.idle();
+    assert.equal(api.prompter.pending(), 0);
+    assert.equal(
+      shape(draft(dir)),
+      'chapter-one.md(the-storm.md aftermath.md) interlude.md calm.md wiki.md',
+    );
+    assert.deepEqual(snapshot(notes), sources);
   });
 });

@@ -27,6 +27,15 @@ what happened: _Imported 21 scribbles into Draft._ Its **Undo** button takes the
 whole import back. **Show Details** opens the plan in the **Scribbles** output
 panel when files were skipped or something needs a look.
 
+### Start a project from your notes
+
+When the folder you opened has no Scribbles project yet, the Scribbles view
+offers **Import Markdown Folder…**. Pick the folder with your notes: Scribbles
+asks for the project's title, shows the same preview, then creates the project
+and imports the folder's files and subfolders into Draft. Nothing is written
+until you click **Import**. The project starts without the empty `Untitled`
+scribble that **Create Project** adds.
+
 ## What becomes a scribble
 
 - **Markdown files** (`.md` and `.markdown`) become scribbles. Other files, such

@@ -20,6 +20,20 @@ can start writing right away.
 In a multi-root workspace every workspace folder can hold its own project.
 **Create Project** asks which folder to use when more than one is free.
 
+## Start from existing files
+
+Already have notes or a draft in markdown files? Instead of **Create Scribbles
+Project**, click **Import Markdown Folder…** in the Scribbles view (or run
+**Scribbles: Import Markdown Folder…**) and pick the folder with your files.
+Scribbles asks for a title, shows what it will import, and then creates the
+project and turns the files into scribbles in Draft: folders become scribbles
+with their files as children, and titles come from each file's first heading or
+its name. When the notes are in the folder you opened, Scribbles can move them
+into `draft/` instead of copying them, so git keeps their history.
+
+To add files to a project you already have, use **Scribbles: Import Markdown…**.
+[Import markdown](import.md) explains both in detail.
+
 ## What is in a project
 
 | Path             | What it is                                               |

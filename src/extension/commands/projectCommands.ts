@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
+import type { Document } from 'yaml';
 import {
   createManifest,
+  type Manifest,
   parseManifest,
   updateManifestDocument,
 } from '../../core/manifest';
@@ -28,6 +30,33 @@ async function createProject(
   services: Services,
   target: vscode.Uri | undefined,
 ): Promise<vscode.Uri | undefined> {
+  const folder = await folderForNewProject(services, target);
+  if (!folder) {
+    return undefined;
+  }
+  const title = await askProjectTitle(services, folder);
+  if (title === undefined) {
+    return undefined;
+  }
+  const { manifestUri, first } = await writeProject(services, folder, title, {
+    firstScribble: true,
+  });
+  if (first) {
+    await openFile(first.uri, { cursorLine: first.cursorLine });
+  }
+  return manifestUri;
+}
+
+/**
+ * The workspace folder a new project goes in: `target`'s, the only one
+ * without a project, or the one the user picks. Undefined when cancelled
+ * or when every folder has a project (which it says). Refuses a folder
+ * that has a manifest already.
+ */
+export async function folderForNewProject(
+  services: Services,
+  target?: vscode.Uri,
+): Promise<vscode.WorkspaceFolder | undefined> {
   const folders = vscode.workspace.workspaceFolders ?? [];
   if (folders.length === 0) {
     throw new UserError('Open a folder to create a Scribbles project in.', [
@@ -37,9 +66,7 @@ async function createProject(
       },
     ]);
   }
-  const free = folders.filter(
-    (folder) => !services.manager.get(folder.uri.toString()),
-  );
+  const free = freeFolders(services);
   let folder: vscode.WorkspaceFolder | undefined;
   if (target) {
     folder = vscode.workspace.getWorkspaceFolder(target);
@@ -58,14 +85,27 @@ async function createProject(
     showInfo('Every workspace folder already has a Scribbles project.');
     return undefined;
   }
-  const manifestUri = vscode.Uri.joinPath(folder.uri, MANIFEST_FILE);
-  if (await exists(manifestUri)) {
+  if (await exists(vscode.Uri.joinPath(folder.uri, MANIFEST_FILE))) {
     throw new UserError(
       `${folder.name} already has a Scribbles project (${MANIFEST_FILE}).`,
     );
   }
+  return folder;
+}
 
-  const title = await services.prompter.input({
+/** Workspace folders without a project. */
+export function freeFolders(services: Services): vscode.WorkspaceFolder[] {
+  return (vscode.workspace.workspaceFolders ?? []).filter(
+    (folder) => !services.manager.get(folder.uri.toString()),
+  );
+}
+
+/** Asks for a new project's title; undefined when cancelled. */
+export function askProjectTitle(
+  services: Services,
+  folder: vscode.WorkspaceFolder,
+): Promise<string | undefined> {
+  return services.prompter.input({
     title: 'Create Scribbles Project',
     prompt: 'Title of the project',
     placeHolder: 'My Novel',
@@ -73,52 +113,79 @@ async function createProject(
     validateInput: (value) =>
       value.trim() === '' ? 'Enter a title for the project.' : undefined,
   });
-  if (title === undefined) {
-    return undefined;
-  }
+}
 
+/** The manifest a new project titled `title` gets. */
+export function newProjectManifest(title: string): {
+  manifest: Manifest;
+  document: Document;
+} {
   const parsed = parseManifest(createManifest({ title }));
   if (!parsed.ok) {
     throw new Error('The new manifest is not valid');
   }
-  const { manifest, document } = parsed;
+  return { manifest: parsed.manifest, document: parsed.document };
+}
+
+/**
+ * Writes a new project into `folder`: the section folders, with
+ * `firstScribble` an empty first scribble in Draft, and the manifest; then
+ * loads it.
+ */
+export async function writeProject(
+  services: Services,
+  folder: vscode.WorkspaceFolder,
+  title: string,
+  { firstScribble }: { firstScribble: boolean },
+): Promise<{
+  manifestUri: vscode.Uri;
+  first?: { uri: vscode.Uri; cursorLine: number };
+}> {
+  const manifestUri = vscode.Uri.joinPath(folder.uri, MANIFEST_FILE);
+  const { manifest, document } = newProjectManifest(title);
   for (const section of manifest.sections) {
     await vscode.workspace.fs.createDirectory(
       vscode.Uri.joinPath(folder.uri, ...section.folder.split('/')),
     );
   }
-
-  // A first, empty scribble, so the writer can start right away.
-  const draft = defaultSection(manifest.sections);
-  if (!draft) {
-    throw new Error('The new manifest has no section for scribbles');
+  let sections = manifest.sections;
+  let first: { uri: vscode.Uri; cursorLine: number } | undefined;
+  if (firstScribble) {
+    // A first, empty scribble, so the writer can start right away.
+    const draft = defaultSection(manifest.sections);
+    if (!draft) {
+      throw new Error('The new manifest has no section for scribbles');
+    }
+    const draftUri = vscode.Uri.joinPath(
+      folder.uri,
+      ...draft.folder.split('/'),
+    );
+    const fileName = uniqueFileName(
+      'untitled',
+      new Set(await listFiles(draftUri)),
+    );
+    const fileUri = vscode.Uri.joinPath(draftUri, fileName);
+    const { text, cursorLine } = newScribbleText(
+      manifest.titleMode,
+      'Untitled',
+    );
+    const inserted = insertNodes(
+      manifest.sections,
+      [{ id: newId(collectIds(manifest.sections)), file: fileName }],
+      { sectionId: draft.id, parentId: null, index: Infinity },
+    );
+    if (!inserted.ok) {
+      throw new Error(inserted.error);
+    }
+    await writeNewFile(fileUri, text, folder.uri);
+    sections = inserted.sections;
+    first = { uri: fileUri, cursorLine };
   }
-  const draftUri = vscode.Uri.joinPath(folder.uri, ...draft.folder.split('/'));
-  const fileName = uniqueFileName(
-    'untitled',
-    new Set(await listFiles(draftUri)),
-  );
-  const fileUri = vscode.Uri.joinPath(draftUri, fileName);
-  const { text, cursorLine } = newScribbleText(manifest.titleMode, 'Untitled');
-  const inserted = insertNodes(
-    manifest.sections,
-    [{ id: newId(collectIds(manifest.sections)), file: fileName }],
-    { sectionId: draft.id, parentId: null, index: Infinity },
-  );
-  if (!inserted.ok) {
-    throw new Error(inserted.error);
-  }
-  await writeNewFile(fileUri, text, folder.uri);
   await writeTextAtomic(
     manifestUri,
-    updateManifestDocument(document, {
-      ...manifest,
-      sections: inserted.sections,
-    }),
+    updateManifestDocument(document, { ...manifest, sections }),
     folder.uri,
   );
-
   await services.manager.addFolder(folder);
-  await openFile(fileUri, { cursorLine });
-  return manifestUri;
+  return first ? { manifestUri, first } : { manifestUri };
 }

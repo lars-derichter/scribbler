@@ -245,6 +245,11 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.importMarkdownFolder",
+        "title": "Import Markdown Folder…",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.addMetaId",
         "title": "Add Status or Label to Project",
         "category": "Scribbles"
@@ -400,7 +405,7 @@
       {
         "view": "scribbles.outline",
         "when": "workbenchState != empty && scribbles.ready && !scribbles.hasProject",
-        "contents": "Scribbles turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Create Scribbles Project](command:scribbles.createProject)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/getting-started.md)"
+        "contents": "Scribbles turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Create Scribbles Project](command:scribbles.createProject)\nAlready have notes? Turn a folder of markdown files into a project.\n[Import Markdown Folder…](command:scribbles.importMarkdownFolder)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/getting-started.md)"
       },
       {
         "view": "scribbles.savePoints",
@@ -591,6 +596,10 @@
         {
           "command": "scribbles.importMarkdownHere",
           "when": "false"
+        },
+        {
+          "command": "scribbles.importMarkdownFolder",
+          "when": "workbenchState != empty"
         },
         {
           "command": "scribbles.addMetaId",
