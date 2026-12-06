@@ -79,6 +79,31 @@ git:
   intervalMinutes: 10
 ```
 
+## See what changed
+
+The Save Points view lists the project's history, newest first. Each save point
+shows how long ago you made it and how many words the project gained or lost
+since the save point before it, for example `2 hours ago · +345 words`. Hover
+over one to see its full date, its description and the files it changed.
+
+- **Changes since "<last save point>"** sits on top when there are autosaves or
+  changes that no save point holds yet. It shows how many words the project
+  gained since the last save point. Expand it to see the autosaves.
+- A save point with autosaves before it can be expanded to show them, when they
+  went to another computer before the save point was made and so stayed in the
+  history.
+- Changes made with git itself, or by another program, show muted as
+  `changed outside Scribbles`.
+
+Click a save point to see what it changed: one editor opens with a diff for each
+changed file, the save point before it on the left and this one on the right.
+Clicking **Changes since…** compares the last save point with your files now. To
+compare any save point with your files now, right-click it and choose **Compare
+with Current**. The earlier versions are read-only.
+
+The refresh button in the view's title bar reads the history again, for example
+after you changed it with another program while VS Code was in the background.
+
 ## Go back to an earlier version
 
 Nothing you do here deletes anything from the history. Going back is itself a

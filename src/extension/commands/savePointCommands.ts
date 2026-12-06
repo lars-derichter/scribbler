@@ -1,11 +1,9 @@
 import * as vscode from 'vscode';
-import {
-  formatDate,
-  type HistoryEntry,
-  savePoints,
-} from '../../core/git/history';
+import { formatDate, savePoints } from '../../core/git/history';
 import { cleanName } from '../../core/git/parse';
 import { REFUSALS } from '../../core/git/project';
+import { changedFiles, showChanges } from '../git/changesEditor';
+import { entryLabel, findEntry, previousOf } from '../git/entries';
 import { withGitErrors } from '../git/gitErrors';
 import type { ProjectGit } from '../git/projectGit';
 import { showInfo, showStatus, UserError } from '../notify';
@@ -24,34 +22,167 @@ export function registerSavePointCommands(services: Services): void {
   registerCommand(services, 'scribbles.restoreSavePoint', (arg) =>
     restoreSavePoint(services, arg),
   );
+  registerCommand(services, 'scribbles.showSavePointChanges', (arg) =>
+    showSavePointChanges(services, arg),
+  );
+  registerCommand(services, 'scribbles.compareWithCurrent', (arg) =>
+    compareWithCurrent(services, arg),
+  );
+  registerCommand(services, 'scribbles.refreshSavePoints', () => {
+    services.git.refreshAll();
+    return services.git.idle();
+  });
 }
 
-/** How a history entry is named in messages: `"Chapter 3"`, or an autosave. */
-export function entryLabel(entry: HistoryEntry): string {
-  return entry.kind === 'autosave'
-    ? `the autosave of ${formatDate(entry.time * 1000, vscode.env.language)}`
-    : `"${entry.name}"`;
-}
-
-/** The entry with `sha` in a project's history, if it is shown there. */
-export function findEntry(
-  git: ProjectGit,
-  sha: string,
-): HistoryEntry | undefined {
-  const history = git.state.history;
-  for (const entry of [
-    ...(history?.pending ?? []),
-    ...(history?.entries ?? []),
-  ]) {
-    if (entry.sha === sha) {
-      return entry;
-    }
-    const autosave = entry.autosaves.find((candidate) => candidate.sha === sha);
-    if (autosave) {
-      return autosave;
-    }
+/** The Save Points view element a command got, if it is one. */
+function viewElement(
+  arg: unknown,
+): { projectKey: string; kind: string; sha?: string } | undefined {
+  if (
+    typeof arg === 'object' &&
+    arg !== null &&
+    'projectKey' in arg &&
+    'kind' in arg &&
+    typeof arg.projectKey === 'string' &&
+    typeof arg.kind === 'string'
+  ) {
+    return {
+      projectKey: arg.projectKey,
+      kind: arg.kind,
+      sha: 'sha' in arg && typeof arg.sha === 'string' ? arg.sha : undefined,
+    };
   }
   return undefined;
+}
+
+/**
+ * Opens the changes between two states of the project, one editor with a
+ * diff per changed file. `to` undefined compares with the files now.
+ */
+async function openChanges(
+  services: Services,
+  git: ProjectGit,
+  options: {
+    title: string;
+    from: string | undefined;
+    to: string | undefined;
+    fromLabel?: string;
+    toLabel?: string;
+    none: string;
+  },
+): Promise<void> {
+  const location = git.state.location;
+  if (!location) {
+    throw new UserError(notReadyText(git));
+  }
+  const changes = await withGitErrors(
+    services.log,
+    {
+      projectKey: git.project.key,
+      failed: 'Scribbles could not read what changed.',
+    },
+    () => git.core.changedFiles(options.from, options.to),
+  );
+  if (changes.length === 0) {
+    showInfo(options.none);
+    return;
+  }
+  const folder = git.project.folder.uri;
+  const files = changedFiles({
+    projectKey: git.project.key,
+    folder,
+    prefix: location.prefix,
+    from: options.from,
+    to: options.to,
+    changes,
+    fromLabel: options.fromLabel,
+    toLabel: options.toLabel,
+  });
+  await showChanges(options.title, files, folder);
+}
+
+function notReadyText(git: ProjectGit): string {
+  return git.state.message ?? 'The history of this project cannot be read.';
+}
+
+/**
+ * A click in the Save Points view: what a save point (or autosave, or
+ * outside change) changed since the one before it, or, for "Changes
+ * since …", what changed since the last save point.
+ */
+async function showSavePointChanges(
+  services: Services,
+  arg: unknown,
+): Promise<void> {
+  const element = viewElement(arg);
+  if (!element) {
+    throw new UserError(
+      'Click a save point in the Save Points view to see what it changed.',
+    );
+  }
+  const project = await gitProject(services, element.projectKey);
+  const git = await readyGit(services, project);
+  if (element.kind === 'changes') {
+    const last = git.state.history?.lastSavePoint;
+    await openChanges(services, git, {
+      title: last ? `Changes since "${last.name}"` : 'Changes',
+      from: last?.sha,
+      to: undefined,
+      fromLabel: last?.name,
+      none: last
+        ? `Nothing changed on disk since "${last.name}".`
+        : 'Nothing changed on disk yet.',
+    });
+    return;
+  }
+  const entry = element.sha ? findEntry(git, element.sha) : undefined;
+  if (!entry) {
+    throw new UserError('That save point is no longer in the history.');
+  }
+  const previous = previousOf(git, entry);
+  const before = previous ? findEntry(git, previous) : undefined;
+  const label = entryLabel(entry);
+  await openChanges(services, git, {
+    title: before
+      ? `${label} since ${entryLabel(before)}`
+      : `Changes in ${label}`,
+    from: previous,
+    to: entry.sha,
+    fromLabel: before?.name,
+    toLabel: entry.name,
+    none: `${capitalize(label)} changed no files in the project.`,
+  });
+}
+
+/** Compare with Current: a save point against the files now. */
+async function compareWithCurrent(
+  services: Services,
+  arg: unknown,
+): Promise<void> {
+  const element = viewElement(arg);
+  if (!element?.sha) {
+    throw new UserError(
+      'Right-click a save point in the Save Points view to compare it with now.',
+    );
+  }
+  const project = await gitProject(services, element.projectKey);
+  const git = await readyGit(services, project);
+  const entry = findEntry(git, element.sha);
+  if (!entry) {
+    throw new UserError('That save point is no longer in the history.');
+  }
+  const label = entryLabel(entry);
+  await openChanges(services, git, {
+    title: `${label} ↔ Now`,
+    from: entry.sha,
+    to: undefined,
+    fromLabel: entry.name,
+    none: `The project on disk is the same as in ${label}.`,
+  });
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /**

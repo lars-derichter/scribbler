@@ -104,6 +104,12 @@ and this project adheres to
   the current text in an autosave. Show Earlier Versions… (outline, editor)
   lists the save points where a scribble differs, opens a diff, and Restore This
   Version puts the earlier text in the editor, unsaved.
+- The Save Points view shows the history newest first: **Changes since "<last
+  save point>"** with its autosaves, then each save point with how long ago it
+  was and how many words it added or removed, and changes made outside
+  Scribbles, muted. Tooltips list the changed files. A click opens the changes
+  of a save point in one multi-file diff; Compare with Current compares a save
+  point with the files now.
 
 ### Security
 

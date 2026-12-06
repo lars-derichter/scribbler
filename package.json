@@ -288,6 +288,22 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.showSavePointChanges",
+        "title": "Show Changes",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.compareWithCurrent",
+        "title": "Compare with Current",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.refreshSavePoints",
+        "title": "Refresh Save Points",
+        "category": "Scribbles",
+        "icon": "$(refresh)"
+      },
+      {
         "command": "scribbles.showEarlierVersions",
         "title": "Show Earlier Versions…",
         "category": "Scribbles",
@@ -566,6 +582,18 @@
           "when": "false"
         },
         {
+          "command": "scribbles.showSavePointChanges",
+          "when": "false"
+        },
+        {
+          "command": "scribbles.compareWithCurrent",
+          "when": "false"
+        },
+        {
+          "command": "scribbles.refreshSavePoints",
+          "when": "scribbles.hasProject"
+        },
+        {
           "command": "scribbles.showEarlierVersions",
           "when": "scribbles.activeEditorIsScribble"
         },
@@ -609,6 +637,11 @@
           "command": "scribbles.createSavePoint",
           "when": "view == scribbles.savePoints && scribbles.git.ready",
           "group": "navigation@1"
+        },
+        {
+          "command": "scribbles.refreshSavePoints",
+          "when": "view == scribbles.savePoints && scribbles.hasProject",
+          "group": "navigation@9"
         },
         {
           "command": "scribbles.undoLastSavePoint",
@@ -768,9 +801,19 @@
           "group": "7_history@1"
         },
         {
+          "command": "scribbles.showSavePointChanges",
+          "when": "view == scribbles.savePoints && viewItem =~ /^(savePoint|autosave|outside|changes)$/",
+          "group": "1_compare@1"
+        },
+        {
+          "command": "scribbles.compareWithCurrent",
+          "when": "view == scribbles.savePoints && viewItem =~ /^(savePoint|autosave|outside)$/",
+          "group": "1_compare@2"
+        },
+        {
           "command": "scribbles.restoreSavePoint",
           "when": "view == scribbles.savePoints && viewItem =~ /^(savePoint|autosave)$/",
-          "group": "1_restore@1"
+          "group": "2_restore@1"
         }
       ],
       "editor/context": [

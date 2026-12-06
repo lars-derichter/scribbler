@@ -1,0 +1,149 @@
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  addFolder,
+  closeAllEditors,
+  copyFixture,
+  getApi,
+  git,
+  removeFolder,
+  type TestApi,
+  waitFor,
+} from '../helpers';
+
+suite('Save points: the Save Points view', () => {
+  let api: TestApi;
+  let dir: string;
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const key = () => vscode.Uri.file(dir).toString();
+  const append = (name: string, text: string) =>
+    fs.appendFileSync(file(...name.split('/')), text);
+  const sha = (subject: string) =>
+    git(dir, 'log', '--format=%H', `--grep=^${subject}$`, '-1');
+  const textOf = async (uri: string) =>
+    (await vscode.workspace.openTextDocument(vscode.Uri.parse(uri))).getText();
+  const lastShown = () => api.git.changesShown().at(-1);
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    await addFolder(dir);
+    await vscode.commands.executeCommand(
+      'scribbles.startTrackingHistory',
+      key(),
+    );
+    await api.idle();
+    // A save point that adds three words.
+    append('draft/calm.md', 'Alpha beta gamma.\n');
+    await api.idle();
+    api.prompter.queue('More calm', 'Three words more.');
+    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    // A change made with git itself: two words in the notes.
+    append('notes/characters.md', 'Delta epsilon.\n');
+    git(dir, 'commit', '-q', '-am', 'Tidy notes');
+    // An autosave of one more word, and two words on disk only.
+    append('draft/calm.md', 'Zeta.\n');
+    await api.idle();
+    assert.equal((await api.git.autosave(dir)).kind, 'saved');
+    append('draft/calm.md', 'Eta theta.\n');
+    await api.idle();
+    await waitFor(() => (api.git.state(dir)?.changes ?? 0) > 0);
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('shows the changes since the last save point, then the history, newest first', async () => {
+    // Other suites' projects may be open too: take this project's items.
+    const all = await api.git.savePoints();
+    const items =
+      all.find((item) => item.id === `${key()}|project`)?.children ?? all;
+    assert.deepEqual(
+      items.map((item) => [item.label, item.description]),
+      [
+        ['Changes since "More calm"', '1 autosave · +5 words'],
+        ['Tidy notes', 'changed outside Scribbles · just now · +2 words'],
+        ['More calm', 'just now · +3 words'],
+        ['Start', items[3]?.description],
+      ],
+    );
+    assert.match(items[3]?.description ?? '', /^just now · \+\d+ words$/);
+    const [changes, outside, savePoint] = items;
+    assert.equal(changes?.collapsible, 'collapsed');
+    assert.deepEqual(
+      changes?.children.map((item) => [item.label, item.description]),
+      [['Autosave', 'just now · +1 word']],
+    );
+    assert.equal(outside?.iconColor, 'disabledForeground');
+    assert.equal(outside?.contextValue, 'outside');
+    assert.equal(savePoint?.contextValue, 'savePoint');
+    assert.match(savePoint?.tooltip ?? '', /\*\*More calm\*\*/);
+    assert.match(savePoint?.tooltip ?? '', /Three words more\./);
+    assert.match(savePoint?.tooltip ?? '', /Changed: draft\/calm\.md$/);
+    assert.match(outside?.tooltip ?? '', /Changed: notes\/characters\.md$/);
+  });
+
+  test('a click shows what a save point changed since the one before', async () => {
+    await vscode.commands.executeCommand('scribbles.showSavePointChanges', {
+      projectKey: key(),
+      kind: 'entry',
+      sha: sha('More calm'),
+    });
+    const shown = lastShown();
+    assert.equal(shown?.title, '"More calm" since "Start"');
+    assert.deepEqual(
+      shown?.files.map((entry) => entry.label),
+      ['draft/calm.md'],
+    );
+    const [calm] = shown?.files ?? [];
+    assert.equal(
+      await textOf(calm?.original ?? ''),
+      '# Calm\n\nThe sea was flat.\n',
+    );
+    assert.equal(
+      await textOf(calm?.modified ?? ''),
+      '# Calm\n\nThe sea was flat.\nAlpha beta gamma.\n',
+    );
+  });
+
+  test('"Changes since" compares the last save point with the files now', async () => {
+    await vscode.commands.executeCommand('scribbles.showSavePointChanges', {
+      projectKey: key(),
+      kind: 'changes',
+    });
+    const shown = lastShown();
+    assert.equal(shown?.title, 'Changes since "More calm"');
+    assert.deepEqual(
+      shown?.files.map((entry) => [entry.label, entry.modified]),
+      [
+        ['draft/calm.md', vscode.Uri.file(file('draft', 'calm.md')).toString()],
+        [
+          'notes/characters.md',
+          vscode.Uri.file(file('notes', 'characters.md')).toString(),
+        ],
+      ],
+    );
+  });
+
+  test('Compare with Current shows every file that differs from a save point', async () => {
+    await vscode.commands.executeCommand('scribbles.compareWithCurrent', {
+      projectKey: key(),
+      kind: 'entry',
+      sha: sha('Start'),
+    });
+    const shown = lastShown();
+    assert.equal(shown?.title, '"Start" ↔ Now');
+    assert.deepEqual(
+      shown?.files.map((entry) => entry.label),
+      ['draft/calm.md', 'notes/characters.md'],
+    );
+    assert.equal(
+      await textOf(shown?.files[1]?.original ?? ''),
+      '# Characters\n\nAnna, the captain.\n',
+    );
+  });
+});

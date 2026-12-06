@@ -1,10 +1,22 @@
 import * as vscode from 'vscode';
-import type { HistoryEntry } from '../../core/git/history';
+import {
+  formatDate,
+  formatWordDelta,
+  type HistoryEntry,
+  relativeTime,
+} from '../../core/git/history';
+import { escapeMarkdown } from '../outline/outlineProvider';
 import type { ProjectManager } from '../project/projectManager';
+import { findEntry, previousOf } from './entries';
 import type { GitFeature } from './gitFeature';
 import type { ProjectGit } from './projectGit';
 
 export const SAVE_POINTS_VIEW = 'scribbles.savePoints';
+
+/** Word counts are worked out for this many entries per project. */
+const COUNTED_ENTRIES = 60;
+/** At most this many changed files are named in a tooltip. */
+const TOOLTIP_FILES = 12;
 
 interface Base {
   key: string;
@@ -14,6 +26,7 @@ interface Base {
 export type SavePointElement =
   | (Base & { kind: 'project' })
   | (Base & { kind: 'notice'; text: string; command?: string })
+  | (Base & { kind: 'changes' })
   | (Base & { kind: 'entry'; sha: string });
 
 /** What a project without a readable history shows under its name. */
@@ -35,12 +48,24 @@ function notice(
       return { text: git.state.message ?? 'The history cannot be read' };
     case 'loading':
       return { text: 'Reading the history…' };
-    default:
-      return undefined;
+    default: {
+      const history = git.state.history;
+      return history &&
+        history.entries.length === 0 &&
+        history.pending.length === 0 &&
+        git.state.changes === 0
+        ? { text: 'No save points yet', command: 'scribbles.createSavePoint' }
+        : undefined;
+    }
   }
 }
 
-/** The Save Points view: each project's save points, newest first. */
+/**
+ * The Save Points view: each project's history, newest first. On top,
+ * "Changes since …" when there are autosaves or changes that no save point
+ * holds; then the save points, with their autosaves below them, and the
+ * changes made outside Scribbles, muted.
+ */
 export class SavePointsProvider
   implements vscode.TreeDataProvider<SavePointElement>, vscode.Disposable
 {
@@ -49,18 +74,117 @@ export class SavePointsProvider
   >();
   readonly onDidChangeTreeData = this.emitter.event;
   private readonly elements = new Map<string, SavePointElement>();
-  private readonly subscription: vscode.Disposable;
+  private readonly subscriptions: vscode.Disposable[];
+  /** Word counts by `<project key>|<commit>`. */
+  private readonly words = new Map<string, number>();
+  private readonly counting = new Set<Promise<unknown>>();
+  private redraw: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly manager: ProjectManager,
     private readonly git: GitFeature,
+    /** The clock, for "4 min ago". */
+    private readonly now: () => number = Date.now,
   ) {
-    this.subscription = git.onDidChange(() => this.emitter.fire(undefined));
+    this.subscriptions = [
+      git.onDidChange((changed) => {
+        for (const projectGit of changed ? [changed] : git.list()) {
+          this.count(projectGit);
+        }
+        this.emitter.fire(undefined);
+      }),
+      // "Changes since" compares with the words on disk and in editors.
+      manager.onDidChangeWords(() => this.scheduleRedraw()),
+    ];
   }
 
   dispose(): void {
-    this.subscription.dispose();
+    if (this.redraw) {
+      clearTimeout(this.redraw);
+    }
+    vscode.Disposable.from(...this.subscriptions).dispose();
     this.emitter.dispose();
+  }
+
+  refresh(): void {
+    this.emitter.fire(undefined);
+  }
+
+  /** Resolves when the word counts started so far are known. */
+  async settled(): Promise<void> {
+    while (this.counting.size > 0) {
+      await Promise.all([...this.counting]);
+    }
+  }
+
+  private scheduleRedraw(): void {
+    if (this.redraw) {
+      return;
+    }
+    this.redraw = setTimeout(() => {
+      this.redraw = undefined;
+      this.emitter.fire(undefined);
+    }, 200);
+  }
+
+  /** Starts counting the words of the commits the view shows. */
+  private count(git: ProjectGit): void {
+    const history = git.state.kind === 'ready' ? git.state.history : undefined;
+    if (!history) {
+      return;
+    }
+    const shas = new Set<string>();
+    const add = (sha: string | undefined) => {
+      if (sha) {
+        shas.add(sha);
+      }
+    };
+    if (history.lastSavePoint) {
+      add(history.lastSavePoint.sha);
+    }
+    const entries = history.entries.slice(0, COUNTED_ENTRIES);
+    for (const entry of [...history.pending, ...entries]) {
+      add(entry.sha);
+      add(previousOf(git, entry));
+      for (const autosave of entry.autosaves) {
+        add(autosave.sha);
+        add(autosave.parent);
+      }
+    }
+    for (const sha of shas) {
+      const key = `${git.project.key}|${sha}`;
+      if (this.words.has(key)) {
+        continue;
+      }
+      const counted = git.words(sha).then(
+        (words) => {
+          this.words.set(key, words);
+          this.scheduleRedraw();
+        },
+        () => undefined,
+      );
+      this.counting.add(counted);
+      void counted.finally(() => this.counting.delete(counted));
+    }
+  }
+
+  private wordsOf(
+    git: ProjectGit,
+    sha: string | undefined,
+  ): number | undefined {
+    if (!sha) {
+      return 0;
+    }
+    return this.words.get(`${git.project.key}|${sha}`);
+  }
+
+  /** `+345 words` for what `entry` changed, once both counts are known. */
+  private delta(git: ProjectGit, entry: HistoryEntry): string | undefined {
+    const words = this.wordsOf(git, entry.sha);
+    const before = this.wordsOf(git, previousOf(git, entry));
+    return words === undefined || before === undefined
+      ? undefined
+      : formatWordDelta(words - before, vscode.env.language);
   }
 
   private cached<T extends SavePointElement>(element: T): T {
@@ -80,28 +204,15 @@ export class SavePointsProvider
 
   /** The history entry an element stands for. */
   entry(element: SavePointElement): HistoryEntry | undefined {
-    if (element.kind !== 'entry') {
-      return undefined;
-    }
-    const history = this.projectGit(element)?.state.history;
-    for (const entry of [
-      ...(history?.pending ?? []),
-      ...(history?.entries ?? []),
-    ]) {
-      if (entry.sha === element.sha) {
-        return entry;
-      }
-      const autosave = entry.autosaves.find((a) => a.sha === element.sha);
-      if (autosave) {
-        return autosave;
-      }
-    }
-    return undefined;
+    const git = this.projectGit(element);
+    return element.kind === 'entry' && git
+      ? findEntry(git, element.sha)
+      : undefined;
   }
 
   getChildren(element?: SavePointElement): SavePointElement[] {
-    const all = this.git.list();
     if (!element) {
+      const all = this.git.list();
       if (all.length === 1) {
         return this.projectChildren(all[0] as ProjectGit);
       }
@@ -117,28 +228,53 @@ export class SavePointsProvider
     if (!git) {
       return [];
     }
-    if (element.kind === 'project') {
-      const shown = notice(git);
-      return shown
-        ? [
-            this.cached({
-              kind: 'notice',
-              key: `${git.project.key}|notice`,
-              projectKey: git.project.key,
-              ...shown,
-            }),
-          ]
-        : this.projectChildren(git);
+    switch (element.kind) {
+      case 'project': {
+        const shown = notice(git);
+        return shown
+          ? [
+              this.cached({
+                kind: 'notice',
+                key: `${git.project.key}|notice`,
+                projectKey: git.project.key,
+                ...shown,
+              }),
+            ]
+          : this.projectChildren(git);
+      }
+      case 'changes':
+        return (git.state.history?.pending ?? []).map((entry) =>
+          this.entryElement(git, entry),
+        );
+      case 'entry':
+        return (this.entry(element)?.autosaves ?? []).map((entry) =>
+          this.entryElement(git, entry),
+        );
+      default:
+        return [];
     }
-    return [];
   }
 
-  /** A ready project's entries. */
+  /** A ready project's items: "Changes since …", then its entries. */
   private projectChildren(git: ProjectGit): SavePointElement[] {
     const history = git.state.kind === 'ready' ? git.state.history : undefined;
-    return (history?.entries ?? []).map((entry) =>
-      this.entryElement(git, entry),
-    );
+    if (!history) {
+      return [];
+    }
+    const items: SavePointElement[] = [];
+    if (history.pending.length > 0 || git.state.changes > 0) {
+      items.push(
+        this.cached({
+          kind: 'changes',
+          key: `${git.project.key}|changes`,
+          projectKey: git.project.key,
+        }),
+      );
+    }
+    for (const entry of history.entries) {
+      items.push(this.entryElement(git, entry));
+    }
+    return items;
   }
 
   entryElement(git: ProjectGit, entry: HistoryEntry): SavePointElement {
@@ -176,19 +312,164 @@ export class SavePointsProvider
         }
         return item;
       }
-      case 'entry': {
-        const entry = this.entry(element);
-        const item = new vscode.TreeItem(entry?.name ?? '');
-        item.id = element.key;
-        item.iconPath = new vscode.ThemeIcon('git-commit');
-        item.contextValue = entry?.kind ?? 'entry';
-        return item;
-      }
+      case 'changes':
+        return this.changesItem(element, git);
+      case 'entry':
+        return this.entryItem(element, git);
     }
   }
 
-  /** Fills in what is slow to compute; nothing yet. */
-  resolveTreeItem(item: vscode.TreeItem): Promise<vscode.TreeItem> {
-    return Promise.resolve(item);
+  /** "Changes since <last save point>": autosaves and unsaved work. */
+  private changesItem(
+    element: SavePointElement,
+    git: ProjectGit | undefined,
+  ): vscode.TreeItem {
+    const history = git?.state.history;
+    const last = history?.lastSavePoint;
+    const pending = history?.pending ?? [];
+    const item = new vscode.TreeItem(
+      last ? `Changes since "${last.name}"` : 'Changes',
+      pending.length > 0
+        ? vscode.TreeItemCollapsibleState.Collapsed
+        : vscode.TreeItemCollapsibleState.None,
+    );
+    item.id = element.key;
+    item.iconPath = new vscode.ThemeIcon('circle-large-outline');
+    item.contextValue = 'changes';
+    const parts: string[] = [];
+    if (pending.length > 0) {
+      parts.push(
+        `${pending.length} ${pending.length === 1 ? 'autosave' : 'autosaves'}`,
+      );
+    }
+    const words = git && last ? this.wordsOf(git, last.sha) : undefined;
+    if (git && words !== undefined) {
+      const delta = formatWordDelta(
+        git.project.projectWords() - words,
+        vscode.env.language,
+      );
+      if (delta) {
+        parts.push(delta);
+      }
+    }
+    item.description = parts.join(' · ');
+    const changes = git?.state.changes ?? 0;
+    item.tooltip = new vscode.MarkdownString(
+      [
+        last
+          ? `What changed since the save point "${escapeMarkdown(last.name)}".`
+          : 'What changed so far.',
+        changes > 0
+          ? `${changes} changed ${changes === 1 ? 'file is' : 'files are'} not in the history yet.`
+          : 'Every saved change is in the history.',
+        'Click to compare with now. Create a save point to keep these changes under a name.',
+      ].join('\n\n'),
+    );
+    item.command = {
+      command: 'scribbles.showSavePointChanges',
+      title: 'Show Changes',
+      arguments: [element],
+    };
+    return item;
   }
+
+  private entryItem(
+    element: SavePointElement & { kind: 'entry' },
+    git: ProjectGit | undefined,
+  ): vscode.TreeItem {
+    const entry = this.entry(element);
+    if (!git || !entry) {
+      return new vscode.TreeItem('');
+    }
+    const item = new vscode.TreeItem(
+      entry.name,
+      entry.autosaves.length > 0
+        ? vscode.TreeItemCollapsibleState.Collapsed
+        : vscode.TreeItemCollapsibleState.None,
+    );
+    item.id = element.key;
+    item.contextValue = entry.kind;
+    const when = relativeTime(
+      entry.time * 1000,
+      this.now(),
+      vscode.env.language,
+    );
+    const delta = this.delta(git, entry);
+    if (entry.kind === 'outside') {
+      item.iconPath = new vscode.ThemeIcon(
+        'circle-small',
+        new vscode.ThemeColor('disabledForeground'),
+      );
+      item.description = ['changed outside Scribbles', when, delta]
+        .filter(Boolean)
+        .join(' · ');
+    } else {
+      item.iconPath = new vscode.ThemeIcon(
+        entry.kind === 'savePoint' ? 'circle-filled' : 'circle-outline',
+      );
+      item.description = [when, delta].filter(Boolean).join(' · ');
+    }
+    // The tooltip is left out here: resolveTreeItem fills it in on hover.
+    item.command = {
+      command: 'scribbles.showSavePointChanges',
+      title: 'Show Changes',
+      arguments: [element],
+    };
+    return item;
+  }
+
+  /** The tooltip of an entry: date, description and the changed files. */
+  async resolveTreeItem(
+    item: vscode.TreeItem,
+    element: SavePointElement,
+  ): Promise<vscode.TreeItem> {
+    const git = this.projectGit(element);
+    const entry = this.entry(element);
+    if (element.kind !== 'entry' || !git || !entry || item.tooltip) {
+      return item;
+    }
+    const locale = vscode.env.language;
+    const lines = [`**${escapeMarkdown(entry.name)}**`];
+    lines.push(
+      [formatDate(entry.time * 1000, locale), this.delta(git, entry)]
+        .filter(Boolean)
+        .join(' · '),
+    );
+    if (entry.kind === 'outside') {
+      lines.push('Changed outside Scribbles.');
+    }
+    if (entry.description) {
+      lines.push(escapeMarkdown(entry.description).replace(/\n/g, '  \n'));
+    }
+    try {
+      const changed = await git.core.changedFiles(
+        previousOf(git, entry),
+        entry.sha,
+      );
+      lines.push(changedFilesLine(changed, git.state.location?.prefix ?? ''));
+    } catch {
+      // The list of files is a nicety; the rest of the tooltip stands.
+    }
+    item.tooltip = new vscode.MarkdownString(lines.join('\n\n'));
+    return item;
+  }
+}
+
+/** "Changed: draft/a.md, notes/b.md and 3 more", relative to the project. */
+function changedFilesLine(
+  changed: readonly { path: string }[],
+  prefix: string,
+): string {
+  if (changed.length === 0) {
+    return 'No files changed.';
+  }
+  const names = changed.map((change) =>
+    escapeMarkdown(
+      change.path.startsWith(prefix)
+        ? change.path.slice(prefix.length)
+        : change.path,
+    ),
+  );
+  const more = names.length - TOOLTIP_FILES;
+  return `Changed: ${names.slice(0, TOOLTIP_FILES).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
 }

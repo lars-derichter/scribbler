@@ -12,6 +12,7 @@ import type { ProjectManager } from './project/projectManager';
 import type { QueuedPrompter } from './prompts';
 import type { WordCountStatusBar } from './statusBar';
 import type { GitFeature } from './git/gitFeature';
+import { shownChanges } from './git/changesEditor';
 import type { GitStatusBar } from './git/gitStatusBar';
 import type { AutosaveOutcome } from './git/projectGit';
 import type {
@@ -72,6 +73,12 @@ export interface PlainGitState {
   lastSavePoint?: string;
 }
 
+/** A changes editor Scribbles opened: each file's two versions. */
+export interface PlainChanges {
+  title: string;
+  files: { label: string; original: string; modified: string }[];
+}
+
 /** What `activate` returns in test mode, for e2e assertions. */
 export interface TestApi {
   readonly prompter: QueuedPrompter;
@@ -130,6 +137,8 @@ export interface TestApi {
     state(folder: string): PlainGitState | undefined;
     /** The Save Points view, as `getChildren` and `getTreeItem` return it. */
     savePoints(): Promise<OutlineNode[]>;
+    /** The changes editors opened so far, oldest first. */
+    changesShown(): PlainChanges[];
     /** Waits until no git state is being read. */
     idle(): Promise<void>;
     /** Runs one tick of the project's autosave timer, now. */
@@ -300,7 +309,19 @@ export function createTestApi(
         }
         return plain;
       },
-      savePoints: () => plainSavePoints(savePoints),
+      savePoints: async () => {
+        await savePoints.settled();
+        return plainSavePoints(savePoints);
+      },
+      changesShown: () =>
+        shownChanges.map(({ title, files }) => ({
+          title,
+          files: files.map((file) => ({
+            label: file.label,
+            original: file.original.toString(),
+            modified: file.modified.toString(),
+          })),
+        })),
       idle,
       autosave: (folder) => projectGit(folder).autosaveNow(),
       statusBar: () => {
@@ -375,7 +396,10 @@ async function plainSavePoints(
 ): Promise<OutlineNode[]> {
   return Promise.all(
     provider.getChildren(element).map(async (child) => {
-      const item = await provider.resolveTreeItem(provider.getTreeItem(child));
+      const item = await provider.resolveTreeItem(
+        provider.getTreeItem(child),
+        child,
+      );
       const node: OutlineNode = {
         id: child.key,
         kind: child.kind,

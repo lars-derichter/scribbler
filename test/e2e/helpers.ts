@@ -133,6 +133,10 @@ export interface TestApi {
   git: {
     state(folder: string): PlainGitState | undefined;
     savePoints(): Promise<OutlineNode[]>;
+    changesShown(): {
+      title: string;
+      files: { label: string; original: string; modified: string }[];
+    }[];
     idle(): Promise<void>;
     autosave(
       folder: string,
