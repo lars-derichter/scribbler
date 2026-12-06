@@ -74,6 +74,21 @@ back, describes what a preset selects, and adds a preset to the manifest.
 **`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
 over subtrees and sections and formats counts and progress.
 
+**`git/`** is the git core. It never spawns a process: every command goes
+through an injected runner (`GitRunner` in `runner.ts`), which the extension
+implements with `execFile` (`src/extension/git/runner.ts`) and the unit tests
+with a Node runner on temporary repositories (`testkit.ts`). `parse.ts` reads
+git's output (`log` with NUL-separated fields and trailers,
+`status --porcelain=v2 -z`, `cat-file --batch`) and builds commit messages.
+`project.ts` (`GitProject`) is git for one Scribbles project: it finds the
+repository around the project folder, checks the preconditions of every write,
+and builds every commit with plumbing in a temporary index (`read-tree`,
+`add -A -- .`, `write-tree`, `commit-tree`), then moves the branch with
+`update-ref` and the old value, so a branch that moved meanwhile refuses the
+change instead of losing a commit. The user's own index is only brought in line
+for the project's paths, and files outside the project folder are never touched.
+`history.ts` turns the commits into the history the Save Points view shows.
+
 **`metadata.ts`** and **`choices.ts`** are the metadata UI's logic: unknown
 status and label ids, the cascade over a whole project (`MetaResolver`), phrases
 that say where an inherited value comes from, and what the metadata pickers

@@ -1,0 +1,1026 @@
+/**
+ * Git for one Scribbles project: finding its repository, the preconditions
+ * of every write, autosaves, save points (with the autosave squash), undo,
+ * restore, history, old versions and the remote. Commits are built with
+ * plumbing in a temporary index, so the user's own index and files outside
+ * the project folder are never touched; HEAD moves with a compare-and-swap.
+ */
+import { type Manifest, parseManifest, type Section } from '../manifest';
+import { walk } from '../tree';
+import { countWords } from '../wordcount';
+import { buildHistory, type History, savePoints } from './history';
+import {
+  autosaveMessage,
+  type BatchObject,
+  type CommitInfo,
+  cleanName,
+  decodeBinary,
+  type FileChange,
+  isIndexLocked,
+  isRefRace,
+  LOG_FORMAT,
+  MIN_GIT_VERSION,
+  parseBatch,
+  parseLog,
+  parseNameStatus,
+  parseStatus,
+  parseVersion,
+  remoteProblem,
+  type RemoteProblem,
+  savePointMessage,
+  type StatusEntry,
+  versionAtLeast,
+} from './parse';
+import {
+  GitCommandError,
+  GitRefusal,
+  type GitResult,
+  type GitRunner,
+  type GitRunOptions,
+  GitSpawnError,
+} from './runner';
+
+export const MANIFEST_NAME = 'scribbles.yaml';
+
+/** How many commits along the history Scribbles reads at most. */
+export const HISTORY_LIMIT = 1000;
+
+/** Where to read about setting user.name and user.email. */
+export const IDENTITY_HELP_URL =
+  'https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup#_your_identity';
+
+/** What the git core needs from its host besides the runner. */
+export interface GitHost {
+  run: GitRunner;
+  /** Whether a file or folder exists at this absolute path. */
+  exists(path: string): Promise<boolean>;
+  /** A new empty folder outside the repository, for a temporary index. */
+  tempDir(): Promise<{ path: string; release(): Promise<void> }>;
+}
+
+/** Where the project sits in its repository. */
+export interface RepoLocation {
+  /** The repository's top folder, as git reports it. */
+  top: string;
+  /** The project folder relative to `top`, with a trailing `/`; `''` at the top. */
+  prefix: string;
+  /** The project path in trailers: `prefix` without the `/`, or `.`. */
+  projectPath: string;
+  /** The absolute git directory. */
+  gitDir: string;
+}
+
+/** The state a write starts from, once its preconditions hold. */
+interface WriteContext {
+  location: RepoLocation;
+  /** The current commit; undefined before the first one. */
+  head: string | undefined;
+  /** The branch ref HEAD points to, e.g. `refs/heads/main`. */
+  branch: string;
+}
+
+/** What a save point did. */
+export interface SavePointResult {
+  sha: string;
+  /** How many autosaves it replaced. */
+  squashed: number;
+}
+
+/** What a restore did. */
+export type RestoreResult =
+  { kind: 'restored'; sha: string; captured: boolean } | { kind: 'unchanged' };
+
+export interface Upstream {
+  remote: string;
+  /** The branch on the remote, e.g. `refs/heads/main`. */
+  remoteRef: string;
+  /** The local copy of it, e.g. `refs/remotes/origin/main`. */
+  trackingRef: string;
+}
+
+export type PushResult =
+  | { kind: 'pushed' }
+  | { kind: 'noUpstream' }
+  | { kind: 'failed'; problem: RemoteProblem; detail: string };
+
+export type PullResult =
+  | { kind: 'upToDate' }
+  | { kind: 'ahead' }
+  | { kind: 'fastForwarded'; from: string; to: string }
+  | { kind: 'diverged' }
+  | { kind: 'blocked'; detail: string }
+  | { kind: 'noUpstream' }
+  | { kind: 'failed'; problem: RemoteProblem; detail: string };
+
+/** One version of a file in a commit. */
+export interface FileVersion {
+  /** Path relative to the repository root. */
+  path: string;
+  /** The text, decoded as UTF-8 with bad bytes replaced. */
+  text: string;
+  /** False when the bytes are not valid UTF-8. */
+  utf8: boolean;
+}
+
+/** Messages for refusals, in the writer's words. */
+export const REFUSALS = {
+  notInstalled:
+    'Save points need git, which Scribbles could not find. Install git, then reload the window.',
+  tooOld: (version: string) =>
+    `Save points need git ${MIN_GIT_VERSION.join('.')} or newer; this computer has git ${version}.`,
+  notRepo: 'This project has no history yet. Start tracking its history first.',
+  alreadyRepo:
+    'This project already has a history, so Scribbles did not start a new one.',
+  detached:
+    "The project's history is showing an earlier version right now, so Scribbles won't make or restore save points. Go back to the latest version with your git tool first; Scribbles changed nothing.",
+  inProgress:
+    'Another git tool is in the middle of combining changes in this project. Finish or cancel that first; Scribbles changed nothing.',
+  noIdentity: 'Set your name and email for git first.',
+  moved:
+    "The project's history changed while Scribbles was saving, so nothing was changed. Try again.",
+  unbornHead: 'This project has no save points yet.',
+  noEarlierSavePoint:
+    'There is no earlier save point to go back to: undo needs at least two save points.',
+  notInSavePoint: 'That save point does not hold this project.',
+  unsafePath:
+    "Scribbles can't keep a history for this project: its folder name has a line break in it.",
+} as const;
+
+/**
+ * The project in `folder` and the repository around it. Every command runs
+ * in the project folder, so the pathspec `.` is the project.
+ */
+export class GitProject {
+  private versionChecked = false;
+
+  constructor(
+    private readonly host: GitHost,
+    readonly folder: string,
+  ) {}
+
+  /** Runs git in the project folder with literal pathspecs. */
+  private async git(
+    args: readonly string[],
+    options: GitRunOptions & { allowFail?: boolean } = {},
+  ): Promise<GitResult> {
+    const { allowFail, ...rest } = options;
+    const result = await this.host.run(args, {
+      ...rest,
+      cwd: this.folder,
+      env: { GIT_LITERAL_PATHSPECS: '1', ...rest.env },
+    });
+    if (result.code !== 0 && !allowFail) {
+      throw new GitCommandError(args, result.code, result.stderr);
+    }
+    return result;
+  }
+
+  /** `git` for commands that write the index: retried while it is locked. */
+  private async gitIndex(
+    args: readonly string[],
+    options: GitRunOptions = {},
+  ): Promise<GitResult> {
+    for (let attempt = 0; ; attempt++) {
+      const result = await this.git(args, { ...options, allowFail: true });
+      if (result.code === 0) {
+        return result;
+      }
+      if (!isIndexLocked(result.stderr) || attempt >= 4) {
+        throw new GitCommandError(args, result.code, result.stderr);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100 * (attempt + 1)));
+    }
+  }
+
+  private async text(args: readonly string[], options?: GitRunOptions) {
+    return (await this.git(args, options)).stdout.trim();
+  }
+
+  /** Refuses when git is missing or too old. Checked once. */
+  async checkGit(): Promise<void> {
+    if (this.versionChecked) {
+      return;
+    }
+    let result: GitResult;
+    try {
+      result = await this.host.run(['--version'], { cwd: this.folder });
+    } catch (error) {
+      if (error instanceof GitSpawnError && error.reason === 'notFound') {
+        throw new GitRefusal(
+          'notInstalled',
+          REFUSALS.notInstalled,
+          error.message,
+        );
+      }
+      throw error;
+    }
+    const version = parseVersion(result.stdout);
+    if (result.code !== 0 || !version) {
+      throw new GitRefusal(
+        'notInstalled',
+        REFUSALS.notInstalled,
+        result.stderr,
+      );
+    }
+    if (!versionAtLeast(version, MIN_GIT_VERSION)) {
+      throw new GitRefusal('tooOld', REFUSALS.tooOld(version.join('.')));
+    }
+    this.versionChecked = true;
+  }
+
+  /**
+   * The repository the project folder is in, or undefined when it is in
+   * none. Refuses (with the reason) when git cannot tell, for example a
+   * repository owned by another user: then a new one must not be started.
+   */
+  async locate(): Promise<RepoLocation | undefined> {
+    await this.checkGit();
+    const result = await this.git(
+      ['rev-parse', '--show-toplevel', '--show-prefix', '--absolute-git-dir'],
+      { allowFail: true },
+    );
+    if (result.code !== 0) {
+      if (/not a git repository/i.test(result.stderr)) {
+        return undefined;
+      }
+      throw new GitRefusal(
+        'error',
+        "Scribbles can't read this project's history.",
+        result.stderr.trim(),
+      );
+    }
+    const [top = '', prefix = '', gitDir = ''] = result.stdout
+      .replace(/\r/g, '')
+      .split('\n');
+    if (prefix.includes('\n') || /[\0\r]/.test(prefix)) {
+      throw new GitRefusal('unsafePath', REFUSALS.unsafePath);
+    }
+    return {
+      top,
+      prefix,
+      projectPath: prefix === '' ? '.' : prefix.replace(/\/$/, ''),
+      gitDir,
+    };
+  }
+
+  /** The repository, or a refusal when there is none. */
+  private async requireRepo(): Promise<RepoLocation> {
+    const location = await this.locate();
+    if (!location) {
+      throw new GitRefusal('notRepo', REFUSALS.notRepo);
+    }
+    return location;
+  }
+
+  /** Whether git knows a name and email to write save points with. */
+  async hasIdentity(): Promise<boolean> {
+    for (const variable of ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT']) {
+      const result = await this.git(
+        ['-c', 'user.useConfigOnly=true', 'var', variable],
+        { allowFail: true },
+      );
+      if (result.code !== 0) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Checks everything a write needs, in the order a writer can fix them:
+   * a repository, on a branch, nothing half done, a name and email.
+   */
+  async prepareWrite(): Promise<WriteContext> {
+    const location = await this.requireRepo();
+    const symbolic = await this.git(['symbolic-ref', '-q', 'HEAD'], {
+      allowFail: true,
+    });
+    if (symbolic.code !== 0) {
+      throw new GitRefusal('detached', REFUSALS.detached, 'HEAD is detached');
+    }
+    const branch = symbolic.stdout.trim();
+    for (const name of [
+      'MERGE_HEAD',
+      'CHERRY_PICK_HEAD',
+      'REVERT_HEAD',
+      'rebase-merge',
+      'rebase-apply',
+    ]) {
+      if (await this.host.exists(`${location.gitDir}/${name}`)) {
+        throw new GitRefusal(
+          'inProgress',
+          REFUSALS.inProgress,
+          `${name} exists in ${location.gitDir}`,
+        );
+      }
+    }
+    if (!(await this.hasIdentity())) {
+      throw new GitRefusal(
+        'noIdentity',
+        REFUSALS.noIdentity,
+        'git has no user.name and user.email',
+      );
+    }
+    return { location, head: await this.head(), branch };
+  }
+
+  /** The current commit, or undefined before the first one. */
+  async head(): Promise<string | undefined> {
+    const result = await this.git(
+      ['rev-parse', '-q', '--verify', 'HEAD^{commit}'],
+      { allowFail: true },
+    );
+    return result.code === 0 ? result.stdout.trim() : undefined;
+  }
+
+  private async treeOf(
+    commit: string | undefined,
+  ): Promise<string | undefined> {
+    return commit ? this.text(['rev-parse', `${commit}^{tree}`]) : undefined;
+  }
+
+  /** The project's changed paths (against HEAD and the index). */
+  async status(): Promise<StatusEntry[]> {
+    const result = await this.git(
+      ['status', '--porcelain=v2', '-z', '--untracked-files=all', '--', '.'],
+      { env: { GIT_OPTIONAL_LOCKS: '0' } },
+    );
+    return parseStatus(result.stdout).filter(
+      (entry) => entry.kind !== 'ignored',
+    );
+  }
+
+  /** Whether the project folder has changes that are not committed. */
+  async hasChanges(): Promise<boolean> {
+    return (await this.status()).length > 0;
+  }
+
+  /**
+   * Runs `body` with a temporary index (its path in `GIT_INDEX_FILE`),
+   * removed afterwards. The user's index is never read or written.
+   */
+  private async withTempIndex<T>(
+    body: (env: Record<string, string>) => Promise<T>,
+  ): Promise<T> {
+    const dir = await this.host.tempDir();
+    try {
+      return await body({ GIT_INDEX_FILE: `${dir.path}/index` });
+    } finally {
+      await dir.release();
+    }
+  }
+
+  /**
+   * The tree of `base` with the project folder as it is on disk: what
+   * `git add -A` would stage, in the temporary index `env` names.
+   */
+  private async captureTree(
+    base: string | undefined,
+    env: Record<string, string>,
+  ): Promise<string> {
+    await this.git(base ? ['read-tree', base] : ['read-tree', '--empty'], {
+      env,
+    });
+    await this.git(['add', '-A', '--', '.'], { env });
+    return this.text(['write-tree'], { env });
+  }
+
+  private async commitTree(
+    tree: string,
+    parents: readonly (string | undefined)[],
+    message: string,
+  ): Promise<string> {
+    const args = ['-c', 'user.useConfigOnly=true', 'commit-tree', tree];
+    for (const parent of parents) {
+      if (parent) {
+        args.push('-p', parent);
+      }
+    }
+    args.push('-F', '-');
+    return this.text(args, { input: message });
+  }
+
+  /**
+   * Moves the branch from `from` to `to`, only if it is still at `from`:
+   * when another program moved it meanwhile, nothing changes and the
+   * writer is told to try again.
+   */
+  private async swap(
+    from: string | undefined,
+    to: string,
+    reason: string,
+  ): Promise<void> {
+    const old = from ?? '0'.repeat(to.length);
+    const result = await this.git(
+      ['update-ref', '-m', `scribbles: ${reason}`, 'HEAD', to, old],
+      { allowFail: true },
+    );
+    if (result.code !== 0) {
+      if (isRefRace(result.stderr)) {
+        throw new GitRefusal('moved', REFUSALS.moved, result.stderr.trim());
+      }
+      throw new GitCommandError(['update-ref'], result.code, result.stderr);
+    }
+  }
+
+  /**
+   * Brings the user's index in line with HEAD for the project's paths only.
+   * False when that failed (the commit stands; the index is only stale).
+   */
+  private async syncIndex(): Promise<boolean> {
+    try {
+      await this.gitIndex(['reset', '-q', '--', '.']);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Commits the project's changes as an autosave. Undefined when nothing
+   * changed. Only paths in the project folder are committed.
+   */
+  async autosave(): Promise<{ sha: string; indexSynced: boolean } | undefined> {
+    const context = await this.prepareWrite();
+    if (!(await this.hasChanges())) {
+      return undefined;
+    }
+    const { head } = context;
+    const sha = await this.withTempIndex(async (env) => {
+      const tree = await this.captureTree(head, env);
+      if (tree === (await this.treeOf(head))) {
+        return undefined;
+      }
+      return this.commitTree(
+        tree,
+        [head],
+        autosaveMessage(context.location.projectPath),
+      );
+    });
+    if (!sha) {
+      return undefined;
+    }
+    await this.swap(head, sha, 'autosave');
+    return { sha, indexSynced: await this.syncIndex() };
+  }
+
+  /**
+   * The autosaves a save point may replace: the longest run of commits
+   * directly below `head` (first parents) that are this project's
+   * autosaves, are no merges, and are on no remote.
+   */
+  async squashRun(
+    head: string | undefined,
+    projectPath: string,
+  ): Promise<{ count: number; parent: string | undefined }> {
+    if (!head) {
+      return { count: 0, parent: undefined };
+    }
+    const chain = parseLog(
+      (
+        await this.git([
+          'log',
+          '-z',
+          '--first-parent',
+          `--format=format:${LOG_FORMAT}`,
+          '-n',
+          String(HISTORY_LIMIT),
+          head,
+        ])
+      ).stdout,
+    );
+    // Unpushed commits along the first parents are a prefix of the chain.
+    const unpushed = (
+      await this.text([
+        'rev-list',
+        '--first-parent',
+        '-n',
+        String(HISTORY_LIMIT),
+        head,
+        '--not',
+        '--remotes',
+      ])
+    )
+      .split('\n')
+      .filter(Boolean).length;
+    let count = 0;
+    while (count < chain.length && count < unpushed) {
+      const commit = chain[count] as CommitInfo;
+      if (
+        commit.parents.length > 1 ||
+        !commit.autosave.includes(projectPath) ||
+        commit.savePoint.length > 0
+      ) {
+        break;
+      }
+      count++;
+    }
+    return {
+      count,
+      parent: count === 0 ? head : chain[count - 1]?.parents[0],
+    };
+  }
+
+  /**
+   * Makes a save point of the project as it is on disk. The autosaves
+   * directly below it that are ours and unpushed are replaced by it (their
+   * changes are in it); otherwise it is a new commit on top, even when
+   * nothing changed.
+   */
+  async savePoint(
+    name: string,
+    descriptionText: string,
+  ): Promise<SavePointResult & { indexSynced: boolean }> {
+    const context = await this.prepareWrite();
+    const { head, location } = context;
+    const message = savePointMessage(
+      name,
+      descriptionText,
+      location.projectPath,
+    );
+    const run = await this.squashRun(head, location.projectPath);
+    const sha = await this.withTempIndex(async (env) => {
+      const tree = await this.captureTree(head, env);
+      return this.commitTree(tree, [run.parent], message);
+    });
+    await this.swap(head, sha, `save point ${cleanName(name)}`);
+    return { sha, squashed: run.count, indexSynced: await this.syncIndex() };
+  }
+
+  /**
+   * Replaces the project folder with its state in `target` as a new commit
+   * with `message`. Changes not yet committed are first kept in an
+   * autosave below it, so they stay in the history. Files outside the
+   * project and the user's index entries for them stay as they are.
+   * `allowEmpty` makes the commit even when nothing changes.
+   */
+  async restoreTo(
+    target: string,
+    message: string,
+    { allowEmpty = false }: { allowEmpty?: boolean } = {},
+  ): Promise<RestoreResult> {
+    const context = await this.prepareWrite();
+    const { head, location } = context;
+    if (!head) {
+      throw new GitRefusal('unbornHead', REFUSALS.unbornHead);
+    }
+    const planned = await this.withTempIndex(async (env) => {
+      const captured = await this.captureTree(head, env);
+      const base =
+        captured === (await this.treeOf(head))
+          ? head
+          : await this.commitTree(
+              captured,
+              [head],
+              autosaveMessage(location.projectPath),
+            );
+      let tree: string;
+      if (location.prefix === '') {
+        tree = await this.text(['rev-parse', `${target}^{tree}`]);
+      } else {
+        // `<commit>:<path>^{tree}` would read `^{tree}` as part of the path.
+        const subtree = await this.git(
+          ['rev-parse', '-q', '--verify', `${target}:${location.projectPath}`],
+          { allowFail: true },
+        );
+        const type =
+          subtree.code === 0
+            ? await this.git(['cat-file', '-t', subtree.stdout.trim()], {
+                allowFail: true,
+              })
+            : undefined;
+        if (type?.stdout.trim() !== 'tree') {
+          throw new GitRefusal('notInSavePoint', REFUSALS.notInSavePoint);
+        }
+        await this.git(
+          ['rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', '.'],
+          {
+            env,
+          },
+        );
+        await this.git(
+          ['read-tree', `--prefix=${location.prefix}`, subtree.stdout.trim()],
+          { env },
+        );
+        tree = await this.text(['write-tree'], { env });
+      }
+      if (!allowEmpty && tree === (await this.treeOf(base))) {
+        return undefined;
+      }
+      return { base, commit: await this.commitTree(tree, [base], message) };
+    });
+    if (!planned) {
+      return { kind: 'unchanged' };
+    }
+    const { base, commit } = planned;
+    await this.swap(head, commit, message.split('\n')[0] ?? 'restore');
+    try {
+      // The index holds the captured state for the project, so the merge
+      // below sees exactly what is on disk and refuses to overwrite a file
+      // that changed since.
+      await this.gitIndex(['reset', '-q', base, '--', '.']);
+      await this.git(['update-index', '-q', '--refresh'], { allowFail: true });
+      await this.gitIndex(['read-tree', '-m', '-u', base, commit]);
+    } catch (error) {
+      // Back to the captured state: the files on disk are kept as they
+      // are, and every version of them is in the history.
+      await this.git(['update-ref', 'HEAD', base, commit], { allowFail: true });
+      await this.git(['reset', '-q', base, '--', '.'], { allowFail: true });
+      throw error;
+    }
+    return { kind: 'restored', sha: commit, captured: base !== head };
+  }
+
+  /**
+   * Restores the project to the save point before the last one, as a new
+   * commit `Undo "<name>"`. Refused when there is no earlier save point.
+   */
+  async undoLastSavePoint(): Promise<{
+    undone: string;
+    restoredTo: string;
+    result: RestoreResult;
+  }> {
+    const location = await this.requireRepo();
+    const points = savePoints(await this.history());
+    const [last, previous] = points;
+    if (!last || !previous) {
+      throw new GitRefusal('noEarlierSavePoint', REFUSALS.noEarlierSavePoint);
+    }
+    const result = await this.restoreTo(
+      previous.sha,
+      savePointMessage(`Undo "${last.name}"`, '', location.projectPath),
+      { allowEmpty: true },
+    );
+    return { undone: last.name, restoredTo: previous.name, result };
+  }
+
+  /** The commits along the first-parent chain and which touch the project. */
+  async log(): Promise<{ commits: CommitInfo[]; touched: Set<string> }> {
+    const head = await this.head();
+    if (!head) {
+      return { commits: [], touched: new Set() };
+    }
+    const limit = String(HISTORY_LIMIT);
+    const [all, touching] = await Promise.all([
+      this.git([
+        'log',
+        '-z',
+        '--first-parent',
+        `--format=format:${LOG_FORMAT}`,
+        '-n',
+        limit,
+        head,
+      ]),
+      this.git([
+        'log',
+        '--first-parent',
+        '--format=%H',
+        '-n',
+        limit,
+        head,
+        '--',
+        '.',
+      ]),
+    ]);
+    return {
+      commits: parseLog(all.stdout),
+      touched: new Set(touching.stdout.split('\n').filter(Boolean)),
+    };
+  }
+
+  /** The project's history; empty when there is no repository. */
+  async history(): Promise<History> {
+    const location = await this.locate();
+    if (!location) {
+      return buildHistory([], '.', new Set());
+    }
+    const { commits, touched } = await this.log();
+    return buildHistory(commits, location.projectPath, touched);
+  }
+
+  /**
+   * Reads objects by name (`<commit>:<path>`) in one `cat-file --batch`.
+   * Names with a line break cannot be asked for and come back missing.
+   */
+  async readObjects(names: readonly string[]): Promise<BatchObject[]> {
+    const asked = names.filter((name) => !/[\n\r]/.test(name));
+    if (asked.length === 0) {
+      return names.map((name) => ({ name }));
+    }
+    const result = await this.git(['cat-file', '--batch'], {
+      input: `${asked.join('\n')}\n`,
+      binary: true,
+    });
+    const found = new Map(
+      parseBatch(result.stdout, asked).map((object) => [object.name, object]),
+    );
+    return names.map((name) => found.get(name) ?? { name });
+  }
+
+  /** The manifest of the project in `commit`, if it has a valid one. */
+  async manifestAt(
+    commit: string,
+    location: RepoLocation,
+  ): Promise<Manifest | undefined> {
+    const [object] = await this.readObjects([
+      `${commit}:${location.prefix}${MANIFEST_NAME}`,
+    ]);
+    return manifestOf(object);
+  }
+
+  /**
+   * Total words of the project in `commit`: every scribble outside the
+   * trash, as its manifest there lists them. 0 without a valid manifest.
+   */
+  async commitWords(commit: string): Promise<number> {
+    const location = await this.requireRepo();
+    const manifest = await this.manifestAt(commit, location);
+    if (!manifest) {
+      return 0;
+    }
+    const names: string[] = [];
+    const sections = new Map(manifest.sections.map((s) => [s.id, s]));
+    walk(manifest.sections, ({ node, sectionId }) => {
+      const section = sections.get(sectionId) as Section;
+      if (section.kind !== 'trash') {
+        names.push(
+          `${commit}:${location.prefix}${section.folder}/${node.file}`,
+        );
+      }
+    });
+    let words = 0;
+    for (const object of await this.readObjects(names)) {
+      if (object.type === 'blob' && object.content !== undefined) {
+        words += countWords(decodeBinary(object.content) ?? '');
+      }
+    }
+    return words;
+  }
+
+  /**
+   * The text of the scribble `nodeId` in each of `commits`, found by id in
+   * each commit's manifest (file names change on rename). Commits where
+   * the scribble did not exist are left out.
+   */
+  async scribbleVersions(
+    nodeId: string,
+    commits: readonly string[],
+  ): Promise<Map<string, FileVersion>> {
+    const location = await this.requireRepo();
+    const manifests = await this.readObjects(
+      commits.map((commit) => `${commit}:${location.prefix}${MANIFEST_NAME}`),
+    );
+    const paths = new Map<string, string>();
+    commits.forEach((commit, index) => {
+      const manifest = manifestOf(manifests[index]);
+      const path = manifest && scribblePath(manifest, nodeId);
+      if (path !== undefined) {
+        paths.set(commit, `${location.prefix}${path}`);
+      }
+    });
+    const wanted = [...paths];
+    const objects = await this.readObjects(
+      wanted.map(([commit, path]) => `${commit}:${path}`),
+    );
+    const versions = new Map<string, FileVersion>();
+    wanted.forEach(([commit, path], index) => {
+      const object = objects[index];
+      if (object?.type !== 'blob' || object.content === undefined) {
+        return;
+      }
+      const strict = decodeBinary(object.content, { fatal: true });
+      versions.set(commit, {
+        path,
+        text: strict ?? decodeBinary(object.content) ?? '',
+        utf8: strict !== undefined,
+      });
+    });
+    return versions;
+  }
+
+  /** The text of a file (path relative to the repository root) in a commit. */
+  async fileAt(commit: string, path: string): Promise<FileVersion | undefined> {
+    const [object] = await this.readObjects([`${commit}:${path}`]);
+    if (object?.type !== 'blob' || object.content === undefined) {
+      return undefined;
+    }
+    const strict = decodeBinary(object.content, { fatal: true });
+    return {
+      path,
+      text: strict ?? decodeBinary(object.content) ?? '',
+      utf8: strict !== undefined,
+    };
+  }
+
+  /**
+   * The project's files that differ between `from` (undefined: an empty
+   * project) and `to`, or the files on disk when `to` is undefined.
+   * Paths are relative to the repository root.
+   */
+  async changedFiles(
+    from: string | undefined,
+    to: string | undefined,
+  ): Promise<FileChange[]> {
+    const base =
+      from ??
+      (await this.text(['hash-object', '-t', 'tree', '--stdin'], {
+        input: '',
+      }));
+    const args = [
+      'diff',
+      '--no-ext-diff',
+      '--no-renames',
+      '--name-status',
+      '-z',
+      base,
+    ];
+    if (to) {
+      args.push(to);
+    }
+    const changes = parseNameStatus(
+      (
+        await this.git([...args, '--', '.'], {
+          env: { GIT_OPTIONAL_LOCKS: '0' },
+        })
+      ).stdout,
+    );
+    if (!to) {
+      const untracked = await this.git(
+        [
+          'ls-files',
+          '-z',
+          '--full-name',
+          '--others',
+          '--exclude-standard',
+          '--',
+          '.',
+        ],
+        { env: { GIT_OPTIONAL_LOCKS: '0' } },
+      );
+      for (const path of untracked.stdout.split('\0').filter(Boolean)) {
+        changes.push({ status: 'added', path });
+      }
+    }
+    return changes.sort((a, b) => a.path.localeCompare(b.path));
+  }
+
+  // ---------------------------------------------------------------------
+  // Starting a history
+
+  /**
+   * Starts a repository in the project folder and makes the first save
+   * point. Refused inside an existing repository, and before anything is
+   * written when git has no name and email.
+   */
+  async init(): Promise<void> {
+    if (await this.locate()) {
+      throw new GitRefusal('alreadyRepo', REFUSALS.alreadyRepo);
+    }
+    if (!(await this.hasIdentity())) {
+      throw new GitRefusal('noIdentity', REFUSALS.noIdentity);
+    }
+    await this.git(['init', '-q']);
+  }
+
+  // ---------------------------------------------------------------------
+  // The remote
+
+  /** The branch's upstream, if it has one. */
+  async upstream(branch?: string): Promise<Upstream | undefined> {
+    const ref =
+      branch ??
+      (
+        await this.git(['symbolic-ref', '-q', 'HEAD'], { allowFail: true })
+      ).stdout.trim();
+    if (!ref) {
+      return undefined;
+    }
+    const result = await this.git(
+      [
+        'for-each-ref',
+        '--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream)',
+        ref,
+      ],
+      { allowFail: true },
+    );
+    const [remote = '', remoteRef = '', trackingRef = ''] = result.stdout
+      .trim()
+      .split('\0');
+    return remote && remoteRef && trackingRef
+      ? { remote, remoteRef, trackingRef }
+      : undefined;
+  }
+
+  /** Whether the project folder is the whole repository. */
+  async isWholeRepo(): Promise<boolean> {
+    return (await this.requireRepo()).prefix === '';
+  }
+
+  /**
+   * Sends the branch to its upstream. Never forces: a remote with newer
+   * changes rejects it.
+   */
+  async push(): Promise<PushResult> {
+    const context = await this.prepareWrite();
+    const upstream = await this.upstream(context.branch);
+    if (!upstream || !context.head) {
+      return { kind: 'noUpstream' };
+    }
+    const result = await this.git(
+      ['push', '--porcelain', upstream.remote, `HEAD:${upstream.remoteRef}`],
+      { network: true, allowFail: true },
+    );
+    if (result.code === 0) {
+      return { kind: 'pushed' };
+    }
+    const output = `${result.stdout}\n${result.stderr}`;
+    return {
+      kind: 'failed',
+      problem: remoteProblem(output),
+      detail: output.trim(),
+    };
+  }
+
+  /**
+   * Gets the remote's changes: fetch, then move forward only if the local
+   * history is behind and nothing local is in the way. Diverged histories
+   * and local changes stop it, changing nothing.
+   */
+  async pull(): Promise<PullResult> {
+    const context = await this.prepareWrite();
+    const upstream = await this.upstream(context.branch);
+    if (!upstream) {
+      return { kind: 'noUpstream' };
+    }
+    const fetched = await this.git(['fetch', '--quiet', upstream.remote], {
+      network: true,
+      allowFail: true,
+    });
+    if (fetched.code !== 0) {
+      return {
+        kind: 'failed',
+        problem: remoteProblem(fetched.stderr),
+        detail: fetched.stderr.trim(),
+      };
+    }
+    const theirs = await this.git(
+      ['rev-parse', '-q', '--verify', `${upstream.trackingRef}^{commit}`],
+      { allowFail: true },
+    );
+    if (theirs.code !== 0) {
+      return { kind: 'noUpstream' };
+    }
+    const target = theirs.stdout.trim();
+    const head = context.head;
+    if (head === target) {
+      return { kind: 'upToDate' };
+    }
+    if (head) {
+      const behind = await this.git(
+        ['merge-base', '--is-ancestor', head, target],
+        {
+          allowFail: true,
+        },
+      );
+      if (behind.code !== 0) {
+        const ahead = await this.git(
+          ['merge-base', '--is-ancestor', target, head],
+          { allowFail: true },
+        );
+        return ahead.code === 0 ? { kind: 'ahead' } : { kind: 'diverged' };
+      }
+    }
+    const merged = await this.git(['merge', '--ff-only', '--quiet', target], {
+      allowFail: true,
+    });
+    if (merged.code !== 0) {
+      return { kind: 'blocked', detail: merged.stderr.trim() };
+    }
+    return { kind: 'fastForwarded', from: head ?? '', to: target };
+  }
+}
+
+/** A manifest from a `cat-file` object, if it is a valid one. */
+function manifestOf(object: BatchObject | undefined): Manifest | undefined {
+  if (object?.type !== 'blob' || object.content === undefined) {
+    return undefined;
+  }
+  const parsed = parseManifest(decodeBinary(object.content) ?? '');
+  return parsed.ok ? parsed.manifest : undefined;
+}
+
+/** `folder/file` of a scribble in a manifest, by node id. */
+export function scribblePath(
+  manifest: Manifest,
+  nodeId: string,
+): string | undefined {
+  const sections = new Map(manifest.sections.map((s) => [s.id, s]));
+  let found: string | undefined;
+  walk(manifest.sections, ({ node, sectionId }) => {
+    if (node.id === nodeId && found === undefined) {
+      const section = sections.get(sectionId) as Section;
+      found = `${section.folder}/${node.file}`;
+    }
+  });
+  return found;
+}

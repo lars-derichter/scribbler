@@ -1,0 +1,808 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { promises as fs } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GitProject, REFUSALS } from './project';
+import { type GitRunner, GitRefusal, GitSpawnError } from './runner';
+import {
+  cleanup,
+  git,
+  manifest,
+  nodeHost,
+  nodeRunner,
+  repoWith,
+  tempFolder,
+  writeFiles,
+} from './testkit';
+
+let root: string;
+
+beforeEach(() => {
+  root = tempFolder();
+});
+
+afterEach(() => {
+  cleanup(root);
+});
+
+const book = (...parts: string[]) => join(root, 'book', ...parts);
+const read = (path: string) => readFileSync(path, 'utf8');
+
+/** A novel in `book/` next to code in `code/`. */
+async function novelInCode(run?: GitRunner): Promise<GitProject> {
+  return repoWith(
+    root,
+    {
+      'book/scribbles.yaml': manifest([
+        { id: 'aaaa', file: 'one.md' },
+        { id: 'bbbb', file: 'two.md' },
+      ]),
+      'book/draft/one.md': '# One\n\nFirst words here.\n',
+      'book/draft/two.md': '# Two\n\nSecond.\n',
+      'code/main.c': 'int main;\n',
+      'code/util.c': 'int util;\n',
+    },
+    'book',
+    run,
+  );
+}
+
+/** The state of everything outside the project: index entries and files. */
+function outside(): string {
+  return [
+    git(root, 'diff', '--cached', '--', 'code'),
+    git(root, 'diff', '--', 'code'),
+    git(root, 'ls-files', '-s', '--', 'code'),
+    read(join(root, 'code/main.c')),
+    read(join(root, 'code/util.c')),
+  ].join('\n---\n');
+}
+
+/** Subjects along the history, newest first. */
+const subjects = () => git(root, 'log', '--format=%s').split('\n');
+
+async function refusal(promise: Promise<unknown>): Promise<GitRefusal> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof GitRefusal) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error('Expected a refusal');
+}
+
+describe('locating the repository', () => {
+  it('finds the project as a subfolder of a larger repository', async () => {
+    const project = await novelInCode();
+    const location = await project.locate();
+    expect(location?.prefix).toBe('book/');
+    expect(location?.projectPath).toBe('book');
+    expect(location?.gitDir).toMatch(/\.git$/);
+    expect(await project.isWholeRepo()).toBe(false);
+  });
+
+  it('finds the project at the top of its repository', async () => {
+    const project = await repoWith(root, { 'scribbles.yaml': manifest([]) });
+    expect((await project.locate())?.projectPath).toBe('.');
+    expect(await project.isWholeRepo()).toBe(true);
+  });
+
+  it('says when there is no repository', async () => {
+    const project = new GitProject(nodeHost(), root);
+    expect(await project.locate()).toBeUndefined();
+    expect((await refusal(project.autosave())).reason).toBe('notRepo');
+    const history = await project.history();
+    expect(history.entries).toEqual([]);
+  });
+
+  it('refuses when git is missing or too old', async () => {
+    const missing: GitRunner = () =>
+      Promise.reject(new GitSpawnError('notFound', 'spawn git ENOENT'));
+    const error = await refusal(
+      new GitProject(nodeHost(missing), root).locate(),
+    );
+    expect(error.reason).toBe('notInstalled');
+    expect(error.message).toBe(REFUSALS.notInstalled);
+
+    const old: GitRunner = () =>
+      Promise.resolve({ stdout: 'git version 2.20.1\n', stderr: '', code: 0 });
+    const tooOld = await refusal(new GitProject(nodeHost(old), root).locate());
+    expect(tooOld.reason).toBe('tooOld');
+    expect(tooOld.message).toContain('2.20.1');
+
+    const broken: GitRunner = () =>
+      Promise.resolve({ stdout: '', stderr: 'boom', code: 1 });
+    expect(
+      (await refusal(new GitProject(nodeHost(broken), root).locate())).reason,
+    ).toBe('notInstalled');
+
+    const timeout: GitRunner = () =>
+      Promise.reject(new GitSpawnError('timeout', 'timed out'));
+    await expect(
+      new GitProject(nodeHost(timeout), root).locate(),
+    ).rejects.toThrow('timed out');
+  });
+
+  it('refuses, rather than offering a new repository, when git cannot tell', async () => {
+    const project = await novelInCode();
+    const run = nodeRunner();
+    const dubious: GitRunner = (args, options) =>
+      args[0] === 'rev-parse' && args[1] === '--show-toplevel'
+        ? Promise.resolve({
+            stdout: '',
+            stderr: 'fatal: detected dubious ownership in repository',
+            code: 128,
+          })
+        : run(args, options);
+    const error = await refusal(
+      new GitProject(nodeHost(dubious), project.folder).locate(),
+    );
+    expect(error.reason).toBe('error');
+    expect(error.detail).toContain('dubious ownership');
+  });
+});
+
+describe('autosave', () => {
+  it('commits only the project folder and leaves everything else as it was', async () => {
+    const project = await novelInCode();
+    // The user's own work outside the project: one staged, one not.
+    writeFileSync(join(root, 'code/main.c'), 'int main = 1;\n');
+    git(root, 'add', 'code/main.c');
+    writeFileSync(join(root, 'code/main.c'), 'int main = 2;\n');
+    writeFileSync(join(root, 'code/util.c'), 'int util = 3;\n');
+    const before = outside();
+
+    await writeFiles(root, {
+      'book/draft/one.md': '# One\n\nMore words now.\n',
+      'book/draft/three.md': '# Three\n',
+    });
+    await fs.rm(book('draft/two.md'));
+    const result = await project.autosave();
+
+    expect(result?.indexSynced).toBe(true);
+    expect(subjects()[0]).toBe('Autosave');
+    expect(
+      git(
+        root,
+        'log',
+        '-1',
+        '--format=%(trailers:key=Scribbles-Autosave,valueonly)',
+      ),
+    ).toBe('book');
+    expect(
+      git(root, 'show', '--name-status', '--format=', 'HEAD').split('\n'),
+    ).toEqual([
+      'M\tbook/draft/one.md',
+      'A\tbook/draft/three.md',
+      'D\tbook/draft/two.md',
+    ]);
+    expect(outside()).toBe(before);
+    // The project is clean against the new commit, in the index too.
+    expect(git(root, 'status', '--porcelain', '--', 'book')).toBe('');
+    expect(await project.hasChanges()).toBe(false);
+  });
+
+  it('does nothing when nothing changed', async () => {
+    const project = await novelInCode();
+    writeFileSync(join(root, 'code/main.c'), 'changed outside\n');
+    expect(await project.autosave()).toBeUndefined();
+    expect(subjects()).toEqual(['First']);
+  });
+
+  it('does nothing when the only change is already committed in the index', async () => {
+    const project = await novelInCode();
+    // Staged and then undone on disk: status shows it, the tree is HEAD's.
+    writeFileSync(book('draft/one.md'), 'staged\n');
+    git(root, 'add', 'book/draft/one.md');
+    writeFileSync(book('draft/one.md'), '# One\n\nFirst words here.\n');
+    expect(await project.hasChanges()).toBe(true);
+    expect(await project.autosave()).toBeUndefined();
+  });
+
+  it('commits the first files of a repository without commits', async () => {
+    git(root, 'init', '-q', '-b', 'main');
+    await writeFiles(root, { 'scribbles.yaml': manifest([]) });
+    const project = new GitProject(nodeHost(), root);
+    expect(await project.head()).toBeUndefined();
+    expect(await project.autosave()).toBeDefined();
+    expect(subjects()).toEqual(['Autosave']);
+  });
+});
+
+describe('save points', () => {
+  it('replaces a run of autosaves with one save point', async () => {
+    const project = await novelInCode();
+    const first = git(root, 'rev-parse', 'HEAD');
+    for (const words of ['a', 'a b', 'a b c']) {
+      writeFileSync(book('draft/one.md'), `# One\n\n${words}\n`);
+      await project.autosave();
+    }
+    writeFileSync(book('draft/two.md'), '# Two\n\nPending words.\n');
+    const tree = git(root, 'write-tree');
+
+    const result = await project.savePoint(
+      'Chapter 1',
+      'Rewrote "one".\nAll of it.',
+    );
+
+    expect(result.squashed).toBe(3);
+    expect(subjects()).toEqual(['Chapter 1', 'First']);
+    expect(git(root, 'rev-parse', 'HEAD^')).toBe(first);
+    expect(git(root, 'log', '-1', '--format=%B')).toBe(
+      'Chapter 1\n\nRewrote "one".\nAll of it.\n\nScribbles-Save-Point: book',
+    );
+    // Everything on disk is in it, the pending change too.
+    expect(git(root, 'status', '--porcelain')).toBe('');
+    expect(git(root, 'rev-parse', 'HEAD^{tree}')).not.toBe(tree);
+    expect(read(book('draft/two.md'))).toBe('# Two\n\nPending words.\n');
+  });
+
+  it('is a normal commit, even an empty one, without autosaves to replace', async () => {
+    const project = await novelInCode();
+    const result = await project.savePoint('Nothing new', '');
+    expect(result.squashed).toBe(0);
+    expect(subjects()).toEqual(['Nothing new', 'First']);
+    expect(git(root, 'rev-parse', 'HEAD^{tree}')).toBe(
+      git(root, 'rev-parse', 'HEAD^^{tree}'),
+    );
+  });
+
+  it('leaves staged and unstaged work outside the project as it was', async () => {
+    const project = await novelInCode();
+    writeFileSync(book('draft/one.md'), 'a\n');
+    await project.autosave();
+    writeFileSync(join(root, 'code/util.c'), 'staged\n');
+    git(root, 'add', 'code/util.c');
+    writeFileSync(join(root, 'code/main.c'), 'unstaged\n');
+    const before = outside();
+    writeFileSync(book('draft/one.md'), 'a b\n');
+    await project.savePoint('Done', '');
+    expect(outside()).toBe(before);
+    expect(git(root, 'show', '--name-only', '--format=', 'HEAD')).toBe(
+      'book/draft/one.md',
+    );
+  });
+
+  it('does not replace autosaves that are on a remote', async () => {
+    const project = await novelInCode();
+    const remote = join(root, '..', `${root.split('/').pop()}-remote.git`);
+    git(root, 'init', '-q', '--bare', remote);
+    try {
+      git(root, 'remote', 'add', 'origin', remote);
+      writeFileSync(book('draft/one.md'), 'a\n');
+      await project.autosave();
+      git(root, 'push', '-q', '-u', 'origin', 'main');
+      writeFileSync(book('draft/one.md'), 'a b\n');
+      await project.autosave();
+      const result = await project.savePoint('Mine', '');
+      expect(result.squashed).toBe(1);
+      expect(subjects()).toEqual(['Mine', 'Autosave', 'First']);
+    } finally {
+      cleanup(remote);
+    }
+  });
+
+  it('does not replace autosaves across a commit made outside Scribbles', async () => {
+    const project = await novelInCode();
+    writeFileSync(book('draft/one.md'), 'a\n');
+    await project.autosave();
+    writeFileSync(join(root, 'code/main.c'), 'x\n');
+    git(root, 'commit', '-q', '-am', 'Code');
+    writeFileSync(book('draft/one.md'), 'a b\n');
+    await project.autosave();
+    expect((await project.savePoint('SP', '')).squashed).toBe(1);
+    expect(subjects()).toEqual(['SP', 'Code', 'Autosave', 'First']);
+  });
+
+  it("does not replace another project's autosaves", async () => {
+    const project = await novelInCode();
+    await writeFiles(root, { 'other/scribbles.yaml': manifest([]) });
+    const other = new GitProject(nodeHost(), join(root, 'other'));
+    writeFileSync(book('draft/one.md'), 'a\n');
+    await project.autosave();
+    await writeFiles(root, { 'other/draft/x.md': 'x\n' });
+    await other.autosave();
+    writeFileSync(book('draft/one.md'), 'a b\n');
+    await project.autosave();
+    expect((await project.savePoint('SP', '')).squashed).toBe(1);
+    expect(subjects()).toEqual(['SP', 'Autosave', 'Autosave', 'First']);
+    expect(
+      git(
+        root,
+        'log',
+        '-1',
+        '--skip=1',
+        '--format=%(trailers:key=Scribbles-Autosave,valueonly)',
+      ),
+    ).toBe('other');
+  });
+
+  it('does not replace autosaves across a merge', async () => {
+    const project = await novelInCode();
+    writeFileSync(book('draft/one.md'), 'a\n');
+    await project.autosave();
+    git(root, 'checkout', '-q', '-b', 'side', 'HEAD~1');
+    writeFileSync(join(root, 'code/main.c'), 'side\n');
+    git(root, 'commit', '-q', '-am', 'Side');
+    git(root, 'checkout', '-q', 'main');
+    git(root, 'merge', '-q', '--no-ff', '-m', 'Merge side', 'side');
+    writeFileSync(book('draft/one.md'), 'a b\n');
+    await project.autosave();
+    expect((await project.savePoint('SP', '')).squashed).toBe(1);
+    expect(
+      git(root, 'log', '--first-parent', '--format=%s').split('\n'),
+    ).toEqual(['SP', 'Merge side', 'Autosave', 'First']);
+  });
+
+  it('changes nothing when the history moved meanwhile', async () => {
+    const run = nodeRunner();
+    let sneak = false;
+    const racing: GitRunner = async (args, options) => {
+      if (sneak && args[0] === 'update-ref') {
+        sneak = false;
+        // Another program commits just before Scribbles swaps.
+        const sneaky = git(
+          root,
+          'commit-tree',
+          'HEAD^{tree}',
+          '-p',
+          'HEAD',
+          '-m',
+          'Sneaky',
+        );
+        git(root, 'update-ref', 'HEAD', sneaky);
+      }
+      return run(args, options);
+    };
+    const project = await novelInCode(racing);
+    writeFileSync(book('draft/one.md'), 'a\n');
+    git(root, 'add', 'book/draft/one.md');
+    const status = git(root, 'status', '--porcelain');
+    sneak = true;
+    const error = await refusal(project.savePoint('Lost race', ''));
+    expect(error.reason).toBe('moved');
+    expect(error.message).toBe(REFUSALS.moved);
+    expect(subjects()).toEqual(['Sneaky', 'First']);
+    expect(git(root, 'status', '--porcelain')).toBe(status);
+    expect(read(book('draft/one.md'))).toBe('a\n');
+  });
+
+  it('keeps names with quotes, newlines and non-ASCII', async () => {
+    const project = await novelInCode();
+    await project.savePoint(
+      'Hoofdstuk "één"\nklaar',
+      'Eerste regel\nTweede "regel"',
+    );
+    const history = await project.history();
+    expect(history.lastSavePoint?.name).toBe('Hoofdstuk "één" klaar');
+    expect(history.lastSavePoint?.description).toBe(
+      'Eerste regel\nTweede "regel"',
+    );
+  });
+});
+
+describe('preconditions', () => {
+  it('refuses on a detached HEAD', async () => {
+    const project = await novelInCode();
+    git(root, 'checkout', '-q', '--detach');
+    const error = await refusal(project.savePoint('x', ''));
+    expect(error.reason).toBe('detached');
+    expect(error.message).not.toMatch(/HEAD|branch|commit/);
+  });
+
+  it('refuses during a merge, rebase, cherry-pick or revert', async () => {
+    const project = await novelInCode();
+    for (const name of ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD']) {
+      const file = join(root, '.git', name);
+      writeFileSync(file, `${git(root, 'rev-parse', 'HEAD')}\n`);
+      const error = await refusal(project.autosave());
+      expect(error.reason).toBe('inProgress');
+      expect(error.detail).toContain(name);
+      await fs.rm(file);
+    }
+    await fs.mkdir(join(root, '.git', 'rebase-merge'));
+    expect((await refusal(project.restoreTo('HEAD', 'x'))).reason).toBe(
+      'inProgress',
+    );
+  });
+
+  it('refuses without a name and email', async () => {
+    const noIdentity = nodeRunner({
+      GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_CONFIG_NOSYSTEM: '1',
+    });
+    const project = await novelInCode(noIdentity);
+    writeFileSync(book('draft/one.md'), 'a\n');
+    const error = await refusal(project.autosave());
+    expect(error.reason).toBe('noIdentity');
+    expect(error.message).toBe('Set your name and email for git first.');
+    expect(subjects()).toEqual(['First']);
+  });
+
+  it('accepts a name and email from the repository config', async () => {
+    const project = await novelInCode(
+      nodeRunner({ GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' }),
+    );
+    git(root, 'config', 'user.name', 'Repo Writer');
+    git(root, 'config', 'user.email', 'repo@example.com');
+    expect(await project.hasIdentity()).toBe(true);
+    await project.savePoint('Mine', '');
+    expect(git(root, 'log', '-1', '--format=%an')).toBe('Repo Writer');
+  });
+});
+
+describe('restore and undo', () => {
+  async function withSavePoints(): Promise<GitProject> {
+    const project = await novelInCode();
+    await project.savePoint('Start', '');
+    writeFileSync(book('draft/one.md'), '# One\n\nChanged.\n');
+    await writeFiles(root, { 'book/draft/new.md': '# New\n' });
+    await fs.rm(book('draft/two.md'));
+    await project.savePoint('Second', '');
+    return project;
+  }
+
+  it('restores the project to a save point as a new commit', async () => {
+    const project = await withSavePoints();
+    writeFileSync(join(root, 'code/main.c'), 'outside, unstaged\n');
+    writeFileSync(join(root, 'code/util.c'), 'outside, staged\n');
+    git(root, 'add', 'code/util.c');
+    const before = outside();
+    await writeFiles(root, { 'book/draft/pending.md': 'not saved yet\n' });
+    const start = (await project.history()).entries.find(
+      (e) => e.name === 'Start',
+    );
+
+    const result = await project.restoreTo(
+      start?.sha ?? '',
+      'Restored "Start"\n',
+    );
+
+    expect(result).toMatchObject({ kind: 'restored', captured: true });
+    expect(subjects()).toEqual([
+      'Restored "Start"',
+      'Autosave',
+      'Second',
+      'Start',
+      'First',
+    ]);
+    expect(read(book('draft/one.md'))).toBe('# One\n\nFirst words here.\n');
+    expect(read(book('draft/two.md'))).toBe('# Two\n\nSecond.\n');
+    expect(existsSync(book('draft/new.md'))).toBe(false);
+    expect(existsSync(book('draft/pending.md'))).toBe(false);
+    // The pending file is kept in the autosave below.
+    expect(git(root, 'show', 'HEAD^:book/draft/pending.md')).toBe(
+      'not saved yet',
+    );
+    expect(outside()).toBe(before);
+    expect(git(root, 'status', '--porcelain', '--', 'book')).toBe('');
+  });
+
+  it('says when the project already matches', async () => {
+    const project = await withSavePoints();
+    const head = git(root, 'rev-parse', 'HEAD');
+    expect(await project.restoreTo(head, 'Restored\n')).toEqual({
+      kind: 'unchanged',
+    });
+    expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
+  });
+
+  it('restores a project at the top of its repository', async () => {
+    const project = await repoWith(root, {
+      'scribbles.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
+      'draft/a.md': 'one\n',
+    });
+    await project.savePoint('Start', '');
+    const start = git(root, 'rev-parse', 'HEAD');
+    await writeFiles(root, { 'draft/a.md': 'two\n', 'draft/b.md': 'b\n' });
+    await project.restoreTo(start, 'Restored "Start"\n');
+    expect(read(join(root, 'draft/a.md'))).toBe('one\n');
+    expect(existsSync(join(root, 'draft/b.md'))).toBe(false);
+  });
+
+  it('refuses a commit that does not hold the project', async () => {
+    const project = await novelInCode();
+    git(root, 'commit', '-q', '--allow-empty', '-m', 'x');
+    const orphan = git(
+      root,
+      'commit-tree',
+      git(root, 'rev-parse', 'HEAD:code'),
+      '-m',
+      'only code',
+    );
+    expect((await refusal(project.restoreTo(orphan, 'R\n'))).reason).toBe(
+      'notInSavePoint',
+    );
+  });
+
+  it('keeps a file saved during the restore, and the history as it was', async () => {
+    const run = nodeRunner();
+    let typist = false;
+    const racing: GitRunner = async (args, options) => {
+      if (typist && args[0] === 'read-tree' && args[1] === '-m') {
+        typist = false;
+        writeFileSync(book('draft/one.md'), 'Saved at the last moment.\n');
+      }
+      return run(args, options);
+    };
+    const project = await novelInCode(racing);
+    await project.savePoint('Start', '');
+    const start = git(root, 'rev-parse', 'HEAD');
+    writeFileSync(book('draft/one.md'), 'Later.\n');
+    await project.savePoint('Later', '');
+    const later = git(root, 'rev-parse', 'HEAD');
+    typist = true;
+    await expect(project.restoreTo(start, 'R\n')).rejects.toThrow(/read-tree/);
+    expect(read(book('draft/one.md'))).toBe('Saved at the last moment.\n');
+    expect(git(root, 'rev-parse', 'HEAD')).toBe(later);
+  });
+
+  it('undoes the last save point, keeping it in the history', async () => {
+    const project = await withSavePoints();
+    await writeFiles(root, { 'book/draft/one.md': 'pending\n' });
+    const result = await project.undoLastSavePoint();
+    expect(result.undone).toBe('Second');
+    expect(result.restoredTo).toBe('Start');
+    expect(subjects().slice(0, 3)).toEqual([
+      'Undo "Second"',
+      'Autosave',
+      'Second',
+    ]);
+    expect(read(book('draft/one.md'))).toBe('# One\n\nFirst words here.\n');
+    expect(existsSync(book('draft/new.md'))).toBe(false);
+    // Undo again brings the undone save point back.
+    const again = await project.undoLastSavePoint();
+    expect(again.undone).toBe('Undo "Second"');
+    expect(read(book('draft/one.md'))).toBe('# One\n\nChanged.\n');
+  });
+
+  it('refuses to undo without an earlier save point', async () => {
+    const project = await novelInCode();
+    expect((await refusal(project.undoLastSavePoint())).reason).toBe(
+      'noEarlierSavePoint',
+    );
+    await project.savePoint('Only one', '');
+    const error = await refusal(project.undoLastSavePoint());
+    expect(error.message).toBe(REFUSALS.noEarlierSavePoint);
+  });
+
+  it('refuses to restore before the first commit', async () => {
+    git(root, 'init', '-q', '-b', 'main');
+    const project = new GitProject(nodeHost(), root);
+    expect((await refusal(project.restoreTo('HEAD', 'x'))).reason).toBe(
+      'unbornHead',
+    );
+  });
+});
+
+describe('versions and words', () => {
+  it('finds a scribble by id across a rename', async () => {
+    const project = await novelInCode();
+    await project.savePoint('Start', '');
+    const start = git(root, 'rev-parse', 'HEAD');
+    await fs.rename(book('draft/one.md'), book('draft/renamed.md'));
+    writeFileSync(book('draft/renamed.md'), '# Renamed\n\nNew text.\n');
+    writeFileSync(
+      book('scribbles.yaml'),
+      manifest([
+        { id: 'aaaa', file: 'renamed.md' },
+        { id: 'bbbb', file: 'two.md' },
+      ]),
+    );
+    await project.savePoint('Renamed', '');
+    const renamed = git(root, 'rev-parse', 'HEAD');
+    const versions = await project.scribbleVersions('aaaa', [
+      renamed,
+      start,
+      'f'.repeat(40),
+    ]);
+    expect(versions.get(start)).toEqual({
+      path: 'book/draft/one.md',
+      text: '# One\n\nFirst words here.\n',
+      utf8: true,
+    });
+    expect(versions.get(renamed)?.path).toBe('book/draft/renamed.md');
+    expect(versions.size).toBe(2);
+    expect((await project.scribbleVersions('zzzz', [start])).size).toBe(0);
+  });
+
+  it('marks a version that is not UTF-8', async () => {
+    const project = await novelInCode();
+    writeFileSync(book('draft/one.md'), Buffer.from([0x23, 0x20, 0xff, 0x0a]));
+    await project.savePoint('Latin', '');
+    const head = git(root, 'rev-parse', 'HEAD');
+    const version = (await project.scribbleVersions('aaaa', [head])).get(head);
+    expect(version?.utf8).toBe(false);
+    expect(version?.text).toBe('# �\n');
+    expect((await project.fileAt(head, 'book/draft/one.md'))?.utf8).toBe(false);
+    expect(await project.fileAt(head, 'book/draft/none.md')).toBeUndefined();
+    expect((await project.fileAt(head, 'book/draft/two.md'))?.text).toBe(
+      '# Two\n\nSecond.\n',
+    );
+  });
+
+  it('counts the words of the project in a commit, without the trash', async () => {
+    const project = await repoWith(
+      root,
+      {
+        'book/scribbles.yaml': manifest(
+          [
+            { id: 'aaaa', file: 'one.md' },
+            { id: 'cccc', file: 'missing.md' },
+          ],
+          [{ id: 'tttt', file: 'gone.md' }],
+        ),
+        'book/draft/one.md': '---\ntitle: x\n---\n# One\n\nThree more words.\n',
+        'book/trash/gone.md': 'these words do not count\n',
+      },
+      'book',
+    );
+    const head = git(root, 'rev-parse', 'HEAD');
+    expect(await project.commitWords(head)).toBe(4);
+    writeFileSync(book('scribbles.yaml'), 'not: [a valid manifest\n');
+    git(root, 'commit', '-q', '-am', 'Broken');
+    expect(await project.commitWords(git(root, 'rev-parse', 'HEAD'))).toBe(0);
+  });
+
+  it('lists the files that changed between commits and on disk', async () => {
+    const project = await novelInCode();
+    const first = git(root, 'rev-parse', 'HEAD');
+    writeFileSync(book('draft/one.md'), 'changed\n');
+    await writeFiles(root, { 'book/draft/new.md': 'new\n', 'code/x.c': 'x\n' });
+    expect(await project.changedFiles(first, undefined)).toEqual([
+      { status: 'added', path: 'book/draft/new.md' },
+      { status: 'modified', path: 'book/draft/one.md' },
+    ]);
+    await project.savePoint('SP', '');
+    const sp = git(root, 'rev-parse', 'HEAD');
+    expect(await project.changedFiles(first, sp)).toEqual([
+      { status: 'added', path: 'book/draft/new.md' },
+      { status: 'modified', path: 'book/draft/one.md' },
+    ]);
+    expect(
+      (await project.changedFiles(undefined, first)).map((c) => c.status),
+    ).toEqual(['added', 'added', 'added']);
+  });
+
+  it('reads no object whose name has a line break', async () => {
+    const project = await novelInCode();
+    expect(await project.readObjects(['HEAD:a\nb'])).toEqual([
+      { name: 'HEAD:a\nb' },
+    ]);
+    const [found, missing] = await project.readObjects([
+      'HEAD:book/draft/two.md',
+      'HEAD:nope',
+    ]);
+    expect(found?.type).toBe('blob');
+    expect(missing).toEqual({ name: 'HEAD:nope' });
+  });
+});
+
+describe('starting a history', () => {
+  it('starts a repository and refuses inside an existing one', async () => {
+    const project = new GitProject(nodeHost(), root);
+    await project.init();
+    expect(existsSync(join(root, '.git'))).toBe(true);
+    await writeFiles(root, { 'scribbles.yaml': manifest([]) });
+    await project.savePoint('Start', '');
+    expect(subjects()).toEqual(['Start']);
+    expect((await refusal(project.init())).reason).toBe('alreadyRepo');
+
+    await fs.mkdir(join(root, 'nested'));
+    const nested = new GitProject(nodeHost(), join(root, 'nested'));
+    expect((await refusal(nested.init())).reason).toBe('alreadyRepo');
+    expect(existsSync(join(root, 'nested', '.git'))).toBe(false);
+  });
+
+  it('refuses to start without a name and email, before writing anything', async () => {
+    const project = new GitProject(
+      nodeHost(
+        nodeRunner({
+          GIT_CONFIG_GLOBAL: '/dev/null',
+          GIT_CONFIG_NOSYSTEM: '1',
+        }),
+      ),
+      root,
+    );
+    expect((await refusal(project.init())).reason).toBe('noIdentity');
+    expect(existsSync(join(root, '.git'))).toBe(false);
+  });
+});
+
+describe('the remote', () => {
+  let remote: string;
+  let other: string;
+
+  beforeEach(() => {
+    remote = tempFolder();
+    other = tempFolder();
+  });
+
+  afterEach(() => {
+    cleanup(remote);
+    cleanup(other);
+  });
+
+  /** A project at the top of a repository whose main tracks a bare remote. */
+  async function tracked(): Promise<GitProject> {
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    const project = await repoWith(root, {
+      'scribbles.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
+      'draft/a.md': 'one\n',
+    });
+    git(root, 'remote', 'add', 'origin', remote);
+    git(root, 'push', '-q', '-u', 'origin', 'main');
+    git(other, 'clone', '-q', remote, '.');
+    return project;
+  }
+
+  it('has no upstream without a remote', async () => {
+    const project = await repoWith(root, { 'scribbles.yaml': manifest([]) });
+    expect(await project.upstream()).toBeUndefined();
+    expect(await project.push()).toEqual({ kind: 'noUpstream' });
+    expect(await project.pull()).toEqual({ kind: 'noUpstream' });
+  });
+
+  it('pushes a save point, never forcing', async () => {
+    const project = await tracked();
+    expect(await project.upstream()).toEqual({
+      remote: 'origin',
+      remoteRef: 'refs/heads/main',
+      trackingRef: 'refs/remotes/origin/main',
+    });
+    await project.savePoint('Pushed', '');
+    expect(await project.push()).toEqual({ kind: 'pushed' });
+    expect(git(remote, 'log', '-1', '--format=%s', 'main')).toBe('Pushed');
+
+    // The other computer moves on; this one's push is rejected.
+    git(other, 'pull', '-q');
+    writeFileSync(join(other, 'draft/a.md'), 'other\n');
+    git(other, 'commit', '-q', '-am', 'Elsewhere');
+    git(other, 'push', '-q');
+    await project.savePoint('Local', '');
+    const result = await project.push();
+    expect(result).toMatchObject({ kind: 'failed', problem: 'rejected' });
+    expect(git(remote, 'log', '-1', '--format=%s', 'main')).toBe('Elsewhere');
+  });
+
+  it('fast-forwards to the remote, and is up to date afterwards', async () => {
+    const project = await tracked();
+    writeFileSync(join(other, 'draft/a.md'), 'from the other computer\n');
+    git(other, 'commit', '-q', '-am', 'Elsewhere');
+    git(other, 'push', '-q');
+    expect(await project.pull()).toMatchObject({ kind: 'fastForwarded' });
+    expect(read(join(root, 'draft/a.md'))).toBe('from the other computer\n');
+    expect(await project.pull()).toEqual({ kind: 'upToDate' });
+    await project.savePoint('Ahead', '');
+    expect(await project.pull()).toEqual({ kind: 'ahead' });
+  });
+
+  it('stops on diverged histories and on local changes in the way', async () => {
+    const project = await tracked();
+    writeFileSync(join(other, 'draft/a.md'), 'theirs\n');
+    git(other, 'commit', '-q', '-am', 'Theirs');
+    git(other, 'push', '-q');
+
+    writeFileSync(join(root, 'draft/a.md'), 'unsaved mine\n');
+    const blocked = await project.pull();
+    expect(blocked).toMatchObject({ kind: 'blocked' });
+    expect(read(join(root, 'draft/a.md'))).toBe('unsaved mine\n');
+
+    await project.savePoint('Mine', '');
+    const head = git(root, 'rev-parse', 'HEAD');
+    expect(await project.pull()).toEqual({ kind: 'diverged' });
+    expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
+    expect(read(join(root, 'draft/a.md'))).toBe('unsaved mine\n');
+  });
+
+  it('reports a remote it cannot reach', async () => {
+    const project = await tracked();
+    git(root, 'remote', 'set-url', 'origin', join(root, 'no-such-remote'));
+    const pulled = await project.pull();
+    expect(pulled.kind).toBe('failed');
+    await project.savePoint('x', '');
+    expect((await project.push()).kind).toBe('failed');
+  });
+});
