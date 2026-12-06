@@ -22,7 +22,8 @@ the sidebar.
 - Scrivenings: open a chapter, a section or any selection as one continuous
   text, edit across scenes and save. Each change goes back into its own
   scribble, and Scribbles refuses a save that could put a word in the wrong
-  place.
+  place. Jump from the cursor to the scribble's own file; the outline and the
+  word count follow along.
 - Export the outline, a selection or chosen sections to one markdown file, ready
   for pandoc: heading levels follow the outline, a pandoc YAML header comes from
   the project's metadata, and presets save an export for next time. A preset can

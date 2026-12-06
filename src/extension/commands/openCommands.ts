@@ -1,8 +1,10 @@
 import * as vscode from 'vscode';
 import { ClickTracker } from '../../core/clicks';
+import { isComposite } from '../composite/compositeUri';
 import { openFile } from '../editors';
 import { UserError } from '../notify';
 import type { ScribbleElement } from '../outline/outlineProvider';
+import type { Project } from '../project/project';
 import { registerCommand, type Services } from '../services';
 
 export function registerOpenCommands(
@@ -85,6 +87,68 @@ let followGeneration = 0;
 /** An active editor that was not a scribble yet when it was followed. */
 let pendingFollow: vscode.Uri | undefined;
 
+/** The scribble under the cursor of a Scrivenings editor. */
+type SegmentOf = (
+  editor: vscode.TextEditor,
+) => { project: Project; id: string } | undefined;
+/** Set once Scrivenings is registered. */
+let segmentOf: SegmentOf | undefined;
+
+/** How long the cursor rests in Scrivenings before the outline follows. */
+const SEGMENT_FOLLOW_DELAY_MS = 200;
+
+/**
+ * In a Scrivenings view the outline follows the scribble under the cursor.
+ * Only moving the cursor into another scribble moves the selection: a
+ * cursor moved by an edit (typing, a quick fix, a reload) never does.
+ */
+export function registerScriveningsFollow(
+  services: Services,
+  segment: SegmentOf,
+): void {
+  segmentOf = segment;
+  /** Per view: the scribble the cursor was in, at which text version. */
+  const last = new WeakMap<
+    vscode.TextDocument,
+    { id: string | undefined; version: number }
+  >();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  services.context.subscriptions.push(
+    new vscode.Disposable(() => clearTimeout(timer)),
+    vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => {
+      if (
+        !isComposite(textEditor.document.uri) ||
+        textEditor !== vscode.window.activeTextEditor
+      ) {
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (textEditor !== vscode.window.activeTextEditor) {
+          return;
+        }
+        const { document } = textEditor;
+        const id = segment(textEditor)?.id;
+        const before = last.get(document);
+        last.set(document, { id, version: document.version });
+        if (before?.version === document.version && before.id !== id) {
+          void followEditor(services, textEditor);
+        }
+      }, SEGMENT_FOLLOW_DELAY_MS);
+    }),
+    vscode.window.onDidChangeActiveTextEditor((editor) => {
+      if (editor && isComposite(editor.document.uri)) {
+        last.set(editor.document, {
+          id: segment(editor)?.id,
+          version: editor.document.version,
+        });
+      }
+    }),
+  );
+  // Scrivenings may already be the active editor.
+  void followEditor(services, vscode.window.activeTextEditor);
+}
+
 async function followEditor(
   services: Services,
   editor: vscode.TextEditor | undefined,
@@ -99,20 +163,32 @@ async function followEditor(
     return;
   }
   const uri = editor.document.uri;
-  const project = manager.projectFor(uri);
-  const scribble = project?.findByUri(uri);
-  if (!project || !scribble) {
-    pendingFollow = uri;
-    return;
+  let project: Project | undefined;
+  let id: string | undefined;
+  if (isComposite(uri)) {
+    // Not a file of the project: the scribble under the cursor.
+    const segment = segmentOf?.(editor);
+    project = segment?.project;
+    id = segment?.id;
+    if (!project || id === undefined) {
+      return;
+    }
+  } else {
+    project = manager.projectFor(uri);
+    id = project?.findByUri(uri)?.id;
+    if (!project || id === undefined) {
+      pendingFollow = uri;
+      return;
+    }
   }
-  const element = outline.provider.scribbleElement(project, scribble.id);
+  const element = outline.provider.scribbleElement(project, id);
   if (outline.selection.includes(element)) {
     return;
   }
   const isCurrent = () => generation === followGeneration;
   let held: boolean;
   try {
-    held = await outline.select(project, scribble.id, { isCurrent });
+    held = await outline.select(project, id, { isCurrent });
   } catch {
     held = false;
   }

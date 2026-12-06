@@ -66,7 +66,7 @@ suite('Scrivenings', () => {
   ): Promise<void> {
     const text = editor.document.getText();
     const offset = text.indexOf(from);
-    assert.ok(offset >= 0, `${from} not in the view`);
+    assert.ok(offset >= 0, `${from} not in the view:\n${text}`);
     assert.ok(
       await editor.edit((edit) =>
         edit.replace(
@@ -592,5 +592,150 @@ suite('Scrivenings', () => {
       /^Cannot undo the split of 'Chapter Two': draft\/chapter-two\.md changed since\./,
     );
     assert.deepEqual(snapshot(), before);
+  });
+
+  /** Puts the cursor on the first line of the view holding `text`. */
+  function cursorAt(
+    editor: vscode.TextEditor,
+    text: string,
+    character = 0,
+  ): void {
+    const line = editor.document
+      .getText()
+      .split('\n')
+      .findIndex((candidate) => candidate.includes(text));
+    assert.ok(line >= 0, `${text} not in the view`);
+    const position = new vscode.Position(line, character);
+    editor.selection = new vscode.Selection(position, position);
+  }
+
+  /** The 0-based line of a file of the draft that holds `text`. */
+  const fileLine = (name: string, text: string) =>
+    read(file('draft', name))
+      .split(/\r?\n/)
+      .findIndex((line) => line.includes(text));
+
+  /** The active editor's file and cursor. */
+  function landed(): [string | undefined, number, number] {
+    const active = vscode.window.activeTextEditor;
+    return [
+      active && path.basename(active.document.uri.fsPath),
+      active?.selection.active.line ?? -1,
+      active?.selection.active.character ?? -1,
+    ];
+  }
+
+  test('Open Scribble at Cursor lands at the same place in the file', async () => {
+    const editor = await open('ch01');
+    const { document } = editor;
+    const at = async (text: string, character: number) => {
+      const view = await vscode.window.showTextDocument(document);
+      cursorAt(view, text, character);
+      await vscode.commands.executeCommand('scribbles.openScribbleAtCursor');
+      return landed();
+    };
+    // Below front matter.
+    assert.deepEqual(await at('It began at sea', 3), [
+      'chapter-one.md',
+      fileLine('chapter-one.md', 'It began at sea'),
+      3,
+    ]);
+    // A byte order mark and CRLF.
+    assert.deepEqual(await at('Boats rocked', 6), [
+      'the-harbour.md',
+      fileLine('the-harbour.md', 'Boats rocked'),
+      6,
+    ]);
+    // On a marker: where the scribble's text starts, below its front
+    // matter (a blank line here).
+    assert.deepEqual(await at('<!-- scribble:cut1 -->', 5), [
+      'cut-scene.md',
+      fileLine('cut-scene.md', '# Cut Scene') - 1,
+      0,
+    ]);
+  });
+
+  test('a split in Scrivenings opens the scribble, and the view shows the result', async () => {
+    const editor = await open('ch01');
+    const { document } = editor;
+    const markers = () =>
+      [...document.getText().matchAll(/^<!-- scribble:\S+ -->$/gm)].length;
+    assert.equal(markers(), 4);
+    cursorAt(editor, 'The mast held');
+    await vscode.commands.executeCommand('scribbles.splitAtCursor');
+    assert.equal(
+      lastMessage()?.text,
+      'Split in the scribble itself; Scrivenings shows it again after the split.',
+    );
+    const [name, line, character] = landed();
+    assert.equal(name, 'the-gale.md');
+    assert.equal(line, fileLine('the-gale.md', 'The mast held'));
+    assert.equal(character, 0);
+    assert.equal(document.isDirty, false);
+    assert.equal(markers(), 4, 'Scrivenings split');
+
+    // Split in the scribble: the view reloads with the new scribble.
+    api.prompter.queue('The Mast');
+    await vscode.commands.executeCommand('scribbles.splitAtCursor');
+    await api.idle();
+    await waitFor(() => markers() === 5);
+    assert.match(document.getText(), /# The Mast\n\nThe mast held/);
+    assert.equal(document.isDirty, false);
+  });
+
+  test('the status bar counts the whole view as you type', async () => {
+    const editor = await open('ch01');
+    const bar = () => api.statusBar();
+    const count = () => Number(/(\d+) words/.exec(bar().text)?.[1] ?? NaN);
+    await waitFor(() => bar().visible && !Number.isNaN(count()));
+    assert.match(bar().tooltip, /\*\*Chapter One \(Scrivenings\)\*\*: /);
+    const before = count();
+    assert.ok(before > 10, `${before} words`);
+    await replace(
+      editor,
+      'Nobody reads this',
+      'Nobody reads this, ever, at all',
+    );
+    await waitFor(() => count() === before + 3);
+    await revert(editor);
+    await waitFor(() => count() === before);
+  });
+
+  test('the outline follows the scribble under the cursor, not edits', async () => {
+    const editor = await open('ch01');
+    const selected = (id: string) =>
+      api.selection().length === 1 &&
+      api.selection()[0]?.endsWith(`|${id}`) === true;
+    await waitFor(() => selected('ch01'));
+    cursorAt(editor, 'Boats rocked');
+    await waitFor(() => selected('harb'));
+    cursorAt(editor, 'Nobody reads this');
+    await waitFor(() => selected('cut1'));
+
+    // An edit that leaves the cursor in another scribble moves nothing.
+    await replace(editor, '<!-- scribble:cut1 -->\n', '');
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    assert.ok(selected('cut1'), api.selection().join(', '));
+    await revert(editor);
+
+    // Off: the outline stays.
+    const config = vscode.workspace.getConfiguration('scribbles.outline');
+    await config.update(
+      'followActiveEditor',
+      false,
+      vscode.ConfigurationTarget.Global,
+    );
+    try {
+      const view = await vscode.window.showTextDocument(editor.document);
+      cursorAt(view, 'It began at sea');
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      assert.ok(selected('cut1'), api.selection().join(', '));
+    } finally {
+      await config.update(
+        'followActiveEditor',
+        undefined,
+        vscode.ConfigurationTarget.Global,
+      );
+    }
   });
 });

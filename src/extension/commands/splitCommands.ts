@@ -25,8 +25,9 @@ import {
 import { mapOffset, sameIgnoringEol } from '../../core/textEdit';
 import { detectEol } from '../../core/util';
 import { openFile } from '../editors';
+import { isComposite } from '../composite/compositeUri';
 import { readTextToRewrite } from '../fsUtil';
-import { UserError } from '../notify';
+import { showInfo, UserError } from '../notify';
 import type { ScribbleElement } from '../outline/outlineProvider';
 import type { Project, ScribbleFile } from '../project/project';
 import { applyEdit, takenNames } from '../project/transaction';
@@ -34,15 +35,44 @@ import { registerCommand, type Services } from '../services';
 import { offerUndo, plural, saveFirst, selectQuietly } from './structure';
 
 export function registerSplitCommands(services: Services): void {
-  registerCommand(services, 'scribbles.splitAtCursor', () =>
-    splitAtCursor(services),
-  );
-  registerCommand(services, 'scribbles.splitWithSelectionAsTitle', () =>
-    splitWithSelectionAsTitle(services),
-  );
-  registerCommand(services, 'scribbles.splitByHeadings', (arg, args) =>
-    splitByHeadings(services, arg, args),
-  );
+  registerCommand(services, 'scribbles.splitAtCursor', async () => {
+    if (!(await splitInScrivenings())) {
+      await splitAtCursor(services);
+    }
+  });
+  registerCommand(services, 'scribbles.splitWithSelectionAsTitle', async () => {
+    if (!(await splitInScrivenings())) {
+      await splitWithSelectionAsTitle(services);
+    }
+  });
+  registerCommand(services, 'scribbles.splitByHeadings', async (arg, args) => {
+    const inView =
+      arg instanceof vscode.Uri ? isComposite(arg) : arg === undefined;
+    if (!(inView && (await splitInScrivenings()))) {
+      await splitByHeadings(services, arg, args);
+    }
+  });
+}
+
+/**
+ * A split asked for in a Scrivenings view does not split there: it opens
+ * the scribble under the cursor at the same place, to split in its own
+ * editor. Returns false when the active editor is no Scrivenings view.
+ */
+async function splitInScrivenings(): Promise<boolean> {
+  const uri = vscode.window.activeTextEditor?.document.uri;
+  if (!uri || !isComposite(uri)) {
+    return false;
+  }
+  const opened = await vscode.commands.executeCommand<
+    vscode.TextEditor | undefined
+  >('scribbles.openScribbleAtCursor');
+  if (opened) {
+    showInfo(
+      'Split in the scribble itself; Scrivenings shows it again after the split.',
+    );
+  }
+  return true;
 }
 
 type LoadedProject = Project & { manifest: Manifest };

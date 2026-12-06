@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { compositeMembers } from '../../core/composite';
+import { compositeMembers, segmentAt } from '../../core/composite';
 import {
   bodyStartLine,
   CompositeFileSystem,
@@ -20,7 +20,7 @@ import {
 import { openFile } from '../editors';
 import { showInfo, showWarning, UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
-import { unsavedText } from '../project/project';
+import { type Project, unsavedText } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import type { ScribbleActions } from './scribbleCommands';
 
@@ -63,6 +63,9 @@ export function registerCompositeCommands(
   registerCommand(services, 'scribbles.compareScrivenings', (arg) =>
     files.compare(compositeArg(arg)),
   );
+  registerCommand(services, 'scribbles.openScribbleAtCursor', () =>
+    openScribbleAtCursor(services, files),
+  );
   registerCommand(
     services,
     OPEN_AT_COMMAND,
@@ -70,6 +73,72 @@ export function registerCompositeCommands(
       openScribbleAt(services, projectKey, id, line, character),
   );
   return { files, decorations, guard };
+}
+
+/** Where the cursor of a Scrivenings view is: which scribble, which line. */
+export interface SegmentUnderCursor {
+  project: Project;
+  id: string;
+  /** The 0-based line in the scribble's body; -1 on its marker. */
+  bodyLine: number;
+}
+
+/**
+ * The scribble under the cursor of a Scrivenings editor: the nearest
+ * marker above it of a scribble the view shows. Undefined above the first
+ * marker or outside a Scrivenings view.
+ */
+export function segmentUnderCursor(
+  services: Services,
+  files: CompositeFileSystem,
+  editor: vscode.TextEditor,
+): SegmentUnderCursor | undefined {
+  const { uri } = editor.document;
+  const key = isComposite(uri) ? parseCompositeUri(uri) : undefined;
+  const project = key && services.manager.get(key.projectKey);
+  if (!project) {
+    return undefined;
+  }
+  const ids = files.expectedOf(uri)?.ids;
+  const at = segmentAt(
+    editor.document.getText(),
+    editor.selection.active.line,
+    ids && new Set(ids),
+  );
+  return at && { project, id: at.id, bodyLine: at.bodyLine };
+}
+
+/**
+ * Open Scribble at Cursor: the scribble under the cursor of a Scrivenings
+ * view, in its own editor, at the same place in its text.
+ */
+async function openScribbleAtCursor(
+  services: Services,
+  files: CompositeFileSystem,
+): Promise<vscode.TextEditor | undefined> {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor || !isComposite(editor.document.uri)) {
+    throw new UserError(
+      'Open a Scrivenings view and put the cursor in the scribble to open.',
+    );
+  }
+  const at = segmentUnderCursor(services, files, editor);
+  if (!at) {
+    throw new UserError(
+      'The cursor is above the first marker. Put it in a scribble, then open it.',
+    );
+  }
+  const scribble = at.project.scribbles.get(at.id);
+  // On the marker: the start of the scribble.
+  const onMarker = at.bodyLine < 0;
+  const start = scribble?.exists ? await bodyStartLine(scribble.uri) : 0;
+  return openScribbleAt(
+    services,
+    at.project.key,
+    at.id,
+    start + (onMarker ? 0 : at.bodyLine),
+    onMarker ? 0 : editor.selection.active.character,
+  );
 }
 
 /**

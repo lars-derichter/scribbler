@@ -27,6 +27,18 @@ changes in another editor, Scrivenings opens anyway and says which one, so you
 can save it and open Scrivenings again. A scribble whose file is missing is left
 out, with a message.
 
+## Find your way between Scrivenings and the scribbles
+
+- **Open Scribble at Cursor** (right-click in the view, or the Command Palette)
+  opens the scribble under the cursor in its own editor, at the same line and
+  column. On a marker it opens at the start of the scribble's text.
+- The outline follows the cursor: move into another scribble and the outline
+  selects it, a moment later. Typing never moves the selection, even when an
+  edit leaves the cursor in another scribble. Turn this off with
+  `scribbles.outline.followActiveEditor`, as for the editors of scribbles.
+- The word count in the status bar shows the words of the whole view, and
+  changes as you type.
+
 ## The markers
 
 Each scribble starts with a marker line:
@@ -127,7 +139,13 @@ any Scrivenings view with unsaved changes, so nothing you wrote there is lost.
 - It does not change the outline. Reorder, add and remove scribbles in the
   outline; open Scrivenings again to see the new order.
 - It does not show unsaved text from other editors, or metadata.
-- It does not split or merge. Split in the scribble itself.
+- It does not split or merge. A split command (Split at Cursor, Split with
+  Selection as Title, Split by Headings) run in Scrivenings opens the scribble
+  under the cursor at the same place instead, to split there. After the split, a
+  Scrivenings view without unsaved changes reloads and shows the new scribble,
+  if it falls inside the view: a split puts the new scribble right after the old
+  one, so splitting the chapter you opened as Scrivenings puts it after the
+  chapter, outside the view.
 - It does not save unsaved changes kept from before VS Code restarted. VS Code
   restores them in the view, but Scribbles no longer knows which text they were
   made on, so it cannot tell your changes from changes on disk, and it never

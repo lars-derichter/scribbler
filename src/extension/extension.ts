@@ -1,12 +1,18 @@
 import * as vscode from 'vscode';
 import { ClickTracker } from '../core/clicks';
-import { registerCompositeCommands } from './commands/compositeCommands';
+import {
+  registerCompositeCommands,
+  segmentUnderCursor,
+} from './commands/compositeCommands';
 import { registerExportCommands } from './commands/exportCommands';
 import { registerFileCommands } from './commands/fileCommands';
 import { registerGitCommands } from './commands/gitCommands';
 import { registerMergeCommands } from './commands/mergeCommands';
 import { registerMetadataCommands } from './commands/metadataCommands';
-import { registerOpenCommands } from './commands/openCommands';
+import {
+  registerOpenCommands,
+  registerScriveningsFollow,
+} from './commands/openCommands';
 import { registerOrderCommands } from './commands/orderCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
@@ -109,6 +115,9 @@ export async function activate(
   registerRemoteCommands(services);
   registerVersionCommands(services);
   const composites = registerCompositeCommands(services, scribbleActions);
+  registerScriveningsFollow(services, (editor) =>
+    segmentUnderCursor(services, composites.files, editor),
+  );
   const inspector = new InspectorView(
     context.extensionUri,
     manager,

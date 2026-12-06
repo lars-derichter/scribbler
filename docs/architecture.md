@@ -167,7 +167,12 @@ title and metadata after them) and provides their hover and folding.
 segments `writeFile` would use as its base, turns the parse errors into
 diagnostics, and offers their `fix` as a Restore marker quick fix. A view
 without a known base (unsaved text restored by hot exit) is refused before
-parsing, with a way to copy its text out.
+parsing, with a way to copy its text out. `segmentUnderCursor` in
+`compositeCommands.ts` maps a cursor to a scribble with `segmentAt` (only the
+ids the view shows); Open Scribble at Cursor, the split redirect in
+`splitCommands.ts`, and the outline follow in `openCommands.ts` use it. The
+follow remembers, per view, the scribble and document version at the last cursor
+move, so a cursor moved by an edit never moves the outline selection.
 
 Save points live in `src/extension/git/`. `GitFeature` keeps a `ProjectGit` per
 project, refreshes its `GitState` (the history from `GitProject.history`, the

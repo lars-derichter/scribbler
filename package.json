@@ -277,6 +277,11 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.openScribbleAtCursor",
+        "title": "Open Scribble at Cursor",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.openScribbleAt",
         "title": "Open Scribble by Id",
         "category": "Scribbles"
@@ -551,15 +556,15 @@
         },
         {
           "command": "scribbles.splitAtCursor",
-          "when": "scribbles.activeEditorIsScribble"
+          "when": "scribbles.activeEditorIsScribble || resourceScheme == scribbles-composite"
         },
         {
           "command": "scribbles.splitWithSelectionAsTitle",
-          "when": "scribbles.activeEditorIsScribble && editorHasSelection && !editorHasMultipleSelections"
+          "when": "(scribbles.activeEditorIsScribble || resourceScheme == scribbles-composite) && editorHasSelection && !editorHasMultipleSelections"
         },
         {
           "command": "scribbles.splitByHeadings",
-          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.activeEditorIsScribble || resourceScheme == scribbles-composite)"
         },
         {
           "command": "scribbles.mergeScribbles",
@@ -599,6 +604,10 @@
         },
         {
           "command": "scribbles.compareScrivenings",
+          "when": "resourceScheme == scribbles-composite"
+        },
+        {
+          "command": "scribbles.openScribbleAtCursor",
           "when": "resourceScheme == scribbles-composite"
         },
         {
@@ -886,6 +895,11 @@
           "group": "navigation@90"
         },
         {
+          "command": "scribbles.openScribbleAtCursor",
+          "when": "resourceScheme == scribbles-composite",
+          "group": "navigation@90"
+        },
+        {
           "command": "scribbles.splitAtCursor",
           "when": "scribbles.activeEditorIsScribble",
           "group": "scribbles@1"
@@ -1066,7 +1080,7 @@
         "command": "scribbles.splitAtCursor",
         "key": "ctrl+alt+k",
         "mac": "cmd+alt+k",
-        "when": "editorTextFocus && scribbles.activeEditorIsScribble && !editorReadonly"
+        "when": "editorTextFocus && (scribbles.activeEditorIsScribble || resourceScheme == scribbles-composite) && !editorReadonly"
       }
     ],
     "submenus": [

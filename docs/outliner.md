@@ -46,10 +46,11 @@ preview editor that the next click replaces, and a double click keeps the editor
 open. A scribble whose file is missing shows a warning instead.
 
 The outline follows the editor: when you switch to a scribble's editor, the
-outline selects that scribble without taking the focus. Turn this off with the
-setting `scribbles.outline.followActiveEditor`. To jump to the current file in
-the outline yourself, right-click in the editor and choose **Reveal in
-Outline**, or run **Scribbles: Reveal in Outline**.
+outline selects that scribble without taking the focus. In a
+[Scrivenings](scrivenings.md) view it selects the scribble under the cursor.
+Turn this off with the setting `scribbles.outline.followActiveEditor`. To jump
+to the current file in the outline yourself, right-click in the editor and
+choose **Reveal in Outline**, or run **Scribbles: Reveal in Outline**.
 
 ## Add scribbles
 

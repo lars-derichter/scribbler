@@ -745,7 +745,12 @@ export class CompositeFileSystem
 /** The 0-based line where a file's body starts: below its front matter. */
 export async function bodyStartLine(uri: vscode.Uri): Promise<number> {
   try {
-    const text = lossy.decode(await vscode.workspace.fs.readFile(uri));
+    // The text of its editor, if open: that is where the line is shown.
+    const open = vscode.workspace.textDocuments.find(
+      (document) => document.uri.toString() === uri.toString(),
+    );
+    const text =
+      open?.getText() ?? lossy.decode(await vscode.workspace.fs.readFile(uri));
     return splitFrontMatter(text.startsWith(BOM) ? text.slice(1) : text)
       .bodyOffsetLines;
   } catch {

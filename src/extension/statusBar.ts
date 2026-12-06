@@ -6,7 +6,13 @@ import {
   sessionWords,
   statusBarText,
 } from '../core/session';
+import { countWords } from '../core/wordcount';
 import { formatPercent, formatWords, progress } from '../core/words';
+import {
+  compositeLabel,
+  isComposite,
+  parseCompositeUri,
+} from './composite/compositeUri';
 import { escapeMarkdown } from './outline/outlineProvider';
 import { progressInfo } from './inspector/inspectorState';
 import type { InspectorView } from './inspector/inspectorView';
@@ -55,9 +61,13 @@ export class SessionTracker {
   }
 }
 
+/** How long after typing in Scrivenings its total is counted again. */
+const COMPOSITE_COUNT_DELAY_MS = 300;
+
 /**
  * A right-aligned word count while the active editor is a scribble:
- * `$(pencil) 1,234 words`, or progress toward its target. The tooltip adds
+ * `$(pencil) 1,234 words`, or progress toward its target. In a
+ * Scrivenings view it counts the whole view, as you type. The tooltip adds
  * the project total and today's session; a click shows the Inspector.
  */
 export class WordCountStatusBar implements vscode.Disposable {
@@ -67,6 +77,7 @@ export class WordCountStatusBar implements vscode.Disposable {
     100,
   );
   private readonly disposables: vscode.Disposable[] = [];
+  private timer: ReturnType<typeof setTimeout> | undefined;
   /** Whether the item is shown (a StatusBarItem cannot tell). */
   visible = false;
 
@@ -92,6 +103,20 @@ export class WordCountStatusBar implements vscode.Disposable {
         this.update();
       }),
       vscode.window.onDidChangeActiveTextEditor(() => this.update()),
+      vscode.workspace.onDidChangeTextDocument(({ document }) => {
+        // The project counts its scribbles as you type; Scrivenings is
+        // counted here.
+        if (
+          isComposite(document.uri) &&
+          document === vscode.window.activeTextEditor?.document
+        ) {
+          clearTimeout(this.timer);
+          this.timer = setTimeout(
+            () => this.update(),
+            COMPOSITE_COUNT_DELAY_MS,
+          );
+        }
+      }),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration('scribbles.statusBar.enabled')) {
           this.update();
@@ -124,24 +149,63 @@ export class WordCountStatusBar implements vscode.Disposable {
   }
 
   dispose(): void {
+    clearTimeout(this.timer);
     vscode.Disposable.from(...this.disposables).dispose();
   }
 
+  /** What the active editor shows: a scribble or a Scrivenings view. */
+  private counted():
+    | {
+        project: Project;
+        title: string;
+        words: number;
+        target: number | undefined;
+      }
+    | undefined {
+    const document = vscode.window.activeTextEditor?.document;
+    if (!document) {
+      return undefined;
+    }
+    const { uri } = document;
+    if (isComposite(uri)) {
+      const key = parseCompositeUri(uri);
+      const project = key && this.manager.get(key.projectKey);
+      return project
+        ? {
+            project,
+            title: `${compositeLabel(uri)} (Scrivenings)`,
+            words: countWords(document.getText()),
+            target: undefined,
+          }
+        : undefined;
+    }
+    const project = this.manager.projectFor(uri);
+    const scribble = project?.findByUri(uri);
+    return project && scribble
+      ? {
+          project,
+          title: scribble.title,
+          words: scribble.words,
+          target: scribble.meta.target,
+        }
+      : undefined;
+  }
+
   update(): void {
+    clearTimeout(this.timer);
     const enabled = vscode.workspace
       .getConfiguration('scribbles.statusBar')
       .get<boolean>('enabled', true);
-    const uri = vscode.window.activeTextEditor?.document.uri;
-    const project = uri && this.manager.projectFor(uri);
-    const scribble = uri && project?.findByUri(uri);
-    if (!enabled || !project?.manifest || !scribble) {
+    const counted = this.counted();
+    const project = counted?.project;
+    if (!enabled || !counted || !project?.manifest) {
       this.item.hide();
       this.visible = false;
       return;
     }
     const locale = vscode.env.language;
-    const target = scribble.meta.target;
-    this.item.text = statusBarText(scribble.words, target, locale);
+    const { target, words } = counted;
+    this.item.text = statusBarText(words, target, locale);
 
     const line = (
       label: string,
@@ -160,9 +224,9 @@ export class WordCountStatusBar implements vscode.Disposable {
     const tooltip = new vscode.MarkdownString(
       [
         line(
-          `**${escapeMarkdown(scribble.title)}**`,
-          formatWords(scribble.words, locale),
-          scribble.words,
+          `**${escapeMarkdown(counted.title)}**`,
+          formatWords(words, locale),
+          words,
           target,
         ),
         line(
