@@ -236,7 +236,7 @@ export function yamlHeader(
   return `---\n${stringify(value, { lineWidth: 0 })}---`;
 }
 
-type Root =
+export type Root =
   | { kind: 'section'; section: Manifest['sections'][number] }
   | {
       kind: 'node';
@@ -249,7 +249,7 @@ type Root =
  * The selected items that no other selected item contains, in outline order;
  * unknown ids last.
  */
-function selectionRoots(
+export function selectionRoots(
   sections: Manifest['sections'],
   selection: readonly string[],
 ): Root[] {
