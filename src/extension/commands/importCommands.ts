@@ -598,7 +598,7 @@ export interface ImportOutcome {
  * without an index file), or for moves the original renamed (and its
  * title added first), then the manifest. Planned again on the fresh
  * outline, so names taken in the meantime are avoided. Records the import
- * for undo. A moved file that changed since it was read stops the import.
+ * for undo. A file that changed since it was read stops the import.
  */
 export async function writeImport(
   services: Services,
@@ -656,7 +656,7 @@ export async function writeImport(
       for (const scribble of plannedScribbles(plan)) {
         const to = vscode.Uri.joinPath(folder, scribble.file);
         const source = scribble.source;
-        if (mode === 'copy' || !source) {
+        if (!source) {
           creates.push({ uri: to, content: scribble.text });
           continue;
         }
@@ -664,10 +664,16 @@ export async function writeImport(
         if (!from) {
           throw new Error(`No file for ${source.path}`);
         }
+        // The preview showed what was read: a copy or move of a file
+        // changed since would import other text than it promised.
         if ((await hashFile(from)) !== hashText(source.text)) {
           throw new UserError(
             `${displaySafe(vscode.workspace.asRelativePath(from, false))} changed since Scribbles read it. Import again; Scribbles changed nothing.`,
           );
+        }
+        if (mode === 'copy') {
+          creates.push({ uri: to, content: scribble.text });
+          continue;
         }
         if (scribble.text !== source.text) {
           rewrites.push({

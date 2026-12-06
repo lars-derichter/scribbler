@@ -381,6 +381,26 @@ suite('Import markdown', () => {
     }
   });
 
+  test('refuses to copy a file that changed since it was read', async () => {
+    const elsewhere = emptyFolder('changing');
+    const note = path.join(elsewhere, 'note.md');
+    fs.writeFileSync(note, '# Note\n\nAs read.\n');
+    api.prompter.queue([vscode.Uri.file(elsewhere)], () => {
+      fs.writeFileSync(note, '# Note\n\nChanged while the preview was open.\n');
+      return 'Import';
+    });
+    await vscode.commands.executeCommand(
+      'scribbles.importMarkdownHere',
+      api.element(dir, 'draft'),
+    );
+    assert.match(
+      lastMessage()?.text ?? '',
+      /note\.md changed since Scribbles read it\. Import again; Scribbles changed nothing\.$/,
+    );
+    assert.equal(section('draft').length, 2);
+    assert.equal(fs.existsSync(file('draft', 'note.md')), false);
+  });
+
   test('stops before reading past a limit', async () => {
     api.importLimits({ files: 2 });
     try {

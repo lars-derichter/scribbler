@@ -63,6 +63,9 @@ scribble that **Create Project** adds.
 - Files with unsaved changes in an editor stop the import: save them first. This
   holds when the editor opened the file under another path, through a link (a
   workspace folder opened as `~/novel` that links to `/Volumes/work/novel`).
+- A file that changes after Scribbles read it, before you click **Import**,
+  stops the import as well: Scribbles only imports the text the plan was made
+  from. Import again to get the new text.
 - **Other Scribbles projects** are not imported: a folder with its own
   `scribbles.yaml` is skipped and listed in the plan. Picking such a folder, or
   a folder inside another project within your project folder, stops the import

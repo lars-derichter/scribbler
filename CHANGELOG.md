@@ -166,7 +166,7 @@ and this project adheres to
   folders, `node_modules` and other Scribbles projects (folders with their own
   `scribbles.yaml`) are left out, and a pick that holds too many or too large
   files stops with a message. So does a file with unsaved changes, also when its
-  editor reaches it through a link.
+  editor reaches it through a link, or a file that changed after it was read.
 - Import Markdown Folder… in the welcome view (and the palette) creates a
   project and imports a folder's files and subfolders into Draft in one step,
   without the empty first scribble. Notes already in the workspace folder can be
