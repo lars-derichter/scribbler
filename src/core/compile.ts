@@ -151,11 +151,7 @@ export function compile(input: CompileInput): CompileResult {
       if (part.problem) {
         result.warnings.push(`${folder}/${node.file}: ${part.problem}`);
       }
-      if (rendered.clamped) {
-        result.warnings.push(
-          `Headings in '${rendered.title}' deeper than level ${MAX_LEVEL} were flattened`,
-        );
-      }
+      result.warnings.push(...rendered.warnings);
       result.stats.scribbles++;
       result.stats.words += countWords(part.text);
     } else {
@@ -292,7 +288,7 @@ function render(
   part: Part,
   fileName: string,
   opts: { titleMode: Manifest['titleMode']; level: number; emitTitle: boolean },
-): { text: string; title: string; clamped: boolean } {
+): { text: string; title: string; warnings: string[] } {
   const body = removeScribbleMarkers(part.body);
   const title = deriveTitle({
     titleMode: opts.titleMode,
@@ -305,12 +301,28 @@ function render(
     opts.titleMode === 'heading' ? getTitleHeading(body) : undefined;
   const titleLevel = titleHeading?.level ?? 1;
   const delta = level - titleLevel;
-  const clamped =
-    (emitTitle && level > MAX_LEVEL) ||
-    getHeadings(body, { nested: true }).some(
-      (h) =>
-        h.startLine !== titleHeading?.startLine && h.level + delta > MAX_LEVEL,
+  const others = getHeadings(body, { nested: true }).filter(
+    (h) => h.startLine !== titleHeading?.startLine,
+  );
+  const warnings: string[] = [];
+  if (opts.titleMode === 'heading' && !titleHeading && others.length > 0) {
+    warnings.push(
+      `'${title}' has headings but does not open with one, so its title came from the file name: is a paragraph above its title heading?`,
     );
+  }
+  if (others.some((h) => h.level < titleLevel)) {
+    warnings.push(
+      `Headings in '${title}' are above its title's level, so in the export they do not sit under its title`,
+    );
+  }
+  if (
+    (emitTitle && level > MAX_LEVEL) ||
+    others.some((h) => h.level + delta > MAX_LEVEL)
+  ) {
+    warnings.push(
+      `Headings in '${title}' deeper than level ${MAX_LEVEL} were flattened`,
+    );
+  }
 
   let text: string;
   if (titleHeading) {
@@ -327,7 +339,7 @@ function render(
       text = text === '' ? generated : `${generated}\n\n${text}`;
     }
   }
-  return { text: blankBeforeHeadings(text), title, clamped };
+  return { text: blankBeforeHeadings(text), title, warnings };
 }
 
 /** An ATX heading at `level` (clamped to 1..6) for plain-text `title`. */

@@ -102,6 +102,9 @@ The rules in full:
 - When titles come from front matter (`titleMode: frontmatter`), a heading is
   made from the `title` in the front matter, and the headings in the text move
   down as if the title had been level 1.
+- The export warns about a file that has headings but does not open with one
+  (often a paragraph above the title heading), and about headings above the
+  title's level, which cannot nest under it.
 - Markdown has six heading levels. A heading that would go deeper stays at level
   6, and the export warns about it.
 - Headings in block quotes and lists move along with the others; headings inside

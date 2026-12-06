@@ -69,6 +69,7 @@ describe('compile in heading mode', () => {
       { id: 'gone', reason: 'missing' },
     ]);
     expect(result.warnings).toEqual([
+      "'Scene two' has headings but does not open with one, so its title came from the file name: is a paragraph above its title heading?",
       'Skipped draft/missing.md: the file is missing',
     ]);
   });
@@ -156,6 +157,7 @@ describe('compile in heading mode', () => {
     expectGolden('novel-clamped', result.markdown);
     expect(result.warnings).toEqual([
       "Headings in 'Scene One' deeper than level 6 were flattened",
+      "'Scene two' has headings but does not open with one, so its title came from the file name: is a paragraph above its title heading?",
       "Headings in 'Scene two' deeper than level 6 were flattened",
       'Skipped draft/missing.md: the file is missing',
     ]);
@@ -187,6 +189,18 @@ describe('compile in heading mode', () => {
     expect(result.warnings).toEqual([
       "Headings in 'Scene Three: Take' deeper than level 6 were flattened",
     ]);
+  });
+
+  it('warns about headings above the title level', () => {
+    const { manifest } = project('novel');
+    const files = new Map<string, CompileFile>([
+      ['ch2', { text: '### A\n\n## Weird\n\n#### Sub\n', exists: true }],
+    ]);
+    const result = compile({ manifest, files, selection: ['ch2'] });
+    expect(result.markdown).toBe('# A\n\n# Weird\n\n## Sub\n');
+    expect(result.warnings).toContain(
+      "Headings in 'A' are above its title's level, so in the export they do not sit under its title",
+    );
   });
 
   it('warns about unknown ids in the selection', () => {
