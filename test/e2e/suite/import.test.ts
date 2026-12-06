@@ -351,6 +351,36 @@ suite('Import markdown', () => {
     }
   });
 
+  test('refuses a file with unsaved changes under another spelling', async () => {
+    // The editor holds the file through a link to the notes folder, as in
+    // a workspace folder opened through a link; the pick is its real path.
+    const link = path.join(path.dirname(notes), 'notes-link');
+    fs.symlinkSync(notes, link, 'dir');
+    const editor = await vscode.window.showTextDocument(
+      vscode.Uri.file(path.join(link, 'wiki.md')),
+    );
+    await editor.edit((edit) => edit.insert(new vscode.Position(0, 0), 'x'));
+    try {
+      api.prompter.queue([
+        vscode.Uri.file(path.join(fs.realpathSync(notes), 'wiki.md')),
+      ]);
+      await vscode.commands.executeCommand(
+        'scribbles.importMarkdownHere',
+        api.element(dir, 'draft'),
+      );
+      assert.match(
+        lastMessage()?.text ?? '',
+        /wiki\.md has unsaved changes\. Save it, then import again; Scribbles changed nothing\.$/,
+      );
+      assert.equal(section('draft').length, 2);
+    } finally {
+      await vscode.commands.executeCommand(
+        'workbench.action.revertAndCloseActiveEditor',
+      );
+      fs.rmSync(link, { force: true });
+    }
+  });
+
   test('stops before reading past a limit', async () => {
     api.importLimits({ files: 2 });
     try {

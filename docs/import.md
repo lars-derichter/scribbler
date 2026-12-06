@@ -59,7 +59,9 @@ scribble that **Create Project** adds.
   anything, when what you picked holds more than 5,000 markdown files or 200 MB
   of them, more than 50,000 files and folders in all, or folders nested more
   than 32 levels deep. Pick a smaller folder.
-- Files with unsaved changes in an editor stop the import: save them first.
+- Files with unsaved changes in an editor stop the import: save them first. This
+  holds when the editor opened the file under another path, through a link (a
+  workspace folder opened as `~/novel` that links to `/Volumes/work/novel`).
 - **Other Scribbles projects** are not imported: a folder with its own
   `scribbles.yaml` is skipped and listed in the plan. Picking such a folder, or
   a folder inside another project within your project folder, stops the import

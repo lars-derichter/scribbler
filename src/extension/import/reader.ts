@@ -73,18 +73,17 @@ class Reader {
   private entries = 0;
   private files = 0;
   private bytes = 0;
-  private readonly dirty: Set<string>;
+  private readonly dirty: vscode.Uri[];
+  private dirtyPaths: Promise<Set<string>> | undefined;
   private excludedPaths = new Map<string, string>();
 
   constructor(
     private readonly exclude: readonly Excluded[],
     private readonly ownRoot: vscode.Uri | undefined,
   ) {
-    this.dirty = new Set(
-      vscode.workspace.textDocuments
-        .filter((document) => document.isDirty)
-        .map((document) => document.uri.toString()),
-    );
+    this.dirty = vscode.workspace.textDocuments
+      .filter((document) => document.isDirty)
+      .map((document) => document.uri);
   }
 
   async top(uri: vscode.Uri): Promise<ImportEntry> {
@@ -240,7 +239,7 @@ class Reader {
     entry: ImportEntry,
     uri: vscode.Uri,
   ): Promise<ImportEntry> {
-    if (this.dirty.has(uri.toString())) {
+    if (await this.isDirty(uri)) {
       throw new UserError(
         `${vscode.workspace.asRelativePath(uri, false)} has unsaved changes. Save it, then import again; ${UNCHANGED}`,
       );
@@ -266,6 +265,31 @@ class Reader {
     return decoded
       ? { ...entry, text: decoded.bom + decoded.text }
       : { ...entry, encodingError: true };
+  }
+
+  /**
+   * Whether `uri` has unsaved changes in an editor. Compares real paths:
+   * an editor may hold the file under another spelling, through a linked
+   * workspace folder (`~/novel` for `/Volumes/work/novel`) or in other
+   * letter case.
+   */
+  private async isDirty(uri: vscode.Uri): Promise<boolean> {
+    if (this.dirty.length === 0) {
+      return false;
+    }
+    const key = uri.toString();
+    if (this.dirty.some((dirty) => dirty.toString() === key)) {
+      return true;
+    }
+    if (uri.scheme !== 'file') {
+      return false;
+    }
+    this.dirtyPaths ??= Promise.all(
+      this.dirty
+        .filter((dirty) => dirty.scheme === 'file')
+        .map((dirty) => realPathOf(dirty.fsPath)),
+    ).then((paths) => new Set(paths));
+    return (await this.dirtyPaths).has(await realPathOf(uri.fsPath));
   }
 
   private count(size: number): void {
