@@ -77,3 +77,32 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   Eén voorstel van de reviewer niet overgenomen (een verplaatste marker
   weigeren). Elf fix-commits. Zie
   [mijlpalen/M8-scrivenings.md](mijlpalen/M8-scrivenings.md).
+
+## 6 december 2026
+
+- **M9 afgerond:** import in vier commits. Tijdens de QC-review bereikte de
+  sessie de verbruikslimiet; na de reset hervatte Lars met:
+
+  > Resume
+
+  De reviewer ging verder waar hij gestopt was. Twaalf bevindingen, waarvan twee
+  met schade aan front matter en één waarbij verplaatsen een ander
+  Scribbles-project kon leegmaken. Dertien fix-commits. Zie
+  [mijlpalen/M9-import.md](mijlpalen/M9-import.md).
+
+- **Tussendoor: wikilinks.** Tijdens de fixronde van M9 vroeg Lars:
+
+  > Could we add support for wikilinks as an easy to use implementation of
+  > internal links?
+
+  De manager stelde een ontwerp voor (links op titel, herschrijven bij een
+  nieuwe titel, kruisverwijzingen bij export) en raadde aan het na v0.1.0 te
+  bouwen. Lars koos: na v0.1.0, op titel, standaard een kruisverwijzing, een
+  nieuwe scribble op hetzelfde niveau, geen links naar een kop. Hij vroeg om
+  alles bij te houden in een document voor uitgestelde ideeën:
+
+  > Capture my question, your thinking and my decisions in a doc that can hold
+  > ideas for improvements, bug fixes etc. That way you can put off
+  > implementation for now.
+
+  Dat werd [../backlog.md](../backlog.md).
