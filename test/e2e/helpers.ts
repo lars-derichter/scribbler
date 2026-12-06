@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -129,6 +130,11 @@ export interface TestApi {
   outlineVisible(): boolean;
   selectionFlags(): Record<string, boolean>;
   statusBar(): { visible: boolean; text: string; tooltip: string };
+  git: {
+    state(folder: string): PlainGitState | undefined;
+    savePoints(): Promise<OutlineNode[]>;
+    idle(): Promise<void>;
+  };
   inspector: {
     state(): InspectorState;
     post(message: Record<string, unknown>): Promise<void>;
@@ -136,6 +142,16 @@ export interface TestApi {
     setSynopsisDelay(ms: number): void;
     resolved(): boolean;
   };
+}
+
+/** A project's history state (src/extension/testApi.ts PlainGitState). */
+export interface PlainGitState {
+  kind: string;
+  changes: number;
+  blocked?: string;
+  pending: string[];
+  entries: { name: string; kind: string; autosaves: number }[];
+  lastSavePoint?: string;
 }
 
 /** Loose mirror of src/core/inspectorProtocol.ts. */
@@ -286,6 +302,14 @@ export async function findNode(
     return undefined;
   };
   return search(projectNode ? projectNode.children : roots);
+}
+
+/**
+ * Runs git in `cwd` for test setup and checks; returns its trimmed output.
+ * The test environment (see .vscode-test.mjs) isolates git's config.
+ */
+export function git(cwd: string, ...args: string[]): string {
+  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 }
 
 export function read(file: string): string {

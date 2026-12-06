@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { ClickTracker } from '../core/clicks';
 import { registerExportCommands } from './commands/exportCommands';
 import { registerFileCommands } from './commands/fileCommands';
+import { registerGitCommands } from './commands/gitCommands';
 import { registerMergeCommands } from './commands/mergeCommands';
 import { registerMetadataCommands } from './commands/metadataCommands';
 import { registerOpenCommands } from './commands/openCommands';
@@ -12,6 +13,9 @@ import { registerScribbleCommands } from './commands/scribbleCommands';
 import { registerSectionCommands } from './commands/sectionCommands';
 import { registerSplitCommands } from './commands/splitCommands';
 import { registerUndoCommands } from './commands/undoCommands';
+import { GitFeature } from './git/gitFeature';
+import { gitHost } from './git/runner';
+import { SAVE_POINTS_VIEW, SavePointsProvider } from './git/savePointsView';
 import { InspectorView } from './inspector/inspectorView';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
@@ -32,7 +36,19 @@ export async function activate(
   // One output channel for the whole extension: export results, refused
   // Inspector messages.
   const log = vscode.window.createOutputChannel('Scribbles', { log: true });
-  context.subscriptions.push(manager, outline, log);
+  const git = new GitFeature(manager, gitHost(log), log);
+  const savePoints = new SavePointsProvider(manager, git);
+  const savePointsView = vscode.window.createTreeView(SAVE_POINTS_VIEW, {
+    treeDataProvider: savePoints,
+  });
+  context.subscriptions.push(
+    manager,
+    outline,
+    log,
+    git,
+    savePoints,
+    savePointsView,
+  );
   const services: Services = {
     context,
     manager,
@@ -40,6 +56,7 @@ export async function activate(
     outline,
     undo: new UndoStore(),
     log,
+    git,
     testMode,
   };
 
@@ -65,6 +82,7 @@ export async function activate(
   registerMergeCommands(services);
   registerUndoCommands(services);
   registerExportCommands(services);
+  registerGitCommands(services);
   const inspector = new InspectorView(
     context.extensionUri,
     manager,
@@ -84,9 +102,12 @@ export async function activate(
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);
 
   return prompter instanceof QueuedPrompter
-    ? createTestApi(manager, prompter, outline, inspector, statusBar, (now) => {
-        clock = now ?? Date.now;
-      })
+    ? createTestApi(
+        { manager, prompter, outline, inspector, statusBar, git, savePoints },
+        (now) => {
+          clock = now ?? Date.now;
+        },
+      )
     : undefined;
 }
 

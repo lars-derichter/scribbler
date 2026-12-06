@@ -2,6 +2,7 @@ import {
   cpSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -29,12 +30,31 @@ cpSync('test/e2e/fixtures/basic', join(root, 'basic'), { recursive: true });
 const workspace = join(root, 'e2e.code-workspace');
 writeFileSync(workspace, JSON.stringify({ folders: [{ path: 'basic' }] }));
 
+// Git in the tests (the extension's and the suites' own) never reads the
+// developer's config: a git config of its own with a test identity, no
+// system config, and no looking for a repository above the temp folder.
+const gitConfig = join(root, 'gitconfig');
+writeFileSync(
+  gitConfig,
+  '[user]\n\tname = Scribbles Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n',
+);
+const ceiling = [...new Set([tmpdir(), realpathSync(tmpdir())])].join(':');
+
 export default defineConfig({
   label: 'e2e',
   files: 'out/suite/**/*.test.js',
   version,
   workspaceFolder: workspace,
   launchArgs: ['--disable-extensions', '--disable-workspace-trust'],
+  env: {
+    GIT_CONFIG_GLOBAL: gitConfig,
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CEILING_DIRECTORIES: ceiling,
+    GIT_AUTHOR_NAME: undefined,
+    GIT_AUTHOR_EMAIL: undefined,
+    GIT_COMMITTER_NAME: undefined,
+    GIT_COMMITTER_EMAIL: undefined,
+  },
   mocha: {
     ui: 'tdd',
     timeout: 20_000,

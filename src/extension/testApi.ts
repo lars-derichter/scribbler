@@ -11,6 +11,11 @@ import type { Project } from './project/project';
 import type { ProjectManager } from './project/projectManager';
 import type { QueuedPrompter } from './prompts';
 import type { WordCountStatusBar } from './statusBar';
+import type { GitFeature } from './git/gitFeature';
+import type {
+  SavePointElement,
+  SavePointsProvider,
+} from './git/savePointsView';
 
 export interface PlainNode {
   id: string;
@@ -51,6 +56,16 @@ export interface OutlineNode {
   command?: string;
   collapsible: 'none' | 'collapsed' | 'expanded';
   children: OutlineNode[];
+}
+
+/** A project's history state, as plain data. */
+export interface PlainGitState {
+  kind: string;
+  changes: number;
+  blocked?: string;
+  pending: string[];
+  entries: { name: string; kind: string; autosaves: number }[];
+  lastSavePoint?: string;
 }
 
 /** What `activate` returns in test mode, for e2e assertions. */
@@ -106,6 +121,14 @@ export interface TestApi {
   ): Promise<void>;
   /** The word count status bar item. */
   statusBar(): { visible: boolean; text: string; tooltip: string };
+  readonly git: {
+    /** What Scribbles knows about the history of the project in `folder`. */
+    state(folder: string): PlainGitState | undefined;
+    /** The Save Points view, as `getChildren` and `getTreeItem` return it. */
+    savePoints(): Promise<OutlineNode[]>;
+    /** Waits until no git state is being read. */
+    idle(): Promise<void>;
+  };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
     state(): InspectorState;
@@ -121,13 +144,26 @@ export interface TestApi {
 }
 
 export function createTestApi(
-  manager: ProjectManager,
-  prompter: QueuedPrompter,
-  outline: OutlineView,
-  inspector: InspectorView,
-  statusBar: WordCountStatusBar,
+  parts: {
+    manager: ProjectManager;
+    prompter: QueuedPrompter;
+    outline: OutlineView;
+    inspector: InspectorView;
+    statusBar: WordCountStatusBar;
+    git: GitFeature;
+    savePoints: SavePointsProvider;
+  },
   setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
+  const { manager, prompter, outline, inspector, statusBar, git, savePoints } =
+    parts;
+  const idle = async () => {
+    // Model reloads start git refreshes, and git writes reload the model.
+    for (let round = 0; round < 2; round++) {
+      await manager.idle();
+      await git.idle();
+    }
+  };
   const { provider } = outline;
   const changes = { all: 0, words: 0 };
   manager.onDidChange(() => changes.all++);
@@ -178,7 +214,7 @@ export function createTestApi(
     pressMessageButton,
     lastExport: () =>
       exportOutcomes.last && structuredClone(exportOutcomes.last),
-    idle: () => manager.idle(),
+    idle,
     changes: () => ({ ...changes }),
     projects: () => manager.list().map(plainProject),
     outline: () => plainTree(),
@@ -212,6 +248,34 @@ export function createTestApi(
             ? tooltip.value
             : (tooltip ?? ''),
       };
+    },
+    git: {
+      state: (folder) => {
+        const project = manager.get(vscode.Uri.file(folder).toString());
+        const state = project && git.get(project)?.state;
+        if (!state) {
+          return undefined;
+        }
+        const plain: PlainGitState = {
+          kind: state.kind,
+          changes: state.changes,
+          pending: (state.history?.pending ?? []).map((entry) => entry.sha),
+          entries: (state.history?.entries ?? []).map((entry) => ({
+            name: entry.name,
+            kind: entry.kind,
+            autosaves: entry.autosaves.length,
+          })),
+        };
+        if (state.blocked) {
+          plain.blocked = state.blocked.reason;
+        }
+        if (state.history?.lastSavePoint) {
+          plain.lastSavePoint = state.history.lastSavePoint.name;
+        }
+        return plain;
+      },
+      savePoints: () => plainSavePoints(savePoints),
+      idle,
     },
     inspector: {
       state: () => structuredClone(inspector.state),
@@ -263,6 +327,46 @@ export function createTestApi(
       await outline.dragAndDrop.handleDrop(target, dataTransfer);
     },
   };
+}
+
+/** The Save Points view as plain data, tooltips resolved. */
+async function plainSavePoints(
+  provider: SavePointsProvider,
+  element?: SavePointElement,
+): Promise<OutlineNode[]> {
+  return Promise.all(
+    provider.getChildren(element).map(async (child) => {
+      const item = await provider.resolveTreeItem(provider.getTreeItem(child));
+      const node: OutlineNode = {
+        id: child.key,
+        kind: child.kind,
+        label: labelText(item.label),
+        collapsible: collapsible(item.collapsibleState),
+        children: await plainSavePoints(provider, child),
+      };
+      if (typeof item.description === 'string') {
+        node.description = item.description;
+      }
+      if (item.tooltip instanceof vscode.MarkdownString) {
+        node.tooltip = item.tooltip.value;
+      } else if (typeof item.tooltip === 'string') {
+        node.tooltip = item.tooltip;
+      }
+      if (item.iconPath instanceof vscode.ThemeIcon) {
+        node.icon = item.iconPath.id;
+        if (item.iconPath.color) {
+          node.iconColor = item.iconPath.color.id;
+        }
+      }
+      if (item.contextValue) {
+        node.contextValue = item.contextValue;
+      }
+      if (item.command) {
+        node.command = item.command.command;
+      }
+      return node;
+    }),
+  );
 }
 
 function labelText(label: string | vscode.TreeItemLabel | undefined): string {

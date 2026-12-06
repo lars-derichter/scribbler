@@ -1,0 +1,213 @@
+import * as vscode from 'vscode';
+import { gitGate, type GitGate } from '../../core/git/history';
+import type { GitHost } from '../../core/git/project';
+import type { Project } from '../project/project';
+import type { ProjectManager } from '../project/projectManager';
+import { ProjectGit } from './projectGit';
+
+/** How long after a change the state is read again. */
+const REFRESH_DELAY_MS = 300;
+
+/**
+ * The git features of every project: one `ProjectGit` per project, kept in
+ * step with the projects, the `scribbles.git.enabled` setting and
+ * workspace trust. In an untrusted workspace no git command runs at all.
+ */
+export class GitFeature implements vscode.Disposable {
+  private readonly projects = new Map<string, ProjectGit>();
+  private readonly emitter = new vscode.EventEmitter<ProjectGit | undefined>();
+  /** Fires with the project whose state changed, or undefined for all. */
+  readonly onDidChange = this.emitter.event;
+  private readonly disposables: vscode.Disposable[] = [];
+  private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly pending = new Set<Promise<unknown>>();
+  private context = '';
+
+  constructor(
+    private readonly manager: ProjectManager,
+    private readonly host: GitHost,
+    private readonly log: vscode.LogOutputChannel,
+  ) {
+    this.disposables.push(
+      this.emitter,
+      manager.onDidChange((project) => {
+        if (project) {
+          this.schedule(project);
+        } else {
+          this.sync();
+        }
+      }),
+      vscode.workspace.onDidSaveTextDocument((document) => {
+        const project = manager.projectFor(document.uri);
+        if (project) {
+          this.schedule(project);
+        }
+      }),
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (event.affectsConfiguration('scribbles.git.enabled')) {
+          this.refreshAll();
+        }
+      }),
+      vscode.workspace.onDidGrantWorkspaceTrust(() => this.refreshAll()),
+      vscode.window.onDidChangeWindowState((state) => {
+        // Another tool may have changed the history meanwhile.
+        if (state.focused) {
+          this.refreshAll();
+        }
+      }),
+    );
+    this.sync();
+  }
+
+  dispose(): void {
+    for (const timer of this.timers.values()) {
+      clearTimeout(timer);
+    }
+    for (const git of this.projects.values()) {
+      git.dispose();
+    }
+    this.projects.clear();
+    vscode.Disposable.from(...this.disposables).dispose();
+  }
+
+  /** Whether git may run: the setting, then workspace trust. */
+  gate(): GitGate {
+    return gitGate({
+      enabled: vscode.workspace
+        .getConfiguration('scribbles.git')
+        .get<boolean>('enabled', true),
+      trusted: vscode.workspace.isTrusted,
+    });
+  }
+
+  get(project: Project): ProjectGit | undefined {
+    return this.projects.get(project.key);
+  }
+
+  /** The git of every project, in workspace folder order. */
+  list(): ProjectGit[] {
+    return this.manager
+      .list()
+      .map((project) => this.projects.get(project.key))
+      .filter((git): git is ProjectGit => git !== undefined);
+  }
+
+  /** Resolves when no refresh is running or waiting. */
+  async idle(): Promise<void> {
+    while (this.pending.size > 0 || this.timers.size > 0) {
+      await Promise.all([...this.pending]);
+      if (this.timers.size > 0) {
+        await new Promise((resolve) => setTimeout(resolve, REFRESH_DELAY_MS));
+      }
+    }
+    await Promise.all(this.list().map((git) => git.idle()));
+  }
+
+  /** Reads every project's state again. */
+  refreshAll(): void {
+    for (const git of this.projects.values()) {
+      void this.track(git.refresh());
+    }
+  }
+
+  /** Reads one project's state again, now. */
+  refresh(git: ProjectGit): Promise<void> {
+    return this.track(git.refresh());
+  }
+
+  private track(promise: Promise<void>): Promise<void> {
+    this.pending.add(promise);
+    void promise.finally(() => this.pending.delete(promise));
+    return promise;
+  }
+
+  /** Reads a project's state again after a short pause. */
+  private schedule(project: Project): void {
+    const git = this.projects.get(project.key);
+    if (!git) {
+      this.sync();
+      return;
+    }
+    const known = this.timers.get(project.key);
+    if (known) {
+      clearTimeout(known);
+    }
+    this.timers.set(
+      project.key,
+      setTimeout(() => {
+        this.timers.delete(project.key);
+        void this.track(git.refresh());
+      }, REFRESH_DELAY_MS),
+    );
+  }
+
+  /** Keeps one ProjectGit per project. */
+  private sync(): void {
+    const keys = new Set(this.manager.list().map((project) => project.key));
+    for (const [key, git] of this.projects) {
+      if (!keys.has(key)) {
+        git.dispose();
+        this.projects.delete(key);
+      }
+    }
+    for (const project of this.manager.list()) {
+      if (this.projects.has(project.key)) {
+        continue;
+      }
+      const git = new ProjectGit(
+        project,
+        this.host,
+        () => this.gate(),
+        this.log,
+      );
+      git.reloadProject = () => this.manager.reload(project, { all: true });
+      git.onDidChange(() => {
+        this.updateContext();
+        this.emitter.fire(git);
+      });
+      this.projects.set(project.key, git);
+      void this.track(git.refresh());
+    }
+    this.updateContext();
+    this.emitter.fire(undefined);
+  }
+
+  /**
+   * `scribbles.git.state`, for the Save Points view's welcome content: the
+   * single project's state (`empty` for a history without entries), or
+   * `multi` with several projects, `none` without any.
+   */
+  private updateContext(): void {
+    const all = this.list();
+    let value: string;
+    if (all.length === 0) {
+      value = 'none';
+    } else if (all.length > 1) {
+      value = 'multi';
+    } else {
+      const { state } = all[0] as ProjectGit;
+      value =
+        state.kind === 'ready' &&
+        state.history?.entries.length === 0 &&
+        state.history.pending.length === 0
+          ? 'empty'
+          : state.kind;
+    }
+    const ready = all.some((git) => git.state.kind === 'ready');
+    const signature = `${value}|${ready}`;
+    if (signature === this.context) {
+      return;
+    }
+    this.context = signature;
+    void vscode.commands.executeCommand(
+      'setContext',
+      'scribbles.git.state',
+      value,
+    );
+    void vscode.commands.executeCommand(
+      'setContext',
+      'scribbles.git.ready',
+      ready,
+    );
+  }
+}

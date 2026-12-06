@@ -85,6 +85,11 @@ and this project adheres to
   with progress and cancel, the command line and pandoc's messages in the output
   channel, and `scribbles.pandoc.path` to point at the executable. Pandoc steps
   run only in a trusted workspace.
+- Save Points view below the Inspector. **Start Tracking History** starts a git
+  history in the project folder, with a `.gitignore` and a first save point
+  "Start"; a project inside an existing repository uses that one, limited to the
+  project folder. `scribbles.git.enabled` turns every git feature off, and in an
+  untrusted workspace Scribbles runs no git at all.
 
 ### Security
 

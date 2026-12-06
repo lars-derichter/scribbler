@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import type { GitFeature } from './git/gitFeature';
 import { guard } from './notify';
 import type { OutlineElement } from './outline/outlineProvider';
 import type { OutlineView } from './outline/outlineView';
@@ -17,6 +18,8 @@ export interface Services {
   readonly undo: UndoStore;
   /** The Scribbles output channel. */
   readonly log: vscode.LogOutputChannel;
+  /** Save points: git for every project. */
+  readonly git: GitFeature;
   readonly testMode: boolean;
 }
 

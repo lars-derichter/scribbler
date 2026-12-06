@@ -22,7 +22,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In an untrusted workspace, export presets still write their markdown file, but only a .md or .markdown file inside the project folder: not in a folder whose name starts with a dot (such as .git), not through a link that leads outside the project, and never over a scribble or scribbles.yaml. Their pandoc step does not run, because pandoc runs with whatever arguments a preset gives it and pandoc filters can run code.",
+      "description": "In an untrusted workspace, export presets still write their markdown file, but only a .md or .markdown file inside the project folder: not in a folder whose name starts with a dot (such as .git), not through a link that leads outside the project, and never over a scribble or scribbles.yaml. Their pandoc step does not run, because pandoc runs with whatever arguments a preset gives it and pandoc filters can run code. Save points are off entirely: running git in a folder can run programs that the folder's own git settings name (hooks, core.fsmonitor), so Scribbles runs no git command until you trust the workspace.",
       "restrictedConfigurations": [
         "scribbles.pandoc.path"
       ]
@@ -258,6 +258,17 @@
         "command": "scribbles.editExportPresets",
         "title": "Edit Export Presets",
         "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.startTrackingHistory",
+        "title": "Start Tracking History",
+        "category": "Scribbles",
+        "icon": "$(history)"
+      },
+      {
+        "command": "scribbles.showOutput",
+        "title": "Show Output",
+        "category": "Scribbles"
       }
     ],
     "viewsContainers": {
@@ -282,6 +293,12 @@
           "name": "Inspector",
           "contextualTitle": "Scribbles",
           "when": "scribbles.hasProject"
+        },
+        {
+          "id": "scribbles.savePoints",
+          "name": "Save Points",
+          "contextualTitle": "Scribbles",
+          "when": "scribbles.hasProject"
         }
       ]
     },
@@ -295,6 +312,36 @@
         "view": "scribbles.outline",
         "when": "workbenchState != empty && scribbles.ready && !scribbles.hasProject",
         "contents": "Scribbles turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Create Scribbles Project](command:scribbles.createProject)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/getting-started.md)"
+      },
+      {
+        "view": "scribbles.savePoints",
+        "when": "scribbles.git.state == noRepo",
+        "contents": "This project has no history yet. Scribbles can keep save points of the whole project, so you can see what changed and go back to any earlier version.\n[Start Tracking History](command:scribbles.startTrackingHistory)\n[Read about save points](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/git-save-points.md)"
+      },
+      {
+        "view": "scribbles.savePoints",
+        "when": "scribbles.git.state == untrusted",
+        "contents": "Save points are off because you have not trusted this workspace: git can run programs that a project's own settings name.\n[Manage Workspace Trust](command:workbench.trust.manage)"
+      },
+      {
+        "view": "scribbles.savePoints",
+        "when": "scribbles.git.state == disabled",
+        "contents": "Save points are turned off in your settings.\n[Open Settings](command:workbench.action.openSettings?%22scribbles.git.enabled%22)"
+      },
+      {
+        "view": "scribbles.savePoints",
+        "when": "scribbles.git.state == noGit",
+        "contents": "Save points need git, which Scribbles could not find on this computer.\n[Download Git](https://git-scm.com/downloads)"
+      },
+      {
+        "view": "scribbles.savePoints",
+        "when": "scribbles.git.state == error",
+        "contents": "Scribbles can't read this project's history.\n[Show Output](command:scribbles.showOutput)"
+      },
+      {
+        "view": "scribbles.savePoints",
+        "when": "scribbles.git.state == loading",
+        "contents": "Reading the history…"
       }
     ],
     "menus": {
@@ -461,6 +508,14 @@
         },
         {
           "command": "scribbles.editExportPresets",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.startTrackingHistory",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.showOutput",
           "when": "scribbles.hasProject"
         }
       ],
@@ -753,6 +808,11 @@
           "type": "string",
           "default": "pandoc",
           "markdownDescription": "The pandoc executable that export presets with a `pandoc` step run, for example `/opt/local/bin/pandoc`. The default finds `pandoc` on your `PATH`."
+        },
+        "scribbles.git.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Turn on save points: autosaves, named save points, undo and restore, kept in the project's git history. When off, Scribbles runs no git command. In an untrusted workspace save points are always off."
         }
       }
     },

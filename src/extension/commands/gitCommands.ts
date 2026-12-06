@@ -1,0 +1,158 @@
+import * as vscode from 'vscode';
+import { exists, writeNewFile } from '../fsUtil';
+import {
+  withGitErrors,
+  GIT_DOWNLOAD_URL,
+  showOutputAction,
+} from '../git/gitErrors';
+import type { ProjectGit } from '../git/projectGit';
+import { showInfo, UserError } from '../notify';
+import type { Project } from '../project/project';
+import { pickProject, registerCommand, type Services } from '../services';
+
+/** What a new history ignores: exports and macOS folder settings. */
+export const GITIGNORE = 'build/\n.DS_Store\n';
+
+export function registerGitCommands(services: Services): void {
+  registerCommand(services, 'scribbles.startTrackingHistory', (arg) =>
+    startTracking(services, arg),
+  );
+  registerCommand(services, 'scribbles.showOutput', () =>
+    services.log.show(true),
+  );
+}
+
+/**
+ * The project a git command acts on: a project key (from a message
+ * button or the Save Points view), else the active editor's or the only
+ * project, else the user's pick.
+ */
+export async function gitProject(
+  services: Services,
+  arg: unknown,
+): Promise<Project> {
+  const key =
+    typeof arg === 'string'
+      ? arg
+      : typeof arg === 'object' && arg !== null && 'projectKey' in arg
+        ? String(arg.projectKey)
+        : undefined;
+  const project = key ? services.manager.get(key) : await pickProject(services);
+  if (!project) {
+    throw new UserError('Open a Scribbles project first.');
+  }
+  return project;
+}
+
+/**
+ * The git of a project whose history can be read and written, refreshed;
+ * otherwise a message that says why not.
+ */
+export async function readyGit(
+  services: Services,
+  project: Project,
+): Promise<ProjectGit> {
+  const git = services.git.get(project);
+  if (!git) {
+    throw new UserError('Open a Scribbles project first.');
+  }
+  await services.git.refresh(git);
+  const { state } = git;
+  switch (state.kind) {
+    case 'ready':
+      return git;
+    case 'noRepo':
+      throw new UserError('This project has no history yet.', [
+        {
+          title: 'Start Tracking History',
+          run: () =>
+            vscode.commands.executeCommand(
+              'scribbles.startTrackingHistory',
+              project.key,
+            ),
+        },
+      ]);
+    default:
+      throw notReady(services, git);
+  }
+}
+
+/** Why a project's history cannot be used, as a message with a remedy. */
+function notReady(services: Services, git: ProjectGit): UserError {
+  switch (git.state.kind) {
+    case 'disabled':
+      return new UserError('Save points are turned off in your settings.', [
+        {
+          title: 'Open Settings',
+          run: () =>
+            vscode.commands.executeCommand(
+              'workbench.action.openSettings',
+              'scribbles.git.enabled',
+            ),
+        },
+      ]);
+    case 'untrusted':
+      return new UserError(
+        "Save points are off in a workspace you have not trusted: git can run programs named in a project's own settings.",
+        [
+          {
+            title: 'Manage Workspace Trust',
+            run: () => vscode.commands.executeCommand('workbench.trust.manage'),
+          },
+        ],
+      );
+    case 'noGit':
+      return new UserError(git.state.message ?? 'Save points need git.', [
+        {
+          title: 'Download Git',
+          run: () =>
+            vscode.env.openExternal(vscode.Uri.parse(GIT_DOWNLOAD_URL)),
+        },
+      ]);
+    default:
+      return new UserError(
+        git.state.message ?? "Scribbles can't read this project's history.",
+        [showOutputAction(services.log)],
+      );
+  }
+}
+
+/**
+ * Start Tracking History: a new repository in the project folder, a
+ * `.gitignore` when there is none, and a first save point "Start". Never
+ * inside an existing repository.
+ */
+async function startTracking(services: Services, arg: unknown): Promise<void> {
+  const project = await gitProject(services, arg);
+  const git = services.git.get(project);
+  if (!git) {
+    throw new UserError('Open a Scribbles project first.');
+  }
+  await services.git.refresh(git);
+  if (git.state.kind === 'ready') {
+    showInfo(`${project.title} already keeps its history.`);
+    return;
+  }
+  if (git.state.kind !== 'noRepo') {
+    throw notReady(services, git);
+  }
+  await withGitErrors(
+    services.log,
+    {
+      projectKey: project.key,
+      failed: 'Scribbles could not start the history.',
+    },
+    () =>
+      git.write(async (core) => {
+        await core.init();
+        const ignore = vscode.Uri.joinPath(project.folder.uri, '.gitignore');
+        if (!(await exists(ignore))) {
+          await writeNewFile(ignore, GITIGNORE, project.folder.uri);
+        }
+        await core.savePoint('Start', '');
+      }),
+  );
+  showInfo(
+    `Scribbles now keeps the history of ${project.title}, starting with the save point "Start".`,
+  );
+}
