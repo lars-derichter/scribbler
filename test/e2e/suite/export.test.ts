@@ -31,6 +31,9 @@ suite('Export', () => {
     assert.equal(api.prompter.pending(), 0, 'unused answers');
   };
   const lastPick = () => api.prompter.picks[api.prompter.picks.length - 1];
+  /** Removes build/, so no test passes on a file an earlier one wrote. */
+  const clearBuild = () =>
+    fs.rmSync(file('build'), { recursive: true, force: true });
 
   suiteSetup(async () => {
     api = await getApi();
@@ -49,9 +52,12 @@ suite('Export', () => {
     // selection.
     await closeAllEditors();
     await api.select(dir, 'draft');
+    // No test may read a message an earlier one left.
+    api.messages.length = 0;
   });
 
   test('a preset writes the golden output and reports what it did', async () => {
+    clearBuild();
     await exportWith('preset:Manuscript');
     assert.equal(read(file('build', 'manuscript.md')), golden('manuscript.md'));
     const message = lastMessage();
@@ -70,6 +76,7 @@ suite('Export', () => {
   });
 
   test('the quick pick lists presets, last export and ad hoc exports', async () => {
+    await exportWith('preset:Manuscript');
     await exportWith(undefined);
     const choices = lastPick()?.choices ?? [];
     assert.equal(choices[0]?.label, 'Run Last Export Again');
@@ -85,7 +92,8 @@ suite('Export', () => {
   });
 
   test('Run Last Export Again writes again, with unsaved text', async () => {
-    fs.rmSync(file('build'), { recursive: true, force: true });
+    await exportWith('preset:Manuscript');
+    clearBuild();
     const document = await vscode.workspace.openTextDocument(
       file('draft', 'the-storm.md'),
     );
@@ -145,6 +153,7 @@ suite('Export', () => {
   });
 
   test('Export Selection exports the selection and saves it as a preset', async () => {
+    fs.rmSync(file('out'), { recursive: true, force: true });
     const output = vscode.Uri.file(file('out', 'selection.md'));
     api.prompter.queue(output);
     await run('exportSelection', element('ch2'), [
@@ -197,8 +206,10 @@ suite('Export', () => {
   });
 
   test('Export Sections preselects Draft', async () => {
+    clearBuild();
     const output = vscode.Uri.file(file('build', 'sections.md'));
     await exportWith('$sections', ['draft', 'notes'], output);
+    assert.ok(fs.existsSync(output.fsPath));
     const sections = lastPick()?.choices ?? [];
     assert.deepEqual(
       sections.map((choice) => [choice.id, choice.current === true]),
@@ -282,7 +293,7 @@ suite('Export', () => {
         this.skip();
       }
       await setPandoc(pandoc);
-      fs.rmSync(file('build'), { recursive: true, force: true });
+      clearBuild();
       await exportWith('preset:Manuscript docx');
       assert.equal(
         lastMessage()?.text,
@@ -312,6 +323,7 @@ suite('Export', () => {
 
     test('a missing pandoc says how to fix it', async () => {
       await setPandoc(path.join(dir, 'no-such-pandoc'));
+      clearBuild();
       await exportWith('preset:Manuscript docx');
       const message = lastMessage();
       assert.equal(message?.level, 'error');
