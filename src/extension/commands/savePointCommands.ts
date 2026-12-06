@@ -15,6 +15,7 @@ import type { Project } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import { gitProject, readyGit } from './gitCommands';
 import { afterSavePoint } from './remoteCommands';
+import { parseCompositeUri } from '../composite/compositeUri';
 import { saveFirst } from './structure';
 
 export function registerSavePointCommands(services: Services): void {
@@ -290,13 +291,18 @@ async function restoreSavePoint(
   afterSavePoint(services, project, git);
 }
 
-/** The project's files with unsaved changes in an editor. */
+/**
+ * The project's files with unsaved changes in an editor, and its
+ * Scrivenings views with unsaved changes (saving one writes its files).
+ */
 export function unsavedInProject(project: Project): vscode.Uri[] {
   const folder = `${project.folder.uri.toString()}/`;
   return vscode.workspace.textDocuments
     .filter(
       (document) =>
-        document.isDirty && document.uri.toString().startsWith(folder),
+        document.isDirty &&
+        (document.uri.toString().startsWith(folder) ||
+          parseCompositeUri(document.uri)?.projectKey === project.key),
     )
     .map((document) => document.uri);
 }

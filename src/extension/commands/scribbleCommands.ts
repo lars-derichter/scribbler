@@ -48,6 +48,11 @@ import { pickProject, registerCommand, type Services } from '../services';
 export interface ScribbleActions {
   /** Renames a scribble: its title in the file, then its file name. */
   rename(element: ScribbleElement, title: string): Promise<void>;
+  /**
+   * Records the title a scribble's file was saved with by another route
+   * (a Scrivenings save), so the next save of its editor compares with it.
+   */
+  titleSaved(uri: vscode.Uri, title: string | undefined): void;
 }
 
 export function registerScribbleCommands(services: Services): ScribbleActions {
@@ -95,6 +100,7 @@ export function registerScribbleCommands(services: Services): ScribbleActions {
   return {
     rename: (element, title) =>
       renameScribbleTo(services, titles, element, title),
+    titleSaved: (uri, title) => titles.set(uri, title),
   };
 }
 

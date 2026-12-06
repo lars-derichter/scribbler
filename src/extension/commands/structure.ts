@@ -1,5 +1,6 @@
 /** Helpers shared by split and merge. */
 import * as vscode from 'vscode';
+import { compositeLabel, isComposite } from '../composite/compositeUri';
 import { readTextToRewrite } from '../fsUtil';
 import { showInfo, UserError } from '../notify';
 import type { Project } from '../project/project';
@@ -23,17 +24,24 @@ export async function saveFirst(uris: readonly vscode.Uri[]): Promise<void> {
     await readTextToRewrite(document.uri);
     if (document.encoding !== 'utf8' && document.encoding !== 'utf8bom') {
       throw new UserError(
-        `${vscode.workspace.asRelativePath(document.uri, false)} is set to save as ${document.encoding}, not UTF-8; Scribbles won't rewrite it. Save it with the encoding UTF-8 first.`,
+        `${displayName(document.uri).replace(/^the /, 'The ')} is set to save as ${document.encoding}, not UTF-8; Scribbles won't rewrite it. Save it with the encoding UTF-8 first.`,
       );
     }
   }
   for (const document of dirty) {
     if (!(await document.save())) {
       throw new UserError(
-        `Could not save ${vscode.workspace.asRelativePath(document.uri, false)}, so Scribbles changed nothing. Save it, then try again.`,
+        `Could not save ${displayName(document.uri)}, so Scribbles changed nothing. Save it, then try again.`,
       );
     }
   }
+}
+
+/** A document's name in messages: its path, or its Scrivenings label. */
+function displayName(uri: vscode.Uri): string {
+  return isComposite(uri)
+    ? `the Scrivenings view '${compositeLabel(uri)}'`
+    : vscode.workspace.asRelativePath(uri, false);
 }
 
 /** Shows the outcome of a split or merge with an Undo button. */

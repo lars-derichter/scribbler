@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { ClickTracker } from '../core/clicks';
+import { registerCompositeCommands } from './commands/compositeCommands';
 import { registerExportCommands } from './commands/exportCommands';
 import { registerFileCommands } from './commands/fileCommands';
 import { registerGitCommands } from './commands/gitCommands';
@@ -107,6 +108,7 @@ export async function activate(
   registerSavePointCommands(services);
   registerRemoteCommands(services);
   registerVersionCommands(services);
+  registerCompositeCommands(services, scribbleActions);
   const inspector = new InspectorView(
     context.extensionUri,
     manager,

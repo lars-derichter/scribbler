@@ -19,6 +19,10 @@ the sidebar.
 - Split a scribble at the cursor (Cmd+Alt+K or Ctrl+Alt+K), with a selection as
   the new title, or into one scribble per heading. Merge selected scribbles into
   one. Both can be undone in one step.
+- Scrivenings: open a chapter, a section or any selection as one continuous
+  text, edit across scenes and save. Each change goes back into its own
+  scribble, and Scribbles refuses a save that could put a word in the wrong
+  place.
 - Export the outline, a selection or chosen sections to one markdown file, ready
   for pandoc: heading levels follow the outline, a pandoc YAML header comes from
   the project's metadata, and presets save an export for next time. A preset can
@@ -42,8 +46,8 @@ the sidebar.
 
 More in [Getting started](docs/getting-started.md),
 [The outliner](docs/outliner.md), [Metadata](docs/metadata.md) and
-[Split and merge](docs/split-and-merge.md), [Export](docs/export-and-pandoc.md)
-and [Save points](docs/git-save-points.md).
+[Split and merge](docs/split-and-merge.md), [Scrivenings](docs/scrivenings.md),
+[Export](docs/export-and-pandoc.md) and [Save points](docs/git-save-points.md).
 
 ## Development
 

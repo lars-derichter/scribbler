@@ -1,0 +1,805 @@
+import * as vscode from 'vscode';
+import {
+  type BaseSegment,
+  compositeBody,
+  compositeMembers,
+  type Conflict,
+  describeCompositeError,
+  normalizeEol,
+  parseComposite,
+  planCompositeSave,
+  restoreFile,
+  serializeComposite,
+} from '../../core/composite';
+import { BOM, decodeUtf8 } from '../../core/encoding';
+import { splitFrontMatter } from '../../core/frontmatter';
+import type { Manifest } from '../../core/manifest';
+import { autoRenameTarget, explicitTitle } from '../../core/naming';
+import { findNode, findSection, updateNode } from '../../core/tree';
+import type { ScribbleActions } from '../commands/scribbleCommands';
+import { openFile } from '../editors';
+import { baseName, isInside, isTempFile } from '../fsUtil';
+import { showError, showWarning, UserError } from '../notify';
+import type { Project } from '../project/project';
+import type { ProjectManager } from '../project/projectManager';
+import {
+  applyEdit,
+  type FileMove,
+  type FileRewrite,
+  takenNames,
+} from '../project/transaction';
+import {
+  COMPOSITE_SAVED_SCHEME,
+  type CompositeKey,
+  compositeKey,
+  compositeLabel,
+  isComposite,
+  isCompositeFolder,
+  parseCompositeUri,
+} from './compositeUri';
+
+const encoder = new TextEncoder();
+const lossy = new TextDecoder('utf-8');
+
+/** The segments a composite text was made of, as read or as saved. */
+export interface Snapshot {
+  ids: string[];
+  segments: BaseSegment[];
+}
+
+/** A composite as built from the files on disk now. */
+export type Rendered =
+  | {
+      kind: 'ok';
+      project: Project;
+      text: string;
+      snapshot: Snapshot;
+      /** Scribbles in the selection without a file, left out. */
+      missing: string[];
+    }
+  /** The project or every scribble of the selection is gone. */
+  | { kind: 'gone' }
+  /** A body cannot be shown (see `serializeComposite`). */
+  | {
+      kind: 'refused';
+      project: Project;
+      message: string;
+      id: string;
+      line: number;
+      /** Changes when the files change, for `stat`. */
+      fingerprint: string;
+    };
+
+interface CompositeState {
+  readonly uri: vscode.Uri;
+  readonly key: CompositeKey;
+  /**
+   * Recent texts served by `readFile` or saved, newest last. Kept after
+   * the editor closes: VS Code may report the close after it reopened the
+   * same uri.
+   */
+  readonly served: Map<string, Snapshot>;
+  /**
+   * The snapshot of the text the editor holds as saved: the base of the
+   * three-way save. Undefined when it is not known (an editor restored
+   * after a restart), which refuses saving.
+   */
+  base: Snapshot | undefined;
+  /** What `stat` reports: changes only when the composite text does. */
+  stat: { fingerprint: string; mtime: number; size: number } | undefined;
+  /** Titles before a save whose rename waits for a later save. */
+  readonly pendingTitles: Map<string, string | undefined>;
+  /** The last refusal shown, so auto-save does not repeat it. */
+  lastRefusal?: string;
+  timer?: ReturnType<typeof setTimeout>;
+  /** The queued change must make VS Code read the composite again. */
+  bump?: boolean;
+}
+
+/** How many served texts a composite remembers. */
+const SERVED_LIMIT = 8;
+
+/**
+ * The `scribbles-composite` file system: Scrivenings documents, built from
+ * the scribbles' files on disk and saved back into them. VS Code treats
+ * them as files, so dirty tracking, conflicts and auto-save work as usual;
+ * see docs/scrivenings.md for what a save does and refuses.
+ */
+export class CompositeFileSystem
+  implements vscode.FileSystemProvider, vscode.Disposable
+{
+  private readonly emitter = new vscode.EventEmitter<
+    vscode.FileChangeEvent[]
+  >();
+  readonly onDidChangeFile = this.emitter.event;
+  private readonly savedEmitter = new vscode.EventEmitter<vscode.Uri>();
+  /** Fires the `scribbles-composite-saved` uri of a composite that changed. */
+  readonly onDidChangeSaved = this.savedEmitter.event;
+  private readonly states = new Map<string, CompositeState>();
+  private readonly saveReasons = new Map<
+    string,
+    vscode.TextDocumentSaveReason
+  >();
+  private readonly disposables: vscode.Disposable[] = [];
+
+  constructor(
+    private readonly manager: ProjectManager,
+    private readonly actions: ScribbleActions,
+  ) {
+    const watcher = vscode.workspace.createFileSystemWatcher('**/*');
+    const changed = (uri: vscode.Uri) => this.fileChanged(uri);
+    this.disposables.push(
+      this.emitter,
+      this.savedEmitter,
+      watcher,
+      watcher.onDidCreate(changed),
+      watcher.onDidChange(changed),
+      watcher.onDidDelete(changed),
+      vscode.workspace.onDidOpenTextDocument((document) =>
+        this.adoptClean(document),
+      ),
+      vscode.workspace.onDidChangeTextDocument(({ document }) =>
+        this.adoptClean(document),
+      ),
+      vscode.workspace.onDidSaveTextDocument((document) =>
+        this.adoptClean(document),
+      ),
+      vscode.workspace.onWillSaveTextDocument(({ document, reason }) => {
+        if (isComposite(document.uri)) {
+          this.saveReasons.set(compositeKey(document.uri), reason);
+        }
+      }),
+    );
+  }
+
+  dispose(): void {
+    for (const state of this.states.values()) {
+      clearTimeout(state.timer);
+    }
+    vscode.Disposable.from(...this.disposables).dispose();
+  }
+
+  // -------------------------------------------------------------------------
+  // Reading
+
+  /** The project of a composite, waiting for projects still loading. */
+  async projectOf(key: CompositeKey): Promise<Project | undefined> {
+    const project = this.manager.get(key.projectKey);
+    if (project) {
+      return project;
+    }
+    await this.manager.idle();
+    return this.manager.get(key.projectKey);
+  }
+
+  /** Builds the composite of `key` from the files on disk. */
+  async render(key: CompositeKey): Promise<Rendered> {
+    const project = await this.projectOf(key);
+    const manifest = project?.manifest;
+    if (!project || !manifest) {
+      return { kind: 'gone' };
+    }
+    const { ids } = compositeMembers(manifest.sections, key.roots);
+    const read = await Promise.all(
+      ids.map(async (id) => {
+        const location = project.locate(id);
+        const section = location && project.section(location.sectionId);
+        if (!location || !section) {
+          return undefined;
+        }
+        const uri = project.fileUri(section, location.node.file);
+        try {
+          const bytes = await vscode.workspace.fs.readFile(uri);
+          // Shown as read; a file that is not UTF-8 is refused on writing.
+          const text = decodeUtf8(bytes)?.text ?? lossy.decode(bytes);
+          return { id, text: compositeBody(text) };
+        } catch {
+          return { id, missing: true as const };
+        }
+      }),
+    );
+    const inputs: { id: string; title: string; text: string }[] = [];
+    const missing: string[] = [];
+    for (const entry of read) {
+      if (!entry) {
+        continue;
+      }
+      if ('missing' in entry) {
+        missing.push(entry.id);
+      } else {
+        inputs.push({ ...entry, title: titleOf(project, entry.id) });
+      }
+    }
+    if (inputs.length === 0) {
+      return { kind: 'gone' };
+    }
+    const result = serializeComposite(inputs);
+    if (!result.ok) {
+      const file = fileOf(project, result.id);
+      const message =
+        result.reason === 'markerInBody'
+          ? `'${result.title}' has a line that looks like a Scrivenings marker (line ${result.line + 1} of its text), so Scrivenings cannot show it. Change that line in ${file}, then try again.`
+          : `The id '${result.id}' of '${result.title}' in scribbles.yaml cannot mark it in Scrivenings: use an id without spaces, < or >, or two dashes.`;
+      return {
+        kind: 'refused',
+        project,
+        message,
+        id: result.id,
+        line: result.line,
+        fingerprint: `refused\n${inputs.map((input) => input.text).join('\n')}`,
+      };
+    }
+    return {
+      kind: 'ok',
+      project,
+      text: result.text,
+      missing,
+      snapshot: {
+        ids: inputs.map((input) => input.id),
+        segments: inputs.map(({ id, text }) => ({ id, text })),
+      },
+    };
+  }
+
+  private state(uri: vscode.Uri): CompositeState {
+    const known = this.states.get(compositeKey(uri));
+    if (known) {
+      return known;
+    }
+    const key = parseCompositeUri(uri);
+    if (!key) {
+      throw vscode.FileSystemError.FileNotFound(uri);
+    }
+    const state: CompositeState = {
+      uri,
+      key,
+      served: new Map(),
+      base: undefined,
+      stat: undefined,
+      pendingTitles: new Map(),
+    };
+    this.states.set(compositeKey(uri), state);
+    return state;
+  }
+
+  /** Records the composite's text for `stat`; a new text gets a new mtime. */
+  private noteStat(state: CompositeState, fingerprint: string): void {
+    if (state.stat?.fingerprint === fingerprint) {
+      return;
+    }
+    state.stat = {
+      fingerprint,
+      mtime: Math.max(Date.now(), (state.stat?.mtime ?? 0) + 1),
+      size: encoder.encode(fingerprint).length,
+    };
+  }
+
+  async stat(uri: vscode.Uri): Promise<vscode.FileStat> {
+    if (isCompositeFolder(uri)) {
+      // `/<project folder>`: writing through `workspace.fs` checks it.
+      return { type: vscode.FileType.Directory, ctime: 0, mtime: 0, size: 0 };
+    }
+    const state = this.state(uri);
+    const rendered = await this.render(state.key);
+    if (rendered.kind === 'gone') {
+      throw vscode.FileSystemError.FileNotFound(uri);
+    }
+    this.noteStat(
+      state,
+      rendered.kind === 'ok' ? rendered.text : rendered.fingerprint,
+    );
+    const stat = state.stat as NonNullable<CompositeState['stat']>;
+    return {
+      type: vscode.FileType.File,
+      ctime: 0,
+      mtime: stat.mtime,
+      size: stat.size,
+    };
+  }
+
+  async readFile(uri: vscode.Uri): Promise<Uint8Array> {
+    const state = this.state(uri);
+    const project = await this.projectOf(state.key);
+    if (!project) {
+      throw vscode.FileSystemError.FileNotFound(uri);
+    }
+    // Queued behind edits, so a read never sees half of one.
+    const rendered = await project.run(() => this.render(state.key));
+    if (rendered.kind === 'gone') {
+      throw vscode.FileSystemError.FileNotFound(uri);
+    }
+    if (rendered.kind === 'refused') {
+      this.noteStat(state, rendered.fingerprint);
+      throw new Error(rendered.message);
+    }
+    this.serve(state, rendered.text, rendered.snapshot);
+    this.noteStat(state, rendered.text);
+    return encoder.encode(rendered.text);
+  }
+
+  private serve(state: CompositeState, text: string, snapshot: Snapshot): void {
+    state.served.delete(text);
+    state.served.set(text, snapshot);
+    while (state.served.size > SERVED_LIMIT) {
+      const oldest = state.served.keys().next().value as string;
+      state.served.delete(oldest);
+    }
+  }
+
+  /**
+   * A composite editor without unsaved changes holds a text the file system
+   * served or saved: that text's snapshot is the base of the next save.
+   */
+  private adoptClean(document: vscode.TextDocument): void {
+    if (!isComposite(document.uri) || document.isDirty) {
+      return;
+    }
+    const state = this.states.get(compositeKey(document.uri));
+    // Only a served text counts: the change event of an edit can arrive
+    // before the editor reports itself dirty.
+    const snapshot = state?.served.get(document.getText());
+    if (state && snapshot) {
+      state.base = snapshot;
+    }
+  }
+
+  /** The ids and segments the editor of `uri` was read with, if known. */
+  baseOf(uri: vscode.Uri): Snapshot | undefined {
+    return this.states.get(compositeKey(uri))?.base;
+  }
+
+  // -------------------------------------------------------------------------
+  // Changes on disk
+
+  private fileChanged(uri: vscode.Uri): void {
+    if (isTempFile(baseName(uri)) || /\/\.git(\/|$)/.test(uri.path)) {
+      return;
+    }
+    for (const state of this.states.values()) {
+      const project = this.manager.get(state.key.projectKey);
+      if (project && isInside(uri, project.folder.uri)) {
+        this.queueChange(state);
+      }
+    }
+  }
+
+  /** Tells VS Code a moment later that the composite may have changed. */
+  private queueChange(state: CompositeState, bump = false): void {
+    clearTimeout(state.timer);
+    state.bump = state.bump === true || bump;
+    state.timer = setTimeout(() => {
+      state.timer = undefined;
+      const again = state.bump;
+      state.bump = false;
+      if (again && state.stat) {
+        // Same text as saved, but the editor holds an older one: a new
+        // mtime makes VS Code read it again.
+        state.stat = {
+          ...state.stat,
+          mtime: Math.max(Date.now(), state.stat.mtime + 1),
+        };
+      }
+      this.emitter.fire([
+        { type: vscode.FileChangeType.Changed, uri: state.uri },
+      ]);
+      this.savedEmitter.fire(
+        state.uri.with({ scheme: COMPOSITE_SAVED_SCHEME }),
+      );
+    }, 100);
+  }
+
+  watch(): vscode.Disposable {
+    // Changes are reported for every composite read, watched or not.
+    return new vscode.Disposable(() => undefined);
+  }
+
+  // -------------------------------------------------------------------------
+  // Saving
+
+  async writeFile(uri: vscode.Uri, content: Uint8Array): Promise<void> {
+    const state = this.state(uri);
+    const reason = this.saveReasons.get(compositeKey(uri));
+    this.saveReasons.delete(compositeKey(uri));
+    try {
+      await this.save(state, content, reason);
+      state.lastRefusal = undefined;
+    } catch (error) {
+      const refusal =
+        error instanceof UserError
+          ? error
+          : new UserError(
+              `Scribbles could not save ${compositeLabel(uri)}: ${(error instanceof Error ? error.message : String(error)).replace(/\.$/, '')}. Your files are as they were.`,
+              [],
+              'error',
+            );
+      const repeated =
+        reason === vscode.TextDocumentSaveReason.AfterDelay &&
+        state.lastRefusal === refusal.message;
+      if (!repeated) {
+        (refusal.level === 'error' ? showError : showWarning)(
+          refusal.message,
+          refusal.actions,
+        );
+      }
+      state.lastRefusal = refusal.message;
+      // VS Code keeps the editor dirty and says the save failed.
+      throw new Error('Scribbles saved nothing. Its message says why.', {
+        cause: error,
+      });
+    }
+  }
+
+  private async save(
+    state: CompositeState,
+    content: Uint8Array,
+    reason: vscode.TextDocumentSaveReason | undefined,
+  ): Promise<void> {
+    const { uri } = state;
+    const base = state.base;
+    const revert = { title: 'Revert Scrivenings', run: () => this.revert(uri) };
+    const compare = { title: 'Compare', run: () => this.compare(uri) };
+    if (!base) {
+      throw new UserError(
+        'Scribbles cannot tell which text this Scrivenings view was opened with (VS Code restored it after a restart), so it saved nothing. Compare it with the saved text, copy your changes, then revert it.',
+        [compare, revert],
+      );
+    }
+    const decoded = decodeUtf8(content);
+    if (!decoded) {
+      throw new UserError(
+        'Scrivenings saves as UTF-8 only, so Scribbles saved nothing. Set the encoding of this view to UTF-8 in the status bar, then save again.',
+      );
+    }
+    const text = decoded.text;
+    const project = await this.projectOf(state.key);
+    if (!project?.manifest) {
+      throw new UserError(
+        'The project of this Scrivenings view is no longer open, so Scribbles saved nothing.',
+      );
+    }
+    const name = (id: string) => titleOf(project, id);
+    const baseTexts = new Map(base.segments.map((s) => [s.id, s.text]));
+    const parsed = parseComposite(text, base.ids, baseTexts);
+    if (!parsed.ok) {
+      const [first] = parsed.errors;
+      const line = first?.line ?? 0;
+      throw new UserError(
+        `Scribbles saved nothing. Line ${line + 1}: ${describeCompositeError(first ?? { kind: 'removed', line }, name)}`,
+        [
+          {
+            title: 'Show Problem',
+            run: () => showLine(uri, line),
+          },
+          revert,
+        ],
+      );
+    }
+
+    const changed = parsed.segments.filter(
+      (segment) => segment.text !== baseTexts.get(segment.id),
+    );
+    /** The body on disk of each changed scribble after the save. */
+    const written = new Map<string, string>();
+    const titleNotes: { uri: vscode.Uri; title: string | undefined }[] = [];
+    const pending = new Map(state.pendingTitles);
+    if (changed.length > 0) {
+      const delayed = reason === vscode.TextDocumentSaveReason.AfterDelay;
+      const renaming = vscode.workspace
+        .getConfiguration('scribbles')
+        .get<boolean>('autoRenameFiles', true);
+      await project.run(() =>
+        applyEdit(this.manager, project, async (edit) => {
+          const sections = edit.manifest.sections;
+          // Every scribble of the view must still be where a save can
+          // reach it, or the view no longer matches the outline.
+          for (const id of base.ids) {
+            const location = findNode(sections, id);
+            const section =
+              location && findSection(sections, location.sectionId);
+            if (!location || !section) {
+              throw new UserError(
+                `'${name(id)}' is no longer in the outline, so Scribbles saved nothing. Copy your changes, then revert Scrivenings.`,
+                [compare, revert],
+              );
+            }
+            if (section.kind === 'trash') {
+              throw new UserError(
+                `'${name(id)}' was moved to the Trash since Scrivenings showed it, so Scribbles saved nothing. Copy your changes, then revert Scrivenings.`,
+                [compare, revert],
+              );
+            }
+          }
+          const files = new Map<
+            string,
+            { uri: vscode.Uri; before: string; sectionId: string }
+          >();
+          const current = new Map<string, string | undefined>();
+          for (const segment of changed) {
+            const location = findNode(sections, segment.id);
+            const section =
+              location && findSection(sections, location.sectionId);
+            if (!location || !section) {
+              continue; // Checked above: never happens.
+            }
+            const fileUri = project.fileUri(section, location.node.file);
+            const open = {
+              title: `Open '${name(segment.id)}'`,
+              run: () => openFile(fileUri),
+            };
+            if (isDirty(fileUri)) {
+              throw new UserError(
+                `Save or revert '${name(segment.id)}' first: it has unsaved changes in another editor. Scribbles saved nothing.`,
+                [open],
+              );
+            }
+            const before = await readExact(fileUri);
+            if (before === 'notUtf8') {
+              throw new UserError(
+                `${location.node.file} ('${name(segment.id)}') is not UTF-8; Scribbles won't rewrite it, so it saved nothing. Convert it to UTF-8 first.`,
+                [open],
+              );
+            }
+            if (before === 'missing') {
+              current.set(segment.id, undefined);
+            } else {
+              current.set(segment.id, compositeBody(before.text));
+              files.set(segment.id, {
+                uri: fileUri,
+                before: before.text,
+                sectionId: section.id,
+              });
+            }
+          }
+          const plan = planCompositeSave(
+            base.segments,
+            parsed.segments,
+            current,
+          );
+          if (!plan.ok) {
+            throw conflictError(
+              plan.conflicts,
+              name,
+              (id) => {
+                const file = files.get(id)?.uri;
+                return file
+                  ? [{ title: `Open '${name(id)}'`, run: () => openFile(file) }]
+                  : [];
+              },
+              [compare, revert],
+            );
+          }
+
+          let manifest: Manifest = edit.manifest;
+          const rewrites: FileRewrite[] = [];
+          const moves: FileMove[] = [];
+          const chosen = new Map<string, Set<string>>();
+          for (const write of plan.writes) {
+            const file = files.get(write.id) as NonNullable<
+              ReturnType<typeof files.get>
+            >;
+            const after = restoreFile(file.before, write.text);
+            if (after !== file.before) {
+              rewrites.push({ uri: file.uri, before: file.before, after });
+            }
+            const title = titleIn(manifest, after);
+            written.set(write.id, compositeBody(after));
+            const previous = pending.has(write.id)
+              ? pending.get(write.id)
+              : titleIn(manifest, file.before);
+            let finalUri = file.uri;
+            if (title !== previous && renaming && delayed) {
+              // Auto-save after a delay: the title may be half typed. The
+              // next manual save renames; until then the old title counts.
+              pending.set(write.id, previous);
+            } else {
+              pending.delete(write.id);
+              const location = findNode(manifest.sections, write.id);
+              const section =
+                location && findSection(manifest.sections, location.sectionId);
+              if (renaming && title !== previous && location && section) {
+                const taken =
+                  chosen.get(section.id) ?? takenNames(edit, section);
+                chosen.set(section.id, taken);
+                const target = autoRenameTarget({
+                  previousTitle: previous,
+                  title,
+                  fileName: location.node.file,
+                  taken,
+                });
+                if (target) {
+                  taken.add(target);
+                  finalUri = project.fileUri(section, target);
+                  moves.push({ from: file.uri, to: finalUri });
+                  manifest = {
+                    ...manifest,
+                    sections: updateNode(
+                      manifest.sections,
+                      write.id,
+                      (node) => ({
+                        ...node,
+                        file: target,
+                      }),
+                    ),
+                  };
+                }
+              }
+            }
+            titleNotes.push({ uri: finalUri, title });
+          }
+          if (rewrites.length === 0 && moves.length === 0) {
+            return undefined;
+          }
+          return { manifest, rewrites, moves };
+        }),
+      );
+    }
+
+    // Saved: the text VS Code now holds as saved is the next base.
+    state.pendingTitles.clear();
+    for (const [id, title] of pending) {
+      state.pendingTitles.set(id, title);
+    }
+    for (const note of titleNotes) {
+      this.actions.titleSaved(note.uri, note.title);
+    }
+    const byId = new Map(base.segments.map((s) => [s.id, s]));
+    const snapshot: Snapshot = {
+      ids: base.ids,
+      segments: parsed.segments.map(({ id, text: body }) => {
+        const before = byId.get(id) as BaseSegment;
+        const disk = written.get(id) ?? before.disk ?? before.text;
+        return disk === body ? { id, text: body } : { id, text: body, disk };
+      }),
+    };
+    this.serve(state, text, snapshot);
+    state.base = snapshot;
+    // The editor shows the saved text; when the files hold another (a
+    // scribble that changed on disk meanwhile, a body the save adjusted),
+    // read it again once VS Code has taken this save.
+    const now = await this.render(state.key);
+    if (now.kind !== 'ok' || now.text !== normalizeEol(text)) {
+      this.queueChange(state, true);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Actions
+
+  /** Discards the unsaved changes of a Scrivenings view: reads it again. */
+  async revert(uri: vscode.Uri): Promise<void> {
+    await vscode.window.showTextDocument(uri, { preview: false });
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+  }
+
+  /** Opens a diff of the saved text (left) and the view (right). */
+  async compare(uri: vscode.Uri): Promise<void> {
+    await vscode.commands.executeCommand(
+      'vscode.diff',
+      uri.with({ scheme: COMPOSITE_SAVED_SCHEME }),
+      uri,
+      `${compositeLabel(uri)} (saved) ↔ Scrivenings`,
+    );
+  }
+
+  /** The text of a `scribbles-composite-saved` uri. */
+  async savedText(uri: vscode.Uri): Promise<string> {
+    const key = parseCompositeUri(uri);
+    const rendered = key ? await this.render(key) : { kind: 'gone' as const };
+    switch (rendered.kind) {
+      case 'ok':
+        return rendered.text;
+      case 'refused':
+        return rendered.message;
+      default:
+        return 'The scribbles of this Scrivenings view are no longer in the outline.';
+    }
+  }
+
+  // Not supported: Scrivenings documents exist only as views.
+  readDirectory(): [string, vscode.FileType][] {
+    return [];
+  }
+
+  createDirectory(uri: vscode.Uri): void {
+    throw vscode.FileSystemError.NoPermissions(uri);
+  }
+
+  delete(uri: vscode.Uri): void {
+    throw vscode.FileSystemError.NoPermissions(uri);
+  }
+
+  rename(uri: vscode.Uri): void {
+    throw vscode.FileSystemError.NoPermissions(uri);
+  }
+}
+
+/** The 0-based line where a file's body starts: below its front matter. */
+export async function bodyStartLine(uri: vscode.Uri): Promise<number> {
+  try {
+    const text = lossy.decode(await vscode.workspace.fs.readFile(uri));
+    return splitFrontMatter(text.startsWith(BOM) ? text.slice(1) : text)
+      .bodyOffsetLines;
+  } catch {
+    return 0;
+  }
+}
+
+/** A scribble's title for messages. */
+export function titleOf(project: Project, id: string): string {
+  return project.scribbles.get(id)?.title ?? id;
+}
+
+function fileOf(project: Project, id: string): string {
+  const scribble = project.scribbles.get(id);
+  const section = scribble && project.section(scribble.sectionId);
+  return section && scribble ? `${section.folder}/${scribble.fileName}` : id;
+}
+
+/** The title a file's text sets itself, per the project's title mode. */
+function titleIn(manifest: Manifest, text: string): string | undefined {
+  const { data, body } = splitFrontMatter(
+    text.startsWith(BOM) ? text.slice(1) : text,
+  );
+  return explicitTitle({ titleMode: manifest.titleMode, body, data });
+}
+
+function isDirty(uri: vscode.Uri): boolean {
+  const key = uri.toString();
+  return vscode.workspace.textDocuments.some(
+    (document) => document.isDirty && document.uri.toString() === key,
+  );
+}
+
+/**
+ * A file's whole text, byte order mark included; 'missing' when it does
+ * not exist, 'notUtf8' when it cannot be rewritten without loss.
+ */
+async function readExact(
+  uri: vscode.Uri,
+): Promise<{ text: string } | 'missing' | 'notUtf8'> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await vscode.workspace.fs.readFile(uri);
+  } catch {
+    return 'missing';
+  }
+  const decoded = decodeUtf8(bytes);
+  return decoded ? { text: decoded.bom + decoded.text } : 'notUtf8';
+}
+
+function conflictError(
+  conflicts: readonly Conflict[],
+  name: (id: string) => string,
+  open: (id: string) => { title: string; run: () => unknown }[],
+  more: { title: string; run: () => unknown }[],
+): UserError {
+  const [first] = conflicts;
+  const missing = conflicts.filter((c) => c.reason === 'missing');
+  if (missing.length > 0) {
+    return new UserError(
+      `The file of ${list(missing.map((c) => `'${name(c.id)}'`))} is missing, so Scribbles saved nothing. Copy your changes, then revert Scrivenings.`,
+      more,
+    );
+  }
+  const names = list(conflicts.map((c) => `'${name(c.id)}'`));
+  return new UserError(
+    `${names} changed on disk since Scrivenings showed ${conflicts.length === 1 ? 'it' : 'them'}, and you changed ${conflicts.length === 1 ? 'it' : 'them'} here too, so Scribbles saved nothing. Compare to see both, keep your changes somewhere, then revert Scrivenings.`,
+    [...more.slice(0, 1), ...(first ? open(first.id) : []), ...more.slice(1)],
+  );
+}
+
+function list(names: readonly string[]): string {
+  if (names.length <= 1) {
+    return names.join('');
+  }
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''}`;
+}
+
+/** Shows a 0-based line of a composite editor. */
+export async function showLine(uri: vscode.Uri, line: number): Promise<void> {
+  const position = new vscode.Position(line, 0);
+  await vscode.window.showTextDocument(uri, {
+    preview: false,
+    selection: new vscode.Range(position, position),
+  });
+}

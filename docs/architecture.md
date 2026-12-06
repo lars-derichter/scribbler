@@ -71,6 +71,14 @@ over the manifest or a scribble, not into a section folder.
 **`exportPresets.ts`** turns a preset from the manifest into compile options and
 back, describes what a preset selects, and adds a preset to the manifest.
 
+**`composite.ts`** is Scrivenings: `serializeComposite` turns scribble bodies
+into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the
+exact layout is documented in the module), `parseComposite` turns an edited text
+back into bodies or lists every damaged marker with its line,
+`planCompositeSave` decides three-way (the bodies as read, as edited, as on disk
+now) what to write, and `restoreFile` puts a body back into its file with the
+front matter, byte order mark, line endings and final line break kept.
+
 **`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
 over subtrees and sections and formats counts and progress.
 
@@ -141,6 +149,19 @@ the sections the selection touches, unsaved editor text first, hands it to
 feature through `Services.log`. A preset's pandoc step (`src/core/pandoc.ts`
 decides whether it runs, `src/extension/export/pandoc.ts` runs it) goes through
 `execFile` without a shell, in the project folder, only in a trusted workspace.
+
+Scrivenings (`src/extension/composite/`) is a `FileSystemProvider` for the
+`scribbles-composite` scheme, so VS Code handles the view as a file: dirty
+state, auto-save, hot exit and its conflict check on save. A view's uri holds
+the project and the selected ids. `readFile` builds the text from the files on
+disk; `stat` reports a new mtime only when that text changes, so a clean view
+reloads after a change on disk and a dirty one gets VS Code's "file is newer"
+check, while metadata changes leave it alone. The provider remembers the
+segments of every text it served or saved, and takes as the base of the next
+save the one the editor holds while it is clean. `writeFile` parses, plans and
+writes only the changed scribbles in one `applyEdit` transaction inside
+`project.run`; every refusal is a `UserError` with buttons, and VS Code keeps
+the editor dirty.
 
 Save points live in `src/extension/git/`. `GitFeature` keeps a `ProjectGit` per
 project, refreshes its `GitState` (the history from `GitProject.history`, the

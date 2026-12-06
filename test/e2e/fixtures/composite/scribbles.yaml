@@ -1,0 +1,22 @@
+# Fixture for the Scrivenings e2e tests. Tests copy it to a temp folder.
+version: 1
+title: Composite
+titleMode: heading
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: ch01
+        file: chapter-one.md
+        children:
+          - { id: harb, file: the-harbour.md }
+          - { id: stor, file: the-storm.md }
+          - { id: cut1, file: cut-scene.md }
+      - { id: ch02, file: chapter-two.md }
+  - id: notes
+    title: Notes
+    folder: notes
+    children:
+      - { id: char, file: characters.md }
+  - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }

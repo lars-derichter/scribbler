@@ -17,7 +17,8 @@
     "Other"
   ],
   "activationEvents": [
-    "workspaceContains:scribbles.yaml"
+    "workspaceContains:scribbles.yaml",
+    "onFileSystem:scribbles-composite"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -257,6 +258,22 @@
       {
         "command": "scribbles.editExportPresets",
         "title": "Edit Export Presets",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.openScrivenings",
+        "title": "Open as Scrivenings",
+        "category": "Scribbles",
+        "icon": "$(files)"
+      },
+      {
+        "command": "scribbles.revertScrivenings",
+        "title": "Revert Scrivenings",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.compareScrivenings",
+        "title": "Compare Scrivenings with Saved",
         "category": "Scribbles"
       },
       {
@@ -568,6 +585,18 @@
           "when": "scribbles.hasProject"
         },
         {
+          "command": "scribbles.openScrivenings",
+          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.selection.section)"
+        },
+        {
+          "command": "scribbles.revertScrivenings",
+          "when": "resourceScheme == scribbles-composite"
+        },
+        {
+          "command": "scribbles.compareScrivenings",
+          "when": "resourceScheme == scribbles-composite"
+        },
+        {
           "command": "scribbles.startTrackingHistory",
           "when": "scribbles.hasProject"
         },
@@ -799,6 +828,16 @@
           "command": "scribbles.removeFromOutline",
           "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
           "group": "0_missing@2"
+        },
+        {
+          "command": "scribbles.openScrivenings",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
+          "group": "0_open@1"
+        },
+        {
+          "command": "scribbles.openScrivenings",
+          "when": "view == scribbles.outline && viewItem == section",
+          "group": "0_open@1"
         },
         {
           "command": "scribbles.exportSelection",

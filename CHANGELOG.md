@@ -125,6 +125,17 @@ and this project adheres to
   Changes** does the same on demand. Diverged histories, changes in the way,
   sign-in problems and another program busy with the history change nothing and
   are explained in plain words, naming the server by its host.
+- Open as Scrivenings (outline context menu, palette) shows the selected
+  scribbles and sections, with everything nested under them, as one editable
+  markdown text in outline order, without the Trash. A marker line starts each
+  scribble. Saving writes only the scribbles you changed, all or none, keeping
+  their front matter, line endings and byte order mark, and renames a file when
+  its title changed (`scribbles.autoRenameFiles`). A save is refused, with
+  nothing written, while a marker is damaged, when a changed scribble also
+  changed on disk or has unsaved changes in its own editor, or when a scribble
+  of the view went to the Trash; the message offers Revert Scrivenings, Compare
+  and Open. Without unsaved changes the view follows the files on disk. Restore,
+  undo of a save point and Get Latest Changes save Scrivenings views first.
 
 ### Security
 

@@ -1,0 +1,379 @@
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  addFolder,
+  closeAllEditors,
+  copyFixture,
+  getApi,
+  golden,
+  read,
+  removeFolder,
+  type TestApi,
+  waitFor,
+} from '../helpers';
+
+const BOM = '﻿';
+const HARBOUR_DISK = `${BOM}# The Harbour\r\n\r\nBoats rocked in the harbour.\r\n`;
+
+suite('Scrivenings', () => {
+  let api: TestApi;
+  let dir: string;
+
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const element = (id: string) => api.element(dir, id);
+  const lastMessage = () => api.messages[api.messages.length - 1];
+
+  /** Opens the elements as Scrivenings, as the context menu would. */
+  async function open(...ids: string[]): Promise<vscode.TextEditor> {
+    const elements = ids.map(element);
+    const uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
+      'scribbles.openScrivenings',
+      elements[0],
+      elements,
+    );
+    assert.ok(uri, 'no Scrivenings view opened');
+    const editor = vscode.window.activeTextEditor;
+    assert.equal(editor?.document.uri.toString(), uri.toString());
+    return editor;
+  }
+
+  /** Every file of the project with its bytes and mtime. */
+  function snapshot(): Record<string, { text: string; mtime: number }> {
+    const files: Record<string, { text: string; mtime: number }> = {};
+    const visit = (folder: string) => {
+      for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+        const full = path.join(folder, entry.name);
+        if (entry.isDirectory()) {
+          visit(full);
+        } else {
+          files[path.relative(dir, full)] = {
+            text: fs.readFileSync(full, 'latin1'),
+            mtime: fs.statSync(full).mtimeMs,
+          };
+        }
+      }
+    };
+    visit(dir);
+    return files;
+  }
+
+  async function replace(
+    editor: vscode.TextEditor,
+    from: string,
+    to: string,
+  ): Promise<void> {
+    const text = editor.document.getText();
+    const offset = text.indexOf(from);
+    assert.ok(offset >= 0, `${from} not in the view`);
+    assert.ok(
+      await editor.edit((edit) =>
+        edit.replace(
+          new vscode.Range(
+            editor.document.positionAt(offset),
+            editor.document.positionAt(offset + from.length),
+          ),
+          to,
+        ),
+      ),
+    );
+  }
+
+  /** Writes the view's text through the file system, as Overwrite does. */
+  const overwrite = async (editor: vscode.TextEditor): Promise<void> => {
+    await vscode.workspace.fs.writeFile(
+      editor.document.uri,
+      new TextEncoder().encode(editor.document.getText()),
+    );
+  };
+
+  async function revert(editor: vscode.TextEditor): Promise<void> {
+    await vscode.commands.executeCommand(
+      'scribbles.revertScrivenings',
+      editor.document.uri,
+    );
+    await waitFor(() => !editor.document.isDirty);
+  }
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('composite');
+    // A byte order mark and CRLF line endings, which a save must keep.
+    fs.writeFileSync(file('draft', 'the-harbour.md'), HARBOUR_DISK);
+    await addFolder(dir);
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  teardown(async () => {
+    await closeAllEditors();
+  });
+
+  test('opens a chapter with its scenes as one text', async () => {
+    const editor = await open('ch01');
+    const { document } = editor;
+    assert.equal(document.getText(), golden('composite-chapter.md'));
+    assert.equal(document.languageId, 'markdown');
+    assert.equal(document.uri.scheme, 'scribbles-composite');
+    assert.equal(path.posix.basename(document.uri.path), 'Chapter One.md');
+    assert.equal(document.isDirty, false);
+  });
+
+  test('opens a multi-selection in outline order, without the Trash', async () => {
+    const editor = await open('char', 'ch02', 'stor');
+    const ids = [
+      ...editor.document.getText().matchAll(/<!-- scribble:(\w+) -->/g),
+    ].map((match) => match[1]);
+    assert.deepEqual(ids, ['stor', 'ch02', 'char']);
+    assert.equal(
+      path.posix.basename(editor.document.uri.path),
+      '3 scribbles.md',
+    );
+    await vscode.commands.executeCommand(
+      'scribbles.openScrivenings',
+      element('trash'),
+    );
+    assert.match(lastMessage()?.text ?? '', /leaves out the Trash/);
+  });
+
+  test('an unedited save writes nothing', async () => {
+    const editor = await open('ch01');
+    const before = snapshot();
+    // Dirty, with the same text: VS Code saves it through the provider.
+    const end = editor.document.positionAt(editor.document.getText().length);
+    await editor.edit((edit) => edit.insert(end, 'x'));
+    await editor.edit((edit) =>
+      edit.delete(new vscode.Range(end, end.translate(0, 1))),
+    );
+    assert.ok(editor.document.isDirty);
+    assert.ok(await editor.document.save());
+    await api.idle();
+    assert.deepEqual(snapshot(), before);
+  });
+
+  test('saves only the changed scribble, with its front matter, BOM and CRLF', async () => {
+    const editor = await open('ch01');
+    const before = snapshot();
+    await replace(editor, 'Boats rocked', 'Boats rocked hard');
+    await replace(editor, 'It began at sea.', 'It began at sea, at night.');
+    assert.ok(await editor.document.save());
+    await api.idle();
+    assert.equal(
+      read(file('draft', 'the-harbour.md')),
+      HARBOUR_DISK.replace('Boats rocked', 'Boats rocked hard'),
+    );
+    assert.equal(
+      read(file('draft', 'chapter-one.md')),
+      '---\nstatus: draft\nsynopsis: The voyage begins.\n---\n\n# Chapter One\n\nIt began at sea, at night.\n',
+    );
+    const after = snapshot();
+    for (const name of ['the-storm.md', 'cut-scene.md', 'chapter-two.md']) {
+      const key = path.join('draft', name);
+      assert.deepEqual(after[key], before[key], `${name} changed`);
+    }
+    assert.deepEqual(after['scribbles.yaml'], before['scribbles.yaml']);
+    // Saved twice in a row: the second save starts from the first one.
+    await replace(editor, 'hard', 'harder');
+    assert.ok(await editor.document.save());
+    assert.equal(
+      read(file('draft', 'the-harbour.md')),
+      HARBOUR_DISK.replace('Boats rocked', 'Boats rocked harder'),
+    );
+    assert.equal(editor.document.isDirty, false);
+  });
+
+  test('a removed marker refuses the save and changes nothing', async () => {
+    const editor = await open('ch01');
+    const before = snapshot();
+    await replace(editor, '<!-- scribble:stor -->\n', '');
+    await replace(editor, 'The mast held.', 'The mast broke.');
+    assert.equal(await editor.document.save(), false);
+    assert.match(
+      lastMessage()?.text ?? '',
+      /^Scribbles saved nothing\. Line \d+: The marker for 'The Storm' was removed\./,
+    );
+    assert.deepEqual(lastMessage()?.actions, [
+      'Show Problem',
+      'Revert Scrivenings',
+    ]);
+    assert.deepEqual(snapshot(), before);
+    await api.pressMessageButton('Revert Scrivenings');
+    await waitFor(() => !editor.document.isDirty);
+    assert.match(editor.document.getText(), /<!-- scribble:stor -->/);
+  });
+
+  test('a clean view reloads when a file changes on disk', async () => {
+    const editor = await open('ch01');
+    fs.writeFileSync(
+      file('draft', 'the-storm.md'),
+      '# The Storm\n\nHail hit the deck.\n\nThe mast held.\n',
+    );
+    await waitFor(() =>
+      editor.document.getText().includes('Hail hit the deck.'),
+    );
+    assert.equal(editor.document.isDirty, false);
+  });
+
+  test('refuses a scribble changed in the view and on disk', async () => {
+    const editor = await open('ch01');
+    await replace(editor, 'The mast held.', 'The mast creaked.');
+    const onDisk = '# The Storm\n\nSnow hit the deck.\n\nThe mast held.\n';
+    fs.writeFileSync(file('draft', 'the-storm.md'), onDisk);
+    await api.idle();
+    // VS Code sees the view changed on disk and refuses on its own.
+    assert.equal(await editor.document.save(), false);
+    // Overwrite: Scribbles refuses the conflict.
+    await assert.rejects(overwrite(editor));
+    assert.match(
+      lastMessage()?.text ?? '',
+      /^'The Storm' changed on disk since Scrivenings showed it, and you changed it here too, so Scribbles saved nothing\./,
+    );
+    assert.deepEqual(lastMessage()?.actions, [
+      'Compare',
+      "Open 'The Storm'",
+      'Revert Scrivenings',
+    ]);
+    assert.equal(read(file('draft', 'the-storm.md')), onDisk);
+    await revert(editor);
+    assert.match(editor.document.getText(), /Snow hit the deck/);
+  });
+
+  test('never writes over a file that changed on disk when its scribble did not change', async () => {
+    const editor = await open('ch01');
+    await replace(editor, 'Nobody reads this.', 'Nobody reads this, ever.');
+    const onDisk = '# The Storm\n\nSleet hit the deck.\n\nThe mast held.\n';
+    fs.writeFileSync(file('draft', 'the-storm.md'), onDisk);
+    await api.idle();
+    await overwrite(editor);
+    await api.idle();
+    assert.equal(read(file('draft', 'the-storm.md')), onDisk);
+    assert.match(
+      read(file('draft', 'cut-scene.md')),
+      /Nobody reads this, ever/,
+    );
+    await revert(editor);
+    assert.match(editor.document.getText(), /Sleet hit the deck/);
+  });
+
+  test('refuses while a changed scribble has unsaved changes elsewhere', async () => {
+    const storm = await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'the-storm.md')),
+      { preview: false },
+    );
+    await storm.edit((edit) =>
+      edit.insert(new vscode.Position(2, 0), 'Unsaved. '),
+    );
+    const editor = await open('ch01');
+    assert.match(
+      lastMessage()?.text ?? '',
+      /shows the saved text of 'The Storm'\. It has unsaved changes/,
+    );
+    const before = snapshot();
+    await replace(editor, 'The mast held.', 'The mast cracked.');
+    assert.equal(await editor.document.save(), false);
+    assert.equal(
+      lastMessage()?.text,
+      "Save or revert 'The Storm' first: it has unsaved changes in another editor. Scribbles saved nothing.",
+    );
+    assert.deepEqual(snapshot(), before);
+    await revert(editor);
+    await vscode.window.showTextDocument(storm.document);
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+  });
+
+  test('refuses when a scribble of the view went to the Trash', async () => {
+    const editor = await open('ch01');
+    await replace(editor, 'Boats rocked', 'Boats bobbed');
+    const harbour = read(file('draft', 'the-harbour.md'));
+    await vscode.commands.executeCommand(
+      'scribbles.moveToTrash',
+      element('cut1'),
+    );
+    await api.idle();
+    await assert.rejects(overwrite(editor));
+    assert.match(
+      lastMessage()?.text ?? '',
+      /^'Cut Scene' was moved to the Trash since Scrivenings showed it, so Scribbles saved nothing\./,
+    );
+    assert.equal(read(file('draft', 'the-harbour.md')), harbour);
+    await vscode.commands.executeCommand(
+      'scribbles.restoreFromTrash',
+      element('cut1'),
+    );
+    await api.idle();
+    await revert(editor);
+    assert.match(editor.document.getText(), /<!-- scribble:cut1 -->/);
+  });
+
+  test('a new title renames the file, unless autoRenameFiles is off', async () => {
+    const editor = await open('ch01');
+    await replace(editor, '# The Storm', '# The Gale');
+    assert.ok(await editor.document.save());
+    await api.idle();
+    await waitFor(() => fs.existsSync(file('draft', 'the-gale.md')));
+    assert.ok(!fs.existsSync(file('draft', 'the-storm.md')));
+    assert.match(read(file('scribbles.yaml')), /file: the-gale\.md/);
+    assert.match(read(file('draft', 'the-gale.md')), /^# The Gale\n/);
+
+    const config = vscode.workspace.getConfiguration('scribbles');
+    await config.update(
+      'autoRenameFiles',
+      false,
+      vscode.ConfigurationTarget.Global,
+    );
+    try {
+      await replace(editor, '# The Gale', '# The Squall');
+      assert.ok(await editor.document.save());
+      await api.idle();
+      assert.match(read(file('draft', 'the-gale.md')), /^# The Squall\n/);
+      assert.ok(!fs.existsSync(file('draft', 'the-squall.md')));
+    } finally {
+      await config.update(
+        'autoRenameFiles',
+        undefined,
+        vscode.ConfigurationTarget.Global,
+      );
+    }
+    // Back to the fixture's name, through the view again.
+    await replace(editor, '# The Squall', '# The Storm');
+    assert.ok(await editor.document.save());
+    await api.idle();
+    // The name fits neither old title, so it stays: rename by hand.
+    assert.ok(fs.existsSync(file('draft', 'the-gale.md')));
+  });
+
+  test('a save makes the Undo of an earlier split refuse', async () => {
+    const chapter = await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'chapter-two.md')),
+      { preview: false },
+    );
+    const offset = chapter.document.getText().indexOf('Then the gulls');
+    const position = chapter.document.positionAt(offset);
+    chapter.selection = new vscode.Selection(position, position);
+    api.prompter.queue('Gulls');
+    await vscode.commands.executeCommand('scribbles.splitAtCursor');
+    assert.equal(api.prompter.pending(), 0);
+    await api.idle();
+    assert.ok(fs.existsSync(file('draft', 'gulls.md')));
+
+    const editor = await open('ch02');
+    await replace(editor, 'Calm again.', 'Calm again, for now.');
+    assert.ok(await editor.document.save());
+    await api.idle();
+    const before = snapshot();
+    await vscode.commands.executeCommand(
+      'scribbles.undoSplitOrMerge',
+      vscode.Uri.file(dir).toString(),
+    );
+    assert.match(
+      lastMessage()?.text ?? '',
+      /^Cannot undo the split of 'Chapter Two': draft\/chapter-two\.md changed since\./,
+    );
+    assert.deepEqual(snapshot(), before);
+  });
+});
