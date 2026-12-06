@@ -64,7 +64,8 @@ scribbles, with the text of their files, into one markdown document. It walks
 the selection in outline order, skips what is not exported (the include
 exception) and missing files, removes front matter and Scrivenings markers, and
 sets every title and body heading to the level its depth in the outline asks
-for. It returns the markdown, what it counted and skipped, and warnings.
+for. A pandoc YAML metadata block from the manifest's `metadata` opens the
+document. It returns the markdown, what it counted and skipped, and warnings.
 
 **`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
 over subtrees and sections and formats counts and progress.

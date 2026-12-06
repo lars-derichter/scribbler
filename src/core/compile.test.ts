@@ -1,7 +1,13 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type CompileFile, type CompileOptions, compile } from './compile';
+import { parse } from 'yaml';
+import {
+  type CompileFile,
+  type CompileOptions,
+  compile,
+  yamlHeader,
+} from './compile';
 import { type Manifest, parseManifest } from './manifest';
 import { walk } from './tree';
 import { countWords } from './wordcount';
@@ -224,8 +230,101 @@ describe('compile in frontmatter mode', () => {
   });
 
   it('shifts the body as if the title were there when it is dropped', () => {
-    expect(run('essays', ['e1'], { emit: { 1: false } }).markdown).toBe(
+    expect(
+      run('essays', ['e1'], { emit: { 1: false }, yamlHeader: false }).markdown,
+    ).toBe(
       '# A heading in the body\n\nWalking is thinking.\n\n## Smaller\n\nWith the feet.\n\n## The First Mile\n\nThe first mile is the hardest.\n\n## Why\n\nBecause.\n',
+    );
+  });
+});
+
+describe('the YAML header', () => {
+  it('opens the document when the project has metadata', () => {
+    const result = run('essays', ['e2']);
+    expectGolden('essays-header', result.markdown);
+  });
+
+  it('survives tricky strings: quotes, colons, # and multi-line values', () => {
+    const { manifest } = project('essays');
+    const header = yamlHeader(manifest);
+    const inner = header.replace(/^---\n/, '').replace(/---$/, '');
+    expect(parse(inner)).toEqual({ title: 'Essays', ...manifest.metadata });
+    expect(manifest.metadata).toMatchObject({
+      subtitle: 'Notes: on "walking", and other things',
+      rights: '# not a comment',
+      date: '2026-12-06',
+    });
+  });
+
+  it('round-trips any string through a header', () => {
+    const tricky = [
+      'Colon: here',
+      'It\'s "quoted"',
+      '---',
+      '...',
+      'line one\nline two\n',
+      '- looks like a list',
+      '{ flow: map }',
+      'yes',
+      '0012',
+      '  leading spaces',
+      'trailing # hash',
+      '\ttab',
+    ];
+    for (const text of tricky) {
+      const header = yamlHeader({ title: text, metadata: { other: text } });
+      const lines = header.split('\n');
+      expect(lines[0]).toBe('---');
+      expect(lines.at(-1)).toBe('---');
+      // Only the fences sit at the start of a line as --- or ...
+      expect(
+        lines.slice(1, -1).some((line) => /^(---|\.\.\.)\s*$/.test(line)),
+      ).toBe(false);
+      expect(parse(lines.slice(1, -1).join('\n'))).toEqual({
+        title: text,
+        other: text,
+      });
+    }
+  });
+
+  it('uses the project title unless the metadata sets one', () => {
+    expect(yamlHeader({ title: 'Book', metadata: { lang: 'en' } })).toBe(
+      '---\ntitle: Book\nlang: en\n---',
+    );
+    expect(yamlHeader({ title: 'Book', metadata: { title: 'Other' } })).toBe(
+      '---\ntitle: Other\n---',
+    );
+  });
+
+  it('merges metadata overrides key by key', () => {
+    expect(
+      yamlHeader(
+        { title: 'Book', metadata: { lang: 'en', author: 'A' } },
+        { metadata: { lang: 'nl-BE', toc: true } },
+      ),
+    ).toBe('---\ntitle: Book\nlang: nl-BE\nauthor: A\ntoc: true\n---');
+  });
+
+  it('is left out without metadata, unless yamlHeader is true', () => {
+    expect(yamlHeader({ title: 'Book', metadata: {} })).toBe('');
+    expect(
+      yamlHeader({ title: 'Book', metadata: {} }, { yamlHeader: true }),
+    ).toBe('---\ntitle: Book\n---');
+    expect(run('novel', ['ch2'], { yamlHeader: true }).markdown).toMatch(
+      /^---\ntitle: The Novel\n---\n\n# Chapter Two\n/,
+    );
+  });
+
+  it('is left out with yamlHeader false', () => {
+    const result = run('essays', ['e2'], { yamlHeader: false });
+    expect(result.markdown).toBe(
+      '# Untitled thoughts\n\nNo title in the front matter, so the file name gives one.\n',
+    );
+  });
+
+  it('is the whole document when nothing is exported', () => {
+    expect(run('essays', [], {}).markdown).toBe(
+      `${yamlHeader(project('essays').manifest)}\n`,
     );
   });
 });

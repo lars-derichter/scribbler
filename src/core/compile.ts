@@ -2,6 +2,7 @@
  * Export: compiles a selection of the outline into one markdown document,
  * with heading levels that follow the outline. See docs/export-and-pandoc.md.
  */
+import { stringify } from 'yaml';
 import { readScribbleMeta, splitFrontMatter } from './frontmatter';
 import type { CascadingMeta, Manifest, ScribbleNode } from './manifest/types';
 import {
@@ -34,6 +35,13 @@ export interface CompileOptions {
    * everything below it one level deeper.
    */
   sectionTitles?: boolean;
+  /**
+   * The pandoc YAML metadata block: `false` never writes it, `true` always
+   * does, unset writes it when there is metadata.
+   */
+  yamlHeader?: boolean;
+  /** Merged over the manifest's `metadata`, key by key. */
+  metadata?: Readonly<Record<string, unknown>>;
 }
 
 export type SkipReason = 'excluded' | 'missing';
@@ -54,7 +62,13 @@ export interface CompileResult {
 export interface CompileInput {
   manifest: Pick<
     Manifest,
-    'title' | 'titleMode' | 'statuses' | 'labels' | 'defaults' | 'sections'
+    | 'title'
+    | 'titleMode'
+    | 'metadata'
+    | 'statuses'
+    | 'labels'
+    | 'defaults'
+    | 'sections'
   >;
   /** By node id. Nodes without an entry count as missing files. */
   files: ReadonlyMap<string, CompileFile>;
@@ -163,8 +177,35 @@ export function compile(input: CompileInput): CompileResult {
     }
   }
 
+  const header = yamlHeader(manifest, options);
+  if (header !== '') {
+    blocks.unshift(header);
+  }
   result.markdown = blocks.length > 0 ? `${blocks.join('\n\n')}\n` : '';
   return result;
+}
+
+/**
+ * The pandoc YAML metadata block, without a line ending after the closing
+ * fence; '' when there is none. The project's `metadata` with the options'
+ * `metadata` merged over it; `title` is the project title unless the
+ * metadata sets one.
+ */
+export function yamlHeader(
+  manifest: Pick<Manifest, 'title' | 'metadata'>,
+  options: Pick<CompileOptions, 'yamlHeader' | 'metadata'> = {},
+): string {
+  if (options.yamlHeader === false) {
+    return '';
+  }
+  const metadata = { ...manifest.metadata, ...options.metadata };
+  if (Object.keys(metadata).length === 0 && options.yamlHeader !== true) {
+    return '';
+  }
+  const value =
+    'title' in metadata ? metadata : { title: manifest.title, ...metadata };
+  // No line width: long values stay on one line instead of being folded.
+  return `---\n${stringify(value, { lineWidth: 0 })}---`;
 }
 
 type Root =
