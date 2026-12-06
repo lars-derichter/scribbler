@@ -818,4 +818,34 @@ suite('Scrivenings', () => {
     assert.ok(!fs.existsSync(file('draft', 'the-harbour.md')));
     assert.match(read(file('scribbles.yaml')), /file: the-port\.md/);
   });
+
+  test('a save that moves a marker says which text moved where', async () => {
+    const editor = await open('ch01');
+    const lines = editor.document.getText().split('\n');
+    const marker = lines.indexOf('<!-- scribble:cut1 -->');
+    const moved = lines[marker - 2] ?? '';
+    assert.ok(moved.trim() !== '', 'a text line two above the marker');
+    // Alt+Up twice on the marker line.
+    const position = new vscode.Position(marker, 0);
+    editor.selection = new vscode.Selection(position, position);
+    await vscode.commands.executeCommand('editor.action.moveLinesUpAction');
+    await vscode.commands.executeCommand('editor.action.moveLinesUpAction');
+    assert.equal(
+      editor.document.lineAt(marker - 2).text,
+      '<!-- scribble:cut1 -->',
+    );
+    assert.ok(await editor.document.save());
+    await api.idle();
+    assert.match(
+      lastMessage()?.text ?? '',
+      /^Moved text from '.+' to 'Cut [Ss]cene'\.$/,
+    );
+    assert.ok(read(file('draft', 'cut-scene.md')).includes(moved));
+    // Undo puts it back.
+    await vscode.commands.executeCommand('undo');
+    await vscode.commands.executeCommand('undo');
+    assert.ok(await editor.document.save());
+    await api.idle();
+    assert.ok(!read(file('draft', 'cut-scene.md')).includes(moved));
+  });
 });

@@ -146,6 +146,8 @@ and this project adheres to
   away) and Revert Scrivenings. On auto-save a refusal message shows once per
   reason. Unsaved Scrivenings text kept across a restart is never saved on a
   guess: the refusal offers Copy to New Editor, Compare and Revert Scrivenings.
+- A Scrivenings save that only moves text between two neighbouring scribbles (a
+  marker moved up or down) says which text moved where.
 - Open Scribble at Cursor opens the scribble under the cursor of a Scrivenings
   view at the same place. Split commands in Scrivenings open the scribble
   instead of splitting there. The status bar counts the whole view, and the

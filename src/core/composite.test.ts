@@ -14,6 +14,7 @@ import {
   planCompositeSave,
   restoreFile,
   segmentAt,
+  boundaryMoves,
   sameIgnoringTrailingBreaks,
   segmentRanges,
   serializeComposite,
@@ -642,6 +643,55 @@ describe('restoreFile', () => {
         BOM + crlf(file),
       );
     }
+  });
+});
+
+describe('boundaryMoves', () => {
+  const base = [
+    { id: 'a', text: '# A\n\nalpha one.\nalpha two.\n' },
+    { id: 'b', text: '# B\n\nbeta\n' },
+    { id: 'c', text: '# C\n' },
+  ];
+  const shown = () => {
+    const result = serializeComposite(
+      base.map((segment) => ({ ...segment, title: segment.id })),
+    );
+    if (!result.ok) {
+      throw new Error('not serialized');
+    }
+    return result.text;
+  };
+  const parsed = (text: string) => {
+    const result = parseComposite(text, ['a', 'b', 'c']);
+    if (!result.ok) {
+      throw new Error('not parsed');
+    }
+    return result.segments;
+  };
+
+  it('finds a marker moved up or down: text moved to the next scribble or back', () => {
+    // Alt+Up twice on the marker of b.
+    const up = shown().replace(
+      'alpha two.\n\n<!-- scribble:b -->',
+      '<!-- scribble:b -->\nalpha two.\n',
+    );
+    expect(boundaryMoves(base, parsed(up))).toEqual([{ from: 'a', to: 'b' }]);
+    // Alt+Down on the marker of c.
+    const down = shown().replace(
+      '<!-- scribble:c -->\n# C',
+      '# C\n<!-- scribble:c -->',
+    );
+    expect(boundaryMoves(base, parsed(down))).toEqual([{ from: 'c', to: 'b' }]);
+  });
+
+  it('finds nothing for ordinary edits', () => {
+    expect(boundaryMoves(base, parsed(shown()))).toEqual([]);
+    const edited = shown().replace('beta', 'beta, edited');
+    expect(boundaryMoves(base, parsed(edited))).toEqual([]);
+    const both = shown()
+      .replace('alpha two.', 'alpha 2.')
+      .replace('beta', 'beta, edited');
+    expect(boundaryMoves(base, parsed(both))).toEqual([]);
   });
 });
 

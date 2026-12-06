@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import {
   type BaseSegment,
+  boundaryMoves,
   compositeBody,
   compositeMembers,
   type Conflict,
@@ -20,7 +21,7 @@ import { findNode, findSection, updateNode } from '../../core/tree';
 import type { ScribbleActions } from '../commands/scribbleCommands';
 import { openFile } from '../editors';
 import { baseName, isInside, isTempFile } from '../fsUtil';
-import { showError, showWarning, UserError } from '../notify';
+import { showError, showInfo, showWarning, UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import {
@@ -729,6 +730,11 @@ export class CompositeFileSystem
     };
     this.serve(state, text, snapshot);
     state.base = snapshot;
+    // Saved as asked, but a marker moved by accident (Alt+Up on its line)
+    // moves text into another file: say so, while Undo still helps.
+    for (const move of boundaryMoves(base.segments, parsed.segments)) {
+      showInfo(`Moved text from '${name(move.from)}' to '${name(move.to)}'.`);
+    }
     // The editor shows the saved text; when the files hold another (a
     // scribble that changed on disk meanwhile, a body the save adjusted),
     // read it again once VS Code has taken this save. Never for line

@@ -61,12 +61,13 @@ to see the scribble's file, with a link to open it. Each scribble folds from its
 marker, so you can fold the scenes you are not working on.
 
 Leave the markers as they are: write above and below them, never on them.
-Scribbles does not save Scrivenings while a marker is removed, changed, doubled
-or moved, while there is text above the first one, or while a line looks like a
-marker but is not one. A line looks like a marker when it holds `<!-- scribble`
-anywhere, or the end of a marker of this view (`scribble:k3f9 -->`), such as the
-remains of a marker you partly deleted or text pasted from another view. Writing
-about scribbles in your text is fine.
+Scribbles does not save Scrivenings while a marker is removed, changed or
+doubled, while the markers are out of the outline's order, while there is text
+above the first one, or while a line looks like a marker but is not one. A line
+looks like a marker when it holds `<!-- scribble` anywhere, or the end of a
+marker of this view (`scribble:k3f9 -->`), such as the remains of a marker you
+partly deleted or text pasted from another view. Writing about scribbles in your
+text is fine.
 
 You do not have to save to find out. As soon as you damage a marker, its line is
 underlined in red and the problem shows in the Problems panel, saying which
@@ -103,6 +104,14 @@ Save Scrivenings as any file (Cmd+S or Ctrl+S, or auto-save). Scribbles then:
 1. checks the markers,
 2. finds the scribbles whose text you changed,
 3. writes only those files, all of them or none.
+
+A marker moved up or down between its neighbours, without passing another
+marker, moves the boundary between two scribbles: the lines it passed now belong
+to the other scribble, as if you had cut them from the end of one and pasted
+them at the start of the next. That is a fine edit and Scribbles saves it, but
+it says "Moved text from 'The Harbour' to 'The Storm'." after the save, so a
+marker moved by accident (Alt+Up on its line) does not go unnoticed. Undo in the
+view, then save, puts the text back.
 
 A scribble you did not change is never written, even if its file changed on disk
 in the meantime. A written file keeps its front matter, its line endings (CRLF

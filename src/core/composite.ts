@@ -645,6 +645,45 @@ export function restoreFile(fileText: string, body: string): string {
   return bom + prefix + next;
 }
 
+/** Text that moved from one scribble into the next or the one before. */
+export interface TextMove {
+  from: string;
+  to: string;
+}
+
+/**
+ * The places where an edit only moved the boundary between two adjacent
+ * scribbles: both changed, and together they read exactly as before (a
+ * marker moved up or down, text cut at the end of one and pasted at the
+ * start of the next). Such a save is fine, but may be an accident.
+ * `base` and `edited` are in the same order.
+ */
+export function boundaryMoves(
+  base: readonly Segment[],
+  edited: readonly Segment[],
+): TextMove[] {
+  const moves: TextMove[] = [];
+  for (let i = 0; i + 1 < edited.length; i++) {
+    const [a, b] = [edited[i], edited[i + 1]];
+    const [a0, b0] = [base[i], base[i + 1]];
+    if (!a || !b || !a0 || !b0 || a.id !== a0.id || b.id !== b0.id) {
+      continue;
+    }
+    if (
+      a.text !== a0.text &&
+      b.text !== b0.text &&
+      `${a.text}\n${b.text}` === `${a0.text}\n${b0.text}`
+    ) {
+      moves.push(
+        a.text.length < a0.text.length
+          ? { from: a.id, to: b.id }
+          : { from: b.id, to: a.id },
+      );
+    }
+  }
+  return moves;
+}
+
 /**
  * Whether two lists of segments differ at most in the line breaks that
  * end their bodies: such a difference is no reason to read a view again.
