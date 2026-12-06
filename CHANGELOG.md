@@ -125,6 +125,10 @@ and this project adheres to
 
 ### Security
 
+- Git runs without the `GIT_*` variables of VS Code's environment (only the ones
+  that choose an ssh client are kept), so a `GIT_DIR`, `GIT_INDEX_FILE` or
+  `GIT_CONFIG_*` inherited from a terminal can't point it elsewhere.
+
 - Section folders whose name starts with a dot (`.git`, `.vscode`) are refused
   in `scribbles.yaml`, and Scribbles refuses any write that a linked section
   folder would carry outside the project folder.

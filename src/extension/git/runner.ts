@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import type * as vscode from 'vscode';
 import type { GitHost } from '../../core/git/project';
 import { type GitRunner, GitSpawnError } from '../../core/git/runner';
+import { gitEnvironment } from '../../core/git/env';
 import { commandLine } from '../../core/pandoc';
 
 /** Local commands; a lock or a huge repository can make them slow. */
@@ -45,10 +46,16 @@ function subcommand(args: readonly string[]): string {
 /**
  * Runs git with `execFile`: no shell, so arguments are never parsed or
  * expanded. Prompts are off (`GIT_TERMINAL_PROMPT=0`): git fails instead of
- * waiting for a password nobody can type. Every command goes to `log`, with
+ * waiting for a password nobody can type. No `GIT_*` variable of the
+ * extension host's environment reaches git (see `gitEnvironment`), so
+ * nothing redirects it to another repository. Every command goes to `log`, with
  * its standard error; commands that change something at info level.
  */
-export function gitRunner(log: vscode.LogOutputChannel): GitRunner {
+export function gitRunner(
+  log: vscode.LogOutputChannel,
+  /** `GIT_*` variables to inherit after all (the e2e tests' isolation). */
+  keep: readonly string[] = [],
+): GitRunner {
   return (args, options = {}) =>
     new Promise((resolve, reject) => {
       const line = commandLine('git', args);
@@ -61,11 +68,7 @@ export function gitRunner(log: vscode.LogOutputChannel): GitRunner {
         [...args],
         {
           cwd: options.cwd,
-          env: {
-            ...process.env,
-            GIT_TERMINAL_PROMPT: '0',
-            ...options.env,
-          },
+          env: gitEnvironment(process.env, options.env, keep),
           encoding: 'buffer',
           maxBuffer: MAX_OUTPUT,
           timeout: options.network ? NETWORK_TIMEOUT_MS : LOCAL_TIMEOUT_MS,
@@ -119,9 +122,12 @@ export function gitRunner(log: vscode.LogOutputChannel): GitRunner {
 }
 
 /** The git host on the real file system, with a temp folder per index. */
-export function gitHost(log: vscode.LogOutputChannel): GitHost {
+export function gitHost(
+  log: vscode.LogOutputChannel,
+  keep: readonly string[] = [],
+): GitHost {
   return {
-    run: gitRunner(log),
+    run: gitRunner(log, keep),
     exists: async (target) => {
       try {
         await fs.stat(target);

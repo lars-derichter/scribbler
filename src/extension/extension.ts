@@ -19,6 +19,7 @@ import { registerVersionCommands } from './commands/versionCommands';
 import { GitFeature } from './git/gitFeature';
 import { GitStatusBar } from './git/gitStatusBar';
 import { gitHost } from './git/runner';
+import { TEST_GIT_ENV } from '../core/git/env';
 import { outerRepositories } from './git/outerRepository';
 import { SAVE_POINTS_VIEW, SavePointsProvider } from './git/savePointsView';
 import {
@@ -48,7 +49,7 @@ export async function activate(
   const log = vscode.window.createOutputChannel('Scribbles', { log: true });
   const git = new GitFeature(
     manager,
-    gitHost(log),
+    gitHost(log, testMode ? TEST_GIT_ENV : []),
     log,
     outerRepositories(context.workspaceState, prompter),
   );
