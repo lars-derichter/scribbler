@@ -14,6 +14,11 @@ export interface FrontMatter {
   bodyOffsetLines: number;
   /** Set when the block exists but is not a valid YAML map. */
   error?: string;
+  /**
+   * What is wrong, with `error`: no closing fence, YAML that does not
+   * parse, or YAML that is not a map (prose between two `---` lines).
+   */
+  errorKind?: 'unclosed' | 'invalid' | 'notMap';
 }
 
 /** Per-scribble metadata read from front matter. */
@@ -117,6 +122,7 @@ export function splitFrontMatter(text: string): FrontMatter {
       raw: null,
       bodyOffsetLines: 0,
       error: UNCLOSED,
+      errorKind: 'unclosed',
     };
   }
   if (!block) {
@@ -132,6 +138,7 @@ export function splitFrontMatter(text: string): FrontMatter {
   const error = document.errors[0];
   if (error) {
     result.error = `Invalid front matter: ${error.message.split('\n')[0] ?? ''}`;
+    result.errorKind = 'invalid';
     return result;
   }
   const data: unknown = document.toJS();
@@ -140,6 +147,7 @@ export function splitFrontMatter(text: string): FrontMatter {
   }
   if (!isPlainObject(data)) {
     result.error = 'Front matter must be a map of keys and values';
+    result.errorKind = 'notMap';
     return result;
   }
   result.data = data;

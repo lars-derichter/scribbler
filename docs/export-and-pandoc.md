@@ -43,6 +43,11 @@ never overwrites a scribble or `scribbles.yaml`.
   everything below them.
 - A scribble whose file is missing is left out with a warning; the scribbles
   below it are not.
+- Front matter that Scribbles cannot read never makes text disappear quietly:
+  without a closing `---` line, the whole file is exported as text; prose
+  between two `---` lines at the top (no `key: value` pairs) is exported with
+  the lines as scene breaks (`* * *`); YAML with a mistake in it is left out.
+  Each case gets a warning that names the file.
 - Front matter and Scrivenings markers are removed. Other HTML comments stay
   (pandoc leaves them out of most formats).
 - Each scribble is separated from the next by one blank line, and every heading

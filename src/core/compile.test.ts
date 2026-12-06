@@ -259,6 +259,56 @@ describe('compile in heading mode', () => {
   });
 });
 
+describe('front matter that cannot be read', () => {
+  const one = (text: string, mode: 'heading' | 'frontmatter' = 'heading') => {
+    const { manifest } = project(mode === 'heading' ? 'novel' : 'essays');
+    const id = mode === 'heading' ? 'ch2' : 'e2';
+    const files = new Map([[id, { text, exists: true }]]);
+    return compile({
+      manifest: { ...manifest, metadata: {} },
+      files,
+      selection: [id],
+    });
+  };
+
+  it('keeps prose between two --- lines, with the fences as scene breaks', () => {
+    const result = one(
+      '---\nIt was night.\n\nShe left without a word.\n---\n\nThe end.\n',
+    );
+    expect(result.markdown).toBe(
+      '# Chapter two\n\n* * *\nIt was night.\n\nShe left without a word.\n\n* * *\n\nThe end.\n',
+    );
+    expect(result.warnings.slice(0, 1)).toEqual([
+      'draft/chapter-two.md: the block between the --- lines at the top is not a map of keys and values, so it was exported as text',
+    ]);
+  });
+
+  it('exports front matter without a closing fence as text, with a warning', () => {
+    const result = one('---\ntitle: Alpha\nstatus: draft\n\n# A\n\ntext\n');
+    expect(result.markdown).toContain('title: Alpha');
+    expect(result.markdown).toContain('text');
+    expect(result.warnings.slice(0, 1)).toEqual([
+      'draft/chapter-two.md: the front matter has no closing --- line, so all of it was exported as text',
+    ]);
+  });
+
+  it('leaves out invalid YAML with a warning, and keeps a frontmatter title', () => {
+    const result = one(
+      '---\ntitle: Alpha: The Start\n---\ntext\n',
+      'frontmatter',
+    );
+    expect(result.markdown).toBe('# Alpha: The Start\n\ntext\n');
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]).toMatch(
+      /^draft\/untitled-thoughts\.md: the front matter is not valid YAML \(Invalid front matter: .*\), so it was left out and its metadata ignored$/,
+    );
+    expect(
+      one("---\ntitle: 'Quoted: x'\nbad: [\n---\ntext\n", 'frontmatter')
+        .markdown,
+    ).toBe('# Quoted: x\n\ntext\n');
+  });
+});
+
 describe('the worked example in docs/export-and-pandoc.md', () => {
   it('gives the output the docs show', () => {
     const parsed = parseManifest(`sections:

@@ -66,6 +66,7 @@ describe('splitFrontMatter', () => {
       raw: null,
       bodyOffsetLines: 0,
       error: 'The front matter has an opening --- line but no closing --- line',
+      errorKind: 'unclosed',
     });
     expect(frontMatterKeyLines(text)).toEqual({});
   });
@@ -96,12 +97,14 @@ describe('splitFrontMatter', () => {
     expect(result.data).toEqual({});
     expect(result.body).toBe('Body');
     expect(result.error).toMatch(/^Invalid front matter: /);
+    expect(result.errorKind).toBe('invalid');
   });
 
   it('reports a block that is not a map', () => {
     const result = splitFrontMatter('---\n- a\n- b\n---\nBody');
     expect(result.data).toEqual({});
     expect(result.error).toBe('Front matter must be a map of keys and values');
+    expect(result.errorKind).toBe('notMap');
   });
 });
 

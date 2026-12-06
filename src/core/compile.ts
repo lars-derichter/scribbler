@@ -85,6 +85,8 @@ interface Part {
   data: Record<string, unknown>;
   body: string;
   text: string;
+  /** What was wrong with the front matter, for a warning. */
+  problem?: string;
 }
 
 /**
@@ -110,10 +112,9 @@ export function compile(input: CompileInput): CompileResult {
     if (!file.exists) {
       continue;
     }
-    const text = normalize(file.text);
-    const { data, body } = splitFrontMatter(text);
-    parts.set(id, { data, body, text });
-    meta.set(id, readScribbleMeta(data));
+    const part = readPart(normalize(file.text), manifest.titleMode);
+    parts.set(id, part);
+    meta.set(id, readScribbleMeta(part.data));
   }
   const resolver = new MetaResolver(manifest, meta);
 
@@ -137,6 +138,9 @@ export function compile(input: CompileInput): CompileResult {
       });
       if (rendered.text !== '') {
         blocks.push(rendered.text);
+      }
+      if (part.problem) {
+        result.warnings.push(`${folder}/${node.file}: ${part.problem}`);
       }
       if (rendered.clamped) {
         result.warnings.push(
@@ -321,6 +325,51 @@ function heading(level: number, title: string): string {
   const hashes = '#'.repeat(Math.min(MAX_LEVEL, Math.max(1, level)));
   const text = escapeHeadingText(title.replace(/\s+/g, ' ').trim());
   return text ? `${hashes} ${text}` : hashes;
+}
+
+/**
+ * Splits a scribble's text. Front matter that cannot be read never makes
+ * words disappear without a warning: without a closing fence the whole
+ * text is the body; a block that is valid YAML but not a map is prose, so
+ * it stays in the body, its fences as scene breaks; YAML that does not
+ * parse is left out (it is metadata with a typo), and in frontmatter mode
+ * its `title:` line still gives the title.
+ */
+function readPart(text: string, titleMode: Manifest['titleMode']): Part {
+  const split = splitFrontMatter(text);
+  const part: Part = { data: split.data, body: split.body, text };
+  switch (split.errorKind) {
+    case 'unclosed':
+      part.problem =
+        'the front matter has no closing --- line, so all of it was exported as text';
+      break;
+    case 'notMap': {
+      const lines = text.split('\n');
+      const close = split.bodyOffsetLines - 1;
+      // The fences become scene breaks: `---` below text would make it a
+      // heading, and at the top of a document pandoc reads it as YAML.
+      lines[0] = '* * *';
+      lines[close] = '* * *';
+      if ((lines[close - 1] ?? '').trim() !== '') {
+        lines.splice(close, 0, '');
+      }
+      part.body = lines.join('\n');
+      part.problem =
+        'the block between the --- lines at the top is not a map of keys and values, so it was exported as text';
+      break;
+    }
+    case 'invalid': {
+      part.problem = `the front matter is not valid YAML (${split.error ?? ''}), so it was left out and its metadata ignored`;
+      const title = /^title:[ \t]*(.+?)[ \t]*$/m.exec(split.raw ?? '')?.[1];
+      if (titleMode === 'frontmatter' && title) {
+        part.data = { title: title.replace(/^(['"])(.*)\1$/, '$2') };
+      }
+      break;
+    }
+    default:
+      break;
+  }
+  return part;
 }
 
 /** Without a byte order mark, with `\n` line endings. */
