@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { splitFrontMatter } from './frontmatter';
 import {
   describeImport,
   type ImportEntry,
@@ -14,6 +15,7 @@ import {
   skippedFiles,
   titleFromName,
 } from './import';
+import { getTitleHeading } from './markdown';
 
 const ROOT = '/home/writer/notes';
 const TARGET = {
@@ -276,6 +278,27 @@ describe('planImport', () => {
       expect(textOf(result, 'c.md')).toBe(
         '---\r\nstatus: draft\r\n---\r\n# C\r\n',
       );
+    });
+
+    it('puts the heading on its own line after a final closing fence', () => {
+      const result = plan([
+        file('a.md', '---\ntags: [a]\n---'),
+        file('b.md', '---\r\ntags: [a]\r\n---'),
+        file('c.md', '---\ntags: [a]\n...'),
+        file('d.md', '\uFEFF---\ntags: [a]\n---'),
+      ]);
+      expect(textOf(result, 'a.md')).toBe('---\ntags: [a]\n---\n# A\n');
+      expect(textOf(result, 'b.md')).toBe('---\r\ntags: [a]\r\n---\r\n# B\r\n');
+      expect(textOf(result, 'c.md')).toBe('---\ntags: [a]\n...\n# C\n');
+      expect(textOf(result, 'd.md')).toBe('\uFEFF---\ntags: [a]\n---\n# D\n');
+      for (const scribble of plannedScribbles(result)) {
+        const { body, data, error } = splitFrontMatter(
+          scribble.text.replace(/^\uFEFF/, ''),
+        );
+        expect(error).toBeUndefined();
+        expect(data).toEqual({ tags: ['a'] });
+        expect(getTitleHeading(body)?.text).toBe(scribble.title);
+      }
     });
 
     it('keeps the byte order mark and CRLF line endings', () => {

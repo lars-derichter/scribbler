@@ -441,9 +441,11 @@ function withTitleHeading(
   if (body !== '') {
     return prefix + setTitle(body, title);
   }
-  // Front matter only: the heading takes the file's line ending.
+  // Front matter only: the heading takes the file's line ending, and goes
+  // on a line of its own when the closing fence has none after it.
   const eol = detectEol(content);
-  return prefix + setTitle('', title).replace(/\n$/, eol);
+  const fenceEnd = prefix === '' || /[\r\n]$/.test(prefix) ? '' : eol;
+  return prefix + fenceEnd + setTitle('', title).replace(/\n$/, eol);
 }
 
 /**
