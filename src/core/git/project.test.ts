@@ -296,6 +296,51 @@ describe('save points', () => {
     expect(subjects()).toEqual(['SP', 'Code', 'Autosave', 'First']);
   });
 
+  it('never replaces an amended or hand-written commit with the autosave trailer', async () => {
+    const project = await novelInCode();
+    await project.savePoint('Start', '');
+    writeFileSync(book('draft/one.md'), 'one two\n');
+    await project.autosave();
+    // "Commit (Amend)" in another tool, with an outside change and a new
+    // subject, keeping the trailer.
+    writeFileSync(join(root, 'code/main.c'), 'int main(void);\n');
+    git(root, 'add', 'code/main.c');
+    git(
+      root,
+      'commit',
+      '-q',
+      '--amend',
+      '-m',
+      'Fix main signature\n\nScribbles-Autosave: book',
+    );
+    writeFileSync(book('draft/one.md'), 'one two three\n');
+    await project.autosave();
+
+    const result = await project.savePoint('Chapter', '');
+
+    expect(result.squashed).toBe(1);
+    expect(subjects()).toEqual([
+      'Chapter',
+      'Fix main signature',
+      'Start',
+      'First',
+    ]);
+  });
+
+  it('never replaces an autosave message on a commit that changed files outside the project', async () => {
+    const project = await novelInCode();
+    await project.savePoint('Start', '');
+    writeFileSync(book('draft/one.md'), 'one two\n');
+    writeFileSync(join(root, 'code/main.c'), 'outside\n');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'Autosave\n\nScribbles-Autosave: book');
+
+    const result = await project.savePoint('Chapter', '');
+
+    expect(result.squashed).toBe(0);
+    expect(subjects()).toEqual(['Chapter', 'Autosave', 'Start', 'First']);
+  });
+
   it("does not replace another project's autosaves", async () => {
     const project = await novelInCode();
     await writeFiles(root, { 'other/scribbles.yaml': manifest([]) });

@@ -226,6 +226,11 @@ a temporary index (`read-tree`, `add -A -- <project>`, `write-tree`,
 value, so a branch that moved meanwhile refuses the write. Your own index is
 only reset for the project's paths.
 
+A save point replaces only the autosaves right below it that are unpushed, are
+no merges, carry exactly the message Scribbles writes (`Autosave` and the
+trailer) and change nothing outside the project folder. A commit you amended or
+wrote yourself with the trailer is never replaced.
+
 | In Scribbles                   | In git                                                                                                                       |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | Start Tracking History         | `git init`, a `.gitignore`, the first commit                                                                                 |

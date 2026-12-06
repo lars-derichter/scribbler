@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isAutosave,
   autosaveMessage,
   cleanName,
   decodeBinary,
@@ -194,5 +195,44 @@ describe('stderr classification', () => {
     ).toBe('auth');
     expect(remoteProblem('ssh: Could not resolve hostname x')).toBe('network');
     expect(remoteProblem('fatal: weird')).toBe('other');
+  });
+});
+
+describe('isAutosave', () => {
+  const commit = (subject: string, body: string, savePoint: string[] = []) => ({
+    sha: 'a'.repeat(40),
+    parents: [],
+    time: 0,
+    subject,
+    body,
+    savePoint,
+    autosave: ['book'],
+  });
+
+  it('accepts exactly the message Scribbles writes', () => {
+    expect(
+      isAutosave(commit('Autosave', 'Scribbles-Autosave: book\n'), 'book'),
+    ).toBe(true);
+  });
+
+  it('refuses another subject, another body, another project or a save point', () => {
+    expect(
+      isAutosave(commit('Fix', 'Scribbles-Autosave: book\n'), 'book'),
+    ).toBe(false);
+    expect(
+      isAutosave(
+        commit('Autosave', 'More text.\n\nScribbles-Autosave: book\n'),
+        'book',
+      ),
+    ).toBe(false);
+    expect(
+      isAutosave(commit('Autosave', 'Scribbles-Autosave: book\n'), 'other'),
+    ).toBe(false);
+    expect(
+      isAutosave(
+        commit('Autosave', 'Scribbles-Autosave: book\n', ['book']),
+        'book',
+      ),
+    ).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ import { countWords } from '../wordcount';
 import { buildHistory, type History, savePoints } from './history';
 import {
   autosaveMessage,
+  isAutosave,
   type BatchObject,
   type CommitInfo,
   cleanName,
@@ -574,11 +575,14 @@ export class GitProject {
   /**
    * The autosaves a save point may replace: the longest run of commits
    * directly below `head` (first parents) that are this project's
-   * autosaves, are no merges, and are on no remote.
+   * autosaves, are no merges, and are on no remote. An autosave is a
+   * commit whose message is exactly the one Scribbles writes and that
+   * changes nothing outside the project folder: a commit amended or
+   * written by hand with the trailer is never replaced.
    */
   async squashRun(
     head: string | undefined,
-    projectPath: string,
+    location: RepoLocation,
   ): Promise<{ count: number; parent: string | undefined }> {
     if (!head) {
       return { count: 0, parent: undefined };
@@ -614,9 +618,9 @@ export class GitProject {
     while (count < chain.length && count < unpushed) {
       const commit = chain[count] as CommitInfo;
       if (
-        commit.parents.length > 1 ||
-        !commit.autosave.includes(projectPath) ||
-        commit.savePoint.length > 0
+        commit.parents.length !== 1 ||
+        !isAutosave(commit, location.projectPath) ||
+        (await this.changesOutside(commit, location))
       ) {
         break;
       }
@@ -626,6 +630,28 @@ export class GitProject {
       count,
       parent: count === 0 ? head : chain[count - 1]?.parents[0],
     };
+  }
+
+  /** Whether `commit` changes a path outside the project folder. */
+  private async changesOutside(
+    commit: CommitInfo,
+    location: RepoLocation,
+  ): Promise<boolean> {
+    if (location.prefix === '') {
+      return false;
+    }
+    const changed = await this.git([
+      'diff-tree',
+      '-r',
+      '-z',
+      '--no-renames',
+      '--name-only',
+      commit.parents[0] as string,
+      commit.sha,
+    ]);
+    return changed.stdout
+      .split('\0')
+      .some((path) => path !== '' && !path.startsWith(location.prefix));
   }
 
   /**
@@ -645,7 +671,7 @@ export class GitProject {
       descriptionText,
       location.projectPath,
     );
-    const run = await this.squashRun(head, location.projectPath);
+    const run = await this.squashRun(head, location);
     const sha = await this.withTempIndex(async (env) => {
       const tree = await this.captureTree(head, env);
       return this.commitTree(tree, [run.parent], message);

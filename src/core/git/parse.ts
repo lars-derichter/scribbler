@@ -277,6 +277,19 @@ export function autosaveMessage(projectPath: string): string {
 }
 
 /**
+ * Whether `commit` is an autosave of the project at `projectPath` exactly
+ * as Scribbles writes it: the trailer alone is not enough, because an
+ * amended commit or a hand-written message can carry it too.
+ */
+export function isAutosave(commit: CommitInfo, projectPath: string): boolean {
+  const message = `${commit.subject}\n\n${commit.body}`.replace(/\s+$/, '');
+  return (
+    message === autosaveMessage(projectPath).replace(/\s+$/, '') &&
+    commit.savePoint.length === 0
+  );
+}
+
+/**
  * The message of a save point: the name as subject, the description as
  * body, and the trailer. The name is one line; NUL characters, which git
  * refuses, are dropped.
