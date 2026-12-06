@@ -590,6 +590,12 @@ export class CompositeFileSystem
             parsed.segments,
             current,
           );
+          for (const segment of changed) {
+            if (current.get(segment.id) === segment.text) {
+              // Not written: the file holds this text already.
+              written.set(segment.id, segment.text);
+            }
+          }
           if (!plan.ok) {
             throw conflictError(
               plan.conflicts,

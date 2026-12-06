@@ -586,7 +586,8 @@ export type SavePlan =
  * same order), `current` the bodies on disk now (undefined: no file), for
  * at least every changed segment. A segment the composite did not change
  * is never written, whatever happened on disk. A changed one whose file
- * changed too is a conflict, and with any conflict nothing is written.
+ * already holds the edited text is not written either. A changed one whose
+ * file changed otherwise is a conflict, and with any conflict nothing is written.
  */
 export function planCompositeSave(
   base: readonly BaseSegment[],
@@ -605,6 +606,10 @@ export function planCompositeSave(
       continue;
     }
     const now = current.get(segment.id);
+    if (now === segment.text) {
+      // On disk already (the same change made elsewhere): nothing to do.
+      continue;
+    }
     if (now === undefined) {
       conflicts.push({ id: segment.id, reason: 'missing' });
     } else if (now !== (before.disk ?? before.text)) {

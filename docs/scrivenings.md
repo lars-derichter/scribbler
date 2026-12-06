@@ -133,7 +133,8 @@ editor:
 - **A scribble changed in Scrivenings and on disk.** You edited "The Storm" here
   while it changed somewhere else: in its own editor, by git, by a sync tool.
   **Compare** shows the saved text next to yours; copy what you want to keep,
-  then **Revert Scrivenings** and add it again.
+  then **Revert Scrivenings** and add it again. When the file already holds
+  exactly the text you have here, there is no conflict: nothing needs writing.
 - **A scribble you changed has unsaved changes in its own editor.** Save or
   revert that editor first (**Open 'The Storm'**), then save Scrivenings.
 - **A scribble of the view went to the Trash or left the outline.** The view no

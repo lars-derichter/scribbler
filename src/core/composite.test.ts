@@ -579,6 +579,15 @@ describe('planCompositeSave', () => {
     ).toEqual({ ok: false, conflicts: [{ id: 'a', reason: 'changed' }] });
   });
 
+  it('writes nothing for a changed segment whose file already holds the change', () => {
+    const plan = planCompositeSave(
+      [{ id: 'a', text: 'old\n' }],
+      [{ id: 'a', text: 'new\n' }],
+      new Map([['a', 'new\n']]),
+    );
+    expect(plan).toEqual({ ok: true, writes: [] });
+  });
+
   it('refuses a changed segment without a file', () => {
     expect(
       planCompositeSave(base, [{ id: 'a', text: 'A2\n' }], new Map()),
