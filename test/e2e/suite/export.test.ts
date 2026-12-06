@@ -1,6 +1,7 @@
 import * as assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
@@ -109,6 +110,38 @@ suite('Export', () => {
       /^The export can't go into draft\/, the folder of the section Draft/,
     );
     assert.equal(fs.existsSync(file('draft', 'compiled.md')), false);
+  });
+
+  test('a preset writes only markdown, never under a dot folder', async () => {
+    await exportWith('preset:Into git');
+    assert.match(lastMessage()?.text ?? '', /must be a markdown file/);
+    assert.equal(fs.existsSync(file('.git', 'config')), false);
+    await exportWith('preset:Hidden folder');
+    assert.match(
+      lastMessage()?.text ?? '',
+      /can't be in a folder or file whose name starts with a dot/,
+    );
+    assert.equal(fs.existsSync(file('.vscode')), false);
+  });
+
+  test('a preset cannot write through a link out of the project', async function () {
+    if (process.platform === 'win32') {
+      this.skip();
+    }
+    const outside = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'scribbles-outside-'),
+    );
+    fs.symlinkSync(outside, file('linked'), 'dir');
+    try {
+      await exportWith('preset:Through a link');
+      assert.match(
+        lastMessage()?.text ?? '',
+        /leads outside the project folder through a link/,
+      );
+      assert.deepEqual(fs.readdirSync(outside), []);
+    } finally {
+      fs.rmSync(file('linked'));
+    }
   });
 
   test('Export Selection exports the selection and saves it as a preset', async () => {

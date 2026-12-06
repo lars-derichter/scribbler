@@ -169,8 +169,9 @@ exports:
 
 Only `name`, `select` and `output` are required. The ids in `select` are the
 `id`s in the outline part of `scribbles.yaml`; a preset you made with **Save as
-Preset…** has them filled in. The output path must stay inside the project
-folder.
+Preset…** has them filled in. The output must be a markdown file (`.md` or
+`.markdown`) inside the project folder, and no folder on the way may start with
+a dot; see [Trust](#trust).
 
 ## Run pandoc after the export
 
@@ -237,6 +238,11 @@ someone else is like running its build script. Scribbles therefore runs pandoc
 steps only from presets in the project's own `scribbles.yaml`, and only in a
 workspace you trust (VS Code's
 [Workspace Trust](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)).
-In restricted mode the export still writes the markdown, says that the pandoc
-step did not run, and offers to manage workspace trust; `scribbles.pandoc.path`
-from the workspace's settings is ignored there too.
+What a preset can do without trust is limited to writing its markdown file, and
+only where an export belongs: a `.md` or `.markdown` file inside the project
+folder, not in a folder or file whose name starts with a dot (`.git`,
+`.vscode`), not through a link that leads out of the project, and never over a
+scribble or `scribbles.yaml`. Scribbles checks this for every preset, trusted or
+not. In restricted mode the export writes that file, says that the pandoc step
+did not run, and offers to manage workspace trust; `scribbles.pandoc.path` from
+the workspace's settings is ignored there too.

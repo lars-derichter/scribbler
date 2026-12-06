@@ -22,7 +22,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In an untrusted workspace, export presets write their markdown but do not run their pandoc step: pandoc runs with whatever arguments a preset gives it, and pandoc filters can run code.",
+      "description": "In an untrusted workspace, export presets still write their markdown file, but only a .md or .markdown file inside the project folder: not in a folder whose name starts with a dot (such as .git), not through a link that leads outside the project, and never over a scribble or scribbles.yaml. Their pandoc step does not run, because pandoc runs with whatever arguments a preset gives it and pandoc filters can run code.",
       "restrictedConfigurations": [
         "scribbles.pandoc.path"
       ]

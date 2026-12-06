@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs';
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { decodeUtf8, type Utf8Text } from '../core/encoding';
 import { openFile } from './editors';
@@ -156,4 +157,56 @@ export function isInside(child: vscode.Uri, parent: vscode.Uri): boolean {
   }
   const base = parent.path.endsWith('/') ? parent.path : `${parent.path}/`;
   return child.path === parent.path || child.path.startsWith(base);
+}
+
+/**
+ * The real path of `fsPath` with links resolved and letter case as on disk:
+ * of the path itself, or, when it does not exist yet, of its nearest
+ * existing ancestor with the rest appended.
+ */
+export async function realPathOf(fsPath: string): Promise<string> {
+  let existing = path.resolve(fsPath);
+  const rest: string[] = [];
+  for (;;) {
+    try {
+      const real = await fs.realpath(existing);
+      return rest.length > 0 ? path.join(real, ...rest.reverse()) : real;
+    } catch {
+      const parent = path.dirname(existing);
+      if (parent === existing) {
+        return path.resolve(fsPath);
+      }
+      rest.push(path.basename(existing));
+      existing = parent;
+    }
+  }
+}
+
+/** True when real path `child` is `parent` or inside it. */
+function realInside(child: string, parent: string): boolean {
+  const relative = path.relative(parent, child);
+  return (
+    relative === '' ||
+    (!relative.startsWith('..') && !path.isAbsolute(relative))
+  );
+}
+
+/**
+ * Whether `target` (a file to write) stays inside `folder` once links are
+ * resolved: a committed symlink to a folder elsewhere would carry writes
+ * outside the project. Checks the target's folder, or its nearest existing
+ * ancestor when the folder does not exist yet.
+ */
+export async function isInsideReally(
+  target: vscode.Uri,
+  folder: vscode.Uri,
+): Promise<boolean> {
+  if (target.scheme !== 'file' || folder.scheme !== 'file') {
+    return isInside(target, folder);
+  }
+  const [real, base] = await Promise.all([
+    realPathOf(path.dirname(target.fsPath)),
+    realPathOf(folder.fsPath),
+  ]);
+  return realInside(real, base);
 }

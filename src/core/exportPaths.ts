@@ -41,6 +41,27 @@ export function normalizeOutput(output: string): string | undefined {
 }
 
 /**
+ * Why a preset may not write to `output` (normalized), or undefined when it
+ * may. A preset comes from the manifest, which may come from someone else,
+ * and exports write even in an untrusted workspace: so its output must be a
+ * markdown file, and no folder or file on the way may start with a dot
+ * (`.git/config`, `.vscode/settings.json` hold settings, some of which run
+ * code).
+ */
+export function presetOutputProblem(
+  name: string,
+  output: string,
+): string | undefined {
+  if (!/\.(?:md|markdown)$/i.test(output)) {
+    return `The output of the export preset '${name}' must be a markdown file (.md or .markdown), such as build/book.md.`;
+  }
+  if (output.split('/').some((segment) => segment.startsWith('.'))) {
+    return `The output of the export preset '${name}' can't be in a folder or file whose name starts with a dot (${output}): those hold settings, not exports. Choose a path such as build/book.md.`;
+  }
+  return undefined;
+}
+
+/**
  * `file` relative to `folder` (both absolute paths with `/`), or undefined
  * when it lies outside. Case matters, as on the disk Scribbles cannot know.
  */

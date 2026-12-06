@@ -3,6 +3,7 @@ import {
   defaultOutput,
   normalizeOutput,
   outputProblem,
+  presetOutputProblem,
   relativeTo,
 } from './exportPaths';
 import type { Section } from './manifest/types';
@@ -83,5 +84,31 @@ describe('outputProblem', () => {
     expect(outputProblem('notes/research/x.md', manifest)).toMatch(
       /can't go into notes\/research\//,
     );
+  });
+});
+
+describe('presetOutputProblem', () => {
+  it('allows markdown files outside dot folders', () => {
+    for (const path of ['build/book.md', 'book.MARKDOWN', 'out/x/a.md']) {
+      expect(presetOutputProblem('Book', path)).toBeUndefined();
+    }
+  });
+
+  it('refuses other files and anything under a dot', () => {
+    expect(presetOutputProblem('Book', 'build/book.docx')).toBe(
+      "The output of the export preset 'Book' must be a markdown file (.md or .markdown), such as build/book.md.",
+    );
+    expect(presetOutputProblem('Book', '.git/config')).toMatch(
+      /must be a markdown file/,
+    );
+    for (const path of [
+      '.git/hooks/x.md',
+      'build/.hidden.md',
+      '.vscode/a.md',
+    ]) {
+      expect(presetOutputProblem('Book', path)).toMatch(
+        /can't be in a folder or file whose name starts with a dot/,
+      );
+    }
   });
 });

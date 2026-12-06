@@ -39,3 +39,12 @@ exports:
   - name: Into the draft
     select: [draft]
     output: draft/compiled.md
+  - name: Into git
+    select: [draft]
+    output: .git/config
+  - name: Hidden folder
+    select: [draft]
+    output: .vscode/notes.md
+  - name: Through a link
+    select: [draft]
+    output: linked/escape.md

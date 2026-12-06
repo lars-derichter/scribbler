@@ -23,7 +23,7 @@ import { walk } from '../../core/tree';
 import { formatNumber } from '../../core/words';
 import { plural } from '../commands/structure';
 import { openFile } from '../editors';
-import { baseName, writeTextAtomic } from '../fsUtil';
+import { baseName, isInsideReally, writeTextAtomic } from '../fsUtil';
 import {
   showError,
   showInfo,
@@ -92,6 +92,7 @@ export async function runExport(
   if (problem) {
     throw new UserError(problem);
   }
+  await checkReallyInside(project, request);
 
   return vscode.window.withProgress(
     {
@@ -115,6 +116,7 @@ export async function runExport(
       await vscode.workspace.fs.createDirectory(
         vscode.Uri.joinPath(request.output, '..'),
       );
+      await checkReallyInside(project, request);
       await writeTextAtomic(request.output, result.markdown);
       const outcome = { output: request.output.fsPath, result };
       exportOutcomes.last = outcome;
@@ -199,6 +201,25 @@ export async function runExport(
       return outcome;
     },
   );
+}
+
+/**
+ * Refuses a preset's output whose folder, with links resolved, lies outside
+ * the project folder: a committed link to a folder elsewhere must not carry
+ * an untrusted preset's text there. Ad hoc exports go where the user chose.
+ */
+async function checkReallyInside(
+  project: Project,
+  request: ExportRequest,
+): Promise<void> {
+  if (request.presetName === undefined) {
+    return;
+  }
+  if (!(await isInsideReally(request.output, project.folder.uri))) {
+    throw new UserError(
+      `The output of the export preset '${request.presetName}' (${request.relative ?? request.output.fsPath}) leads outside the project folder through a link. Choose a folder inside the project, such as build/.`,
+    );
+  }
 }
 
 /**

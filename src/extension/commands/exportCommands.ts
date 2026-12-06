@@ -3,6 +3,7 @@ import type { Choice } from '../../core/choices';
 import {
   defaultOutput,
   normalizeOutput,
+  presetOutputProblem,
   relativeTo,
 } from '../../core/exportPaths';
 import { describeSelection, presetOptions } from '../../core/exportPresets';
@@ -266,6 +267,15 @@ export function presetRequest(
   preset: ExportPreset,
 ): ExportRequest {
   const relative = normalizeOutput(preset.output);
+  const problem =
+    relative === undefined
+      ? undefined
+      : presetOutputProblem(preset.name, relative);
+  if (problem) {
+    throw new UserError(problem, [
+      { title: 'Open Manifest', run: () => openManifest(project) },
+    ]);
+  }
   if (relative === undefined) {
     throw new UserError(
       `The output of the export preset '${preset.name}' must be a path inside the project folder, such as build/book.md.`,

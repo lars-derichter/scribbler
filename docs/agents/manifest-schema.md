@@ -86,7 +86,10 @@ merged over the top-level `metadata` for this preset. `pandoc.args` is a list of
 strings. Unknown keys on a preset are kept. `presetOptions` and `presetFor`
 (`src/core/exportPresets.ts`) convert between a preset and compile options;
 `addPreset` appends one (Save as Preset). The output path is checked when the
-export runs, not when the manifest is parsed.
+export runs, not when the manifest is parsed: a `.md` or `.markdown` file inside
+the project folder, no segment starting with `.`, not through a link out of the
+project (`presetOutputProblem`, `isInsideReally`), not over the manifest, a
+scribble or into a section folder (`outputProblem`).
 
 ### Validation
 
