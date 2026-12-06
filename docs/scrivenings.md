@@ -40,11 +40,16 @@ Rain hit the deck.
 
 The marker tells Scribbles where one scribble ends and the next begins; `k3f9`
 is the scribble's id in `scribbles.yaml`. Markers are HTML comments, so the
-markdown preview does not show them. Leave them as they are: write above and
-below them, never on them. Scribbles does not save Scrivenings while a marker is
-removed, changed, doubled or moved, or while there is text above the first one.
-A message says which marker and on which line, with **Show Problem** to go there
-and **Revert Scrivenings** to start again from the saved text.
+markdown preview does not show them. In the editor a marker line is dimmed, with
+the scribble's title after it, its status and label (tinted with the label
+colour), and "excluded from export" for a scribble that is. Hover over a marker
+to see the scribble's file, with a link to open it. Each scribble folds from its
+marker, so you can fold the scenes you are not working on. Leave them as they
+are: write above and below them, never on them. Scribbles does not save
+Scrivenings while a marker is removed, changed, doubled or moved, or while there
+is text above the first one. A message says which marker and on which line, with
+**Show Problem** to go there and **Revert Scrivenings** to start again from the
+saved text.
 
 The front matter of each scribble (status, synopsis and so on) is hidden in
 Scrivenings and stays as it is when you save. Change metadata in the Inspector

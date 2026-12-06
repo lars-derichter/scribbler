@@ -277,6 +277,11 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.openScribbleAt",
+        "title": "Open Scribble by Id",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.startTrackingHistory",
         "title": "Start Tracking History",
         "category": "Scribbles",
@@ -595,6 +600,10 @@
         {
           "command": "scribbles.compareScrivenings",
           "when": "resourceScheme == scribbles-composite"
+        },
+        {
+          "command": "scribbles.openScribbleAt",
+          "when": "false"
         },
         {
           "command": "scribbles.startTrackingHistory",

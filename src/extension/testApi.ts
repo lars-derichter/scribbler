@@ -1,3 +1,5 @@
+import type { Composites } from './commands/compositeCommands';
+import type { MarkerLook } from './composite/compositeDecorations';
 import { writeFaults } from './fsUtil';
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
@@ -149,6 +151,12 @@ export interface TestApi {
     /** The save point status bar item. */
     statusBar(): { visible: boolean; text: string; tooltip: string };
   };
+  readonly scrivenings: {
+    /** The markers last drawn in a Scrivenings view: title text, colour. */
+    markers(uri: vscode.Uri): MarkerLook[];
+    /** The folding ranges of a Scrivenings document. */
+    folding(uri: vscode.Uri): { start: number; end: number }[];
+  };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
     state(): InspectorState;
@@ -173,6 +181,7 @@ export function createTestApi(
     git: GitFeature;
     savePoints: SavePointsProvider;
     gitStatusBar: GitStatusBar;
+    composites: Composites;
   },
   setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
@@ -185,6 +194,7 @@ export function createTestApi(
     git,
     savePoints,
     gitStatusBar,
+    composites,
   } = parts;
   const projectGit = (folder: string) => {
     const project = manager.get(vscode.Uri.file(folder).toString());
@@ -345,6 +355,19 @@ export function createTestApi(
               ? tooltip.value
               : (tooltip ?? ''),
         };
+      },
+    },
+    scrivenings: {
+      markers: (uri) => composites.decorations.looks(uri),
+      folding: (uri) => {
+        const document = vscode.workspace.textDocuments.find(
+          (candidate) => candidate.uri.toString() === uri.toString(),
+        );
+        return document
+          ? composites.decorations
+              .foldingRanges(document)
+              .map(({ start, end }) => ({ start, end }))
+          : [];
       },
     },
     inspector: {

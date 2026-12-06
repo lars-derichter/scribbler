@@ -124,6 +124,66 @@ suite('Scrivenings', () => {
     assert.equal(document.isDirty, false);
   });
 
+  test('draws each marker with its title, metadata and a hover', async () => {
+    const editor = await open('ch01');
+    const { uri } = editor.document;
+    const lines = editor.document.getText().split('\n');
+    const lineOf = (id: string) => lines.indexOf(`<!-- scribble:${id} -->`);
+    await waitFor(() => api.scrivenings.markers(uri).length === 4);
+    const markers = api.scrivenings.markers(uri);
+    assert.deepEqual(
+      markers.map(({ line, id }) => [line, id]),
+      ['ch01', 'harb', 'stor', 'cut1'].map((id) => [lineOf(id), id]),
+    );
+    assert.deepEqual(markers[0], {
+      line: 0,
+      id: 'ch01',
+      text: 'Chapter One · Draft',
+      color: 'editorCodeLens.foreground',
+    });
+    assert.deepEqual(markers[3], {
+      line: lineOf('cut1'),
+      id: 'cut1',
+      text: 'Cut Scene · Draft · excluded from export',
+      color: 'disabledForeground',
+    });
+
+    const hovers = await vscode.commands.executeCommand<vscode.Hover[]>(
+      'vscode.executeHoverProvider',
+      uri,
+      new vscode.Position(lineOf('stor'), 3),
+    );
+    const hover = hovers
+      .flatMap((candidate) => candidate.contents)
+      .map((content) =>
+        content instanceof vscode.MarkdownString ? content.value : '',
+      )
+      .join('\n');
+    assert.match(hover, /\*\*The Storm\*\*/);
+    assert.match(hover, /draft\/the-storm\.md/);
+    assert.match(
+      hover,
+      /\[Open scribble\]\(command:scribbles\.openScribbleAt\?/,
+    );
+
+    assert.deepEqual(
+      api.scrivenings.folding(uri).map((range) => range.start),
+      ['ch01', 'harb', 'stor', 'cut1'].map(lineOf),
+    );
+    assert.equal(api.scrivenings.folding(uri)[0]?.end, lineOf('harb') - 1);
+
+    // The hover's link.
+    await vscode.commands.executeCommand(
+      'scribbles.openScribbleAt',
+      vscode.Uri.file(dir).toString(),
+      'stor',
+    );
+    assert.equal(
+      vscode.window.activeTextEditor?.document.uri.fsPath,
+      vscode.Uri.file(file('draft', 'the-storm.md')).fsPath,
+    );
+  });
+
   test('opens a multi-selection in outline order, without the Trash', async () => {
     const editor = await open('char', 'ch02', 'stor');
     const ids = [

@@ -136,6 +136,10 @@ and this project adheres to
   of the view went to the Trash; the message offers Revert Scrivenings, Compare
   and Open. Without unsaved changes the view follows the files on disk. Restore,
   undo of a save point and Get Latest Changes save Scrivenings views first.
+- Scrivenings markers are dimmed and followed by the scribble's title, status
+  and label (in the label colour) and "excluded from export" where it applies. A
+  hover shows the file with an Open scribble link; each scribble folds from its
+  marker.
 
 ### Security
 

@@ -146,6 +146,12 @@ export interface TestApi {
     ): Promise<{ kind: string; sha?: string; reason?: string }>;
     statusBar(): { visible: boolean; text: string; tooltip: string };
   };
+  scrivenings: {
+    markers(
+      uri: vscode.Uri,
+    ): { line: number; id: string; text: string; color: string }[];
+    folding(uri: vscode.Uri): { start: number; end: number }[];
+  };
   inspector: {
     state(): InspectorState;
     post(message: Record<string, unknown>): Promise<void>;

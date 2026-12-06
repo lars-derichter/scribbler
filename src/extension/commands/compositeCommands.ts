@@ -6,6 +6,10 @@ import {
   titleOf,
 } from '../composite/compositeFileSystem';
 import {
+  CompositeDecorations,
+  OPEN_AT_COMMAND,
+} from '../composite/compositeDecorations';
+import {
   COMPOSITE_SAVED_SCHEME,
   COMPOSITE_SCHEME,
   compositeUri,
@@ -19,14 +23,22 @@ import { unsavedText } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import type { ScribbleActions } from './scribbleCommands';
 
-/** Registers the Scrivenings file system and commands; returns the former. */
+/** What the Scrivenings feature is made of, for the test API. */
+export interface Composites {
+  files: CompositeFileSystem;
+  decorations: CompositeDecorations;
+}
+
+/** Registers the Scrivenings file system, views and commands. */
 export function registerCompositeCommands(
   services: Services,
   actions: ScribbleActions,
-): CompositeFileSystem {
+): Composites {
   const files = new CompositeFileSystem(services.manager, actions);
+  const decorations = new CompositeDecorations(services.manager);
   services.context.subscriptions.push(
     files,
+    decorations,
     vscode.workspace.registerFileSystemProvider(COMPOSITE_SCHEME, files, {
       isCaseSensitive: true,
     }),
@@ -47,7 +59,54 @@ export function registerCompositeCommands(
   registerCommand(services, 'scribbles.compareScrivenings', (arg) =>
     files.compare(compositeArg(arg)),
   );
-  return files;
+  registerCommand(
+    services,
+    OPEN_AT_COMMAND,
+    (projectKey, id, line, character) =>
+      openScribbleAt(services, projectKey, id, line, character),
+  );
+  return { files, decorations };
+}
+
+/**
+ * Opens a scribble by project and id, optionally at a 0-based line and
+ * character of its file (the hover of a marker, Open Scribble at Cursor).
+ */
+async function openScribbleAt(
+  services: Services,
+  projectKey: unknown,
+  id: unknown,
+  line?: unknown,
+  character?: unknown,
+): Promise<vscode.TextEditor | undefined> {
+  const project =
+    typeof projectKey === 'string'
+      ? services.manager.get(projectKey)
+      : undefined;
+  const scribble =
+    typeof id === 'string' ? project?.scribbles.get(id) : undefined;
+  if (!project || !scribble) {
+    throw new UserError('That scribble is no longer in the outline.');
+  }
+  if (!scribble.exists) {
+    throw new UserError(
+      `The file ${scribble.fileName} of '${scribble.title}' is missing.`,
+    );
+  }
+  const editor = await vscode.window.showTextDocument(scribble.uri, {
+    preview: false,
+  });
+  if (typeof line === 'number') {
+    const target = editor.document.validatePosition(
+      new vscode.Position(line, typeof character === 'number' ? character : 0),
+    );
+    editor.selection = new vscode.Selection(target, target);
+    editor.revealRange(
+      new vscode.Range(target, target),
+      vscode.TextEditorRevealType.InCenterIfOutsideViewport,
+    );
+  }
+  return editor;
 }
 
 /** The Scrivenings uri a command acts on: its argument or the active editor. */

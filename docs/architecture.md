@@ -161,7 +161,8 @@ segments of every text it served or saved, and takes as the base of the next
 save the one the editor holds while it is clean. `writeFile` parses, plans and
 writes only the changed scribbles in one `applyEdit` transaction inside
 `project.run`; every refusal is a `UserError` with buttons, and VS Code keeps
-the editor dirty.
+the editor dirty. `compositeDecorations.ts` draws the markers (dimmed, with the
+title and metadata after them) and provides their hover and folding.
 
 Save points live in `src/extension/git/`. `GitFeature` keeps a `ProjectGit` per
 project, refreshes its `GitState` (the history from `GitProject.history`, the

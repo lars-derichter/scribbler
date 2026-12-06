@@ -108,7 +108,7 @@ export async function activate(
   registerSavePointCommands(services);
   registerRemoteCommands(services);
   registerVersionCommands(services);
-  registerCompositeCommands(services, scribbleActions);
+  const composites = registerCompositeCommands(services, scribbleActions);
   const inspector = new InspectorView(
     context.extensionUri,
     manager,
@@ -139,6 +139,7 @@ export async function activate(
           git,
           savePoints,
           gitStatusBar,
+          composites,
         },
         (now) => {
           clock = now ?? Date.now;
