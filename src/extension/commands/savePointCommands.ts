@@ -10,6 +10,7 @@ import { showInfo, showStatus, UserError } from '../notify';
 import type { Project } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import { gitProject, readyGit } from './gitCommands';
+import { afterSavePoint } from './remoteCommands';
 import { saveFirst } from './structure';
 
 export function registerSavePointCommands(services: Services): void {
@@ -222,6 +223,7 @@ async function undoLastSavePoint(
   showStatus(
     `Undid "${result.undone}": the project is back at "${result.restoredTo}"`,
   );
+  afterSavePoint(services, project, git);
 }
 
 /**
@@ -275,6 +277,7 @@ async function restoreSavePoint(
     return;
   }
   showStatus(`Restored the project to ${label}`);
+  afterSavePoint(services, project, git);
 }
 
 /** The project's files with unsaved changes in an editor. */
@@ -335,4 +338,5 @@ async function createSavePoint(
     );
   }
   showStatus(`Saved "${cleanName(name)}"`);
+  afterSavePoint(services, project, git);
 }

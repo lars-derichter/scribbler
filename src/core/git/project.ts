@@ -109,6 +109,8 @@ export type PullResult =
   | { kind: 'fastForwarded'; from: string; to: string }
   | { kind: 'diverged' }
   | { kind: 'blocked'; detail: string }
+  /** The remote's changes touch files outside the project folder. */
+  | { kind: 'outside'; paths: string[] }
   | { kind: 'noUpstream' }
   | { kind: 'failed'; problem: RemoteProblem; detail: string };
 
@@ -986,6 +988,30 @@ export class GitProject {
           { allowFail: true },
         );
         return ahead.code === 0 ? { kind: 'ahead' } : { kind: 'diverged' };
+      }
+    }
+    if (context.location.prefix !== '') {
+      // Moving forward changes the whole working tree; Scribbles changes
+      // only the project folder, so it stops when more would change.
+      const base =
+        head ??
+        (await this.text(['hash-object', '-t', 'tree', '--stdin'], {
+          input: '',
+        }));
+      const changed = await this.git([
+        'diff',
+        '--no-ext-diff',
+        '--no-renames',
+        '--name-only',
+        '-z',
+        base,
+        target,
+      ]);
+      const paths = changed.stdout
+        .split('\0')
+        .filter((path) => path && !path.startsWith(context.location.prefix));
+      if (paths.length > 0) {
+        return { kind: 'outside', paths };
       }
     }
     const merged = await this.git(['merge', '--ff-only', '--quiet', target], {

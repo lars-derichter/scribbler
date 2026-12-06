@@ -1,0 +1,248 @@
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  addFolder,
+  closeAllEditors,
+  copyFixture,
+  getApi,
+  git,
+  read,
+  removeFolder,
+  type TestApi,
+  waitFor,
+} from '../helpers';
+
+/** Turns on a `git` setting in a project's scribbles.yaml. */
+function setting(dir: string, line: string): void {
+  fs.appendFileSync(path.join(dir, 'scribbles.yaml'), `git:\n  ${line}\n`);
+}
+
+/** A bare remote next to `dir` that `dir`'s main tracks, and a clone of it. */
+function remoteFor(dir: string): { remote: string; other: string } {
+  const base = path.dirname(dir);
+  const remote = path.join(base, 'remote.git');
+  const other = path.join(base, 'laptop');
+  git(base, 'init', '-q', '--bare', '-b', 'main', remote);
+  git(dir, 'remote', 'add', 'origin', remote);
+  git(dir, 'push', '-q', '-u', 'origin', 'main');
+  git(base, 'clone', '-q', remote, other);
+  return { remote, other };
+}
+
+/** Makes a change on the other computer and sends it. */
+function changeElsewhere(other: string, text: string, subject: string): void {
+  git(other, 'pull', '-q', '--ff-only');
+  fs.writeFileSync(path.join(other, 'draft', 'calm.md'), text);
+  git(other, 'commit', '-q', '-am', subject);
+  git(other, 'push', '-q');
+}
+
+suite('Save points: sending save points to a remote', () => {
+  let api: TestApi;
+  let dir: string;
+  let remote: string;
+  let other: string;
+  const key = () => vscode.Uri.file(dir).toString();
+  const remoteSubject = () => git(remote, 'log', '-1', '--format=%s', 'main');
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    setting(dir, 'pushOnSavePoint: true');
+    await addFolder(dir);
+    await vscode.commands.executeCommand(
+      'scribbles.startTrackingHistory',
+      key(),
+    );
+    await api.idle();
+    ({ remote, other } = remoteFor(dir));
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('a save point goes to the remote right away', async () => {
+    fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), 'More.\n');
+    await api.idle();
+    api.prompter.queue('Sent', '');
+    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    await api.idle();
+    assert.equal(remoteSubject(), 'Sent');
+    assert.equal(
+      git(remote, 'rev-parse', 'main'),
+      git(dir, 'rev-parse', 'HEAD'),
+    );
+    assert.equal(api.messages.at(-1)?.text, 'Sent the save point to origin');
+  });
+
+  test('autosave never sends anything', async () => {
+    fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), 'Even more.\n');
+    await api.idle();
+    assert.equal((await api.git.autosave(dir)).kind, 'saved');
+    await api.idle();
+    assert.equal(remoteSubject(), 'Sent');
+  });
+
+  test('a remote with newer changes refuses it, and nothing is forced', async () => {
+    changeElsewhere(other, '# Calm\n\nThe laptop.\n', 'From the laptop');
+    const head = () => git(dir, 'rev-parse', 'HEAD');
+    api.prompter.queue('Local', '');
+    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    await api.idle();
+    assert.equal(remoteSubject(), 'From the laptop');
+    const message = api.messages.at(-1);
+    assert.equal(message?.level, 'warning');
+    assert.match(message?.text ?? '', /^origin has newer changes/);
+    assert.deepEqual(message?.actions, ['Get Latest Changes', 'Show Output']);
+
+    const before = head();
+    await api.pressMessageButton('Get Latest Changes');
+    await api.idle();
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /both have save points that the other doesn't have/,
+    );
+    assert.equal(head(), before);
+    assert.match(read(path.join(dir, 'draft', 'calm.md')), /Even more\./);
+  });
+});
+
+suite('Save points: getting the latest changes on open', () => {
+  let api: TestApi;
+  let dir: string;
+  let second: string;
+  let other: string;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    setting(dir, 'pullOnOpen: true');
+    git(dir, 'init', '-q', '-b', 'main');
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'Start');
+    ({ other } = remoteFor(dir));
+    second = path.join(path.dirname(dir), 'second');
+    git(
+      path.dirname(dir),
+      'clone',
+      '-q',
+      path.join(path.dirname(dir), 'remote.git'),
+      second,
+    );
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+    await removeFolder(second);
+  });
+
+  test('opening the project moves it forward to the remote', async () => {
+    changeElsewhere(other, '# Calm\n\nWritten on the laptop.\n', 'Laptop');
+    await addFolder(dir);
+    await waitFor(() => git(dir, 'log', '-1', '--format=%s') === 'Laptop');
+    await api.idle();
+    assert.equal(
+      read(path.join(dir, 'draft', 'calm.md')),
+      '# Calm\n\nWritten on the laptop.\n',
+    );
+    assert.equal(git(dir, 'status', '--porcelain'), '');
+    assert.equal(api.git.state(dir)?.entries[0]?.name, 'Laptop');
+    assert.ok(
+      api.messages.some(
+        (message) => message.text === 'Got the latest changes from origin',
+      ),
+    );
+  });
+
+  test('diverged histories change nothing and say why', async () => {
+    fs.writeFileSync(
+      path.join(second, 'draft', 'calm.md'),
+      '# Calm\n\nWritten here.\n',
+    );
+    git(second, 'commit', '-q', '-am', 'Here');
+    changeElsewhere(other, '# Calm\n\nLaptop again.\n', 'Laptop again');
+    const head = git(second, 'rev-parse', 'HEAD');
+    api.messages.length = 0;
+    await addFolder(second);
+    await waitFor(() =>
+      api.messages.some((message) =>
+        /both have save points that the other doesn't have/.test(message.text),
+      ),
+    );
+    const message = api.messages.find((candidate) =>
+      /both have save points/.test(candidate.text),
+    );
+    assert.deepEqual(message?.actions, ['Show Output']);
+    assert.equal(git(second, 'rev-parse', 'HEAD'), head);
+    assert.equal(
+      read(path.join(second, 'draft', 'calm.md')),
+      '# Calm\n\nWritten here.\n',
+    );
+  });
+});
+
+suite('Save points: sending from a project inside a larger repository', () => {
+  let api: TestApi;
+  let dir: string;
+  let remote: string;
+  const key = () => vscode.Uri.file(dir).toString();
+  const save = async (name: string, ...answers: unknown[]) => {
+    fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), `${name}.\n`);
+    await api.idle();
+    api.prompter.queue(name, '', ...answers);
+    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    await api.idle();
+    assert.equal(api.prompter.pending(), 0, 'unused answers');
+  };
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    const repo = path.dirname(dir);
+    remote = `${repo}-remote.git`;
+    setting(dir, 'pushOnSavePoint: true');
+    fs.writeFileSync(path.join(repo, 'code.txt'), 'code\n');
+    git(repo, 'init', '-q', '-b', 'main');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'Code and book');
+    git(repo, 'init', '-q', '--bare', '-b', 'main', remote);
+    git(repo, 'remote', 'add', 'origin', remote);
+    git(repo, 'push', '-q', '-u', 'origin', 'main');
+    await addFolder(dir);
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+    fs.rmSync(remote, { recursive: true, force: true });
+  });
+
+  test('asks before sending the whole repository, until the answer is yes', async () => {
+    const asked = () => api.prompter.asked.length;
+    const before = asked();
+    await save('First', false);
+    assert.equal(asked(), before + 3);
+    assert.match(
+      api.prompter.asked.at(-1) ?? '',
+      /^Send the save points of Basic to origin\?/,
+    );
+    assert.equal(
+      git(remote, 'log', '-1', '--format=%s', 'main'),
+      'Code and book',
+    );
+    assert.match(api.messages.at(-1)?.text ?? '', /stays on this computer/);
+
+    await save('Second', true);
+    assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Second');
+
+    const now = asked();
+    await save('Third');
+    assert.equal(asked(), now + 2, 'asked again');
+    assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Third');
+  });
+});

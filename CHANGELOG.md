@@ -110,6 +110,12 @@ and this project adheres to
   Scribbles, muted. Tooltips list the changed files. A click opens the changes
   of a save point in one multi-file diff; Compare with Current compares a save
   point with the files now.
+- `git: pushOnSavePoint` sends each save point to the remote (never forced; a
+  project inside a larger repository asks first, once per workspace), and
+  `git: pullOnOpen` gets the latest changes when the project opens, only when
+  that changes nothing on this computer but moving forward. **Get Latest
+  Changes** does the same on demand. Diverged histories, changes in the way and
+  sign-in problems change nothing and are explained in plain words.
 
 ### Security
 

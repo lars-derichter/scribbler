@@ -121,7 +121,8 @@ export class GitFeature implements vscode.Disposable {
     return this.track(git.refresh());
   }
 
-  private track(promise: Promise<void>): Promise<void> {
+  /** Counts `promise` as git work, so `idle` waits for it. */
+  track(promise: Promise<void>): Promise<void> {
     this.pending.add(promise);
     void promise.finally(() => this.pending.delete(promise));
     return promise;

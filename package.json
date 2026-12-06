@@ -298,6 +298,12 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.getLatestChanges",
+        "title": "Get Latest Changes",
+        "category": "Scribbles",
+        "icon": "$(cloud-download)"
+      },
+      {
         "command": "scribbles.refreshSavePoints",
         "title": "Refresh Save Points",
         "category": "Scribbles",
@@ -594,6 +600,10 @@
           "when": "scribbles.hasProject"
         },
         {
+          "command": "scribbles.getLatestChanges",
+          "when": "scribbles.hasProject"
+        },
+        {
           "command": "scribbles.showEarlierVersions",
           "when": "scribbles.activeEditorIsScribble"
         },
@@ -647,6 +657,11 @@
           "command": "scribbles.undoLastSavePoint",
           "when": "view == scribbles.savePoints && scribbles.git.ready",
           "group": "2_undo@1"
+        },
+        {
+          "command": "scribbles.getLatestChanges",
+          "when": "view == scribbles.savePoints && scribbles.git.ready",
+          "group": "3_remote@1"
         }
       ],
       "view/item/context": [

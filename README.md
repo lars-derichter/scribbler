@@ -24,8 +24,10 @@ the sidebar.
   the project's metadata, and presets save an export for next time. A preset can
   run pandoc right after, to make a Word document, PDF or EPUB.
 - Save points: a history of the whole project in git, without git commands.
-  Autosave every few minutes, named save points that tidy the autosaves away,
-  and going back to an earlier version of one scribble or the whole project.
+  Autosave every few minutes, named save points that tidy the autosaves away, a
+  timeline of what changed, going back to an earlier version of one scribble or
+  the whole project, and sending save points to a remote to work on two
+  computers.
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.

@@ -805,6 +805,40 @@ describe('the remote', () => {
     expect(read(join(root, 'draft/a.md'))).toBe('unsaved mine\n');
   });
 
+  it('in a larger repository, moves forward only when only the project changed', async () => {
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    const project = await repoWith(
+      root,
+      {
+        'book/scribbles.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
+        'book/draft/a.md': 'one\n',
+        'code.txt': 'code\n',
+      },
+      'book',
+    );
+    git(root, 'remote', 'add', 'origin', remote);
+    git(root, 'push', '-q', '-u', 'origin', 'main');
+    git(other, 'clone', '-q', remote, '.');
+    writeFileSync(join(other, 'book/draft/a.md'), 'two\n');
+    git(other, 'commit', '-q', '-am', 'Book only');
+    git(other, 'push', '-q');
+    expect(await project.pull()).toMatchObject({ kind: 'fastForwarded' });
+    expect(read(join(root, 'book/draft/a.md'))).toBe('two\n');
+
+    writeFileSync(join(other, 'book/draft/a.md'), 'three\n');
+    writeFileSync(join(other, 'code.txt'), 'changed code\n');
+    git(other, 'commit', '-q', '-am', 'Book and code');
+    git(other, 'push', '-q');
+    const head = git(root, 'rev-parse', 'HEAD');
+    expect(await project.pull()).toEqual({
+      kind: 'outside',
+      paths: ['code.txt'],
+    });
+    expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
+    expect(read(join(root, 'code.txt'))).toBe('code\n');
+    expect(read(join(root, 'book/draft/a.md'))).toBe('two\n');
+  });
+
   it('reports a remote it cannot reach', async () => {
     const project = await tracked();
     git(root, 'remote', 'set-url', 'origin', join(root, 'no-such-remote'));

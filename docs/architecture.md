@@ -141,3 +141,20 @@ the sections the selection touches, unsaved editor text first, hands it to
 feature through `Services.log`. A preset's pandoc step (`src/core/pandoc.ts`
 decides whether it runs, `src/extension/export/pandoc.ts` runs it) goes through
 `execFile` without a shell, in the project folder, only in a trusted workspace.
+
+Save points live in `src/extension/git/`. `GitFeature` keeps a `ProjectGit` per
+project, refreshes its `GitState` (the history from `GitProject.history`, the
+number of changed files, why autosave is paused) after saves, file changes,
+window focus and settings changes, and runs no git at all when
+`scribbles.git.enabled` is off or the workspace is untrusted (`gitGate` in
+`src/core/git/history.ts`). Every write goes through `ProjectGit.write`, inside
+`project.run`, so it serializes with outline edits and reloads the project after
+a restore. The autosave timer is a `setInterval` per project. The Save Points
+view (`savePointsView.ts`) and the status bar item (`gitStatusBar.ts`) redraw on
+`GitFeature.onDidChange`; old versions are served read-only from git by a
+`TextDocumentContentProvider` for the `scribbles-git` scheme (`versions.ts`),
+which the diff and multi-file changes editors use. Push and pull
+(`src/extension/commands/remoteCommands.ts`) run in the background with progress
+in the status bar, never block activation, and turn git's errors into plain
+messages; `GIT_TERMINAL_PROMPT=0` makes a missing credential an error instead of
+a hanging prompt.

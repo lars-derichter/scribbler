@@ -145,6 +145,94 @@ after asking. Like a restore, it keeps everything in the history and is itself a
 save point (`Undo "<name>"`); undo it again to get the undone save point back.
 It needs at least two save points.
 
+## Working on two computers
+
+To write on a desktop and a laptop, keep the project in a git repository that
+both can reach, for example a private repository on GitHub, GitLab or a server
+of your own. Setting that up takes git itself, once per computer: create the
+repository on the server, connect the project to it on the first computer
+(`git remote add origin <address>`, then `git push -u origin HEAD`) and copy it
+to the second with `git clone <address>`.
+
+After that, Scribbles can keep the two in step. In `scribbles.yaml`:
+
+```yaml
+git:
+  pushOnSavePoint: true # send every save point to the server
+  pullOnOpen: true # get the latest changes when the project opens
+```
+
+- With `pushOnSavePoint`, every save point you make (and every restore or undo,
+  which are save points too) goes to the server right after. Autosaves stay on
+  your computer until the next save point takes them along.
+- With `pullOnOpen`, opening the project gets what the other computer sent and
+  brings your files up to date, as long as this computer has nothing the server
+  doesn't have. If you have unsaved editors when the project opens, it waits.
+- **Scribbles: Get Latest Changes**, in the Command Palette or the Save Points
+  view's **…** menu, does the same whenever you like.
+
+Both run in the background, with a spinner in the status bar, and give up when
+the server takes too long to answer.
+
+The habit that keeps this simple: make a save point before you leave one
+computer, and let the other one get the latest changes when you start. When that
+goes wrong, Scribbles stops and changes nothing:
+
+- **The server has newer changes**: your save point was not sent, because the
+  other computer sent something first. It is safe on this computer.
+- **Both computers have save points the other doesn't have**: Scribbles doesn't
+  combine two histories. Combining them takes git itself (`git pull`, which may
+  ask you to settle conflicting lines), or a git app such as GitHub Desktop.
+- **Changes in the way**: files on this computer have changes that are not in
+  the history yet, and the latest changes would overwrite them.
+
+**Signing in.** Scribbles never asks for a password: git runs without a
+terminal, so a server that wants one refuses, and Scribbles says so. Set git up
+once to sign in on its own, with a credential helper (Git Credential Manager, or
+the macOS keychain helper that comes with git) or an SSH key, and Scribbles uses
+that.
+
+If the project is a folder inside a larger repository, sending a save point
+sends that repository's whole history, including changes outside the project
+that you made with git. Scribbles asks before the first time in each workspace.
+Getting the latest changes only goes ahead when they change nothing outside the
+project folder.
+
+## What Scribbles never does
+
+- It never forces a send, and never rewrites history that went to a server:
+  autosaves that were sent stay as they are.
+- It never changes, stages or saves files outside the project folder, in the
+  history or on disk.
+- It never deletes anything from the history: going back is a new step.
+- It never combines two histories or settles conflicts for you.
+- It never writes to the `.git` folder itself; it only runs git commands.
+
+## For git users
+
+Each save point is a commit on the current branch with a
+`Scribbles-Save-Point: <project path>` trailer; each autosave has a
+`Scribbles-Autosave: <project path>` trailer. Commits are built with plumbing in
+a temporary index (`read-tree`, `add -A -- <project>`, `write-tree`,
+`commit-tree`) and the branch moves with `update-ref` and the expected old
+value, so a branch that moved meanwhile refuses the write. Your own index is
+only reset for the project's paths.
+
+| In Scribbles                   | In git                                                                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Start Tracking History         | `git init`, a `.gitignore`, the first commit                                                                                 |
+| Autosave                       | a commit of the project folder only, when it changed                                                                         |
+| Create Save Point…             | a commit; the run of unpushed autosaves right below it, if any, is replaced by it (one `update-ref`, no rebase)              |
+| Restore Project / Undo         | an autosave of the current state, then a commit whose project tree is the old one; files updated with `read-tree -m -u`      |
+| Show Earlier Versions…         | `git show <commit>:<file>`, found through the scribble's id in each commit's `scribbles.yaml`                                |
+| Click a save point             | `git diff <previous> <commit> -- <project>`                                                                                  |
+| Send (pushOnSavePoint)         | `git push <remote> HEAD:<upstream>`, never forced                                                                            |
+| Get Latest Changes, pullOnOpen | `git fetch <remote>`, then `git merge --ff-only` when this branch is behind and the incoming changes stay inside the project |
+
+Commits you make yourself show in the Save Points view as "changed outside
+Scribbles". Scribbles refuses to write while a merge, rebase or cherry-pick is
+in progress, on a detached HEAD, or without `user.name` and `user.email`.
+
 ## Turning it off
 
 Set `scribbles.git.enabled` to `false` in your settings to turn off every
