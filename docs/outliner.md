@@ -63,7 +63,9 @@ choose **Reveal in Outline**, or run **Scribbles: Reveal in Outline**.
 
 The new file is named after the title (`The Storm` becomes `the-storm.md`, or
 `the-storm-2.md` when that name is taken) and opens with the cursor below the
-title.
+title. Names that Windows reserves for devices (`con`, `aux`, `nul`, `prn`,
+`com1` to `com9`, `lpt1` to `lpt9`) get `-1`: a scribble titled _Con_ becomes
+`con-1.md`, so the project still opens on Windows.
 
 ## Reorder scribbles
 

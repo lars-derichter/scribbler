@@ -23,7 +23,8 @@ and this project adheres to
 - Click a scribble to open it (double click keeps the editor open). The outline
   follows the active editor (`scribbles.outline.followActiveEditor`);
   `Scribbles: Reveal in Outline` jumps to the current file.
-- New Scribble and New Child Scribble, with file names from the title.
+- New Scribble and New Child Scribble, with file names from the title. Names
+  Windows reserves (`con`, `aux`, `nul`, `com1`, ...) get `-1`.
 - Rename Scribble (F2) changes the title and the file name. Saving a scribble
   with a new title renames its file (`scribbles.autoRenameFiles`).
 - Move to Trash (Delete), Restore from Trash, Delete Permanently and Empty

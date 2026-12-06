@@ -15,9 +15,16 @@ const TRANSLITERATIONS: Record<string, string> = {
 };
 
 /**
+ * Device names Windows reserves: `con.md` can't be created there, whatever
+ * the extension.
+ */
+const RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/;
+
+/**
  * Turns a title into a file-name-safe slug: accents stripped, lowercase ASCII
  * letters and digits, dashes between words, at most 60 characters (cut at a
- * dash when there is one). Falls back to `untitled`.
+ * dash when there is one). Falls back to `untitled`. A name Windows reserves
+ * gets `-1`: `con-1`.
  */
 export function slugify(title: string): string {
   const ascii = title
@@ -28,7 +35,10 @@ export function slugify(title: string): string {
   const slug = truncate(
     ascii.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
   );
-  return slug === '' ? 'untitled' : slug;
+  if (slug === '') {
+    return 'untitled';
+  }
+  return RESERVED.test(slug) ? `${slug}-1` : slug;
 }
 
 function truncate(slug: string): string {

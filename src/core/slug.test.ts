@@ -30,6 +30,30 @@ describe('slugify', () => {
     expect(slugify(title)).toBe(slug);
   });
 
+  it('adds -1 to device names Windows reserves', () => {
+    for (const [title, slug] of [
+      ['Con', 'con-1'],
+      ['AUX', 'aux-1'],
+      ['nul', 'nul-1'],
+      ['PRN!', 'prn-1'],
+      ['COM1', 'com1-1'],
+      ['lpt9', 'lpt9-1'],
+    ]) {
+      expect(slugify(title ?? '')).toBe(slug);
+    }
+    for (const title of [
+      'Console',
+      'Con man',
+      'com10',
+      'com0',
+      'lpt',
+      'Nullify',
+    ]) {
+      expect(slugify(title)).not.toMatch(/-1$/);
+    }
+    expect(slugify('Con man')).toBe('con-man');
+  });
+
   it('cuts long titles at a dash boundary', () => {
     const title =
       'It was a dark and stormy night and the rain fell in torrents except at occasional intervals';
