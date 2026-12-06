@@ -3,6 +3,7 @@ import {
   isRelativeDestination,
   normalizePath,
   rebaseLinks,
+  relativeDestinations,
   relativePath,
 } from './links';
 
@@ -38,6 +39,27 @@ describe('paths', () => {
     );
     expect(relativePath('/p', '/p/draft/a.png')).toBe('draft/a.png');
     expect(relativePath('/p/draft', '/p/draft')).toBe('.');
+  });
+});
+
+describe('relativeDestinations', () => {
+  it('lists relative links, images and references once, not code', () => {
+    const body = [
+      '![Map](img/map.png) [a](a.md#x) [again](a.md#x) [web](https://x.org)',
+      '[top](#top) `[code](code.md)` [ref][r]',
+      '',
+      '    [indented](block.md)',
+      '',
+      '[r]: notes.md',
+      '[unused]: <other file.md>',
+      '',
+    ].join('\n');
+    expect(relativeDestinations(body)).toEqual([
+      'img/map.png',
+      'a.md#x',
+      'notes.md',
+      'other%20file.md',
+    ]);
   });
 });
 

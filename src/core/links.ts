@@ -46,6 +46,35 @@ export function relativePath(from: string, to: string): string {
   return [...up, ...b.slice(common)].join('/') || '.';
 }
 
+/**
+ * The relative destinations of the links, images and reference definitions
+ * in `body`, each once, in order of appearance (references last). Code
+ * spans and code blocks do not count.
+ */
+export function relativeDestinations(body: string): string[] {
+  const env: { references?: Record<string, { href: string }> } = {};
+  const found = new Set<string>();
+  for (const token of md.parse(body, env)) {
+    for (const child of token.children ?? []) {
+      const href =
+        child.type === 'link_open'
+          ? child.attrGet('href')
+          : child.type === 'image'
+            ? child.attrGet('src')
+            : null;
+      if (href !== null && isRelativeDestination(href)) {
+        found.add(href);
+      }
+    }
+  }
+  for (const reference of Object.values(env.references ?? {})) {
+    if (isRelativeDestination(reference.href)) {
+      found.add(reference.href);
+    }
+  }
+  return [...found];
+}
+
 interface Edit {
   line: number;
   start: number;

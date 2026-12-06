@@ -1,0 +1,555 @@
+import { describe, expect, it } from 'vitest';
+import {
+  describeImport,
+  type ImportEntry,
+  type ImportOptions,
+  importNodes,
+  isIgnoredName,
+  isMarkdownName,
+  MANY_FILES,
+  naturalCompare,
+  planDocument,
+  planImport,
+  plannedScribbles,
+  skippedFiles,
+  titleFromName,
+} from './import';
+
+const ROOT = '/home/writer/notes';
+const TARGET = {
+  label: 'Draft',
+  folderPath: '/home/writer/novel/draft',
+  folderLabel: 'draft/',
+};
+
+function file(name: string, text?: string, dir = ROOT): ImportEntry {
+  const entry: ImportEntry = { name, path: `${dir}/${name}`, kind: 'file' };
+  if (text !== undefined) {
+    entry.text = text;
+  }
+  return entry;
+}
+
+function folder(
+  name: string,
+  children: (dir: string) => ImportEntry[],
+  dir = ROOT,
+): ImportEntry {
+  const path = `${dir}/${name}`;
+  return { name, path, kind: 'folder', children: children(path) };
+}
+
+/** A random source that counts up, so ids are predictable. */
+function counter(): () => number {
+  let n = 0;
+  return () => {
+    n = (n + 7) % 36;
+    return n / 36;
+  };
+}
+
+function plan(entries: ImportEntry[], options: Partial<ImportOptions> = {}) {
+  return planImport(entries, {
+    titleMode: 'heading',
+    mode: 'copy',
+    target: TARGET,
+    existingNames: new Set(),
+    takenIds: new Set(),
+    random: counter(),
+    ...options,
+  });
+}
+
+/** Titles, files and nesting: `Title=file(Child=file)`. */
+function shape(result: ReturnType<typeof plan>): string {
+  const write = (scribbles: typeof result.scribbles): string =>
+    scribbles
+      .map(
+        (s) =>
+          `${s.title}=${s.file}${s.children.length > 0 ? `(${write(s.children)})` : ''}`,
+      )
+      .join(' ');
+  return write(result.scribbles);
+}
+
+function textOf(result: ReturnType<typeof plan>, file: string): string {
+  const found = plannedScribbles(result).find((s) => s.file === file);
+  if (!found) {
+    throw new Error(`No scribble ${file}`);
+  }
+  return found.text;
+}
+
+describe('names', () => {
+  it('recognizes markdown and ignored names', () => {
+    for (const name of ['a.md', 'B.MD', 'c.markdown', 'd.Markdown']) {
+      expect(isMarkdownName(name)).toBe(true);
+    }
+    for (const name of ['a.txt', 'md', 'a.mdx', 'a.md.bak']) {
+      expect(isMarkdownName(name)).toBe(false);
+    }
+    for (const name of ['.git', '.obsidian', '.DS_Store', 'node_modules']) {
+      expect(isIgnoredName(name)).toBe(true);
+    }
+    expect(isIgnoredName('notes')).toBe(false);
+  });
+
+  it('sorts naturally', () => {
+    const names = ['10-x.md', '2-x.md', 'B.md', 'a.md', '1-x', 'a.md'];
+    expect([...names].sort(naturalCompare)).toEqual([
+      '1-x',
+      '2-x.md',
+      '10-x.md',
+      'a.md',
+      'a.md',
+      'B.md',
+    ]);
+    expect(naturalCompare('A.md', 'a.md')).not.toBe(0);
+  });
+
+  it('derives titles from names, without numeric prefixes', () => {
+    expect(titleFromName('01-the-storm.md', 'file')).toBe('The storm');
+    expect(titleFromName('01_the_storm.markdown', 'file')).toBe('The storm');
+    expect(titleFromName('1. Opening.md', 'file')).toBe('Opening');
+    expect(titleFromName('2.intro.md', 'file')).toBe('Intro');
+    expect(titleFromName('1984.md', 'file')).toBe('1984');
+    expect(titleFromName('1984 notes.md', 'file')).toBe('1984 notes');
+    expect(titleFromName('1.5 draft.md', 'file')).toBe('1.5 draft');
+    expect(titleFromName('03-.md', 'file')).toBe('03');
+    expect(titleFromName('---.md', 'file')).toBe('Untitled');
+    expect(titleFromName('v1.2', 'folder')).toBe('V1.2');
+    expect(titleFromName('02 - part two', 'folder')).toBe('02 part two');
+  });
+});
+
+describe('planImport', () => {
+  it('orders files and folders together, naturally', () => {
+    const result = plan([
+      file('10-ten.md', '# Ten\n'),
+      folder('2-two', (dir) => [file('a.md', '# A\n', dir)]),
+      file('1-one.md', '# One\n'),
+    ]);
+    expect(shape(result)).toBe('One=one.md Two=two.md(A=a.md) Ten=ten.md');
+  });
+
+  it('takes a folder text from index.md, README.md or _index.md', () => {
+    const result = plan([
+      folder('part-one', (dir) => [
+        file('README.md', '# Readme\n', dir),
+        file('index.md', '# Part One\n\nIntro.\n', dir),
+        file('scene.md', '# Scene\n', dir),
+      ]),
+      folder('part-two', (dir) => [
+        file('readme.markdown', 'About part two.\n', dir),
+        file('_index.md', '# Not this\n', dir),
+      ]),
+      folder('part-three', (dir) => [file('_INDEX.md', '# Three\n', dir)]),
+    ]);
+    expect(shape(result)).toBe(
+      'Part One=part-one.md(Readme=readme.md Scene=scene.md) Three=three.md Part two=part-two.md(Not this=not-this.md)',
+    );
+    expect(textOf(result, 'part-one.md')).toBe('# Part One\n\nIntro.\n');
+    expect(textOf(result, 'part-two.md')).toBe(
+      '# Part two\n\nAbout part two.\n',
+    );
+    expect(result.files).toBe(6);
+  });
+
+  it('gives a folder without index file a new scribble with only a title', () => {
+    const heading = plan([
+      folder('01-chapter_one', (dir) => [file('a.md', '# A\n', dir)]),
+    ]);
+    expect(textOf(heading, 'chapter-one.md')).toBe('# Chapter one\n\n');
+    const [chapter] = heading.scribbles;
+    expect(chapter?.source).toBeUndefined();
+    expect(chapter?.from).toBe('01-chapter_one/');
+    expect(heading.files).toBe(1);
+
+    const frontmatter = plan(
+      [folder('chapter', (dir) => [file('a.md', 'x\n', dir)])],
+      { titleMode: 'frontmatter' },
+    );
+    expect(textOf(frontmatter, 'chapter.md')).toBe(
+      '---\ntitle: Chapter\n---\n\n',
+    );
+  });
+
+  it('skips folders without markdown, at any depth, and reports their files', () => {
+    const result = plan([
+      folder('images', (dir) => [
+        file('map.png', undefined, dir),
+        folder('more', () => [], dir),
+      ]),
+      folder('hidden-only', (dir) => [file('.draft.md', '# H\n', dir)]),
+      folder('deep', (dir) => [
+        folder('deeper', (inner) => [file('x.md', '# X\n', inner)], dir),
+      ]),
+    ]);
+    expect(shape(result)).toBe('Deep=deep.md(Deeper=deeper.md(X=x.md))');
+    expect(result.skipped).toEqual([
+      {
+        path: 'hidden-only/',
+        kind: 'folder',
+        reason: 'no markdown files inside',
+      },
+      { path: 'images/map.png', kind: 'file', reason: 'not markdown' },
+      {
+        path: 'images/more/',
+        kind: 'folder',
+        reason: 'no markdown files inside',
+      },
+      { path: 'images/', kind: 'folder', reason: 'no markdown files inside' },
+    ]);
+    expect(result.hidden).toBe(1);
+    expect(skippedFiles(result)).toBe(1);
+  });
+
+  it('skips other kinds with a reason, hidden ones silently', () => {
+    const result = plan([
+      file('notes.txt'),
+      file('latin1.md'),
+      { ...file('bad.md'), encodingError: true },
+      { ...file('huge.md'), skipped: 'larger than 10 MB' },
+      {
+        name: 'linked',
+        path: `${ROOT}/linked`,
+        kind: 'folder',
+        skipped: 'a link to a folder; Scribbles does not follow links',
+      },
+      file('.DS_Store'),
+      folder('.git', (dir) => [file('HEAD', undefined, dir)]),
+      folder('node_modules', (dir) => [file('readme.md', '# R\n', dir)]),
+      file('ok.md', '# Ok\n'),
+    ]);
+    expect(shape(result)).toBe('Ok=ok.md');
+    expect(result.skipped.map((s) => `${s.path}: ${s.reason}`)).toEqual([
+      'bad.md: not UTF-8',
+      'huge.md: larger than 10 MB',
+      'latin1.md: could not be read',
+      'linked/: a link to a folder; Scribbles does not follow links',
+      'notes.txt: not markdown',
+    ]);
+    expect(result.hidden).toBe(3);
+  });
+
+  describe('titles in heading mode', () => {
+    it('keeps a title heading and adds one from the name', () => {
+      const result = plan([
+        file('01-storm.md', '<!-- note -->\n\n## The Storm\n\nRain.\n'),
+        file('02-calm.md', 'Calm.\n\n# Later heading\n'),
+        file('03_empty.md', ''),
+        file('04-hash.md', '#\n\nText.\n'),
+      ]);
+      expect(shape(result)).toBe(
+        'The Storm=the-storm.md Calm=calm.md Empty=empty.md Hash=hash.md',
+      );
+      expect(textOf(result, 'the-storm.md')).toBe(
+        '<!-- note -->\n\n## The Storm\n\nRain.\n',
+      );
+      expect(textOf(result, 'calm.md')).toBe(
+        '# Calm\n\nCalm.\n\n# Later heading\n',
+      );
+      expect(textOf(result, 'empty.md')).toBe('# Empty\n');
+      expect(textOf(result, 'hash.md')).toBe('# Hash\n\nText.\n');
+      expect(plannedScribbles(result).map((s) => s.titleAdded)).toEqual([
+        false,
+        true,
+        true,
+        true,
+      ]);
+    });
+
+    it('adds the heading below front matter, which stays as it is', () => {
+      const result = plan([
+        file(
+          'a.md',
+          '---\nstatus: draft\n# keep\ntitle: Ignored\n---\nBody.\n',
+        ),
+        file('b.md', '---\nstatus: draft\n---\n'),
+        file('c.md', '---\r\nstatus: draft\r\n---\r\n'),
+      ]);
+      expect(shape(result)).toBe('A=a.md B=b.md C=c.md');
+      expect(textOf(result, 'a.md')).toBe(
+        '---\nstatus: draft\n# keep\ntitle: Ignored\n---\n# A\n\nBody.\n',
+      );
+      expect(textOf(result, 'b.md')).toBe('---\nstatus: draft\n---\n# B\n');
+      expect(textOf(result, 'c.md')).toBe(
+        '---\r\nstatus: draft\r\n---\r\n# C\r\n',
+      );
+    });
+
+    it('keeps the byte order mark and CRLF line endings', () => {
+      const result = plan([
+        file('bom.md', '\uFEFF# Bom\r\n\r\nText.\r\n'),
+        file('crlf-note.md', 'Line one.\r\nLine two.\r\n'),
+        file('bom-plain.md', '\uFEFFText.\n'),
+      ]);
+      expect(textOf(result, 'bom.md')).toBe('\uFEFF# Bom\r\n\r\nText.\r\n');
+      expect(textOf(result, 'crlf-note.md')).toBe(
+        '# Crlf note\r\n\r\nLine one.\r\nLine two.\r\n',
+      );
+      expect(textOf(result, 'bom-plain.md')).toBe(
+        '\uFEFF# Bom plain\n\nText.\n',
+      );
+      const bom = result.scribbles.find((s) => s.file === 'bom.md');
+      expect(bom?.source).toEqual({
+        path: `${ROOT}/bom.md`,
+        text: '\uFEFF# Bom\r\n\r\nText.\r\n',
+      });
+    });
+  });
+
+  describe('titles in frontmatter mode', () => {
+    const frontmatter = { titleMode: 'frontmatter' } as const;
+
+    it('prefers the front matter title, then the heading, then the name', () => {
+      const result = plan(
+        [
+          file('a.md', '---\ntitle: From Front Matter\n---\n# Heading\n'),
+          file('b.md', '# From Heading\n\nText.\n'),
+          file('03-c.md', 'Text.\n'),
+          file('d.md', '---\ntitle: 1984\n---\n'),
+        ],
+        frontmatter,
+      );
+      expect(shape(result)).toBe(
+        'C=c.md From Front Matter=from-front-matter.md From Heading=from-heading.md 1984=1984.md',
+      );
+      expect(textOf(result, 'from-front-matter.md')).toBe(
+        '---\ntitle: From Front Matter\n---\n# Heading\n',
+      );
+      expect(textOf(result, 'from-heading.md')).toBe(
+        '---\ntitle: From Heading\n---\n# From Heading\n\nText.\n',
+      );
+      expect(textOf(result, 'c.md')).toBe('---\ntitle: C\n---\nText.\n');
+    });
+
+    it('keeps other front matter keys, comments, BOM and CRLF', () => {
+      const result = plan(
+        [
+          file(
+            'a.md',
+            '\uFEFF---\r\n# my notes\r\nstatus: draft\r\ntags: [x, y]\r\n---\r\nText.\r\n',
+          ),
+        ],
+        frontmatter,
+      );
+      expect(textOf(result, 'a.md')).toBe(
+        '\uFEFF---\r\n# my notes\r\nstatus: draft\r\ntags: [x, y]\r\ntitle: A\r\n---\r\nText.\r\n',
+      );
+    });
+
+    it('imports unreadable front matter unchanged, with a warning', () => {
+      const result = plan(
+        [
+          file('broken.md', '---\ntitle: [unclosed\n---\nText.\n'),
+          file('open.md', '---\nno closing fence\n'),
+        ],
+        frontmatter,
+      );
+      expect(shape(result)).toBe('Broken=broken.md Open=open.md');
+      expect(textOf(result, 'broken.md')).toBe(
+        '---\ntitle: [unclosed\n---\nText.\n',
+      );
+      expect(plannedScribbles(result).map((s) => s.titleAdded)).toEqual([
+        false,
+        false,
+      ]);
+      expect(result.warnings).toEqual([
+        "broken.md has front matter Scribbles can't read, so its title was not written to it: fix the front matter, then set the title",
+        "open.md has front matter Scribbles can't read, so its title was not written to it: fix the front matter, then set the title",
+      ]);
+    });
+  });
+
+  it('makes file names unique against existing names and each other', () => {
+    const result = plan(
+      [
+        file('a.md', '# The Storm\n'),
+        file('b.md', '# The storm\n'),
+        folder('the-storm', (dir) => [file('c.md', '# Calm\n', dir)]),
+        file('d.md', '# Calm\n'),
+      ],
+      { existingNames: new Set(['The-Storm.md', 'calm.md']) },
+    );
+    expect(shape(result)).toBe(
+      'The Storm=the-storm-2.md The storm=the-storm-3.md Calm=calm-2.md The storm=the-storm-4.md(Calm=calm-3.md)',
+    );
+  });
+
+  it('never makes a hidden file name or one with a path in it', () => {
+    const nasty = [
+      '../../etc/passwd',
+      '.hidden',
+      '..',
+      'a/b\\c',
+      '/absolute',
+      'C:\\Windows',
+      '   ',
+      '.',
+      '\u0000',
+      '…',
+    ];
+    const result = plan(
+      nasty.map((title, i) => file(`n${i}.md`, `# ${title}\n`)),
+    );
+    for (const scribble of plannedScribbles(result)) {
+      expect(scribble.file).toMatch(/^[a-z0-9][a-z0-9-]*\.md$/);
+    }
+    expect(plannedScribbles(result).map((s) => s.file)).toContain(
+      'etc-passwd.md',
+    );
+  });
+
+  it('gives every scribble a new id', () => {
+    const result = plan(
+      [file('a.md', '# A\n'), folder('b', (dir) => [file('c.md', 'C', dir)])],
+      { takenIds: new Set(['draft', 'notes']) },
+    );
+    const ids = plannedScribbles(result).map((s) => s.id);
+    expect(new Set(ids).size).toBe(3);
+    for (const id of ids) {
+      expect(['draft', 'notes']).not.toContain(id);
+    }
+    expect(importNodes(result)).toEqual([
+      { id: ids[0], file: 'a.md' },
+      { id: ids[1], file: 'b.md', children: [{ id: ids[2], file: 'c.md' }] },
+    ]);
+  });
+
+  it('warns about relative links and images that will not resolve', () => {
+    const result = plan([
+      file(
+        'a.md',
+        '# A\n\n![Map](images/map.png) [Other](../other.md) [Web](https://x.org) [Top](#top)\n\n`[code](x.md)`\n',
+      ),
+      file('b.md', '# B\n\n[ref]: notes.md\n\nSee [the notes][ref].\n'),
+      file('c.md', '# C\n\n[x](1.md) [y](2.md) [z](3.md) [w](4.md)\n'),
+      file('d.md', '# D\n\n![Same](same.png)\n', TARGET.folderPath),
+      file('e.md', '# E\n\n[Abs](/x.md)\n'),
+    ]);
+    expect(result.warnings).toEqual([
+      'a.md: the links to images/map.png and ../other.md will not resolve from draft/; copy what they point to or fix the links',
+      'b.md: the link to notes.md will not resolve from draft/; copy what it points to or fix the link',
+      'c.md: the links to 1.md, 2.md, 3.md and 1 more will not resolve from draft/; copy what they point to or fix the links',
+    ]);
+  });
+
+  it('mentions wiki links once, and leaves them as they are', () => {
+    const text = '# A\n\nSee [[Other note]] and [[Third|alias]].\n';
+    const result = plan([
+      file('a.md', text),
+      file('b.md', '# B\n\n[[b]]\n'),
+      file('c.md', '# C\n\n[[\n]]\n'),
+    ]);
+    expect(textOf(result, 'a.md')).toBe(text);
+    expect(result.warnings).toEqual([
+      '2 files use wiki links ([[...]]), which stay as plain text: a.md and b.md',
+    ]);
+    expect(plan([file('a.md', text)]).warnings).toEqual([
+      '1 file uses wiki links ([[...]]), which stay as plain text: a.md',
+    ]);
+  });
+
+  it('warns about lines that look like Scrivenings markers', () => {
+    const result = plan([
+      file('a.md', '# A\n\nText.\n<!-- scribble:old -->\n'),
+      file('b.md', '# B\n\nA scribble is a note.\n'),
+      folder('sub', (dir) => [file('c.md', '# C\r\nx <!--scribble\r\n', dir)]),
+    ]);
+    expect(textOf(result, 'a.md')).toBe(
+      '# A\n\nText.\n<!-- scribble:old -->\n',
+    );
+    expect(result.warnings).toEqual([
+      "a.md can't be shown in Scrivenings until its line 4 is changed: it looks like a Scrivenings marker (<!-- scribble...)",
+      "sub/c.md can't be shown in Scrivenings until its line 2 is changed: it looks like a Scrivenings marker (<!-- scribble...)",
+    ]);
+  });
+});
+
+describe('describing the plan', () => {
+  const entries = () => [
+    folder('chapter', (dir) => [
+      file('index.md', '# Chapter\n', dir),
+      file('a.md', '# A\n', dir),
+      file('b.md', 'B.\n', dir),
+      file('map.png', undefined, dir),
+    ]),
+    folder('ideas', (dir) => [file('x.md', '# X\n', dir)]),
+    file('notes.txt'),
+    file('.DS_Store'),
+  ];
+
+  it('counts files, scribbles, children and skipped files', () => {
+    expect(describeImport(plan(entries()))).toBe(
+      'Import 4 files into Draft as 2 scribbles with 3 children. 2 files will be skipped.',
+    );
+    expect(
+      describeImport(plan([file('a.md', '# A\n')], { mode: 'move' })),
+    ).toBe('Move 1 file into Draft as 1 scribble.');
+    expect(
+      describeImport(
+        plan([folder('f', (dir) => [file('a.md', '# A\n', dir)])], {
+          target: { ...TARGET, label: "'Chapter One'" },
+        }),
+      ),
+    ).toBe("Import 1 file into 'Chapter One' as 1 scribble with 1 child.");
+  });
+
+  it('says when there are many files', () => {
+    const many = Array.from({ length: MANY_FILES + 1 }, (_, i) =>
+      file(`${i}.md`, `# N${i}\n`),
+    );
+    expect(describeImport(plan(many, { random: Math.random }))).toBe(
+      'Import 501 files into Draft as 501 scribbles. That is more than 500 files: check the plan before you go on.',
+    );
+  });
+
+  it('writes the plan as a document', () => {
+    const result = plan([...entries(), file('w.md', 'Text [[wiki]].\n')]);
+    expect(planDocument(result)).toBe(
+      [
+        '# Import plan',
+        '',
+        'Import 5 files into Draft as 3 scribbles with 3 children. 2 files will be skipped.',
+        '',
+        'New files go into draft/; the originals are not changed.',
+        '',
+        '## Scribbles',
+        '',
+        '- Chapter: chapter.md (from chapter/index.md)',
+        '  - A: a.md (from chapter/a.md)',
+        '  - B: b.md (from chapter/b.md, title added)',
+        '- Ideas: ideas.md (from ideas/, new file)',
+        '  - X: x.md (from ideas/x.md)',
+        '- W: w.md (from w.md, title added)',
+        '',
+        '## Skipped',
+        '',
+        '- chapter/map.png: not markdown',
+        '- notes.txt: not markdown',
+        '',
+        'Left out without a mention: 1 hidden file or folder (names that start with a dot, and node_modules).',
+        '',
+        '## Check afterwards',
+        '',
+        '- 1 file uses wiki links ([[...]]), which stay as plain text: w.md',
+        '',
+      ].join('\n'),
+    );
+    expect(planDocument(plan([file('a.md', '# A\n')], { mode: 'move' }))).toBe(
+      [
+        '# Import plan',
+        '',
+        'Move 1 file into Draft as 1 scribble.',
+        '',
+        'The files move into draft/ and get new names; the folders they were in stay where they are.',
+        '',
+        '## Scribbles',
+        '',
+        '- A: a.md (from a.md)',
+        '',
+      ].join('\n'),
+    );
+  });
+});
