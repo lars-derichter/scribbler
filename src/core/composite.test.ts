@@ -530,6 +530,14 @@ describe('restoreFile', () => {
     expect(restoreFile('', 'Words\n')).toBe('Words\n');
   });
 
+  it('starts the body below front matter that ended the file without a line break', () => {
+    const file = '---\ntitle: T\n---';
+    expect(restoreFile(file, 'Hello\n')).toBe('---\ntitle: T\n---\nHello\n');
+    expect(compositeBody(restoreFile(file, 'Hello'))).toBe('Hello');
+    expect(restoreFile(crlf(file), 'Hello')).toBe(`${crlf(file)}\r\nHello`);
+    expect(restoreFile(file, '')).toBe(file);
+  });
+
   it('keeps unreadable front matter as it was', () => {
     const file = '---\nstatus: [oops\n---\nBody\n';
     expect(compositeBody(file)).toBe('Body\n');

@@ -558,7 +558,9 @@ export function planCompositeSave(
  * byte, the body gets the file's line endings, and the file's trailing line
  * break convention holds: a body that ended in a line break still does, one
  * that did not still does not. Text that would open with a `---` fence in a
- * file without front matter gets a blank line in front, so it stays text.
+ * file without front matter gets a blank line in front, so it stays text,
+ * and a body after front matter that ended the file without a line break
+ * starts on a line of its own.
  */
 export function restoreFile(fileText: string, body: string): string {
   const bom = fileText.startsWith(BOM) ? BOM : '';
@@ -581,6 +583,10 @@ export function restoreFile(fileText: string, body: string): string {
   }
   if (prefix === '') {
     next = withoutFrontMatterFence(next, eol === '\r' ? '\n' : eol);
+  } else if (next !== '' && !/[\r\n]$/.test(prefix)) {
+    // Front matter that ends the file without a line break: the body
+    // starts on the line below its closing fence.
+    next = eol + next;
   }
   return bom + prefix + next;
 }
