@@ -178,6 +178,10 @@ suite('Save points: restore and undo', () => {
       api.prompter.asked.at(-1),
       'Undo the save point "Restored "Second""?',
     );
+    assert.equal(
+      api.prompter.details.at(-1),
+      'Your project goes back to how it was at "Restored "Restored "Start""" (+4 words). Everything written since stays in the history: you can restore it.',
+    );
     assert.equal(subjects()[0], 'Undo "Restored "Second""');
     assert.equal(read(file('draft', 'calm.md')), CALM);
     assert.equal(fs.existsSync(file('draft', 'extra.md')), false);

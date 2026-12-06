@@ -1,5 +1,9 @@
 import * as vscode from 'vscode';
-import { formatDate, savePoints } from '../../core/git/history';
+import {
+  formatDate,
+  formatWordDelta,
+  savePoints,
+} from '../../core/git/history';
 import { cleanName } from '../../core/git/parse';
 import { REFUSALS } from '../../core/git/project';
 import { changedFiles, showChanges } from '../git/changesEditor';
@@ -203,9 +207,15 @@ async function undoLastSavePoint(
   if (!last || !previous) {
     throw new UserError(REFUSALS.noEarlierSavePoint);
   }
+  // How many words the writer is about to take out, if git can tell.
+  const delta = await git.words(previous.sha).then(
+    (words) =>
+      formatWordDelta(words - project.projectWords(), vscode.env.language),
+    () => undefined,
+  );
   const confirmed = await services.prompter.confirm({
     message: `Undo the save point "${last.name}"?`,
-    detail: `The project goes back to the save point "${previous.name}". Nothing is lost: "${last.name}" and your current text stay in the history.`,
+    detail: `Your project goes back to how it was at "${previous.name}"${delta ? ` (${delta})` : ''}. Everything written since stays in the history: you can restore it.`,
     action: 'Undo Save Point',
   });
   if (!confirmed) {

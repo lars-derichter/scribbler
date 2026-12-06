@@ -130,6 +130,8 @@ export class QueuedPrompter implements Prompter {
   readonly asked: string[] = [];
   /** The choices of every quick pick shown, in order. */
   readonly picks: { title: string; choices: Choice[] }[] = [];
+  /** The detail text of every confirmation, in order. */
+  readonly details: string[] = [];
 
   /**
    * Queues answers: a string (or undefined to cancel) for input, a boolean
@@ -161,7 +163,11 @@ export class QueuedPrompter implements Prompter {
     return answer;
   }
 
-  async confirm(options: { message: string }): Promise<boolean> {
+  async confirm(options: {
+    message: string;
+    detail: string;
+  }): Promise<boolean> {
+    this.details.push(options.detail);
     return Promise.resolve(this.next(options.message) === true);
   }
 

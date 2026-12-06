@@ -168,9 +168,11 @@ since…**, to see them.
 
 **Scribbles: Undo Last Save Point**, in the Command Palette or the Save Points
 view's **…** menu, takes the project back to the save point before the last one,
-after asking. Like a restore, it keeps everything in the history and is itself a
-save point (`Undo "<name>"`); undo it again to get the undone save point back.
-It needs at least two save points.
+after asking. That also takes out everything you wrote since that earlier save
+point, and the question says so, with how many words that is. Like a restore, it
+keeps everything in the history and is itself a save point (`Undo "<name>"`), so
+you can restore the undone text, or undo again to get the undone save point
+back. It needs at least two save points.
 
 ## Working on two computers
 

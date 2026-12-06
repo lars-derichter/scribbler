@@ -95,6 +95,8 @@ export interface TestApi {
     queue(...answers: unknown[]): void;
     pending(): number;
     asked: string[];
+    /** The detail text of every confirmation. */
+    details: string[];
     /** The choices of every quick pick shown. */
     picks: { title: string; choices: Choice[] }[];
   };
