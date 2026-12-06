@@ -97,7 +97,22 @@ export interface TestApi {
     /** The choices of every quick pick shown. */
     picks: { title: string; choices: Choice[] }[];
   };
-  messages: { level: string; text: string }[];
+  messages: { level: string; text: string; actions?: string[] }[];
+  pressMessageButton(title: string): Promise<void>;
+  lastExport():
+    | {
+        output: string;
+        result: {
+          markdown: string;
+          stats: {
+            scribbles: number;
+            words: number;
+            skipped: { id: string; reason: string }[];
+          };
+          warnings: string[];
+        };
+      }
+    | undefined;
   idle(): Promise<void>;
   changes(): { all: number; words: number };
   projects(): PlainProject[];
@@ -164,6 +179,14 @@ export async function getApi(): Promise<TestApi> {
 }
 
 const FIXTURES = path.resolve(__dirname, '..', 'test', 'e2e', 'fixtures');
+
+/** The text of `test/e2e/goldens/<name>`: expected output. */
+export function golden(name: string): string {
+  return fs.readFileSync(
+    path.resolve(__dirname, '..', 'test', 'e2e', 'goldens', name),
+    'utf8',
+  );
+}
 
 /** Copies a fixture to a new temp folder named after it; returns the path. */
 export function copyFixture(name: string): string {

@@ -222,6 +222,39 @@ describe('compile in heading mode', () => {
   });
 });
 
+describe('the worked example in docs/export-and-pandoc.md', () => {
+  it('gives the output the docs show', () => {
+    const parsed = parseManifest(`sections:
+  - id: draft
+    folder: draft
+    children:
+      - id: p
+        file: part-one.md
+        children:
+          - id: a
+            file: arrival.md
+            children: [{ id: b, file: the-boat.md }]
+          - { id: s, file: the-storm.md }
+`);
+    if (!parsed.ok) {
+      throw new Error('example does not parse');
+    }
+    const text = (t: string): CompileFile => ({ text: t, exists: true });
+    const files = new Map([
+      ['p', text('# Part One\n')],
+      ['a', text('# Arrival\n\n## The harbour\n')],
+      ['b', text('# The Boat\n')],
+      ['s', text('### The Storm\n')],
+    ]);
+    expect(
+      compile({ manifest: parsed.manifest, files, selection: ['draft'] })
+        .markdown,
+    ).toBe(
+      '# Part One\n\n## Arrival\n\n### The harbour\n\n### The Boat\n\n## The Storm\n',
+    );
+  });
+});
+
 describe('compile in frontmatter mode', () => {
   it('generates titles from the front matter and shifts the body', () => {
     const result = run('essays', ['draft']);

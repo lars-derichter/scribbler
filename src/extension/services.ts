@@ -15,6 +15,8 @@ export interface Services {
   readonly outline: OutlineView;
   /** Undo for split and merge. */
   readonly undo: UndoStore;
+  /** The Scribbles output channel. */
+  readonly log: vscode.LogOutputChannel;
   readonly testMode: boolean;
 }
 

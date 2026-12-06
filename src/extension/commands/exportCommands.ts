@@ -1,0 +1,306 @@
+import * as vscode from 'vscode';
+import type { Choice } from '../../core/choices';
+import {
+  defaultOutput,
+  normalizeOutput,
+  relativeTo,
+} from '../../core/exportPaths';
+import { describeSelection, presetOptions } from '../../core/exportPresets';
+import type { ExportPreset } from '../../core/manifest';
+import { defaultSection } from '../../core/project';
+import {
+  type ExportRequest,
+  lastExport,
+  rememberLast,
+  runExport,
+} from '../export/exporter';
+import { UserError } from '../notify';
+import type { OutlineElement } from '../outline/outlineProvider';
+import { MANIFEST_FILE, type Project } from '../project/project';
+import { openManifest } from '../project/projectManager';
+import { pickProject, registerCommand, type Services } from '../services';
+
+const LAST = '$last';
+const SELECTION = '$selection';
+const SECTIONS = '$sections';
+const PRESET = 'preset:';
+
+export function registerExportCommands(services: Services): void {
+  registerCommand(services, 'scribbles.export', () => exportPick(services));
+  registerCommand(services, 'scribbles.exportSelection', (arg, args) => {
+    const elements =
+      arg === undefined
+        ? [...services.outline.visibleSelection]
+        : services.outline.targets(arg, args);
+    return exportSelection(services, elements);
+  });
+  registerCommand(services, 'scribbles.editExportPresets', async (arg) => {
+    const [element] = services.outline.targets(arg);
+    const project = await pickProject(services, element);
+    if (project) {
+      await openManifest(project, await exportsLine(project));
+    }
+  });
+}
+
+/** Export…: a quick pick of the presets and the ad hoc exports. */
+async function exportPick(services: Services): Promise<void> {
+  const visible = services.outline.visibleSelection;
+  const project = await pickProject(services, visible[0]);
+  if (!project) {
+    if (services.manager.list().length === 0) {
+      throw new UserError('Open a Scribbles project to export it.');
+    }
+    return;
+  }
+  const manifest = project.manifest;
+  if (!manifest) {
+    throw new UserError(
+      `Fix the errors in ${MANIFEST_FILE} first, then export again.`,
+    );
+  }
+  const title = (id: string) => project.scribbles.get(id)?.title;
+  const selection = selectionIds(services, project, visible);
+  const choices: Choice[] = [];
+  const last = lastExport(project);
+  if (last) {
+    choices.push({
+      id: LAST,
+      label: 'Run Last Export Again',
+      description: last.label,
+      icon: 'history',
+    });
+  }
+  for (const preset of manifest.exports) {
+    choices.push({
+      id: PRESET + preset.name,
+      label: preset.name,
+      description: preset.output,
+      detail: presetDetail(
+        preset,
+        describeSelection(manifest, preset.select, title),
+      ),
+      icon: 'export',
+    });
+  }
+  if (selection.length > 0) {
+    choices.push({
+      id: SELECTION,
+      label: 'Export Selection',
+      description: describeSelection(manifest, selection, title),
+      icon: 'list-selection',
+    });
+  }
+  choices.push({
+    id: SECTIONS,
+    label: 'Export Sections…',
+    description: 'Pick the sections to export',
+    icon: 'folder',
+  });
+  const picked = await services.prompter.pick(choices, {
+    title: 'Export',
+    placeHolder:
+      manifest.exports.length > 0
+        ? 'Pick an export preset, or what to export'
+        : 'Pick what to export (save an export as a preset to find it here)',
+  });
+  if (!picked) {
+    return;
+  }
+  if (picked.id === LAST && last) {
+    await runAgain(services, project, last);
+  } else if (picked.id === SELECTION) {
+    await exportAdHoc(services, project, selection, 'Selection');
+  } else if (picked.id === SECTIONS) {
+    await exportSections(services, project);
+  } else if (picked.id.startsWith(PRESET)) {
+    await exportPreset(services, project, picked.id.slice(PRESET.length));
+  }
+}
+
+/** The line under a preset in the quick pick. */
+function presetDetail(preset: ExportPreset, selects: string): string {
+  return preset.pandoc ? `${selects} · then pandoc` : selects;
+}
+
+/** Export Selection: the outline's selected scribbles and sections. */
+async function exportSelection(
+  services: Services,
+  elements: readonly OutlineElement[],
+): Promise<void> {
+  const exportable = elements.filter(
+    (element) => element.kind === 'scribble' || element.kind === 'section',
+  );
+  const keys = new Set(exportable.map((element) => element.projectKey));
+  if (keys.size > 1) {
+    throw new UserError(
+      'The selected scribbles belong to different projects. Select scribbles and sections of one project to export.',
+    );
+  }
+  const [first] = exportable;
+  const project = first && services.outline.provider.project(first);
+  if (!project) {
+    throw new UserError(
+      'Select scribbles or sections in the outline to export.',
+    );
+  }
+  await exportAdHoc(
+    services,
+    project,
+    selectionIds(services, project, exportable),
+    'Selection',
+  );
+}
+
+/** Section and scribble ids of the selected elements of `project`. */
+function selectionIds(
+  services: Services,
+  project: Project,
+  elements: readonly OutlineElement[],
+): string[] {
+  return elements.flatMap((element) => {
+    if (services.outline.provider.project(element) !== project) {
+      return [];
+    }
+    if (element.kind === 'scribble') {
+      return [element.nodeId];
+    }
+    return element.kind === 'section' ? [element.sectionId] : [];
+  });
+}
+
+/** Export Sections…: pick sections, Draft preselected. */
+async function exportSections(
+  services: Services,
+  project: Project,
+): Promise<void> {
+  const sections = (project.manifest?.sections ?? []).filter(
+    (section) => section.kind !== 'trash',
+  );
+  const preselected = defaultSection(sections)?.id;
+  const picked = await services.prompter.pickMany(
+    sections.map((section) => ({
+      id: section.id,
+      label: section.title,
+      description: `${section.folder}/`,
+      current: section.id === preselected,
+    })),
+    { title: 'Export Sections', placeHolder: 'Pick the sections to export' },
+  );
+  if (!picked || picked.length === 0) {
+    return;
+  }
+  await exportAdHoc(
+    services,
+    project,
+    picked.map((choice) => choice.id),
+    picked.map((choice) => choice.label).join(', '),
+  );
+}
+
+/** An export without a preset: asks where to write it. */
+async function exportAdHoc(
+  services: Services,
+  project: Project,
+  select: string[],
+  label: string,
+): Promise<void> {
+  const folder = project.folder.uri;
+  const suggested = vscode.Uri.joinPath(
+    folder,
+    ...defaultOutput(project.title).split('/'),
+  );
+  const output = await services.prompter.saveFile({
+    title: `Export ${label}`,
+    saveLabel: 'Export',
+    defaultUri: suggested,
+    filters: { Markdown: ['md'] },
+  });
+  if (!output) {
+    return;
+  }
+  const request: ExportRequest = {
+    label,
+    select,
+    output,
+    options: {},
+  };
+  const relative =
+    output.scheme === folder.scheme && output.authority === folder.authority
+      ? relativeTo(folder.path, output.path)
+      : undefined;
+  if (relative !== undefined) {
+    request.relative = relative;
+  }
+  await runExport(services, project, request);
+  rememberLast(project, request);
+}
+
+/** Runs the preset `name` from the project's manifest. */
+async function exportPreset(
+  services: Services,
+  project: Project,
+  name: string,
+): Promise<void> {
+  const preset = project.manifest?.exports.find((p) => p.name === name);
+  if (!preset) {
+    throw new UserError(
+      `There is no export preset '${name}' in ${MANIFEST_FILE} anymore.`,
+      [
+        {
+          title: 'Edit Export Presets',
+          run: () =>
+            vscode.commands.executeCommand('scribbles.editExportPresets'),
+        },
+      ],
+    );
+  }
+  const request = presetRequest(project, preset);
+  await runExport(services, project, request);
+  rememberLast(project, request);
+}
+
+/** The request for a preset; refuses an output outside the project. */
+export function presetRequest(
+  project: Project,
+  preset: ExportPreset,
+): ExportRequest {
+  const relative = normalizeOutput(preset.output);
+  if (relative === undefined) {
+    throw new UserError(
+      `The output of the export preset '${preset.name}' must be a path inside the project folder, such as build/book.md.`,
+      [{ title: 'Open Manifest', run: () => openManifest(project) }],
+    );
+  }
+  return {
+    label: preset.name,
+    presetName: preset.name,
+    select: [...preset.select],
+    output: vscode.Uri.joinPath(project.folder.uri, ...relative.split('/')),
+    relative,
+    options: presetOptions(preset),
+  };
+}
+
+/** Run Last Export Again: a preset is read again from the manifest. */
+async function runAgain(
+  services: Services,
+  project: Project,
+  last: ExportRequest,
+): Promise<void> {
+  if (last.presetName !== undefined) {
+    await exportPreset(services, project, last.presetName);
+    return;
+  }
+  await runExport(services, project, last);
+}
+
+/** The 1-based line of `exports:` in the manifest, if there is one. */
+async function exportsLine(project: Project): Promise<number | undefined> {
+  const document = await vscode.workspace.openTextDocument(project.manifestUri);
+  const index = document
+    .getText()
+    .split(/\r?\n/)
+    .findIndex((line) => line.startsWith('exports:'));
+  return index >= 0 ? index + 1 : undefined;
+}

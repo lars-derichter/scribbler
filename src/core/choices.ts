@@ -22,6 +22,8 @@ export interface Choice {
   id: string;
   label: string;
   description?: string;
+  /** A second line, for quick picks that need one. */
+  detail?: string;
   /** Codicon id. */
   icon?: string;
   /** ThemeColor id for the icon. */

@@ -1,0 +1,208 @@
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  addFolder,
+  closeAllEditors,
+  copyFixture,
+  getApi,
+  golden,
+  read,
+  removeFolder,
+  type TestApi,
+} from '../helpers';
+
+suite('Export', () => {
+  let api: TestApi;
+  let dir: string;
+
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const element = (id: string) => api.element(dir, id);
+  const lastMessage = () => api.messages[api.messages.length - 1];
+  const run = (command: string, ...args: unknown[]) =>
+    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+  /** Export… with these answers queued; checks that all were used. */
+  const exportWith = async (...answers: unknown[]) => {
+    api.prompter.queue(...answers);
+    await run('export');
+    assert.equal(api.prompter.pending(), 0, 'unused answers');
+  };
+  const lastPick = () => api.prompter.picks[api.prompter.picks.length - 1];
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('export');
+    await addFolder(dir);
+    await run('outline.focus');
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  setup(async () => {
+    // Export… from the palette acts on the project of the outline's
+    // selection.
+    await closeAllEditors();
+    await api.select(dir, 'draft');
+  });
+
+  test('a preset writes the golden output and reports what it did', async () => {
+    await exportWith('preset:Manuscript');
+    assert.equal(read(file('build', 'manuscript.md')), golden('manuscript.md'));
+    const message = lastMessage();
+    assert.equal(
+      message?.text,
+      'Exported 5 scribbles (39 words) to build/manuscript.md',
+    );
+    assert.deepEqual(message?.actions, [
+      'Open',
+      'Reveal in Explorer',
+      'Show Details',
+    ]);
+    assert.deepEqual(api.lastExport()?.result.stats.skipped, [
+      { id: 'cut', reason: 'excluded' },
+    ]);
+  });
+
+  test('the quick pick lists presets, last export and ad hoc exports', async () => {
+    await exportWith(undefined);
+    const choices = lastPick()?.choices ?? [];
+    assert.equal(choices[0]?.label, 'Run Last Export Again');
+    assert.equal(choices[0]?.description, 'Manuscript');
+    const preset = choices.find((choice) => choice.label === 'Manuscript');
+    assert.equal(preset?.description, 'build/manuscript.md');
+    const docx = choices.find((choice) => choice.label === 'Manuscript docx');
+    assert.equal(
+      (docx as { detail?: string } | undefined)?.detail,
+      'Draft · then pandoc',
+    );
+    assert.equal(choices.at(-1)?.label, 'Export Sections…');
+  });
+
+  test('Run Last Export Again writes again, with unsaved text', async () => {
+    fs.rmSync(file('build'), { recursive: true, force: true });
+    const document = await vscode.workspace.openTextDocument(
+      file('draft', 'the-storm.md'),
+    );
+    const editor = await vscode.window.showTextDocument(document);
+    await editor.edit((edit) =>
+      edit.insert(new vscode.Position(2, 0), 'Unsaved words here.\n\n'),
+    );
+    await exportWith('$last');
+    assert.match(
+      read(file('build', 'manuscript.md')),
+      /## The Storm\n\nUnsaved words here\.\n\nThree days of wind\.\n$/,
+    );
+    await vscode.commands.executeCommand(
+      'workbench.action.revertAndCloseActiveEditor',
+    );
+  });
+
+  test('an output path inside a section folder is refused', async () => {
+    await exportWith('preset:Into the draft');
+    assert.match(
+      lastMessage()?.text ?? '',
+      /^The export can't go into draft\/, the folder of the section Draft/,
+    );
+    assert.equal(fs.existsSync(file('draft', 'compiled.md')), false);
+  });
+
+  test('Export Selection exports the selection and saves it as a preset', async () => {
+    const output = vscode.Uri.file(file('out', 'selection.md'));
+    api.prompter.queue(output);
+    await run('exportSelection', element('ch2'), [
+      element('ch2'),
+      element('sc2'),
+    ]);
+    assert.equal(api.prompter.pending(), 0);
+    assert.equal(
+      read(output.fsPath),
+      [
+        '---',
+        'title: "The Lighthouse: A Novel"',
+        "author: Anna O'Brien",
+        'lang: en-GB',
+        '---',
+        '',
+        '# The Keeper',
+        '',
+        'He does not wave.',
+        '',
+        '## His hands',
+        '',
+        'Tar under the nails.',
+        '',
+        '# The Storm',
+        '',
+        'Three days of wind.',
+        '',
+      ].join('\n'),
+    );
+    assert.deepEqual(lastMessage()?.actions, [
+      'Open',
+      'Reveal in Explorer',
+      'Save as Preset…',
+    ]);
+
+    api.prompter.queue('Two scenes');
+    await api.pressMessageButton('Save as Preset…');
+    assert.equal(api.prompter.pending(), 0);
+    await api.idle();
+    assert.match(
+      read(file('scribbles.yaml')),
+      /\n {2}- \{ name: Two scenes, select: \[ch2, sc2\], output: out\/selection\.md \}\n/,
+    );
+    await exportWith(undefined);
+    assert.equal(lastPick()?.choices[0]?.description, 'Two scenes');
+    assert.ok(
+      lastPick()?.choices.some((choice) => choice.id === 'preset:Two scenes'),
+    );
+  });
+
+  test('Export Sections preselects Draft', async () => {
+    const output = vscode.Uri.file(file('build', 'sections.md'));
+    await exportWith('$sections', ['draft', 'notes'], output);
+    const sections = lastPick()?.choices ?? [];
+    assert.deepEqual(
+      sections.map((choice) => [choice.id, choice.current === true]),
+      [
+        ['draft', true],
+        ['notes', false],
+      ],
+    );
+    const result = api.lastExport()?.result;
+    assert.equal(result?.stats.scribbles, 5);
+    assert.ok(result?.stats.skipped.some((skip) => skip.id === 'n1'));
+  });
+
+  test('an ad hoc export cannot overwrite a scribble', async () => {
+    const before = read(file('draft', 'the-boat.md'));
+    await exportWith(
+      '$sections',
+      ['draft'],
+      vscode.Uri.file(file('draft', 'the-boat.md')),
+    );
+    assert.match(
+      lastMessage()?.text ?? '',
+      /would overwrite the scribble draft\/the-boat\.md/,
+    );
+    assert.equal(read(file('draft', 'the-boat.md')), before);
+  });
+
+  test('Edit Export Presets opens the manifest at exports', async () => {
+    await run('editExportPresets', element('draft'));
+    const editor = vscode.window.activeTextEditor;
+    assert.equal(
+      editor?.document.uri.fsPath,
+      vscode.Uri.file(file('scribbles.yaml')).fsPath,
+    );
+    assert.ok(
+      editor?.document
+        .lineAt(editor.selection.active.line)
+        .text.startsWith('exports:'),
+    );
+  });
+});

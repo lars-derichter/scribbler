@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { ClickTracker } from '../core/clicks';
+import { registerExportCommands } from './commands/exportCommands';
 import { registerFileCommands } from './commands/fileCommands';
 import { registerMergeCommands } from './commands/mergeCommands';
 import { registerMetadataCommands } from './commands/metadataCommands';
@@ -28,13 +29,17 @@ export async function activate(
   const prompter = testMode ? new QueuedPrompter() : windowPrompter;
   const manager = new ProjectManager();
   const outline = new OutlineView(manager, testMode);
-  context.subscriptions.push(manager, outline);
+  // One output channel for the whole extension: export results, refused
+  // Inspector messages.
+  const log = vscode.window.createOutputChannel('Scribbles', { log: true });
+  context.subscriptions.push(manager, outline, log);
   const services: Services = {
     context,
     manager,
     prompter,
     outline,
     undo: new UndoStore(),
+    log,
     testMode,
   };
 
@@ -59,12 +64,14 @@ export async function activate(
   registerSplitCommands(services);
   registerMergeCommands(services);
   registerUndoCommands(services);
+  registerExportCommands(services);
   const inspector = new InspectorView(
     context.extensionUri,
     manager,
     outline,
     scribbleActions,
     testMode,
+    log,
   );
   const statusBar = new WordCountStatusBar(
     manager,

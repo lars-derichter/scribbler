@@ -233,6 +233,22 @@
         "command": "scribbles.removeMetaKey",
         "title": "Remove Status or Label from Scribble",
         "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.export",
+        "title": "Export…",
+        "category": "Scribbles",
+        "icon": "$(export)"
+      },
+      {
+        "command": "scribbles.exportSelection",
+        "title": "Export Selection…",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.editExportPresets",
+        "title": "Edit Export Presets",
+        "category": "Scribbles"
       }
     ],
     "viewsContainers": {
@@ -425,6 +441,18 @@
         {
           "command": "scribbles.removeMetaKey",
           "when": "false"
+        },
+        {
+          "command": "scribbles.export",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.exportSelection",
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section)"
+        },
+        {
+          "command": "scribbles.editExportPresets",
+          "when": "scribbles.hasProject"
         }
       ],
       "view/title": [
@@ -439,12 +467,22 @@
           "group": "navigation@2"
         },
         {
+          "command": "scribbles.export",
+          "when": "view == scribbles.outline && scribbles.hasProject",
+          "group": "navigation@3"
+        },
+        {
           "command": "scribbles.refreshOutline",
           "when": "view == scribbles.outline && scribbles.hasProject",
           "group": "navigation@9"
         },
         {
           "command": "scribbles.openManifest",
+          "when": "view == scribbles.outline && scribbles.hasProject",
+          "group": "2_manifest"
+        },
+        {
+          "command": "scribbles.editExportPresets",
           "when": "view == scribbles.outline && scribbles.hasProject",
           "group": "2_manifest"
         }
@@ -584,6 +622,16 @@
           "command": "scribbles.removeFromOutline",
           "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
           "group": "0_missing@2"
+        },
+        {
+          "command": "scribbles.exportSelection",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
+          "group": "6_export@1"
+        },
+        {
+          "command": "scribbles.exportSelection",
+          "when": "view == scribbles.outline && viewItem == section",
+          "group": "6_export@1"
         }
       ],
       "editor/context": [

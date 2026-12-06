@@ -47,9 +47,6 @@ export class InspectorView
   synopsisDelayMs = SYNOPSIS_DELAY_MS;
   /** Why each refused webview message was dropped, for tests. */
   readonly dropped: string[] = [];
-  private readonly log = vscode.window.createOutputChannel('Scribbles', {
-    log: true,
-  });
   /** Extra project facts that other features add, such as session words. */
   private readonly decorators: ((
     state: InspectorState,
@@ -62,9 +59,10 @@ export class InspectorView
     private readonly outline: OutlineView,
     private readonly scribbles: ScribbleActions,
     private readonly testMode: boolean,
+    /** The Scribbles output channel, for refused messages. */
+    private readonly log: vscode.LogOutputChannel,
   ) {
     this.disposables.push(
-      this.log,
       vscode.window.registerWebviewViewProvider(INSPECTOR_VIEW, this),
       manager.onDidChange(() => this.update()),
       manager.onDidChangeWords(() => this.update()),

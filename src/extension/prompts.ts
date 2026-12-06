@@ -23,6 +23,16 @@ export interface Prompter {
     choices: readonly Choice[],
     options: { title: string; placeHolder: string },
   ): Promise<Choice | undefined>;
+  /**
+   * A quick pick of several choices; the `current` ones start picked.
+   * Undefined when cancelled.
+   */
+  pickMany(
+    choices: readonly Choice[],
+    options: { title: string; placeHolder: string },
+  ): Promise<Choice[] | undefined>;
+  /** A save dialog: the file to write. */
+  saveFile(options: vscode.SaveDialogOptions): Promise<vscode.Uri | undefined>;
 }
 
 interface ChoiceItem extends vscode.QuickPickItem {
@@ -33,6 +43,9 @@ function pickItem(choice: Choice): ChoiceItem {
   const item: ChoiceItem = { label: choice.label, choice };
   if (choice.description) {
     item.description = choice.description;
+  }
+  if (choice.detail) {
+    item.detail = choice.detail;
   }
   if (choice.icon) {
     item.iconPath = new vscode.ThemeIcon(
@@ -93,6 +106,21 @@ export const windowPrompter: Prompter = {
       quickPick.show();
     });
   },
+  async pickMany(choices, { title, placeHolder }) {
+    const items = choices.map((choice) => ({
+      ...pickItem(choice),
+      picked: choice.current === true,
+    }));
+    const picked = await vscode.window.showQuickPick(items, {
+      title,
+      placeHolder,
+      canPickMany: true,
+    });
+    return picked?.map((item) => item.choice);
+  },
+  async saveFile(options) {
+    return vscode.window.showSaveDialog(options);
+  },
 };
 
 /** Answers prompts from a queue, for e2e tests. */
@@ -105,8 +133,8 @@ export class QueuedPrompter implements Prompter {
 
   /**
    * Queues answers: a string (or undefined to cancel) for input, a boolean
-   * for confirm, a folder name for pickFolder, a Uri for pickFile, a
-   * choice id for pick. A function is called when the question is asked,
+   * for confirm, a folder name for pickFolder, a Uri for pickFile and
+   * saveFile, a choice id for pick, a list of choice ids for pickMany. A function is called when the question is asked,
    * and what it returns is the answer: to change things while a prompt is
    * open.
    */
@@ -171,6 +199,41 @@ export class QueuedPrompter implements Prompter {
       );
     }
     return Promise.resolve(choice);
+  }
+
+  async pickMany(
+    choices: readonly Choice[],
+    options: { title: string; placeHolder: string },
+  ): Promise<Choice[] | undefined> {
+    this.picks.push({
+      title: options.title,
+      choices: choices.map((choice) => ({ ...choice })),
+    });
+    const ids = this.next(options.placeHolder);
+    if (ids === undefined) {
+      return Promise.resolve(undefined);
+    }
+    if (!Array.isArray(ids)) {
+      throw new Error(`Expected a list of choice ids, got ${typeof ids}`);
+    }
+    return Promise.resolve(
+      ids.map((id: unknown) => {
+        const choice = choices.find((candidate) => candidate.id === id);
+        if (!choice) {
+          throw new Error(
+            `No choice '${JSON.stringify(id)}' in ${choices.map((c) => c.id).join(', ')}`,
+          );
+        }
+        return choice;
+      }),
+    );
+  }
+
+  async saveFile(
+    options: vscode.SaveDialogOptions,
+  ): Promise<vscode.Uri | undefined> {
+    const uri = this.next(options.title ?? 'save');
+    return Promise.resolve(uri instanceof vscode.Uri ? uri : undefined);
   }
 
   private next(question: string): unknown {

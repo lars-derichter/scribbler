@@ -1,0 +1,154 @@
+# Export
+
+Export turns the outline, or part of it, into one markdown file that pandoc
+turns into a Word document, a PDF or an e-book. Scribbles writes the headings
+for you: a chapter's title becomes a level 2 heading because it sits below a
+part, whatever level it has in its own file.
+
+## Export something
+
+Run **Scribbles: Export…** from the Command Palette, or click the export icon in
+the outline's title bar. The list offers:
+
+- **Run Last Export Again**, at the top once you exported something in this
+  session.
+- Every **preset** of the project, with its output file and what it selects. A
+  preset is a saved export; see [Presets](#presets).
+- **Export Selection**, when scribbles or sections are selected in the outline.
+  Right-click them and choose **Export Selection…** for the same.
+- **Export Sections…**, to pick one or more sections. The Draft section is
+  picked to start with.
+
+Export Selection and Export Sections ask where to write the file, suggesting
+`build/<project-name>.md` in the project folder. When the export is done, a
+notification says how many scribbles and words went in, with buttons to open the
+file or reveal it in the Explorer. **Save as Preset…** in that notification
+saves what you just did as a preset, so that next time it is one click.
+
+Export uses the text as it is in your editors: unsaved changes go into the
+export, without saving them.
+
+The output file is generated: an export overwrites the previous one. It can't go
+into a section folder (it would show up there as an unlisted scribble), and it
+never overwrites a scribble or `scribbles.yaml`.
+
+## What goes in
+
+- A selected section brings all its scribbles; a selected scribble brings itself
+  and everything below it. The output follows the outline order, whatever order
+  you selected things in, and a scene selected along with its chapter is in it
+  once.
+- Scribbles excluded from export (**Toggle Include in Export**, see
+  [Metadata](metadata.md#exclude-notes-from-export)) are left out, with
+  everything below them.
+- A scribble whose file is missing is left out with a warning; the scribbles
+  below it are not.
+- Front matter and Scrivenings markers are removed. Other HTML comments stay
+  (pandoc leaves them out of most formats).
+- Each scribble is separated from the next by one blank line.
+
+Warnings, and the scribbles that were left out, go to the **Scribbles** output
+channel; the notification then has a **Show Details** button.
+
+## Heading levels
+
+A scribble's title gets the heading level of its depth in the outline: depth 1
+(a scribble directly in the selected section, or a selected scribble itself) is
+level 1, its children level 2, and so on. The headings in a scribble's text move
+along, so they stay below its title.
+
+Take this outline, in a project whose titles come from headings:
+
+```text
+Draft
+└─ Part One          part-one.md:   # Part One
+   ├─ Arrival        arrival.md:    # Arrival     … ## The harbour
+   │  └─ The Boat    the-boat.md:   # The Boat
+   └─ The Storm      the-storm.md:  ### The Storm
+```
+
+Exporting the Draft section gives:
+
+```markdown
+# Part One
+
+## Arrival
+
+### The harbour
+
+### The Boat
+
+## The Storm
+```
+
+Arrival is at depth 2, so its title becomes level 2 and its own `## The harbour`
+moves one level down with it, to level 3. The Storm was written as a level 3
+heading, but it is at depth 2, so it becomes level 2.
+
+The rules in full:
+
+- The title of a scribble at depth _d_ gets level `baseLevel + d - 1`;
+  `baseLevel` is 1 unless a preset says otherwise.
+- When titles come from headings (`titleMode: heading`), the title heading is
+  moved to that level, and every other heading in the file by the same number of
+  levels. A file without a title heading gets one, made from its derived title
+  (the file name), and its headings move as if the title had been level 1.
+- When titles come from front matter (`titleMode: frontmatter`), a heading is
+  made from the `title` in the front matter, and the headings in the text move
+  down as if the title had been level 1.
+- Markdown has six heading levels. A heading that would go deeper stays at level
+  6, and the export warns about it.
+- Headings inside code blocks, block quotes and lists are left alone.
+- With `emit: { 3: false }` in a preset, the titles at depth 3 are left out, for
+  scenes without headings. Their text moves as if the title were there.
+- With `sectionTitles: true`, a selected section's title is a heading at
+  `baseLevel`, and everything below it moves down one level.
+
+## The YAML header
+
+When `scribbles.yaml` has `metadata`, the export starts with a pandoc YAML
+metadata block:
+
+```yaml
+metadata:
+  author: Anna O'Brien
+  lang: en-GB
+```
+
+becomes
+
+```markdown
+---
+title: "The Lighthouse: A Novel"
+author: Anna O'Brien
+lang: en-GB
+---
+```
+
+`title` is the project title unless the metadata sets one. Pandoc uses these
+values for the document's title page, language and properties; see
+[pandoc's metadata variables](https://pandoc.org/MANUAL.html#metadata-variables).
+
+## Presets
+
+Presets live under `exports` in `scribbles.yaml`. **Scribbles: Edit Export
+Presets** opens the file there. A preset with every option:
+
+```yaml
+exports:
+  - name: Manuscript # shown in the Export… list; unique
+    select: [draft] # section and scribble ids, each with its subtree
+    output: build/manuscript.md # relative to the project folder
+    headings:
+      baseLevel: 1 # level of the depth 1 titles (1 to 6)
+      emit: { 3: false } # leave out the titles at depth 3
+      sectionTitles: false # a heading for each selected section
+    yamlHeader: true # true: always, false: never, unset: when there is metadata
+    metadata: # merged over the project's metadata, for this preset
+      subtitle: Second draft
+```
+
+Only `name`, `select` and `output` are required. The ids in `select` are the
+`id`s in the outline part of `scribbles.yaml`; a preset you made with **Save as
+Preset…** has them filled in. The output path must stay inside the project
+folder.

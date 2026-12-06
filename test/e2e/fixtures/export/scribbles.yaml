@@ -1,0 +1,41 @@
+version: 1
+title: "The Lighthouse: A Novel"
+titleMode: heading
+metadata:
+  author: Anna O'Brien
+  lang: en-GB
+defaults: { status: todo, include: true }
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: part1
+        file: part-one.md
+        children:
+          - id: ch1
+            file: arrival.md
+            children:
+              - { id: sc1, file: the-boat.md }
+              - { id: sc2, file: the-keeper.md }
+          - { id: ch2, file: the-storm.md }
+      - { id: cut, file: cut-scene.md }
+  - id: notes
+    title: Notes
+    folder: notes
+    defaults: { include: false }
+    children:
+      - { id: n1, file: characters.md }
+  - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }
+exports:
+  - name: Manuscript
+    select: [draft]
+    output: build/manuscript.md
+    headings: { emit: { 3: false } }
+  - name: Manuscript docx
+    select: [draft]
+    output: build/manuscript-docx.md
+    pandoc: { args: [-o, build/manuscript.docx] }
+  - name: Into the draft
+    select: [draft]
+    output: draft/compiled.md

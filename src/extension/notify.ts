@@ -12,15 +12,56 @@ export class UserError extends Error {
   }
 }
 
+/** A message as shown, for e2e tests: its level, text and button titles. */
+export interface ShownMessage {
+  level: string;
+  text: string;
+  actions?: string[];
+}
+
 /** Every message shown, newest last; read by e2e tests. */
-export const shownMessages: { level: string; text: string }[] = [];
+export const shownMessages: ShownMessage[] = [];
+
+/** The buttons of shown messages, so e2e tests can press them. */
+const messageActions = new WeakMap<
+  ShownMessage,
+  { title: string; run: () => unknown }[]
+>();
+
+/**
+ * Presses the button `title` of the newest message that has one, as the
+ * user would (test hook). Resolves when its action is done.
+ */
+export async function pressMessageButton(title: string): Promise<void> {
+  for (let i = shownMessages.length - 1; i >= 0; i--) {
+    const message = shownMessages[i] as ShownMessage;
+    const action = messageActions
+      .get(message)
+      ?.find((candidate) => candidate.title === title);
+    if (action) {
+      await runAction(action);
+      return;
+    }
+  }
+  throw new Error(`No message has a button '${title}'`);
+}
+
+/** Runs a message button's action; problems are shown, not lost. */
+function runAction(action: { run: () => unknown }): Promise<unknown> {
+  return guard(false, () => action.run());
+}
 
 function show(
   level: 'info' | 'warning' | 'error',
   text: string,
   actions: { title: string; run: () => unknown }[] = [],
 ): void {
-  shownMessages.push({ level, text });
+  const message: ShownMessage = { level, text };
+  if (actions.length > 0) {
+    message.actions = actions.map((action) => action.title);
+    messageActions.set(message, actions);
+  }
+  shownMessages.push(message);
   const titles = actions.map((action) => action.title);
   const promise =
     level === 'info'
@@ -30,7 +71,10 @@ function show(
         : vscode.window.showErrorMessage(text, ...titles);
   // Not awaited: the promise only settles when the message is dismissed.
   void promise.then((picked) => {
-    void actions.find((action) => action.title === picked)?.run();
+    const action = actions.find((candidate) => candidate.title === picked);
+    if (action) {
+      void runAction(action);
+    }
   });
 }
 

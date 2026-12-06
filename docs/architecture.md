@@ -66,6 +66,8 @@ exception) and missing files, removes front matter and Scrivenings markers, and
 sets every title and body heading to the level its depth in the outline asks
 for. A pandoc YAML metadata block from the manifest's `metadata` opens the
 document. It returns the markdown, what it counted and skipped, and warnings.
+**`exportPaths.ts`** decides where an export may write: inside the project, not
+over the manifest or a scribble, not into a section folder.
 **`exportPresets.ts`** turns a preset from the manifest into compile options and
 back, describes what a preset selects, and adds a preset to the manifest.
 
@@ -115,3 +117,10 @@ and only the views that show counts update (the scribble's outline items with
 their ancestors and section, the status bar, the Inspector). Node locations are
 computed once per manifest version (`Project.locate`), and the metadata warnings
 are rebuilt only for files whose status, label or key lines changed.
+
+Export (`src/extension/export/exporter.ts`, commands in
+`src/extension/commands/exportCommands.ts`) reads the text of every scribble in
+the sections the selection touches, unsaved editor text first, hands it to
+`compile` and writes the result with `writeTextAtomic`. Warnings go to the
+**Scribbles** output channel, which `activate` creates once and passes to every
+feature through `Services.log`.

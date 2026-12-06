@@ -1,7 +1,8 @@
 import { writeFaults } from './fsUtil';
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
-import { shownMessages } from './notify';
+import { exportOutcomes } from './export/exporter';
+import { pressMessageButton, shownMessages } from './notify';
 import type { InspectorState } from '../core/inspectorProtocol';
 import type { InspectorView } from './inspector/inspectorView';
 import type { OutlineElement } from './outline/outlineProvider';
@@ -55,7 +56,11 @@ export interface OutlineNode {
 /** What `activate` returns in test mode, for e2e assertions. */
 export interface TestApi {
   readonly prompter: QueuedPrompter;
-  readonly messages: { level: string; text: string }[];
+  readonly messages: { level: string; text: string; actions?: string[] }[];
+  /** Presses a button of the newest message that has it; waits for it. */
+  pressMessageButton(title: string): Promise<void>;
+  /** The output path and compile result of the last export. */
+  lastExport(): { output: string; result: unknown } | undefined;
   /** Waits until pending loads and reloads have finished. */
   idle(): Promise<void>;
   /** How often the model fired a whole change and a words-only change. */
@@ -170,6 +175,9 @@ export function createTestApi(
   return {
     prompter,
     messages: shownMessages,
+    pressMessageButton,
+    lastExport: () =>
+      exportOutcomes.last && structuredClone(exportOutcomes.last),
     idle: () => manager.idle(),
     changes: () => ({ ...changes }),
     projects: () => manager.list().map(plainProject),

@@ -19,6 +19,9 @@ the sidebar.
 - Split a scribble at the cursor (Cmd+Alt+K or Ctrl+Alt+K), with a selection as
   the new title, or into one scribble per heading. Merge selected scribbles into
   one. Both can be undone in one step.
+- Export the outline, a selection or chosen sections to one markdown file, ready
+  for pandoc: heading levels follow the outline, a pandoc YAML header comes from
+  the project's metadata, and presets save an export for next time.
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.
@@ -33,7 +36,8 @@ the sidebar.
 
 More in [Getting started](docs/getting-started.md),
 [The outliner](docs/outliner.md), [Metadata](docs/metadata.md) and
-[Split and merge](docs/split-and-merge.md).
+[Split and merge](docs/split-and-merge.md) and
+[Export](docs/export-and-pandoc.md).
 
 ## Development
 

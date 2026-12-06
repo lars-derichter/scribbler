@@ -73,3 +73,11 @@ and this project adheres to
 - Undo for split and merge: the notification's Undo button or Undo Last Split or
   Merge restores the files and the outline exactly, unless one of them changed
   since.
+- Export…, in the palette and the outline's title bar: run an export preset,
+  export the outline selection (also Export Selection… in the context menu) or
+  picked sections to one markdown file, or run the last export again. Heading
+  levels follow the outline (`baseLevel`, titles left out per depth with `emit`,
+  optional section titles), excluded scribbles are left out, and the project's
+  `metadata` becomes a pandoc YAML header. Unsaved editor text is exported. Save
+  as Preset… keeps an ad hoc export in `scribbles.yaml`; Edit Export Presets
+  opens them. Warnings go to the Scribbles output channel.
