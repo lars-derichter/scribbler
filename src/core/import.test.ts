@@ -123,7 +123,25 @@ describe('names', () => {
     expect(titleFromName('03-.md', 'file')).toBe('03');
     expect(titleFromName('---.md', 'file')).toBe('Untitled');
     expect(titleFromName('v1.2', 'folder')).toBe('V1.2');
-    expect(titleFromName('02 - part two', 'folder')).toBe('02 part two');
+    expect(titleFromName('02 - part two', 'folder')).toBe('Part two');
+  });
+
+  it('keeps a date prefix whole and drops a zero-padded number before a space', () => {
+    expect(titleFromName('2024-05-03-meeting.md', 'file')).toBe(
+      '2024-05-03 meeting',
+    );
+    expect(titleFromName('2024-05-03_meeting_notes.md', 'file')).toBe(
+      '2024-05-03 meeting notes',
+    );
+    expect(titleFromName('2024-05-03 Meeting.md', 'file')).toBe(
+      '2024-05-03 Meeting',
+    );
+    expect(titleFromName('2024-05-03.md', 'file')).toBe('2024-05-03');
+    expect(titleFromName('01 Intro.md', 'file')).toBe('Intro');
+    expect(titleFromName('007 the end', 'folder')).toBe('The end');
+    expect(titleFromName('01 .md', 'file')).toBe('01');
+    expect(titleFromName('1984 notes.md', 'file')).toBe('1984 notes');
+    expect(titleFromName('100 days.md', 'file')).toBe('100 days');
   });
 });
 

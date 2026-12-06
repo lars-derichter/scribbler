@@ -87,8 +87,11 @@ In a project with the default `titleMode: heading`:
   otherwise a title from its file name. That title is written as a level 1
   heading at the top (below the front matter, which stays as it is). For the
   file name, Scribbles drops a number at the start of the name (`01-`, `01_`,
-  `1. `), turns dashes and underscores into spaces and capitalizes the first
-  letter: `01-the-storm.md` becomes _The storm_.
+  `1. `, and `01 ` when it starts with a zero), turns dashes and underscores
+  into spaces and capitalizes the first letter: `01-the-storm.md` becomes _The
+  storm_. A date at the start stays whole (`2024-05-03-meeting.md` becomes
+  _2024-05-03 meeting_), and so does a number that is part of the title
+  (`1984 notes.md`, `100 days.md`).
 
 In a project with `titleMode: frontmatter`, a `title` in the file's front matter
 wins, then a heading that opens the file, then the file name. When the front

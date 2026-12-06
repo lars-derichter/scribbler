@@ -254,14 +254,23 @@ export function naturalCompare(a: string, b: string): number {
 
 /**
  * A title from a file or folder name: without the markdown extension and a
- * numeric prefix (`01-`, `01_`, `1. `), dashes and underscores as spaces,
- * the first letter capitalized. `Untitled` when nothing is left.
+ * numeric prefix (`01-`, `01_`, `1. `, and `01 ` with a leading zero),
+ * dashes and underscores as spaces, the first letter capitalized. An ISO
+ * date at the start stays whole: `2024-05-03-meeting` gives `2024-05-03
+ * meeting`. A number that reads as part of the title stays (`1984 notes`,
+ * `100 days`). `Untitled` when nothing is left.
  */
 export function titleFromName(name: string, kind: 'file' | 'folder'): string {
   const base = kind === 'file' ? name.replace(/\.(?:md|markdown)$/i, '') : name;
   const clean = (text: string) => text.replace(/[-_\s]+/g, ' ').trim();
+  const date = /^\d{4}-\d{2}-\d{2}(?=$|[-_\s])/.exec(base)?.[0];
+  if (date) {
+    return `${date} ${clean(base.slice(date.length))}`.trim();
+  }
   const words =
-    clean(base.replace(/^\d+(?:[-_]+|\.(?:[ \t]+|(?=\D)))/, '')) || clean(base);
+    clean(
+      base.replace(/^(?:\d+(?:[-_]+|\.(?:[ \t]+|(?=\D)))|0\d*[ \t]+)/, ''),
+    ) || clean(base);
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Untitled';
 }
 
