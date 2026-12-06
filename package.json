@@ -298,7 +298,8 @@
           "id": "scribbles.savePoints",
           "name": "Save Points",
           "contextualTitle": "Scribbles",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject",
+          "visibility": "collapsed"
         }
       ]
     },

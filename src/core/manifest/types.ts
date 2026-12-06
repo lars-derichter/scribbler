@@ -130,7 +130,7 @@ export const DEFAULT_STATUSES: readonly StatusDef[] = [
 ];
 
 export const DEFAULT_GIT_SETTINGS: Readonly<GitSettings> = {
-  autosave: false,
+  autosave: true,
   intervalMinutes: 10,
   pushOnSavePoint: false,
   pullOnOpen: false,

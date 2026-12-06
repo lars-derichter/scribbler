@@ -110,13 +110,37 @@ describe('parseManifest', () => {
       exports: [],
       targets: {},
       git: {
-        autosave: false,
+        autosave: true,
         intervalMinutes: 10,
         pushOnSavePoint: false,
         pullOnOpen: false,
       },
       extra: {},
     });
+  });
+
+  it('reads the git settings, with defaults for missing keys', () => {
+    expect(
+      ok(
+        parseManifest(
+          `git: { autosave: false, intervalMinutes: 2.5, pushOnSavePoint: true, pullOnOpen: true }\n${MINIMAL}`,
+        ),
+      ).git,
+    ).toEqual({
+      autosave: false,
+      intervalMinutes: 2.5,
+      pushOnSavePoint: true,
+      pullOnOpen: true,
+    });
+    expect(
+      ok(parseManifest(`git: { pullOnOpen: true }\n${MINIMAL}`)).git,
+    ).toEqual({
+      autosave: true,
+      intervalMinutes: 10,
+      pushOnSavePoint: false,
+      pullOnOpen: true,
+    });
+    expect(ok(parseManifest(`git:\n${MINIMAL}`)).git.autosave).toBe(true);
   });
 
   it('reads project and session targets', () => {

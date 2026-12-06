@@ -109,4 +109,16 @@ suite('Save points: a project inside a larger repository', () => {
     assert.equal(fs.existsSync(path.join(dir, '.git')), false);
     assert.equal(git(repo, 'log', '--format=%s'), 'Code and book');
   });
+
+  test('autosave waits for the first save point in a repository it did not start', async () => {
+    fs.writeFileSync(path.join(dir, 'draft', 'calm.md'), '# Calm\n\nNew.\n');
+    await api.idle();
+    const outcome = await api.git.autosave(dir);
+    assert.equal(outcome.kind, 'paused');
+    assert.equal(
+      outcome.reason,
+      'Autosave starts after your first save point.',
+    );
+    assert.equal(git(repo, 'log', '--format=%s'), 'Code and book');
+  });
 });

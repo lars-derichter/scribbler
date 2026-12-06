@@ -90,6 +90,11 @@ and this project adheres to
   "Start"; a project inside an existing repository uses that one, limited to the
   project folder. `scribbles.git.enabled` turns every git feature off, and in an
   untrusted workspace Scribbles runs no git at all.
+- Autosave: after the first save point, the project's saved changes go into its
+  history every `git.intervalMinutes` (10) when something changed, limited to
+  the project folder (`git.autosave`, now on by default). A status bar item
+  shows when the project was last saved, with what is not in the history yet and
+  why autosave is paused, if it is.
 
 ### Security
 

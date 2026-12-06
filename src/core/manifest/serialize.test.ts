@@ -389,11 +389,11 @@ sections:
 
   it('writes only the changed part of a map missing from the file', () => {
     const output = edit('sections: [{ id: d, folder: d }]\n', (m) => {
-      m.git.autosave = true;
+      m.git.pullOnOpen = true;
       m.defaults.status = 'draft';
     });
     expect(output).toBe(
-      'sections: [{ id: d, folder: d }]\ndefaults: { status: draft }\ngit: { autosave: true }\n',
+      'sections: [{ id: d, folder: d }]\ndefaults: { status: draft }\ngit: { pullOnOpen: true }\n',
     );
   });
 
@@ -656,6 +656,30 @@ describe('createManifest', () => {
     expect(text).toContain(`${line}\n`);
     const result = parseManifest(text);
     expect(result.ok).toBe(true);
+  });
+
+  it('turns autosave on, with every git setting spelled out', () => {
+    const result = parseManifest(createManifest({ title: 'X' }));
+    expect(result.ok && result.manifest.git).toEqual({
+      autosave: true,
+      intervalMinutes: 10,
+      pushOnSavePoint: false,
+      pullOnOpen: false,
+    });
+  });
+
+  it('writes changed git settings in place', () => {
+    const output = edit(createManifest({ title: 'X' }), (m) => {
+      m.git = {
+        autosave: false,
+        intervalMinutes: 5,
+        pushOnSavePoint: true,
+        pullOnOpen: true,
+      };
+    });
+    expect(output).toContain(
+      'git:\n  autosave: false\n  intervalMinutes: 5\n  pushOnSavePoint: true\n  pullOnOpen: true\n',
+    );
   });
 
   it('round-trips without changes', () => {

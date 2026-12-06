@@ -12,6 +12,8 @@ import type { ProjectManager } from './project/projectManager';
 import type { QueuedPrompter } from './prompts';
 import type { WordCountStatusBar } from './statusBar';
 import type { GitFeature } from './git/gitFeature';
+import type { GitStatusBar } from './git/gitStatusBar';
+import type { AutosaveOutcome } from './git/projectGit';
 import type {
   SavePointElement,
   SavePointsProvider,
@@ -61,6 +63,8 @@ export interface OutlineNode {
 /** A project's history state, as plain data. */
 export interface PlainGitState {
   kind: string;
+  /** The project's `git` settings, as last read from the manifest. */
+  autosave: boolean;
   changes: number;
   blocked?: string;
   pending: string[];
@@ -128,6 +132,10 @@ export interface TestApi {
     savePoints(): Promise<OutlineNode[]>;
     /** Waits until no git state is being read. */
     idle(): Promise<void>;
+    /** Runs one tick of the project's autosave timer, now. */
+    autosave(folder: string): Promise<AutosaveOutcome>;
+    /** The save point status bar item. */
+    statusBar(): { visible: boolean; text: string; tooltip: string };
   };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
@@ -152,11 +160,28 @@ export function createTestApi(
     statusBar: WordCountStatusBar;
     git: GitFeature;
     savePoints: SavePointsProvider;
+    gitStatusBar: GitStatusBar;
   },
   setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
-  const { manager, prompter, outline, inspector, statusBar, git, savePoints } =
-    parts;
+  const {
+    manager,
+    prompter,
+    outline,
+    inspector,
+    statusBar,
+    git,
+    savePoints,
+    gitStatusBar,
+  } = parts;
+  const projectGit = (folder: string) => {
+    const project = manager.get(vscode.Uri.file(folder).toString());
+    const found = project && git.get(project);
+    if (!found) {
+      throw new Error(`No project in ${folder}`);
+    }
+    return found;
+  };
   const idle = async () => {
     // Model reloads start git refreshes, and git writes reload the model.
     for (let round = 0; round < 2; round++) {
@@ -258,6 +283,7 @@ export function createTestApi(
         }
         const plain: PlainGitState = {
           kind: state.kind,
+          autosave: project.manifest?.git.autosave ?? true,
           changes: state.changes,
           pending: (state.history?.pending ?? []).map((entry) => entry.sha),
           entries: (state.history?.entries ?? []).map((entry) => ({
@@ -276,6 +302,19 @@ export function createTestApi(
       },
       savePoints: () => plainSavePoints(savePoints),
       idle,
+      autosave: (folder) => projectGit(folder).autosaveNow(),
+      statusBar: () => {
+        gitStatusBar.update();
+        const { tooltip } = gitStatusBar.item;
+        return {
+          visible: gitStatusBar.visible,
+          text: gitStatusBar.item.text,
+          tooltip:
+            tooltip instanceof vscode.MarkdownString
+              ? tooltip.value
+              : (tooltip ?? ''),
+        };
+      },
     },
     inspector: {
       state: () => structuredClone(inspector.state),

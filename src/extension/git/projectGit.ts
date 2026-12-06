@@ -6,6 +6,7 @@ import {
   type RepoLocation,
 } from '../../core/git/project';
 import { GitRefusal } from '../../core/git/runner';
+import { autosavePause } from '../../core/git/status';
 import { DEFAULT_GIT_SETTINGS, type GitSettings } from '../../core/manifest';
 import type { Project } from '../project/project';
 
@@ -25,18 +26,31 @@ export interface GitState {
   blocked?: GitRefusal;
 }
 
+/** What one autosave attempt did. */
+export type AutosaveOutcome =
+  | { kind: 'saved'; sha: string }
+  | { kind: 'nothing' }
+  | { kind: 'paused'; reason: string }
+  | { kind: 'failed'; reason: string };
+
 /**
- * Git for one project in the extension: its state for the views. Writes run inside
+ * Git for one project in the extension: its state for the views, the
+ * autosave timer, and the word counts of its commits. Writes run inside
  * `project.run`, so they never interleave with edits to the project.
  */
 export class ProjectGit implements vscode.Disposable {
   readonly core: GitProject;
   state: GitState = { kind: 'loading', changes: 0 };
+  /** Why the last autosave failed, until one succeeds. */
+  lastAutosaveProblem: string | undefined;
 
   private readonly emitter = new vscode.EventEmitter<void>();
   readonly onDidChange = this.emitter.event;
   private running: Promise<void> | undefined;
   private queued = false;
+  private timer: ReturnType<typeof setInterval> | undefined;
+  private timerMinutes: number | undefined;
+  private readonly wordCache = new Map<string, Promise<number>>();
   private disposed = false;
 
   constructor(
@@ -50,6 +64,7 @@ export class ProjectGit implements vscode.Disposable {
 
   dispose(): void {
     this.disposed = true;
+    this.stopTimer();
     this.emitter.dispose();
   }
 
@@ -74,6 +89,7 @@ export class ProjectGit implements vscode.Disposable {
           return;
         }
         this.state = next;
+        this.armTimer();
         this.emitter.fire();
       } while (this.queued && !this.disposed);
     };
@@ -165,4 +181,103 @@ export class ProjectGit implements vscode.Disposable {
 
   /** Set by the feature: reloads the project's files after a restore. */
   reloadProject: () => Promise<void> = () => Promise.resolve();
+
+  /** The total words of the project in `sha`, counted once per commit. */
+  words(sha: string): Promise<number> {
+    let words = this.wordCache.get(sha);
+    if (!words) {
+      words = this.core.commitWords(sha);
+      words.catch(() => this.wordCache.delete(sha));
+      this.wordCache.set(sha, words);
+    }
+    return words;
+  }
+
+  /** The word count of `sha` if it is known already. */
+  knownWords(sha: string): Promise<number> | undefined {
+    return this.wordCache.get(sha);
+  }
+
+  /** Why autosave does not run now, or undefined when it does. */
+  autosavePause(): string | undefined {
+    const { state } = this;
+    const input: Parameters<typeof autosavePause>[0] = {
+      settings: this.settings,
+      ready: state.kind === 'ready',
+      hasSavePoint: state.history?.lastSavePoint !== undefined,
+    };
+    if (state.blocked) {
+      input.blocked = state.blocked.reason;
+    }
+    return autosavePause(input);
+  }
+
+  /**
+   * One timer tick: commits the project's saved changes as an autosave,
+   * unless autosave is paused or nothing changed. Problems pause it, shown
+   * in the status bar; they are not shown as messages.
+   */
+  async autosaveNow(): Promise<AutosaveOutcome> {
+    await this.refresh();
+    const pause = this.autosavePause();
+    if (pause) {
+      return { kind: 'paused', reason: pause };
+    }
+    if (this.state.changes === 0) {
+      return { kind: 'nothing' };
+    }
+    let outcome: AutosaveOutcome;
+    try {
+      const result = await this.project.run(() => this.core.autosave());
+      this.lastAutosaveProblem = undefined;
+      if (result && !result.indexSynced) {
+        this.log.warn(
+          'Autosave: the commit was made, but git could not update its index for the project; `git status` may show the project as changed until the next save point.',
+        );
+      }
+      outcome = result
+        ? { kind: 'saved', sha: result.sha }
+        : { kind: 'nothing' };
+    } catch (error) {
+      const reason =
+        error instanceof GitRefusal
+          ? error.message
+          : 'The last autosave failed; see the output for details.';
+      if (!(error instanceof GitRefusal)) {
+        this.log.error(
+          `Autosave failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      this.lastAutosaveProblem = reason;
+      outcome = { kind: 'failed', reason };
+    }
+    await this.refresh();
+    return outcome;
+  }
+
+  /** Starts, restarts or stops the timer to match the settings and state. */
+  private armTimer(): void {
+    const { autosave, intervalMinutes } = this.settings;
+    const wanted =
+      autosave && this.state.kind === 'ready' ? intervalMinutes : undefined;
+    if (wanted === this.timerMinutes) {
+      return;
+    }
+    this.stopTimer();
+    if (wanted !== undefined) {
+      this.timerMinutes = wanted;
+      this.timer = setInterval(
+        () => void this.autosaveNow(),
+        Math.max(wanted, 0.1) * 60_000,
+      );
+    }
+  }
+
+  private stopTimer(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+    }
+    this.timer = undefined;
+    this.timerMinutes = undefined;
+  }
 }

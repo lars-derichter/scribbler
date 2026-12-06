@@ -20,6 +20,8 @@ export class GitFeature implements vscode.Disposable {
   readonly onDidChange = this.emitter.event;
   private readonly disposables: vscode.Disposable[] = [];
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+  /** A file watcher per project folder. */
+  private readonly watchers = new Map<string, vscode.Disposable>();
   private readonly pending = new Set<Promise<unknown>>();
   private context = '';
 
@@ -67,6 +69,10 @@ export class GitFeature implements vscode.Disposable {
       git.dispose();
     }
     this.projects.clear();
+    for (const watcher of this.watchers.values()) {
+      watcher.dispose();
+    }
+    this.watchers.clear();
     vscode.Disposable.from(...this.disposables).dispose();
   }
 
@@ -141,6 +147,28 @@ export class GitFeature implements vscode.Disposable {
     );
   }
 
+  /**
+   * Watches the project folder: a saved or changed file changes what is
+   * not in the history yet, and a change to the repository's HEAD or refs
+   * (when the repository is the project folder) changes the history.
+   */
+  private watch(project: Project): vscode.Disposable {
+    const watcher = vscode.workspace.createFileSystemWatcher(
+      new vscode.RelativePattern(project.folder, '**/*'),
+    );
+    const changed = (uri: vscode.Uri) => {
+      const inGit = /\/\.git(\/|$)/.exec(uri.path);
+      if (inGit && !/\/\.git\/(HEAD|refs\/|packed-refs)/.test(uri.path)) {
+        return;
+      }
+      this.schedule(project);
+    };
+    watcher.onDidCreate(changed);
+    watcher.onDidChange(changed);
+    watcher.onDidDelete(changed);
+    return watcher;
+  }
+
   /** Keeps one ProjectGit per project. */
   private sync(): void {
     const keys = new Set(this.manager.list().map((project) => project.key));
@@ -148,6 +176,8 @@ export class GitFeature implements vscode.Disposable {
       if (!keys.has(key)) {
         git.dispose();
         this.projects.delete(key);
+        this.watchers.get(key)?.dispose();
+        this.watchers.delete(key);
       }
     }
     for (const project of this.manager.list()) {
@@ -166,6 +196,7 @@ export class GitFeature implements vscode.Disposable {
         this.emitter.fire(git);
       });
       this.projects.set(project.key, git);
+      this.watchers.set(project.key, this.watch(project));
       void this.track(git.refresh());
     }
     this.updateContext();

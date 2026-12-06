@@ -520,10 +520,12 @@ sections:
 #     headings: { baseLevel: 1 }
 exports: []
 
-# Git save points. Autosave commits changed project files every
-# intervalMinutes; autosaves are squashed into the next named save point.
+# Save points. Autosave keeps changed project files in the history every
+# intervalMinutes (after the first save point); the next named save point
+# replaces those autosaves. pushOnSavePoint sends save points to the remote,
+# pullOnOpen gets the remote's changes when the project opens.
 git:
-  autosave: false
+  autosave: true
   intervalMinutes: 10
   pushOnSavePoint: false
   pullOnOpen: false

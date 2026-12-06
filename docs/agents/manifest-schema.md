@@ -17,7 +17,7 @@ shapes, `parse.ts` for validation and defaults); keep this page in sync with it.
 | `sections`  | list                         | required                    | `{id, title, folder, kind?, defaults?, children}`               |
 | `exports`   | list                         | `[]`                        | Presets: `{name, select, output, headings?, yamlHeader?, ...}`  |
 | `targets`   | map                          | `{}`                        | `project` and `session` word targets, whole numbers above 0     |
-| `git`       | map                          | all off, interval 10        | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`  |
+| `git`       | map                          | see below                   | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`  |
 
 Default statuses: `todo` (To do, `circle-outline`), `draft` (Draft, `edit`),
 `revised` (Revised, `check`), `final` (Final, `pass-filled`). A status without
@@ -32,6 +32,12 @@ entries.
 
 `targets.project` is the word target for all sections except the trash;
 `targets.session` is the number of words to add per day. Both are optional.
+
+`git` holds the save point settings (`src/core/git/`, docs/git-save-points.md):
+`autosave` (default `true`; the timer commits only after the project's first
+save point), `intervalMinutes` (a positive number, default `10`),
+`pushOnSavePoint` and `pullOnOpen` (both `false`). Missing keys get their
+default; a wrong type is an error. `createManifest` writes all four.
 
 Unknown top-level keys are kept (`Manifest.extra`) and written back untouched,
 so a manifest from a newer minor version survives a round trip.

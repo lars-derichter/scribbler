@@ -14,6 +14,7 @@ import { registerSectionCommands } from './commands/sectionCommands';
 import { registerSplitCommands } from './commands/splitCommands';
 import { registerUndoCommands } from './commands/undoCommands';
 import { GitFeature } from './git/gitFeature';
+import { GitStatusBar } from './git/gitStatusBar';
 import { gitHost } from './git/runner';
 import { SAVE_POINTS_VIEW, SavePointsProvider } from './git/savePointsView';
 import { InspectorView } from './inspector/inspectorView';
@@ -96,14 +97,24 @@ export async function activate(
     new SessionTracker(context.workspaceState),
     inspector,
   );
-  context.subscriptions.push(inspector, statusBar);
+  const gitStatusBar = new GitStatusBar(manager, git);
+  context.subscriptions.push(inspector, statusBar, gitStatusBar);
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);
 
   return prompter instanceof QueuedPrompter
     ? createTestApi(
-        { manager, prompter, outline, inspector, statusBar, git, savePoints },
+        {
+          manager,
+          prompter,
+          outline,
+          inspector,
+          statusBar,
+          git,
+          savePoints,
+          gitStatusBar,
+        },
         (now) => {
           clock = now ?? Date.now;
         },

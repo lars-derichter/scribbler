@@ -134,6 +134,10 @@ export interface TestApi {
     state(folder: string): PlainGitState | undefined;
     savePoints(): Promise<OutlineNode[]>;
     idle(): Promise<void>;
+    autosave(
+      folder: string,
+    ): Promise<{ kind: string; sha?: string; reason?: string }>;
+    statusBar(): { visible: boolean; text: string; tooltip: string };
   };
   inspector: {
     state(): InspectorState;
@@ -147,6 +151,7 @@ export interface TestApi {
 /** A project's history state (src/extension/testApi.ts PlainGitState). */
 export interface PlainGitState {
   kind: string;
+  autosave: boolean;
   changes: number;
   blocked?: string;
   pending: string[];
