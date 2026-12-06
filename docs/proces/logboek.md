@@ -61,3 +61,19 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   overschreven bij restore, een commit van de gebruiker opgeslokt door de
   squash) en één beveiligingsprobleem (een repository boven de vertrouwde map).
   Vijftien fix-commits. Zie [mijlpalen/M7-git.md](mijlpalen/M7-git.md).
+- **M8 gepauzeerd en hervat:** na drie van de vijf commit points vroeg Lars om
+  een pauze:
+
+  > Pause when you have the opportunity to do so cleanly. Send this to running
+  > agents as well
+
+  De agent stopte op een commit-grens. Hervat met:
+
+  > Resumé
+
+- **M8 afgerond:** Scrivenings in vijf commits. QC-review met elf bevindingen,
+  waarvan vier met dataverlies of een verkeerde schrijfactie (de herstelactie
+  voor een marker wiste tekst, een undo na een opslag liet tekst verdwijnen).
+  Eén voorstel van de reviewer niet overgenomen (een verplaatste marker
+  weigeren). Elf fix-commits. Zie
+  [mijlpalen/M8-scrivenings.md](mijlpalen/M8-scrivenings.md).
