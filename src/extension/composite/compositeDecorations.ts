@@ -50,6 +50,11 @@ export class CompositeDecorations implements vscode.Disposable {
         }
       }),
       manager.onDidChange(() => this.drawAll()),
+      vscode.workspace.onDidCloseTextDocument((document) => {
+        clearTimeout(this.timers.get(document.uri.toString()));
+        this.timers.delete(document.uri.toString());
+        this.drawn.delete(document.uri.toString());
+      }),
       vscode.languages.registerHoverProvider(selector, {
         provideHover: (document, position) => this.hover(document, position),
       }),

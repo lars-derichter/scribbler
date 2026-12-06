@@ -159,16 +159,18 @@ reloads after a change on disk and a dirty one gets VS Code's "file is newer"
 check, while metadata changes leave it alone. The provider remembers the
 segments of every text it served or saved, and takes as the base of the next
 save the newest one, once the editor holds it without unsaved changes (an undo
-back to an older text never makes that the base). `writeFile` parses, plans and
-writes only the changed scribbles in one `applyEdit` transaction inside
-`project.run`; every refusal is a `UserError` with buttons, and VS Code keeps
-the editor dirty. `compositeDecorations.ts` draws the markers (dimmed, with the
-title and metadata after them) and provides their hover and folding.
-`compositeGuard.ts` parses a view while you type (debounced) against the
-segments `writeFile` would use as its base, turns the parse errors into
-diagnostics, and offers their `fix` as a Restore marker quick fix. A view
-without a known base (unsaved text restored by hot exit) is refused before
-parsing, with a way to copy its text out. `segmentUnderCursor` in
+back to an older text never makes that the base). That state is per view; it is
+dropped 30 seconds after no tab shows the view and VS Code no longer holds its
+document, and changes on disk are passed on only to views still open.
+`writeFile` parses, plans and writes only the changed scribbles in one
+`applyEdit` transaction inside `project.run`; every refusal is a `UserError`
+with buttons, and VS Code keeps the editor dirty. `compositeDecorations.ts`
+draws the markers (dimmed, with the title and metadata after them) and provides
+their hover and folding. `compositeGuard.ts` parses a view while you type
+(debounced) against the segments `writeFile` would use as its base, turns the
+parse errors into diagnostics, and offers their `fix` as a Restore marker quick
+fix. A view without a known base (unsaved text restored by hot exit) is refused
+before parsing, with a way to copy its text out. `segmentUnderCursor` in
 `compositeCommands.ts` maps a cursor to a scribble with `segmentAt` (only the
 ids the view shows); Open Scribble at Cursor, the split redirect in
 `splitCommands.ts`, and the outline follow in `openCommands.ts` use it. The

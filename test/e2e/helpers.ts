@@ -152,6 +152,8 @@ export interface TestApi {
     ): { line: number; id: string; text: string; color: string }[];
     folding(uri: vscode.Uri): { start: number; end: number }[];
     forgetBase(uri: vscode.Uri): void;
+    forgetClosed(): void;
+    knows(uri: vscode.Uri): boolean;
   };
   inspector: {
     state(): InspectorState;

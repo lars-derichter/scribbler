@@ -848,4 +848,21 @@ suite('Scrivenings', () => {
     await api.idle();
     assert.ok(!read(file('draft', 'cut-scene.md')).includes(moved));
   });
+
+  test('a view no tab or document holds is forgotten', async () => {
+    const editor = await open('ch02');
+    const { uri } = editor.document;
+    // The same view under another name, read without an editor.
+    const unseen = uri.with({ path: uri.path.replace(/\.md$/, ' (2).md') });
+    await vscode.workspace.fs.readFile(unseen);
+    assert.ok(api.scrivenings.knows(uri));
+    assert.ok(api.scrivenings.knows(unseen));
+    api.scrivenings.forgetClosed();
+    // In a tab: kept, and saves as before.
+    assert.ok(api.scrivenings.knows(uri));
+    assert.equal(api.scrivenings.knows(unseen), false);
+    await replace(editor, '# Chapter Two', '# Chapter Two\n\nStill known.');
+    assert.ok(await editor.document.save());
+    assert.match(read(file('draft', 'chapter-two.md')), /Still known\./);
+  });
 });

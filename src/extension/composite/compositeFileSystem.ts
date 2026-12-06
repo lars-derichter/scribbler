@@ -102,6 +102,12 @@ interface CompositeState {
 const SERVED_LIMIT = 8;
 
 /**
+ * How long a view's state outlives its last tab: VS Code may report a
+ * close after it opened the same uri again.
+ */
+const FORGET_AFTER_MS = 30_000;
+
+/**
  * The `scribbles-composite` file system: Scrivenings documents, built from
  * the scribbles' files on disk and saved back into them. VS Code treats
  * them as files, so dirty tracking, conflicts and auto-save work as usual;
@@ -123,6 +129,7 @@ export class CompositeFileSystem
     vscode.TextDocumentSaveReason
   >();
   private readonly disposables: vscode.Disposable[] = [];
+  private forgetTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly manager: ProjectManager,
@@ -151,14 +158,72 @@ export class CompositeFileSystem
           this.saveReasons.set(compositeKey(document.uri), reason);
         }
       }),
+      vscode.window.tabGroups.onDidChangeTabs(({ closed }) => {
+        if (closed.length > 0) {
+          this.queueForget();
+        }
+      }),
+      vscode.workspace.onDidCloseTextDocument((document) => {
+        if (isComposite(document.uri)) {
+          this.queueForget();
+        }
+      }),
     );
   }
 
   dispose(): void {
+    clearTimeout(this.forgetTimer);
     for (const state of this.states.values()) {
       clearTimeout(state.timer);
     }
     vscode.Disposable.from(...this.disposables).dispose();
+  }
+
+  private queueForget(): void {
+    clearTimeout(this.forgetTimer);
+    this.forgetTimer = setTimeout(() => this.forgetClosed(), FORGET_AFTER_MS);
+  }
+
+  /**
+   * The views open in a tab (a Compare included) or still held by VS Code
+   * as a document, by composite key. A document VS Code still holds can
+   * show again without being read, so its base must stay.
+   */
+  private openKeys(): Set<string> {
+    const keys = new Set<string>();
+    const add = (uri: vscode.Uri) => {
+      if (parseCompositeUri(uri)) {
+        keys.add(compositeKey(uri));
+      }
+    };
+    for (const tab of vscode.window.tabGroups.all.flatMap((g) => g.tabs)) {
+      if (tab.input instanceof vscode.TabInputText) {
+        add(tab.input.uri);
+      } else if (tab.input instanceof vscode.TabInputTextDiff) {
+        add(tab.input.original);
+        add(tab.input.modified);
+      }
+    }
+    for (const document of vscode.workspace.textDocuments) {
+      add(document.uri);
+    }
+    return keys;
+  }
+
+  /** Drops the state of every view no tab shows any more. */
+  forgetClosed(): void {
+    const open = this.openKeys();
+    for (const [key, state] of this.states) {
+      if (!open.has(key)) {
+        clearTimeout(state.timer);
+        this.states.delete(key);
+      }
+    }
+  }
+
+  /** Test hook: whether the file system keeps state for a view. */
+  knows(uri: vscode.Uri): boolean {
+    return this.states.has(compositeKey(uri));
   }
 
   // -------------------------------------------------------------------------
@@ -377,9 +442,12 @@ export class CompositeFileSystem
     if (isTempFile(baseName(uri)) || /\/\.git(\/|$)/.test(uri.path)) {
       return;
     }
-    for (const state of this.states.values()) {
+    // Only for views a tab shows: a closed one reads the files when it
+    // opens again.
+    const open = this.openKeys();
+    for (const [key, state] of this.states) {
       const project = this.manager.get(state.key.projectKey);
-      if (project && isInside(uri, project.folder.uri)) {
+      if (open.has(key) && project && isInside(uri, project.folder.uri)) {
         this.queueChange(state);
       }
     }

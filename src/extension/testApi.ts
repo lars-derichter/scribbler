@@ -158,6 +158,10 @@ export interface TestApi {
     folding(uri: vscode.Uri): { start: number; end: number }[];
     /** Forgets what a view was read with, as a restart with unsaved text. */
     forgetBase(uri: vscode.Uri): void;
+    /** Drops the state of closed views now, not after the grace period. */
+    forgetClosed(): void;
+    /** Whether the file system keeps state for a view. */
+    knows(uri: vscode.Uri): boolean;
   };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
@@ -362,6 +366,8 @@ export function createTestApi(
     scrivenings: {
       markers: (uri) => composites.decorations.looks(uri),
       forgetBase: (uri) => composites.files.forgetBase(uri),
+      forgetClosed: () => composites.files.forgetClosed(),
+      knows: (uri) => composites.files.knows(uri),
       folding: (uri) => {
         const document = vscode.workspace.textDocuments.find(
           (candidate) => candidate.uri.toString() === uri.toString(),
