@@ -23,7 +23,7 @@ import type { ScribbleNode, TitleMode } from './manifest/types';
 import { getTitleHeading, setTitle } from './markdown';
 import { newScribbleText } from './project';
 import { slugify, uniqueFileName } from './slug';
-import { deepEqual, detectEol } from './util';
+import { deepEqual, detectEol, displaySafe } from './util';
 import { stringifyYaml } from './yamlText';
 
 /**
@@ -61,7 +61,10 @@ export interface ImportEntry {
   children?: ImportEntry[];
 }
 
-/** Where the import goes, for links and messages. */
+/**
+ * Where the import goes, for links and messages. The labels go into
+ * messages as they are: make names in them safe with `displaySafe`.
+ */
 export interface ImportTarget {
   /** How messages name it: `Draft`, or `'Chapter One'` for a scribble. */
   label: string;
@@ -418,7 +421,7 @@ function fromText(
   const broken = brokenLinks(body, parentPath(source.path), context);
   if (broken.length > 0) {
     context.linkWarnings.push(
-      `${source.shown}: the ${broken.length === 1 ? 'link' : 'links'} to ${list(broken)} will not resolve from ${context.options.target.folderLabel}; copy what ${broken.length === 1 ? 'it points' : 'they point'} to or fix the ${broken.length === 1 ? 'link' : 'links'}`,
+      `${source.shown}: the ${broken.length === 1 ? 'link' : 'links'} to ${list(broken.map(displaySafe))} will not resolve from ${context.options.target.folderLabel}; copy what ${broken.length === 1 ? 'it points' : 'they point'} to or fix the ${broken.length === 1 ? 'link' : 'links'}`,
     );
   }
 
@@ -522,12 +525,17 @@ function parentPath(path: string): string {
   return cut <= 0 ? '' : path.slice(0, cut);
 }
 
-/** The entry's path below `base` (the folder of the picked entry). */
+/**
+ * The entry's path below `base` (the folder of the picked entry), safe to
+ * show: names come from anywhere.
+ */
 function displayPath(entry: ImportEntry, base: string): string {
   const prefix = `${base}/`;
-  const relative = entry.path.startsWith(prefix)
-    ? entry.path.slice(prefix.length)
-    : entry.name;
+  const relative = displaySafe(
+    entry.path.startsWith(prefix)
+      ? entry.path.slice(prefix.length)
+      : entry.name,
+  );
   return entry.kind === 'folder' ? `${relative}/` : relative;
 }
 
@@ -613,7 +621,7 @@ export function planDocument(plan: ImportPlan): string {
         notes.push(scribble.source ? 'title added' : 'new file');
       }
       lines.push(
-        `${'  '.repeat(depth)}- ${scribble.title}: ${scribble.file} (${notes.join(', ')})`,
+        `${'  '.repeat(depth)}- ${displaySafe(scribble.title)}: ${scribble.file} (${notes.join(', ')})`,
       );
       write(scribble.children, depth + 1);
     }

@@ -15,6 +15,7 @@ import {
   isIgnoredName,
   isMarkdownName,
 } from '../../core/import';
+import { displaySafe } from '../../core/util';
 import { exists, realPathOf } from '../fsUtil';
 import { MANIFEST_FILE } from '../project/project';
 import { UserError } from '../notify';
@@ -139,7 +140,7 @@ class Reader {
       folder = vscode.Uri.joinPath(folder, '..');
       if (await exists(vscode.Uri.joinPath(folder, MANIFEST_FILE))) {
         throw new UserError(
-          `${name} is inside another Scribbles project (${vscode.workspace.asRelativePath(folder, false)} has its own ${MANIFEST_FILE}). Scribbles doesn't import from one project into another; ${UNCHANGED}`,
+          `${displaySafe(name)} is inside another Scribbles project (${displaySafe(vscode.workspace.asRelativePath(folder, false))} has its own ${MANIFEST_FILE}). Scribbles doesn't import from one project into another; ${UNCHANGED}`,
         );
       }
     }
@@ -208,7 +209,7 @@ class Reader {
         (await relate(uri, this.ownRoot)) === 'same';
       if (depth === 0 && !own) {
         throw new UserError(
-          `${entry.name} is another Scribbles project (it has its own ${MANIFEST_FILE}). Scribbles doesn't import one project into another; ${UNCHANGED}`,
+          `${displaySafe(entry.name)} is another Scribbles project (it has its own ${MANIFEST_FILE}). Scribbles doesn't import one project into another; ${UNCHANGED}`,
         );
       }
       if (depth > 0) {
@@ -241,7 +242,7 @@ class Reader {
   ): Promise<ImportEntry> {
     if (await this.isDirty(uri)) {
       throw new UserError(
-        `${vscode.workspace.asRelativePath(uri, false)} has unsaved changes. Save it, then import again; ${UNCHANGED}`,
+        `${displaySafe(vscode.workspace.asRelativePath(uri, false))} has unsaved changes. Save it, then import again; ${UNCHANGED}`,
       );
     }
     let bytes: Uint8Array;

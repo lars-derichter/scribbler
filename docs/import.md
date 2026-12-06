@@ -66,6 +66,10 @@ scribble that **Create Project** adds.
   `scribbles.yaml` is skipped and listed in the plan. Picking such a folder, or
   a folder inside another project within your project folder, stops the import
   with a message, so a move never takes another project's files.
+- A name or title with line breaks, control characters or invisible direction
+  marks shows each of them as `�` in the plan and in messages, and brackets show
+  with a backslash (`\[draft\]`), so a name can't pass for a line of the plan or
+  a link. The files keep their text.
 
 ## How titles are chosen
 

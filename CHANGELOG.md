@@ -180,3 +180,8 @@ and this project adheres to
 - Section folders whose name starts with a dot (`.git`, `.vscode`) are refused
   in `scribbles.yaml`, and Scribbles refuses any write that a linked section
   folder would carry outside the project folder.
+
+- Names, titles and links from imported files are made safe before they reach a
+  notification, the output channel or the import plan: control characters, line
+  breaks and invisible direction marks show as `�`, and brackets are escaped, so
+  a crafted file name can't forge a line of the plan or a `command:` link.

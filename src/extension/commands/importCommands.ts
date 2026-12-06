@@ -19,6 +19,7 @@ import {
   insertNodes,
   sectionFiles,
 } from '../../core/tree';
+import { displaySafe } from '../../core/util';
 import { listFiles } from '../fsUtil';
 import { type ReadSources, readSources, relate } from '../import/reader';
 import { showInfo, UserError } from '../notify';
@@ -208,9 +209,11 @@ function liveSections(sections: readonly Section[]): Section[] {
 /** How messages name the place: `Draft`, or `'Chapter One'`. */
 function placeLabel(project: LoadedProject, place: ImportPlace): string {
   if (place.parentId !== null) {
-    return `'${project.scribbles.get(place.parentId)?.title ?? place.parentId}'`;
+    return `'${displaySafe(project.scribbles.get(place.parentId)?.title ?? place.parentId)}'`;
   }
-  return project.section(place.sectionId)?.title ?? place.sectionId;
+  return displaySafe(
+    project.section(place.sectionId)?.title ?? place.sectionId,
+  );
 }
 
 /**
@@ -341,7 +344,7 @@ async function importFolderAsProject(
   const [root] = read.entries;
   if (root?.skipped !== undefined) {
     throw new UserError(
-      `Scribbles can't import ${root.name}: it is ${root.skipped}.`,
+      `Scribbles can't import ${displaySafe(root.name)}: it is ${root.skipped}.`,
     );
   }
   // The folder's contents, not the folder itself: it is the project now.
@@ -355,7 +358,7 @@ async function importFolderAsProject(
     planImport(contents.entries, {
       titleMode: manifest.titleMode,
       mode,
-      target: importTarget(draft.title, draftUri, draft),
+      target: importTarget(displaySafe(draft.title), draftUri, draft),
       existingNames,
       takenIds: collectIds(manifest.sections),
     });
@@ -389,7 +392,11 @@ export function importTarget(
   folder: vscode.Uri,
   section: Pick<Section, 'folder'>,
 ): ImportTarget {
-  return { label, folderPath: folder.path, folderLabel: `${section.folder}/` };
+  return {
+    label,
+    folderPath: folder.path,
+    folderLabel: `${displaySafe(section.folder)}/`,
+  };
 }
 
 /**
@@ -517,7 +524,7 @@ export async function writeImport(
           'The section to import into is no longer in the outline. Scribbles changed nothing.',
         );
       }
-      let label = section.title;
+      let label = displaySafe(section.title);
       if (place.parentId !== null) {
         const location = findNode(sections, place.parentId);
         if (location?.sectionId !== section.id) {
@@ -525,7 +532,7 @@ export async function writeImport(
             'The scribble to import into is no longer in that place. Scribbles changed nothing.',
           );
         }
-        label = `'${project.scribbles.get(place.parentId)?.title ?? location.node.file}'`;
+        label = `'${displaySafe(project.scribbles.get(place.parentId)?.title ?? location.node.file)}'`;
       }
       const folder = project.sectionUri(section);
       const plan = planImport(read.entries, {
@@ -562,7 +569,7 @@ export async function writeImport(
         }
         if ((await hashFile(from)) !== hashText(source.text)) {
           throw new UserError(
-            `${vscode.workspace.asRelativePath(from, false)} changed since Scribbles read it. Import again; Scribbles changed nothing.`,
+            `${displaySafe(vscode.workspace.asRelativePath(from, false))} changed since Scribbles read it. Import again; Scribbles changed nothing.`,
           );
         }
         if (scribble.text !== source.text) {
@@ -617,7 +624,11 @@ export async function reportImport(
   project: Project,
   { plan, label, snapshotId }: ImportOutcome,
 ): Promise<void> {
-  logPlan(services, plan, `Imported into ${label} (${project.title})`);
+  logPlan(
+    services,
+    plan,
+    `Imported into ${label} (${displaySafe(project.title)})`,
+  );
   const actions: { title: string; run: () => unknown }[] = [
     {
       title: 'Undo',

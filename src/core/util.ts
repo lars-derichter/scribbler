@@ -53,3 +53,27 @@ export function detectEol(text: string): Eol {
   }
   return text.includes('\r') ? '\r' : '\n';
 }
+
+/**
+ * Control characters, line and paragraph separators, and the invisible
+ * marks that reorder text (bidirectional controls).
+ */
+const UNSAFE_CHARS =
+  /[\p{Cc}\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+
+/**
+ * `text` from outside Scribbles (a file name, a title, a link in an
+ * imported file) made safe to put in a notification, the output channel
+ * or a markdown document. Control characters, line breaks and
+ * bidirectional controls become U+FFFD, so the text can't start a line of
+ * its own (and pass for a line of a plan) or reorder what follows it. `\`,
+ * `[` and `]` are escaped, and so is a `(` right after a `]`: no `](` is
+ * left, which a notification needs to show a link, `command:` links
+ * included.
+ */
+export function displaySafe(text: string): string {
+  return text
+    .replace(UNSAFE_CHARS, '\uFFFD')
+    .replace(/[\\[\]]/g, '\\$&')
+    .replace(/\\\]\(/g, '\\]\\(');
+}

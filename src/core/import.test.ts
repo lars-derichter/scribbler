@@ -572,6 +572,35 @@ describe('describing the plan', () => {
     ).toBe("Import 1 file into 'Chapter One' as 1 scribble with 1 child.");
   });
 
+  it('keeps names and titles from forging plan lines or links', () => {
+    const result = plan([
+      file(
+        'x\n## Skipped\n- evil.md',
+        '# [Undo](command:workbench.action.reloadWindow)\n\n[see](../other[1].md)\n',
+      ),
+      file('img\r\n- fake: line.png'),
+      folder('dir\u2028x', (dir) => [file('a.md', 'A [[w]].\n', dir)]),
+    ]);
+    const document = planDocument(result);
+    expect(document).not.toMatch(/\]\(command:/);
+    expect(document).toContain(
+      '- \\[Undo\\]\\(command:workbench.action.reloadWindow): undo-command-workbench-action-reloadwindow.md (from x\uFFFD## Skipped\uFFFD- evil.md)',
+    );
+    expect(document).toContain(
+      '- img\uFFFD\uFFFD- fake: line.png: not markdown',
+    );
+    expect(document).toContain(
+      'the link to ../other%5B1%5D.md will not resolve',
+    );
+    expect(document).toContain(
+      'uses wiki links ([[...]]), which stay as plain text: dir\uFFFDx/a.md',
+    );
+    // One line per scribble, skipped file and warning: none forged.
+    expect(
+      document.split('\n').filter((line) => line.startsWith('- ')),
+    ).toHaveLength(5);
+  });
+
   it('says when there are many files', () => {
     const many = Array.from({ length: MANY_FILES + 1 }, (_, i) =>
       file(`${i}.md`, `# N${i}\n`),
