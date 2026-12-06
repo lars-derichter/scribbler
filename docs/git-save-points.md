@@ -98,7 +98,7 @@ Change the timer in `scribbles.yaml`:
 ```yaml
 git:
   autosave: true # false turns the timer off
-  intervalMinutes: 10
+  intervalMinutes: 10 # from 1 minute to 1440 (a day)
 ```
 
 ## See what changed

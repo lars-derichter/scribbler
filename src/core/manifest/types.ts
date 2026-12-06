@@ -129,6 +129,9 @@ export const DEFAULT_STATUSES: readonly StatusDef[] = [
   { id: 'final', label: 'Final', icon: 'pass-filled' },
 ];
 
+/** The autosave interval's range in minutes: a minute to a day. */
+export const INTERVAL_MINUTES = { min: 1, max: 1440 } as const;
+
 export const DEFAULT_GIT_SETTINGS: Readonly<GitSettings> = {
   autosave: true,
   intervalMinutes: 10,

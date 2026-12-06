@@ -10,6 +10,7 @@ import {
   type ExportHeadings,
   type ExportPreset,
   type GitSettings,
+  INTERVAL_MINUTES,
   type LabelDef,
   MANIFEST_VERSION,
   type Manifest,
@@ -894,14 +895,14 @@ class Reader {
     if (interval !== undefined) {
       if (
         typeof interval === 'number' &&
-        Number.isFinite(interval) &&
-        interval > 0
+        interval >= INTERVAL_MINUTES.min &&
+        interval <= INTERVAL_MINUTES.max
       ) {
         git.intervalMinutes = interval;
       } else {
         this.fail(
           ['git', 'intervalMinutes'],
-          'git intervalMinutes must be a positive number',
+          `git intervalMinutes must be a number from ${INTERVAL_MINUTES.min} to ${INTERVAL_MINUTES.max} (a day)`,
         );
       }
     }

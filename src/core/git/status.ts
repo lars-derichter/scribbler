@@ -2,7 +2,11 @@
  * What the git status bar item and the autosave timer say about a project:
  * whether autosave runs, and if not, why.
  */
-import type { GitSettings } from '../manifest/types';
+import {
+  DEFAULT_GIT_SETTINGS,
+  type GitSettings,
+  INTERVAL_MINUTES,
+} from '../manifest/types';
 import type { RefusalReason } from './runner';
 
 /** The facts the autosave decision is made from. */
@@ -53,4 +57,17 @@ export function intervalText(minutes: number): string {
   }
   const rounded = Math.round(minutes);
   return rounded === 1 ? 'every minute' : `every ${rounded} min`;
+}
+
+/**
+ * The autosave timer's period in milliseconds, kept to 1 to 1440 minutes:
+ * a manifest edited by hand must never make it 0, or more than a timer
+ * holds (above 2^31 - 1 ms, `setInterval` fires every millisecond).
+ */
+export function autosaveIntervalMs(minutes: number): number {
+  const { min, max } = INTERVAL_MINUTES;
+  const clamped = Number.isFinite(minutes)
+    ? Math.min(Math.max(minutes, min), max)
+    : DEFAULT_GIT_SETTINGS.intervalMinutes;
+  return clamped * 60_000;
 }

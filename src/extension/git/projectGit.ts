@@ -6,7 +6,7 @@ import {
   type RepoLocation,
 } from '../../core/git/project';
 import { GitRefusal } from '../../core/git/runner';
-import { autosavePause } from '../../core/git/status';
+import { autosaveIntervalMs, autosavePause } from '../../core/git/status';
 import { DEFAULT_GIT_SETTINGS, type GitSettings } from '../../core/manifest';
 import { MANIFEST_FILE, type Project } from '../project/project';
 
@@ -286,7 +286,7 @@ export class ProjectGit implements vscode.Disposable {
       this.timerMinutes = wanted;
       this.timer = setInterval(
         () => void this.autosaveNow(),
-        Math.max(wanted, 0.1) * 60_000,
+        autosaveIntervalMs(wanted),
       );
     }
   }

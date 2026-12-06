@@ -423,7 +423,23 @@ sections:
       ['git: { autosave: yes }', 'git autosave must be true or false'],
       [
         'git: { intervalMinutes: 0 }',
-        'git intervalMinutes must be a positive number',
+        'git intervalMinutes must be a number from 1 to 1440 (a day)',
+      ],
+      [
+        'git: { intervalMinutes: 0.5 }',
+        'git intervalMinutes must be a number from 1 to 1440 (a day)',
+      ],
+      [
+        'git: { intervalMinutes: 1441 }',
+        'git intervalMinutes must be a number from 1 to 1440 (a day)',
+      ],
+      [
+        'git: { intervalMinutes: 99999999 }',
+        'git intervalMinutes must be a number from 1 to 1440 (a day)',
+      ],
+      [
+        'git: { intervalMinutes: .inf }',
+        'git intervalMinutes must be a number from 1 to 1440 (a day)',
       ],
       ['exports: x', 'exports must be a list'],
       ['exports: [x]', 'Export preset 1 must be a map'],

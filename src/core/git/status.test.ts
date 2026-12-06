@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_GIT_SETTINGS } from '../manifest';
-import { autosavePause, intervalText } from './status';
+import { autosaveIntervalMs, autosavePause, intervalText } from './status';
 
 describe('autosavePause', () => {
   const base = {
@@ -45,5 +45,17 @@ describe('intervalText', () => {
     expect(intervalText(1)).toBe('every minute');
     expect(intervalText(0.5)).toBe('every 30 s');
     expect(intervalText(0.001)).toBe('every 1 s');
+  });
+});
+
+describe('autosaveIntervalMs', () => {
+  it('keeps the timer between a minute and a day', () => {
+    expect(autosaveIntervalMs(10)).toBe(600_000);
+    expect(autosaveIntervalMs(0)).toBe(60_000);
+    expect(autosaveIntervalMs(-5)).toBe(60_000);
+    expect(autosaveIntervalMs(1e9)).toBe(1440 * 60_000);
+    expect(autosaveIntervalMs(Number.NaN)).toBe(600_000);
+    expect(autosaveIntervalMs(Infinity)).toBe(600_000);
+    expect(autosaveIntervalMs(1e9)).toBeLessThanOrEqual(2 ** 31 - 1);
   });
 });

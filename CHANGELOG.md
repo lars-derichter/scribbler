@@ -93,10 +93,10 @@ and this project adheres to
   earlier save points were made. `scribbles.git.enabled` turns every git feature
   off, and in an untrusted workspace Scribbles runs no git at all.
 - Autosave: after the first save point, the project's saved changes go into its
-  history every `git.intervalMinutes` (10) when something changed, limited to
-  the project folder (`git.autosave`, now on by default). A status bar item
-  shows when the project was last saved, with what is not in the history yet and
-  why autosave is paused, if it is.
+  history every `git.intervalMinutes` (10, from 1 to 1440) when something
+  changed, limited to the project folder (`git.autosave`, now on by default). A
+  status bar item shows when the project was last saved, with what is not in the
+  history yet and why autosave is paused, if it is.
 - Create Save Point… (status bar, Save Points view, palette) asks for a name and
   an optional description, saves the project's editors and makes a save point.
   The autosaves since the last save point become part of it, unless they are on
