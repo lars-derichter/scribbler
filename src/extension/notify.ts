@@ -5,6 +5,8 @@ export class UserError extends Error {
   constructor(
     message: string,
     readonly actions: { title: string; run: () => unknown }[] = [],
+    /** `error` when the user must act to keep their work safe. */
+    readonly level: 'warning' | 'error' = 'warning',
   ) {
     super(message);
   }
@@ -60,8 +62,8 @@ export function showStatus(text: string): void {
 }
 
 /**
- * Runs a command body: a UserError is shown as a warning, anything else as
- * an error. In test mode unexpected errors are rethrown so tests fail.
+ * Runs a command body: a UserError is shown at its level (a warning unless
+ * it says otherwise), anything else as an error. In test mode unexpected errors are rethrown so tests fail.
  */
 export async function guard<T>(
   rethrow: boolean,
@@ -71,7 +73,7 @@ export async function guard<T>(
     return await body();
   } catch (error) {
     if (error instanceof UserError) {
-      showWarning(error.message, error.actions);
+      show(error.level, error.message, error.actions);
       return undefined;
     }
     const message = error instanceof Error ? error.message : String(error);

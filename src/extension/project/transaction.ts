@@ -252,6 +252,8 @@ export async function applyEdit(
       const message = error instanceof Error ? error.message : String(error);
       throw new UserError(
         `Scribbles could not finish this change (${message.replace(/\.$/, '')}) and could not undo all of it: ${problems.join('; ')}. Check these files before you go on; the outline was not changed.`,
+        [],
+        'error',
       );
     }
     throw error;

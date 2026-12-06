@@ -356,7 +356,7 @@ suite('Split', () => {
       lastMessage()?.text,
       'Scribbles could not finish this change (Could not write scribbles.yaml) and could not undo all of it: draft/calm.md keeps its new text; the new file draft/nobody.md stays, so no text is lost: it holds the rest of the text. Check these files before you go on; the outline was not changed.',
     );
-    assert.equal(lastMessage()?.level, 'warning');
+    assert.equal(lastMessage()?.level, 'error');
   });
 
   test('splits a file with mixed line endings, keeping its bytes', async () => {
