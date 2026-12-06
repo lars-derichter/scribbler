@@ -32,6 +32,12 @@ export interface History {
   lastSavePoint: HistoryEntry | undefined;
   /** The newest autosave or save point: when the project was last saved. */
   lastSaved: HistoryEntry | undefined;
+  /**
+   * Where the project's earlier save points were made, when it has none
+   * of its own here: a project path in Scribbles' trailers whose
+   * `scribbles.yaml` is gone. A moved project can't be followed.
+   */
+  movedFrom?: string;
 }
 
 /** What a commit is to the project at `projectPath`, if it is shown. */

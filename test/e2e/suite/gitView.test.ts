@@ -147,3 +147,45 @@ suite('Save points: the Save Points view', () => {
     );
   });
 });
+
+suite('Save points: a project that moved inside its repository', () => {
+  let api: TestApi;
+  let dir: string;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    const repo = path.dirname(dir);
+    // Save points made while the project was in "book", which is gone now.
+    fs.cpSync(dir, path.join(repo, 'book'), { recursive: true });
+    git(repo, 'init', '-q', '-b', 'main');
+    git(repo, 'add', 'book');
+    git(
+      repo,
+      'commit',
+      '-q',
+      '-m',
+      'Chapter one\n\nScribbles-Save-Point: book',
+    );
+    fs.rmSync(path.join(repo, 'book'), { recursive: true });
+    api.prompter.queue(true);
+    await addFolder(dir);
+    await api.idle();
+  });
+
+  suiteTeardown(async () => {
+    await removeFolder(dir);
+  });
+
+  test('says where the earlier save points were', async () => {
+    const all = await api.git.savePoints();
+    const items =
+      all.find(
+        (item) => item.id === `${vscode.Uri.file(dir).toString()}|project`,
+      )?.children ?? all;
+    assert.equal(
+      items.at(-1)?.label,
+      'Earlier save points were made when this project was in "book"; Scribbles can\'t follow a moved project',
+    );
+  });
+});

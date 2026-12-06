@@ -802,6 +802,37 @@ describe('restore and undo', () => {
   });
 });
 
+describe('a moved project', () => {
+  it('says where its earlier save points were, and never commits the old folder going', async () => {
+    const project = await novelInCode();
+    await project.savePoint('Start', '');
+    writeFileSync(book('draft/one.md'), 'one two three\n');
+    await project.savePoint('Chapter 1', '');
+    await fs.rename(book(), join(root, 'My Novel'));
+    const moved = new GitProject(nodeHost(), join(root, 'My Novel'));
+    moved.useOuterRepository = true;
+
+    const history = await moved.history();
+    expect(history.entries).toEqual([]);
+    expect(history.movedFrom).toBe('book');
+
+    await moved.savePoint('After the move', '');
+    expect((await moved.history()).movedFrom).toBeUndefined();
+    expect(
+      git(root, 'ls-tree', '-r', '--name-only', 'HEAD', '--', 'book'),
+    ).toContain('book/scribbles.yaml');
+  });
+
+  it('is not confused by another project that is still there', async () => {
+    const project = await novelInCode();
+    await project.savePoint('Start', '');
+    await writeFiles(root, { 'other/scribbles.yaml': manifest([]) });
+    const other = new GitProject(nodeHost(), join(root, 'other'));
+    other.useOuterRepository = true;
+    expect((await other.history()).movedFrom).toBeUndefined();
+  });
+});
+
 describe('versions and words', () => {
   it('finds a scribble by id across a rename', async () => {
     const project = await novelInCode();

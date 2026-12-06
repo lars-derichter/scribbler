@@ -921,7 +921,40 @@ export class GitProject {
       return buildHistory([], '.', new Set());
     }
     const { commits, touched } = await this.log();
-    return buildHistory(commits, location.projectPath, touched);
+    const history = buildHistory(commits, location.projectPath, touched);
+    if (!history.lastSaved) {
+      const movedFrom = await this.movedFrom(commits, location);
+      if (movedFrom !== undefined) {
+        history.movedFrom = movedFrom;
+      }
+    }
+    return history;
+  }
+
+  /**
+   * For a project without save points or autosaves of its own: the newest
+   * other project path in Scribbles' trailers whose folder no longer has a
+   * `scribbles.yaml` on disk, where the project probably was before its
+   * folder was renamed or moved.
+   */
+  private async movedFrom(
+    commits: readonly CommitInfo[],
+    location: RepoLocation,
+  ): Promise<string | undefined> {
+    const seen = new Set<string>([location.projectPath]);
+    for (const commit of commits) {
+      for (const path of [...commit.savePoint, ...commit.autosave]) {
+        if (seen.has(path)) {
+          continue;
+        }
+        seen.add(path);
+        const folder = path === '.' ? location.top : `${location.top}/${path}`;
+        if (!(await this.host.exists(`${folder}/${MANIFEST_NAME}`))) {
+          return path;
+        }
+      }
+    }
+    return undefined;
   }
 
   /**

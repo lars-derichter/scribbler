@@ -42,6 +42,14 @@ folder without asking. Scribbles remembers a yes for this workspace.
   no, for example, when the repository around the project keeps the settings in
   your home folder.
 
+**Moving or renaming the project folder** inside such a repository hides its
+earlier save points: Scribbles finds them by the folder they were made in, and
+can't follow a moved project. The Save Points view then says so: "Earlier save
+points were made when this project was in "book"; Scribbles can't follow a moved
+project". They are still in the repository: move the folder back to see them, or
+reach them with git. Scribbles never saves the old folder's removal, because
+that folder is outside the project now.
+
 ## Make a save point
 
 A save point is a version of the whole project with a name you choose, such as

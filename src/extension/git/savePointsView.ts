@@ -53,11 +53,17 @@ function notice(
       return history &&
         history.entries.length === 0 &&
         history.pending.length === 0 &&
+        history.movedFrom === undefined &&
         git.state.changes === 0
         ? { text: 'No save points yet', command: 'scribbles.createSavePoint' }
         : undefined;
     }
   }
+}
+
+/** The line for a project whose earlier save points were made elsewhere. */
+export function movedText(path: string): string {
+  return `Earlier save points were made when this project was in "${path}"; Scribbles can't follow a moved project`;
 }
 
 /**
@@ -274,6 +280,16 @@ export class SavePointsProvider
     for (const entry of history.entries) {
       items.push(this.entryElement(git, entry));
     }
+    if (history.movedFrom !== undefined) {
+      items.push(
+        this.cached({
+          kind: 'notice',
+          key: `${git.project.key}|moved`,
+          projectKey: git.project.key,
+          text: movedText(history.movedFrom),
+        }),
+      );
+    }
     return items;
   }
 
@@ -303,6 +319,7 @@ export class SavePointsProvider
         const item = new vscode.TreeItem(element.text);
         item.id = element.key;
         item.iconPath = new vscode.ThemeIcon('info');
+        item.tooltip = element.text;
         if (element.command) {
           item.command = {
             command: element.command,
