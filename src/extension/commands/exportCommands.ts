@@ -4,7 +4,6 @@ import {
   defaultOutput,
   normalizeOutput,
   presetOutputProblem,
-  relativeTo,
 } from '../../core/exportPaths';
 import { describeSelection, presetOptions } from '../../core/exportPresets';
 import type { ExportPreset } from '../../core/manifest';
@@ -15,6 +14,7 @@ import {
   rememberLast,
   runExport,
 } from '../export/exporter';
+import { realRelative } from '../fsUtil';
 import { UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
 import { MANIFEST_FILE, type Project } from '../project/project';
@@ -226,10 +226,7 @@ async function exportAdHoc(
     output,
     options: {},
   };
-  const relative =
-    output.scheme === folder.scheme && output.authority === folder.authority
-      ? relativeTo(folder.path, output.path)
-      : undefined;
+  const relative = await realRelative(output, folder);
   if (relative !== undefined) {
     request.relative = relative;
   }

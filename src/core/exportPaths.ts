@@ -62,15 +62,6 @@ export function presetOutputProblem(
 }
 
 /**
- * `file` relative to `folder` (both absolute paths with `/`), or undefined
- * when it lies outside. Case matters, as on the disk Scribbles cannot know.
- */
-export function relativeTo(folder: string, file: string): string | undefined {
-  const base = folder.endsWith('/') ? folder : `${folder}/`;
-  return file.startsWith(base) ? file.slice(base.length) : undefined;
-}
-
-/**
  * Why an export may not write to `output` (normalized, relative to the
  * project folder), or undefined when it may: not over the manifest, not
  * over a scribble, and not into a section folder, where the output would

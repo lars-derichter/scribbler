@@ -210,3 +210,28 @@ export async function isInsideReally(
   ]);
   return realInside(real, base);
 }
+
+/**
+ * `target` relative to `folder` with `/` between segments, comparing real
+ * paths: links resolved and letter case as on disk, so `/Users/a/Novel`
+ * and `/users/a/novel` are one folder on macOS and Windows. Undefined when
+ * `target` lies outside `folder` (or is `folder` itself).
+ */
+export async function realRelative(
+  target: vscode.Uri,
+  folder: vscode.Uri,
+): Promise<string | undefined> {
+  if (target.scheme !== 'file' || folder.scheme !== 'file') {
+    return undefined;
+  }
+  const [real, base] = await Promise.all([
+    realPathOf(target.fsPath),
+    realPathOf(folder.fsPath),
+  ]);
+  const relative = path.relative(base, real);
+  return relative === '' ||
+    relative.startsWith('..') ||
+    path.isAbsolute(relative)
+    ? undefined
+    : relative.split(path.sep).join('/');
+}

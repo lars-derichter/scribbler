@@ -226,6 +226,20 @@ suite('Export', () => {
     assert.equal(read(file('draft', 'the-boat.md')), before);
   });
 
+  test('a save dialog path in other letter case still counts as inside', async function () {
+    if (process.platform === 'linux') {
+      this.skip(); // Case-sensitive file system: another case is another folder.
+    }
+    const upper = path.join(
+      path.dirname(dir),
+      path.basename(dir).toUpperCase(),
+    );
+    const target = vscode.Uri.file(path.join(upper, 'draft', 'new.md'));
+    await exportWith('$sections', ['draft'], target);
+    assert.match(lastMessage()?.text ?? '', /can't go into draft\//);
+    assert.equal(fs.existsSync(file('draft', 'new.md')), false);
+  });
+
   test('Edit Export Presets opens the manifest at exports', async () => {
     await run('editExportPresets', element('draft'));
     const editor = vscode.window.activeTextEditor;

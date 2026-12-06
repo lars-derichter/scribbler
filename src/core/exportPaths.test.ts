@@ -4,7 +4,6 @@ import {
   normalizeOutput,
   outputProblem,
   presetOutputProblem,
-  relativeTo,
 } from './exportPaths';
 import type { Section } from './manifest/types';
 
@@ -46,15 +45,6 @@ describe('normalizeOutput', () => {
     ]) {
       expect(normalizeOutput(path)).toBeUndefined();
     }
-  });
-});
-
-describe('relativeTo', () => {
-  it('gives the path inside the folder, or undefined', () => {
-    expect(relativeTo('/p/novel', '/p/novel/build/a.md')).toBe('build/a.md');
-    expect(relativeTo('/p/novel/', '/p/novel/a.md')).toBe('a.md');
-    expect(relativeTo('/p/novel', '/p/novel-2/a.md')).toBeUndefined();
-    expect(relativeTo('/p/novel', '/p/novel')).toBeUndefined();
   });
 });
 
