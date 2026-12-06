@@ -66,6 +66,8 @@ exception) and missing files, removes front matter and Scrivenings markers, and
 sets every title and body heading to the level its depth in the outline asks
 for. A pandoc YAML metadata block from the manifest's `metadata` opens the
 document. It returns the markdown, what it counted and skipped, and warnings.
+**`exportPresets.ts`** turns a preset from the manifest into compile options and
+back, describes what a preset selects, and adds a preset to the manifest.
 
 **`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
 over subtrees and sections and formats counts and progress.

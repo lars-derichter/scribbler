@@ -738,7 +738,27 @@ class Reader {
           } else {
             this.fail(
               [...path, 'headings'],
-              `Export preset '${name}' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false } }`,
+              `Export preset '${name}' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false }, sectionTitles: true/false }`,
+            );
+          }
+        }
+        if (item.yamlHeader !== undefined && item.yamlHeader !== null) {
+          if (typeof item.yamlHeader === 'boolean') {
+            preset.yamlHeader = item.yamlHeader;
+          } else {
+            this.fail(
+              [...path, 'yamlHeader'],
+              `Export preset '${name}' has an invalid yamlHeader; expected true or false`,
+            );
+          }
+        }
+        if (item.metadata !== undefined && item.metadata !== null) {
+          if (isPlainObject(item.metadata)) {
+            preset.metadata = item.metadata;
+          } else {
+            this.fail(
+              [...path, 'metadata'],
+              `Export preset '${name}' has invalid metadata; expected a map of keys and values`,
             );
           }
         }
@@ -798,6 +818,12 @@ class Reader {
         emit[Number(depth)] = flag;
       }
       headings.emit = emit;
+    }
+    if (value.sectionTitles !== undefined) {
+      if (typeof value.sectionTitles !== 'boolean') {
+        return undefined;
+      }
+      headings.sectionTitles = value.sectionTitles;
     }
     return headings;
   }

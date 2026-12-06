@@ -220,6 +220,29 @@ sections:
     ]);
   });
 
+  it('reads section titles, yamlHeader and metadata of a preset', () => {
+    const manifest = ok(
+      parseManifest(`exports:
+  - name: Book
+    select: [draft]
+    output: build/book.md
+    headings: { baseLevel: 2, sectionTitles: true }
+    yamlHeader: false
+    metadata: { lang: nl-BE, toc: true }
+${MINIMAL}`),
+    );
+    expect(manifest.exports).toEqual([
+      {
+        name: 'Book',
+        select: ['draft'],
+        output: 'build/book.md',
+        headings: { baseLevel: 2, sectionTitles: true },
+        yamlHeader: false,
+        metadata: { lang: 'nl-BE', toc: true },
+      },
+    ]);
+  });
+
   describe('errors', () => {
     it('reports YAML syntax errors with a line', () => {
       const result = errors('title: a\ntitle: b\nsections: []\n');
@@ -395,23 +418,35 @@ sections:
       ],
       [
         'exports: [{ name: a, select: [], output: o, headings: { baseLevel: 7 } }]',
-        "Export preset 'a' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false } }",
+        "Export preset 'a' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false }, sectionTitles: true/false }",
       ],
       [
         'exports: [{ name: a, select: [], output: o, headings: { emit: { x: false } } }]',
-        "Export preset 'a' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false } }",
+        "Export preset 'a' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false }, sectionTitles: true/false }",
       ],
       [
         'exports: [{ name: a, select: [], output: o, headings: { emit: [] } }]',
-        "Export preset 'a' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false } }",
+        "Export preset 'a' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false }, sectionTitles: true/false }",
       ],
       [
         'exports: [{ name: a, select: [], output: o, headings: x }]',
-        "Export preset 'a' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false } }",
+        "Export preset 'a' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false }, sectionTitles: true/false }",
       ],
       [
         'exports: [{ name: a, select: [], output: o, pandoc: { args: [{}] } }]',
         "Export preset 'a' has invalid pandoc settings; expected { args: [...] }",
+      ],
+      [
+        'exports: [{ name: a, select: [], output: o, headings: { sectionTitles: 1 } }]',
+        "Export preset 'a' has invalid headings; expected { baseLevel: 1-6, emit: { depth: true/false }, sectionTitles: true/false }",
+      ],
+      [
+        'exports: [{ name: a, select: [], output: o, yamlHeader: no }]',
+        "Export preset 'a' has an invalid yamlHeader; expected true or false",
+      ],
+      [
+        'exports: [{ name: a, select: [], output: o, metadata: [x] }]',
+        "Export preset 'a' has invalid metadata; expected a map of keys and values",
       ],
       [
         'exports: [{ name: a, select: [], output: o, pandoc: x }]',

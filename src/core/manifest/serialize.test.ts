@@ -580,6 +580,31 @@ sections:
     expect(output.indexOf('name: B')).toBeLessThan(output.indexOf('name: A'));
   });
 
+  it('keeps unknown preset keys when a preset changes', () => {
+    const output = edit(text, (m) => {
+      m.exports[0]!.output = 'build/a.md';
+      m.exports[0]!.headings = { sectionTitles: true };
+    });
+    expect(output).toContain('    owner: lars');
+    expect(output).toContain('    headings: { sectionTitles: true }');
+  });
+
+  it('writes and removes yamlHeader and metadata on a preset', () => {
+    const added = edit(text, (m) => {
+      m.exports[1]!.yamlHeader = false;
+      m.exports[1]!.metadata = { lang: 'nl-BE', title: 'Notes: all of them' };
+    });
+    expect(added).toContain(
+      '  - name: B\n    select: [notes]\n    output: b.md\n    yamlHeader: false\n    metadata: { lang: nl-BE, title: "Notes: all of them" }\n',
+    );
+    const removed = edit(added, (m) => {
+      delete m.exports[1]!.yamlHeader;
+      delete m.exports[1]!.metadata;
+    });
+    expect(removed).not.toContain('yamlHeader');
+    expect(removed).not.toContain('Notes: all');
+  });
+
   it('keeps unknown keys through trash and restore', () => {
     const withTrash = `${text.replace('statuses:', '  - { id: trash, folder: trash, kind: trash, children: [] }\nstatuses:')}`;
     const trashed = edit(withTrash, (m) => {

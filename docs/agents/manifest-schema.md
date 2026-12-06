@@ -15,7 +15,7 @@ shapes, `parse.ts` for validation and defaults); keep this page in sync with it.
 | `statuses`  | list of `{id, label, icon}`  | todo, draft, revised, final | `icon` is a codicon id; at least one status                     |
 | `labels`    | list of `{id, label, color}` | `[]`                        | `color` is a ThemeColor id                                      |
 | `sections`  | list                         | required                    | `{id, title, folder, kind?, defaults?, children}`               |
-| `exports`   | list                         | `[]`                        | Presets: `{name, select, output, headings?, pandoc?}`           |
+| `exports`   | list                         | `[]`                        | Presets: `{name, select, output, headings?, yamlHeader?, ...}`  |
 | `targets`   | map                          | `{}`                        | `project` and `session` word targets, whole numbers above 0     |
 | `git`       | map                          | all off, interval 10        | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`  |
 
@@ -80,7 +80,13 @@ so a manifest from a newer minor version survives a round trip.
 `name` (unique) and `output` are required, `select` is a list of section or node
 ids (not checked against the outline, so a stale preset does not break the
 project). `headings.baseLevel` is 1 to 6; `headings.emit` maps a depth to
-`true`/`false`. `pandoc.args` is a list of strings.
+`true`/`false`; `headings.sectionTitles` is `true`/`false`. `yamlHeader` is
+`true`/`false` (unset: a header when there is metadata). `metadata` is a map
+merged over the top-level `metadata` for this preset. `pandoc.args` is a list of
+strings. Unknown keys on a preset are kept. `presetOptions` and `presetFor`
+(`src/core/exportPresets.ts`) convert between a preset and compile options;
+`addPreset` appends one (Save as Preset). The output path is checked when the
+export runs, not when the manifest is parsed.
 
 ### Validation
 

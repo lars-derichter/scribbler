@@ -62,6 +62,11 @@ export interface ExportHeadings {
   baseLevel?: number;
   /** Per depth: `false` drops the title heading at that depth. */
   emit?: Record<number, boolean>;
+  /**
+   * Emit the title of a selected section as a heading at `baseLevel`, with
+   * its scribbles one level deeper.
+   */
+  sectionTitles?: boolean;
 }
 
 export interface ExportPreset {
@@ -71,6 +76,14 @@ export interface ExportPreset {
   /** Output path relative to the project root. */
   output: string;
   headings?: ExportHeadings;
+  /**
+   * The pandoc YAML header: `false` leaves it out, `true` writes it even
+   * without metadata; unset writes it when there is metadata.
+   */
+  yamlHeader?: boolean;
+  /** Merged over the manifest's `metadata`, key by key, for this export. */
+  metadata?: Record<string, unknown>;
+  /** Runs pandoc on the output with these arguments after the export. */
   pandoc?: { args: string[] };
 }
 

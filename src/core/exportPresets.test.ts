@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addPreset,
+  describeSelection,
+  presetFor,
+  presetNameProblem,
+  presetOptions,
+} from './exportPresets';
+import {
+  type Manifest,
+  parseManifest,
+  updateManifestDocument,
+} from './manifest';
+
+const TEXT = `version: 1
+title: Book
+# Comments survive Save as Preset.
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: ch1
+        file: one.md
+        children:
+          - { id: s1, file: scene.md }
+  - { id: notes, title: Notes, folder: notes, children: [] }
+exports: []
+`;
+
+function parsed() {
+  const result = parseManifest(TEXT);
+  if (!result.ok) {
+    throw new Error('fixture does not parse');
+  }
+  return result;
+}
+
+describe('presetOptions', () => {
+  it('maps headings, yamlHeader and metadata to compile options', () => {
+    expect(
+      presetOptions({
+        name: 'a',
+        select: [],
+        output: 'o.md',
+        headings: { baseLevel: 2, emit: { 3: false }, sectionTitles: true },
+        yamlHeader: false,
+        metadata: { lang: 'en' },
+        pandoc: { args: [] },
+      }),
+    ).toEqual({
+      baseLevel: 2,
+      emit: { 3: false },
+      sectionTitles: true,
+      yamlHeader: false,
+      metadata: { lang: 'en' },
+    });
+    expect(presetOptions({ name: 'a', select: [], output: 'o.md' })).toEqual(
+      {},
+    );
+    expect(
+      presetOptions({ name: 'a', select: [], output: 'o.md', headings: {} }),
+    ).toEqual({});
+  });
+});
+
+describe('presetFor', () => {
+  it('is the inverse of presetOptions', () => {
+    const options = {
+      baseLevel: 3,
+      emit: { 2: false },
+      sectionTitles: false,
+      yamlHeader: true,
+      metadata: { toc: true },
+    };
+    const preset = presetFor({
+      name: '  Chapters ',
+      select: ['ch1'],
+      output: 'build/x.md',
+      options,
+    });
+    expect(preset.name).toBe('Chapters');
+    expect(presetOptions(preset)).toEqual(options);
+  });
+
+  it('writes only name, select and output for default options', () => {
+    expect(
+      presetFor({ name: 'Ad hoc', select: ['draft'], output: 'build/b.md' }),
+    ).toEqual({ name: 'Ad hoc', select: ['draft'], output: 'build/b.md' });
+  });
+});
+
+describe('presetNameProblem', () => {
+  it('refuses empty and taken names', () => {
+    const presets = [{ name: 'Book' }];
+    expect(presetNameProblem('  ', presets)).toBe(
+      'Enter a name for the preset.',
+    );
+    expect(presetNameProblem(' Book ', presets)).toBe(
+      "A preset called 'Book' already exists. Pick another name.",
+    );
+    expect(presetNameProblem('book', presets)).toBeUndefined();
+  });
+});
+
+describe('addPreset', () => {
+  it('appends a preset that the serializer writes back', () => {
+    const { manifest, document } = parsed();
+    const added = addPreset(
+      manifest,
+      presetFor({ name: 'Selection', select: ['ch1'], output: 'build/b.md' }),
+    );
+    expect(added.ok).toBe(true);
+    const text = updateManifestDocument(
+      document,
+      (added as { manifest: Manifest }).manifest,
+    );
+    expect(text).toContain('# Comments survive Save as Preset.');
+    expect(text).toContain(
+      'exports:\n  - { name: Selection, select: [ch1], output: build/b.md }\n',
+    );
+    const reparsed = parseManifest(text);
+    expect(reparsed.ok && reparsed.manifest.exports).toEqual([
+      { name: 'Selection', select: ['ch1'], output: 'build/b.md' },
+    ]);
+  });
+
+  it('refuses a name that is taken', () => {
+    const { manifest } = parsed();
+    const preset = { name: 'A', select: [], output: 'a.md' };
+    const once = addPreset(manifest, preset);
+    const twice = once.ok && addPreset(once.manifest, preset);
+    expect(twice).toEqual({
+      ok: false,
+      error: "A preset called 'A' already exists. Pick another name.",
+    });
+  });
+});
+
+describe('describeSelection', () => {
+  const { manifest } = parsed();
+  const titles: Record<string, string> = { ch1: 'Chapter One' };
+  const title = (id: string) => titles[id];
+
+  it('names sections and scribbles, and ids not in the outline', () => {
+    expect(describeSelection(manifest, ['draft'], title)).toBe('Draft');
+    expect(describeSelection(manifest, ['ch1', 's1', 'x'], title)).toBe(
+      "Chapter One, s1, 'x' (not in the outline)",
+    );
+  });
+
+  it('shortens long selections and says when nothing is selected', () => {
+    expect(
+      describeSelection(manifest, ['draft', 'notes', 'ch1', 's1'], title),
+    ).toBe('Draft, Notes and 2 more');
+    expect(describeSelection(manifest, [], title)).toBe('Nothing selected');
+  });
+});
