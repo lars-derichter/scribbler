@@ -50,3 +50,8 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   rode CI-test. QC-review met twaalf bevindingen, waarvan twee met risico op
   dataverlies; twaalf fix-commits en één aanpassing van de manager. Zie
   [mijlpalen/M5-split-merge.md](mijlpalen/M5-split-merge.md).
+- **M6 afgerond:** export in vijf commits. Agent opnieuw onderbroken door de
+  verbruikslimiet en de volgende ochtend hervat. QC-review met elf bevindingen,
+  waaronder een beveiligingslek (een preset kon via `.git/config` code laten
+  uitvoeren); de manager breidde de fix uit naar alle schrijfacties. Twaalf
+  fix-commits. Zie [mijlpalen/M6-export.md](mijlpalen/M6-export.md).
