@@ -107,7 +107,10 @@ in the meantime. A written file keeps its front matter, its line endings (CRLF
 stays CRLF) and a byte order mark. Its text ends as the scribble ends in the
 view: a line break you type at the end of a scribble is saved, and one you
 delete is gone. Saving a new title follows `scribbles.autoRenameFiles`, as
-saving the scribble itself would: the file is renamed to match the title.
+saving the scribble itself would: the file is renamed to match the title. With
+`files.autoSave` set to `afterDelay`, a pause in typing saves a title that may
+be half typed, so the rename waits for the next save of the view that you make
+yourself (Cmd+S or Ctrl+S), even if that save changes another scribble.
 
 ## When Scribbles refuses to save
 

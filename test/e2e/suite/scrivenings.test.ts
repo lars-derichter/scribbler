@@ -779,4 +779,43 @@ suite('Scrivenings', () => {
     assert.equal(editor.document.getText(), typed);
     assert.equal(editor.document.isDirty, false);
   });
+
+  test('a title auto-saved after a delay renames the file on the next save', async () => {
+    const files = vscode.workspace.getConfiguration('files');
+    const editor = await open('ch01');
+    await files.update(
+      'autoSave',
+      'afterDelay',
+      vscode.ConfigurationTarget.Global,
+    );
+    await files.update('autoSaveDelay', 200, vscode.ConfigurationTarget.Global);
+    try {
+      await replace(editor, '# The Harbour', '# The Port');
+      await waitFor(() => !editor.document.isDirty);
+      await api.idle();
+      // Half typed, as far as Scribbles knows: no rename yet.
+      assert.match(read(file('draft', 'the-harbour.md')), /# The Port/);
+      assert.ok(!fs.existsSync(file('draft', 'the-port.md')));
+    } finally {
+      await files.update(
+        'autoSave',
+        undefined,
+        vscode.ConfigurationTarget.Global,
+      );
+      await files.update(
+        'autoSaveDelay',
+        undefined,
+        vscode.ConfigurationTarget.Global,
+      );
+    }
+    // A save the writer asks for renames it, though it changes another
+    // scribble.
+    const view = await vscode.window.showTextDocument(editor.document);
+    await replace(view, 'Nobody reads this', 'Nobody reads this, still');
+    assert.ok(await view.document.save());
+    await api.idle();
+    await waitFor(() => fs.existsSync(file('draft', 'the-port.md')));
+    assert.ok(!fs.existsSync(file('draft', 'the-harbour.md')));
+    assert.match(read(file('scribbles.yaml')), /file: the-port\.md/);
+  });
 });

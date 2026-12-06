@@ -514,11 +514,13 @@ export class CompositeFileSystem
     const written = new Map<string, string>();
     const titleNotes: { uri: vscode.Uri; title: string | undefined }[] = [];
     const pending = new Map(state.pendingTitles);
-    if (changed.length > 0) {
-      const delayed = reason === vscode.TextDocumentSaveReason.AfterDelay;
-      const renaming = vscode.workspace
-        .getConfiguration('scribbles')
-        .get<boolean>('autoRenameFiles', true);
+    const delayed = reason === vscode.TextDocumentSaveReason.AfterDelay;
+    const renaming = vscode.workspace
+      .getConfiguration('scribbles')
+      .get<boolean>('autoRenameFiles', true);
+    // A save the writer asked for also renames the files whose new title
+    // an auto-save after a delay left waiting, changed now or not.
+    if (changed.length > 0 || (pending.size > 0 && !delayed)) {
       await project.run(() =>
         applyEdit(this.manager, project, async (edit) => {
           const sections = edit.manifest.sections;
@@ -605,6 +607,45 @@ export class CompositeFileSystem
           const rewrites: FileRewrite[] = [];
           const moves: FileMove[] = [];
           const chosen = new Map<string, Set<string>>();
+          /**
+           * Renames the file of `id` to match its new title, as saving the
+           * scribble itself would; returns the file's uri after the save.
+           */
+          const rename = (
+            id: string,
+            fileUri: vscode.Uri,
+            previous: string | undefined,
+            title: string | undefined,
+          ): vscode.Uri => {
+            const location = findNode(manifest.sections, id);
+            const section =
+              location && findSection(manifest.sections, location.sectionId);
+            if (!renaming || title === previous || !location || !section) {
+              return fileUri;
+            }
+            const taken = chosen.get(section.id) ?? takenNames(edit, section);
+            chosen.set(section.id, taken);
+            const target = autoRenameTarget({
+              previousTitle: previous,
+              title,
+              fileName: location.node.file,
+              taken,
+            });
+            if (!target) {
+              return fileUri;
+            }
+            taken.add(target);
+            const to = project.fileUri(section, target);
+            moves.push({ from: fileUri, to });
+            manifest = {
+              ...manifest,
+              sections: updateNode(manifest.sections, id, (node) => ({
+                ...node,
+                file: target,
+              })),
+            };
+            return to;
+          };
           for (const write of plan.writes) {
             const file = files.get(write.id) as NonNullable<
               ReturnType<typeof files.get>
@@ -618,45 +659,48 @@ export class CompositeFileSystem
             const previous = pending.has(write.id)
               ? pending.get(write.id)
               : titleIn(manifest, file.before);
-            let finalUri = file.uri;
             if (title !== previous && renaming && delayed) {
               // Auto-save after a delay: the title may be half typed. The
-              // next manual save renames; until then the old title counts.
+              // next save the writer asks for renames; until then the old
+              // title counts, for the scribble's own editor too.
               pending.set(write.id, previous);
+              titleNotes.push({ uri: file.uri, title: previous });
             } else {
               pending.delete(write.id);
-              const location = findNode(manifest.sections, write.id);
+              const finalUri = rename(write.id, file.uri, previous, title);
+              titleNotes.push({ uri: finalUri, title });
+            }
+          }
+          if (!delayed) {
+            // Titles left waiting by an auto-save, in scribbles this save
+            // does not write.
+            for (const [id, previous] of [...pending]) {
+              if (plan.writes.some((write) => write.id === id)) {
+                continue;
+              }
+              const location = findNode(manifest.sections, id);
               const section =
                 location && findSection(manifest.sections, location.sectionId);
-              if (renaming && title !== previous && location && section) {
-                const taken =
-                  chosen.get(section.id) ?? takenNames(edit, section);
-                chosen.set(section.id, taken);
-                const target = autoRenameTarget({
-                  previousTitle: previous,
-                  title,
-                  fileName: location.node.file,
-                  taken,
-                });
-                if (target) {
-                  taken.add(target);
-                  finalUri = project.fileUri(section, target);
-                  moves.push({ from: file.uri, to: finalUri });
-                  manifest = {
-                    ...manifest,
-                    sections: updateNode(
-                      manifest.sections,
-                      write.id,
-                      (node) => ({
-                        ...node,
-                        file: target,
-                      }),
-                    ),
-                  };
-                }
+              const fileUri =
+                location &&
+                section &&
+                project.fileUri(section, location.node.file);
+              const now = fileUri && (await readExact(fileUri));
+              if (
+                !fileUri ||
+                !now ||
+                typeof now === 'string' ||
+                isDirty(fileUri)
+              ) {
+                continue; // Tried again on the next save.
               }
+              pending.delete(id);
+              const title = titleIn(manifest, now.text);
+              titleNotes.push({
+                uri: rename(id, fileUri, previous, title),
+                title,
+              });
             }
-            titleNotes.push({ uri: finalUri, title });
           }
           if (rewrites.length === 0 && moves.length === 0) {
             return undefined;
