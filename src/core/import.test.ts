@@ -266,16 +266,13 @@ describe('planImport', () => {
 
     it('adds the heading below front matter, which stays as it is', () => {
       const result = plan([
-        file(
-          'a.md',
-          '---\nstatus: draft\n# keep\ntitle: Ignored\n---\nBody.\n',
-        ),
+        file('a.md', '---\nstatus: draft\n# keep\n---\nBody.\n'),
         file('b.md', '---\nstatus: draft\n---\n'),
         file('c.md', '---\r\nstatus: draft\r\n---\r\n'),
       ]);
       expect(shape(result)).toBe('A=a.md B=b.md C=c.md');
       expect(textOf(result, 'a.md')).toBe(
-        '---\nstatus: draft\n# keep\ntitle: Ignored\n---\n# A\n\nBody.\n',
+        '---\nstatus: draft\n# keep\n---\n# A\n\nBody.\n',
       );
       expect(textOf(result, 'b.md')).toBe('---\nstatus: draft\n---\n# B\n');
       expect(textOf(result, 'c.md')).toBe(
@@ -322,6 +319,18 @@ describe('planImport', () => {
         path: `${ROOT}/bom.md`,
         text: '\uFEFF# Bom\r\n\r\nText.\r\n',
       });
+    });
+    it('takes a front matter title before the file name, as a heading', () => {
+      const text = '---\ntitle: "Act 1: Storm"\ntags: [a]\n---\nRain.\n';
+      const result = plan([file('01-draft.md', text)]);
+      expect(shape(result)).toBe('Act 1: Storm=act-1-storm.md');
+      expect(textOf(result, 'act-1-storm.md')).toBe(
+        '---\ntitle: "Act 1: Storm"\ntags: [a]\n---\n# Act 1: Storm\n\nRain.\n',
+      );
+      // A heading still wins, and nothing is added.
+      const both = plan([file('x.md', '---\ntitle: Front\n---\n# Head\n')]);
+      expect(shape(both)).toBe('Head=head.md');
+      expect(textOf(both, 'head.md')).toBe('---\ntitle: Front\n---\n# Head\n');
     });
   });
 

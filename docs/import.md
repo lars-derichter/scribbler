@@ -83,11 +83,12 @@ scribble that **Create Project** adds.
 In a project with the default `titleMode: heading`:
 
 - A file that opens with a heading keeps it, and the heading is its title.
-- A file without one gets a title from its file name, written as a level 1
-  heading at the top (below any front matter). Scribbles drops a number at the
-  start of the name (`01-`, `01_`, `1. `), turns dashes and underscores into
-  spaces and capitalizes the first letter: `01-the-storm.md` becomes _The
-  storm_.
+- A file without one takes the `title` in its front matter, if it has one, and
+  otherwise a title from its file name. That title is written as a level 1
+  heading at the top (below the front matter, which stays as it is). For the
+  file name, Scribbles drops a number at the start of the name (`01-`, `01_`,
+  `1. `), turns dashes and underscores into spaces and capitalizes the first
+  letter: `01-the-storm.md` becomes _The storm_.
 
 In a project with `titleMode: frontmatter`, a `title` in the file's front matter
 wins, then a heading that opens the file, then the file name. When the front

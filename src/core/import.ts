@@ -540,17 +540,19 @@ function scanText(
   const split = splitFrontMatter(content);
   const headingTitle = getTitleHeading(split.body)?.text.trim() || undefined;
 
+  // A `title` in the front matter, in either mode.
+  const own = split.error
+    ? undefined
+    : readScribbleMeta(split.data).title?.trim() || undefined;
   let title: string;
   let result = content;
   if (titleMode === 'heading') {
-    title = headingTitle ?? nameTitle;
+    // The heading is written; the front matter stays as it is.
+    title = headingTitle ?? own ?? nameTitle;
     if (!headingTitle) {
       result = withTitleHeading(content, split.body, title);
     }
   } else {
-    const own = split.error
-      ? undefined
-      : readScribbleMeta(split.data).title?.trim() || undefined;
     title = own ?? headingTitle ?? nameTitle;
     if (!own) {
       try {
