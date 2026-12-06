@@ -79,6 +79,47 @@ git:
   intervalMinutes: 10
 ```
 
+## Go back to an earlier version
+
+Nothing you do here deletes anything from the history. Going back is itself a
+new step in the history, so you can always come back to where you were.
+
+### One scribble
+
+Right-click a scribble in the outline, or in its editor, and choose **Show
+Earlier Versions…**. The list shows the save points where the scribble's text
+was different from now, with how long ago they were and how many words more or
+fewer that version has. Pick one: a diff opens with that version on the left and
+your current text on the right.
+
+To take the earlier version, click **Restore This Version** in the diff editor's
+title bar. The earlier text replaces the current text in the editor, unsaved:
+read it over, then save to keep it, or press Ctrl+Z (Cmd+Z on a Mac) to take it
+back. Restoring one scribble makes no save point by itself.
+
+Scribbles finds a scribble in every save point even when its file was renamed
+since, because the outline gives each scribble a fixed id.
+
+### The whole project
+
+Right-click a save point in the Save Points view and choose **Restore Project to
+This Save Point…**. After you confirm, every scribble and the outline go back to
+how they were at that save point: files added since are removed, deleted files
+come back. Scribbles first saves your open editors and keeps your current text
+in the history as an autosave, and the restore itself becomes a new save point
+called `Restored "<name>"`. Changing your mind is one more restore away.
+
+Autosaves can be restored the same way: expand a save point, or **Changes
+since…**, to see them.
+
+### Undo the last save point
+
+**Scribbles: Undo Last Save Point**, in the Command Palette or the Save Points
+view's **…** menu, takes the project back to the save point before the last one,
+after asking. Like a restore, it keeps everything in the history and is itself a
+save point (`Undo "<name>"`); undo it again to get the undone save point back.
+It needs at least two save points.
+
 ## Turning it off
 
 Set `scribbles.git.enabled` to `false` in your settings to turn off every

@@ -14,10 +14,16 @@ import { registerSavePointCommands } from './commands/savePointCommands';
 import { registerSectionCommands } from './commands/sectionCommands';
 import { registerSplitCommands } from './commands/splitCommands';
 import { registerUndoCommands } from './commands/undoCommands';
+import { registerVersionCommands } from './commands/versionCommands';
 import { GitFeature } from './git/gitFeature';
 import { GitStatusBar } from './git/gitStatusBar';
 import { gitHost } from './git/runner';
 import { SAVE_POINTS_VIEW, SavePointsProvider } from './git/savePointsView';
+import {
+  VERSION_SCHEME,
+  VersionContentProvider,
+  VersionDiffContext,
+} from './git/versions';
 import { InspectorView } from './inspector/inspectorView';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
@@ -50,6 +56,11 @@ export async function activate(
     git,
     savePoints,
     savePointsView,
+    vscode.workspace.registerTextDocumentContentProvider(
+      VERSION_SCHEME,
+      new VersionContentProvider(manager, git),
+    ),
+    new VersionDiffContext(),
   );
   const services: Services = {
     context,
@@ -86,6 +97,7 @@ export async function activate(
   registerExportCommands(services);
   registerGitCommands(services);
   registerSavePointCommands(services);
+  registerVersionCommands(services);
   const inspector = new InspectorView(
     context.extensionUri,
     manager,

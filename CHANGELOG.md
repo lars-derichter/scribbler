@@ -99,6 +99,11 @@ and this project adheres to
   an optional description, saves the project's editors and makes a save point.
   The autosaves since the last save point become part of it, unless they are on
   a remote already.
+- Restore Project to This Save Point… (Save Points view) and Undo Last Save
+  Point put the whole project back as it was, as a new save point, after keeping
+  the current text in an autosave. Show Earlier Versions… (outline, editor)
+  lists the save points where a scribble differs, opens a diff, and Restore This
+  Version puts the earlier text in the editor, unsaved.
 
 ### Security
 

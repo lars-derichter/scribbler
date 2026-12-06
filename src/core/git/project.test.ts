@@ -457,10 +457,18 @@ describe('restore and undo', () => {
 
     const result = await project.restoreTo(
       start?.sha ?? '',
-      'Restored "Start"\n',
+      'Restored "Start"',
     );
 
     expect(result).toMatchObject({ kind: 'restored', captured: true });
+    expect(
+      git(
+        root,
+        'log',
+        '-1',
+        '--format=%(trailers:key=Scribbles-Save-Point,valueonly)',
+      ),
+    ).toBe('book');
     expect(subjects()).toEqual([
       'Restored "Start"',
       'Autosave',
@@ -483,7 +491,7 @@ describe('restore and undo', () => {
   it('says when the project already matches', async () => {
     const project = await withSavePoints();
     const head = git(root, 'rev-parse', 'HEAD');
-    expect(await project.restoreTo(head, 'Restored\n')).toEqual({
+    expect(await project.restoreTo(head, 'Restored')).toEqual({
       kind: 'unchanged',
     });
     expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
@@ -497,7 +505,7 @@ describe('restore and undo', () => {
     await project.savePoint('Start', '');
     const start = git(root, 'rev-parse', 'HEAD');
     await writeFiles(root, { 'draft/a.md': 'two\n', 'draft/b.md': 'b\n' });
-    await project.restoreTo(start, 'Restored "Start"\n');
+    await project.restoreTo(start, 'Restored "Start"');
     expect(read(join(root, 'draft/a.md'))).toBe('one\n');
     expect(existsSync(join(root, 'draft/b.md'))).toBe(false);
   });
@@ -512,7 +520,7 @@ describe('restore and undo', () => {
       '-m',
       'only code',
     );
-    expect((await refusal(project.restoreTo(orphan, 'R\n'))).reason).toBe(
+    expect((await refusal(project.restoreTo(orphan, 'R'))).reason).toBe(
       'notInSavePoint',
     );
   });
@@ -534,7 +542,7 @@ describe('restore and undo', () => {
     await project.savePoint('Later', '');
     const later = git(root, 'rev-parse', 'HEAD');
     typist = true;
-    await expect(project.restoreTo(start, 'R\n')).rejects.toThrow(/read-tree/);
+    await expect(project.restoreTo(start, 'R')).rejects.toThrow(/read-tree/);
     expect(read(book('draft/one.md'))).toBe('Saved at the last moment.\n');
     expect(git(root, 'rev-parse', 'HEAD')).toBe(later);
   });

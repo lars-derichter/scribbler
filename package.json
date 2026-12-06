@@ -275,6 +275,29 @@
         "title": "Create Save Point…",
         "category": "Scribbles",
         "icon": "$(add)"
+      },
+      {
+        "command": "scribbles.undoLastSavePoint",
+        "title": "Undo Last Save Point",
+        "category": "Scribbles",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "scribbles.restoreSavePoint",
+        "title": "Restore Project to This Save Point…",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.showEarlierVersions",
+        "title": "Show Earlier Versions…",
+        "category": "Scribbles",
+        "icon": "$(history)"
+      },
+      {
+        "command": "scribbles.restoreThisVersion",
+        "title": "Restore This Version",
+        "category": "Scribbles",
+        "icon": "$(discard)"
       }
     ],
     "viewsContainers": {
@@ -533,6 +556,22 @@
         {
           "command": "scribbles.createSavePoint",
           "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.undoLastSavePoint",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.restoreSavePoint",
+          "when": "false"
+        },
+        {
+          "command": "scribbles.showEarlierVersions",
+          "when": "scribbles.activeEditorIsScribble"
+        },
+        {
+          "command": "scribbles.restoreThisVersion",
+          "when": "scribbles.versionDiff"
         }
       ],
       "view/title": [
@@ -570,6 +609,11 @@
           "command": "scribbles.createSavePoint",
           "when": "view == scribbles.savePoints && scribbles.git.ready",
           "group": "navigation@1"
+        },
+        {
+          "command": "scribbles.undoLastSavePoint",
+          "when": "view == scribbles.savePoints && scribbles.git.ready",
+          "group": "2_undo@1"
         }
       ],
       "view/item/context": [
@@ -717,6 +761,16 @@
           "command": "scribbles.exportSelection",
           "when": "view == scribbles.outline && viewItem == section",
           "group": "6_export@1"
+        },
+        {
+          "command": "scribbles.showEarlierVersions",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\bmissing\\b)/",
+          "group": "7_history@1"
+        },
+        {
+          "command": "scribbles.restoreSavePoint",
+          "when": "view == scribbles.savePoints && viewItem =~ /^(savePoint|autosave)$/",
+          "group": "1_restore@1"
         }
       ],
       "editor/context": [
@@ -739,6 +793,11 @@
           "command": "scribbles.splitByHeadings",
           "when": "scribbles.activeEditorIsScribble",
           "group": "scribbles@3"
+        },
+        {
+          "command": "scribbles.showEarlierVersions",
+          "when": "scribbles.activeEditorIsScribble && !isInDiffEditor",
+          "group": "scribbles@9"
         }
       ],
       "editor/title/context": [
@@ -746,6 +805,11 @@
           "command": "scribbles.revealInOutline",
           "when": "scribbles.hasProject && resourceExtname == .md",
           "group": "2_files@90"
+        },
+        {
+          "command": "scribbles.showEarlierVersions",
+          "when": "scribbles.hasProject && resourceExtname == .md && resourceScheme == file",
+          "group": "2_files@91"
         }
       ],
       "scribbles.move": [
@@ -804,6 +868,13 @@
         {
           "command": "scribbles.editStatusesAndLabels",
           "group": "3_lists@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "scribbles.restoreThisVersion",
+          "when": "scribbles.versionDiff",
+          "group": "navigation@1"
         }
       ]
     },

@@ -548,19 +548,20 @@ export class GitProject {
   }
 
   /**
-   * Replaces the project folder with its state in `target` as a new commit
-   * with `message`. Changes not yet committed are first kept in an
+   * Replaces the project folder with its state in `target` as a new save
+   * point named `title`. Changes not yet committed are first kept in an
    * autosave below it, so they stay in the history. Files outside the
    * project and the user's index entries for them stay as they are.
    * `allowEmpty` makes the commit even when nothing changes.
    */
   async restoreTo(
     target: string,
-    message: string,
+    title: string,
     { allowEmpty = false }: { allowEmpty?: boolean } = {},
   ): Promise<RestoreResult> {
     const context = await this.prepareWrite();
     const { head, location } = context;
+    const message = savePointMessage(title, '', location.projectPath);
     if (!head) {
       throw new GitRefusal('unbornHead', REFUSALS.unbornHead);
     }
@@ -613,7 +614,7 @@ export class GitProject {
       return { kind: 'unchanged' };
     }
     const { base, commit } = planned;
-    await this.swap(head, commit, message.split('\n')[0] ?? 'restore');
+    await this.swap(head, commit, cleanName(title));
     try {
       // The index holds the captured state for the project, so the merge
       // below sees exactly what is on disk and refuses to overwrite a file
@@ -640,17 +641,14 @@ export class GitProject {
     restoredTo: string;
     result: RestoreResult;
   }> {
-    const location = await this.requireRepo();
     const points = savePoints(await this.history());
     const [last, previous] = points;
     if (!last || !previous) {
       throw new GitRefusal('noEarlierSavePoint', REFUSALS.noEarlierSavePoint);
     }
-    const result = await this.restoreTo(
-      previous.sha,
-      savePointMessage(`Undo "${last.name}"`, '', location.projectPath),
-      { allowEmpty: true },
-    );
+    const result = await this.restoreTo(previous.sha, `Undo "${last.name}"`, {
+      allowEmpty: true,
+    });
     return { undone: last.name, restoredTo: previous.name, result };
   }
 
