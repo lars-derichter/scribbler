@@ -231,7 +231,7 @@
       },
       {
         "command": "scribbles.undoSplitOrMerge",
-        "title": "Undo Last Split or Merge",
+        "title": "Undo Last Split, Merge or Import",
         "category": "Scribbles"
       },
       {

@@ -70,9 +70,9 @@ and this project adheres to
   outline order, keeping their titles as headings or discarding them. The merged
   scribbles move to the Trash unchanged; their children move to the first
   scribble.
-- Undo for split and merge: the notification's Undo button or Undo Last Split or
-  Merge restores the files and the outline exactly, unless one of them changed
-  since.
+- Undo for split and merge: the notification's Undo button or Undo Last Split,
+  Merge or Import restores the files and the outline exactly, unless one of them
+  changed since.
 - Export…, in the palette and the outline's title bar: run an export preset,
   export the outline selection (also Export Selection… in the context menu) or
   picked sections to one markdown file, or run the last export again. Heading

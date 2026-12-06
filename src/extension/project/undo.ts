@@ -14,19 +14,26 @@ import {
 const encoder = new TextEncoder();
 
 /**
- * What a split or merge changed, to put it back: the manifest and each
- * rewritten file as they were before, and a hash of what the operation left
- * in each touched file, to tell whether anything changed since.
+ * What a split, merge or import changed, to put it back: the manifest and
+ * each rewritten file as they were before, and a hash of what the operation
+ * left in each touched file, to tell whether anything changed since.
  */
 export interface UndoSnapshot {
   /** Tells an Undo button of an older operation that it is stale. */
   readonly id: number;
-  readonly kind: 'split' | 'merge';
-  /** The title of the scribble that was split or merged into. */
+  readonly kind: 'split' | 'merge' | 'import';
+  /**
+   * The title of the scribble that was split or merged into; for an
+   * import, where it went as messages name it (`Draft`, `'Chapter One'`).
+   */
   readonly title: string;
-  /** The node to select after the undo. */
-  readonly nodeId: string;
+  /** The node to select after the undo, if any. */
+  readonly nodeId: string | undefined;
   readonly manifest: { before: string; afterHash: string };
+  /**
+   * Rewritten files: `uri` is where the file is after the operation (an
+   * import can move a file and add its title), `before` its old text.
+   */
   readonly rewrites: { uri: vscode.Uri; before: string; afterHash: string }[];
   readonly creates: { uri: vscode.Uri; afterHash: string }[];
   /** Files moved unchanged; `hash` is undefined for a missing file. */
@@ -69,8 +76,8 @@ function list(names: readonly string[]): string {
 }
 
 /**
- * One level of undo per project for split and merge. A new operation
- * replaces the snapshot of the previous one.
+ * One level of undo per project for split, merge and import. A new
+ * operation replaces the snapshot of the previous one.
  */
 export class UndoStore {
   private readonly snapshots = new Map<string, UndoSnapshot>();
@@ -82,7 +89,7 @@ export class UndoStore {
     input: {
       kind: UndoSnapshot['kind'];
       title: string;
-      nodeId: string;
+      nodeId: string | undefined;
       manifest: AppliedManifest;
       rewrites: readonly FileRewrite[];
       creates: readonly { uri: vscode.Uri; content: string }[];
@@ -118,8 +125,9 @@ export class UndoStore {
   }
 
   /**
-   * Puts the files and the manifest back as they were before the last split
-   * or merge: rewritten files get their old text, moved files go back,
+   * Puts the files and the manifest back as they were before the last
+   * split, merge or import: rewritten files get their old text (before
+   * they move back), moved files go back,
    * created files are deleted. Refused, changing nothing, when any of them
    * or the manifest changed since, or has unsaved changes. With `id`, only
    * that operation is undone. Queues itself with `project.run`.
@@ -132,31 +140,32 @@ export class UndoStore {
     const snapshot = this.snapshots.get(project.key);
     if (!snapshot) {
       throw new UserError(
-        'There is no split or merge to undo in this project.',
+        'There is no split, merge or import to undo in this project.',
       );
     }
     if (id !== undefined && snapshot.id !== id) {
       throw new UserError(
-        `That ${snapshot.kind === 'split' ? 'split' : 'merge'} can no longer be undone: a later split or merge took its place.`,
+        `That ${snapshot.kind} can no longer be undone: a later split, merge or import took its place.`,
       );
     }
-    const what = `the ${snapshot.kind} of '${snapshot.title}'`;
+    const what = describeSnapshot(snapshot);
     await project.run(() =>
       applyEdit(manager, project, async (state) => {
-        const changed: string[] = [];
-        const unsaved: string[] = [];
+        // A file both moved and rewritten is named once.
+        const changed = new Set<string>();
+        const unsaved = new Set<string>();
         if (isDirty(project.manifestUri)) {
-          unsaved.push(MANIFEST_FILE);
+          unsaved.add(MANIFEST_FILE);
         } else if (
           hashText(state.manifestText) !== snapshot.manifest.afterHash
         ) {
-          changed.push(`the outline (${MANIFEST_FILE})`);
+          changed.add(`the outline (${MANIFEST_FILE})`);
         }
         const check = async (uri: vscode.Uri, hash: string) => {
           if (isDirty(uri)) {
-            unsaved.push(name(uri));
+            unsaved.add(name(uri));
           } else if ((await hashFile(uri)) !== hash) {
-            changed.push(name(uri));
+            changed.add(name(uri));
           }
         };
         for (const rewrite of snapshot.rewrites) {
@@ -171,17 +180,17 @@ export class UndoStore {
           }
           await check(move.to, move.hash);
           if (await exists(move.from)) {
-            changed.push(`${name(move.from)} (a new file)`);
+            changed.add(`${name(move.from)} (a new file)`);
           }
         }
-        if (unsaved.length > 0) {
+        if (unsaved.size > 0) {
           throw new UserError(
-            `Cannot undo ${what}: ${list(unsaved)} ${unsaved.length === 1 ? 'has' : 'have'} unsaved changes. Save or revert them first.`,
+            `Cannot undo ${what}: ${list([...unsaved])} ${unsaved.size === 1 ? 'has' : 'have'} unsaved changes. Save or revert them first.`,
           );
         }
-        if (changed.length > 0) {
+        if (changed.size > 0) {
           throw new UserError(
-            `Cannot undo ${what}: ${list(changed)} changed since. Scribbles changed nothing; undo those changes by hand if you need the old text back.`,
+            `Cannot undo ${what}: ${list([...changed])} changed since. Scribbles changed nothing; undo those changes by hand if you need the old text back.`,
           );
         }
 
@@ -210,6 +219,13 @@ export class UndoStore {
     await closeEditors(snapshot.creates.map((create) => create.uri));
     return snapshot;
   }
+}
+
+/** "the split of 'The Storm'", "the import into Draft". */
+export function describeSnapshot(snapshot: UndoSnapshot): string {
+  return snapshot.kind === 'import'
+    ? `the import into ${snapshot.title}`
+    : `the ${snapshot.kind} of '${snapshot.title}'`;
 }
 
 /** Closes the (unchanged) editors of files the undo deleted. */

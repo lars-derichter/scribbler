@@ -21,8 +21,12 @@ export function registerUndoCommands(services: Services): void {
     showStatus(
       snapshot.kind === 'split'
         ? `Undid the split of '${snapshot.title}'`
-        : `Undid the merge into '${snapshot.title}'`,
+        : snapshot.kind === 'merge'
+          ? `Undid the merge into '${snapshot.title}'`
+          : `Undid the import into ${snapshot.title}`,
     );
-    await selectQuietly(services, project, snapshot.nodeId);
+    if (snapshot.nodeId !== undefined) {
+      await selectQuietly(services, project, snapshot.nodeId);
+    }
   });
 }

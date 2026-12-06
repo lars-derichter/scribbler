@@ -104,7 +104,7 @@ suite('Undo split and merge', () => {
     await undo();
     assert.equal(
       lastMessage()?.text,
-      'There is no split or merge to undo in this project.',
+      'There is no split, merge or import to undo in this project.',
     );
   });
 
@@ -133,7 +133,10 @@ suite('Undo split and merge', () => {
     await waitFor(() => !tabOpen(file('draft', 'gulls.md')));
 
     await undo();
-    assert.match(lastMessage()?.text ?? '', /no split or merge to undo/);
+    assert.match(
+      lastMessage()?.text ?? '',
+      /no split, merge or import to undo/,
+    );
   });
 
   test('undoes a split by headings', async () => {
@@ -206,7 +209,7 @@ suite('Undo split and merge', () => {
     await run('undoSplitOrMerge', key, 0);
     assert.equal(
       lastMessage()?.text,
-      'That split can no longer be undone: a later split or merge took its place.',
+      'That split can no longer be undone: a later split, merge or import took its place.',
     );
   });
 });

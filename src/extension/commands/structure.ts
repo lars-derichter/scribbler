@@ -6,7 +6,7 @@ import { showInfo, UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { Services } from '../services';
 
-/** The command that undoes the last split or merge. */
+/** The command that undoes the last split, merge or import. */
 export const UNDO_COMMAND = 'scribbles.undoSplitOrMerge';
 
 /**

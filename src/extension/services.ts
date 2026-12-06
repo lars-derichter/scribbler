@@ -14,7 +14,7 @@ export interface Services {
   readonly manager: ProjectManager;
   readonly prompter: Prompter;
   readonly outline: OutlineView;
-  /** Undo for split and merge. */
+  /** Undo for split, merge and import. */
   readonly undo: UndoStore;
   /** The Scribbles output channel. */
   readonly log: vscode.LogOutputChannel;
