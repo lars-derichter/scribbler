@@ -55,3 +55,9 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   waaronder een beveiligingslek (een preset kon via `.git/config` code laten
   uitvoeren); de manager breidde de fix uit naar alle schrijfacties. Twaalf
   fix-commits. Zie [mijlpalen/M6-export.md](mijlpalen/M6-export.md).
+- **M7 afgerond:** save points met git in zeven commits. CI werd rood op een
+  fout in de testkit (`EPIPE`); de manager pushte die ene fix apart. QC-review
+  met twaalf bevindingen, waarvan twee met dataverlies (genegeerde bestanden
+  overschreven bij restore, een commit van de gebruiker opgeslokt door de
+  squash) en één beveiligingsprobleem (een repository boven de vertrouwde map).
+  Vijftien fix-commits. Zie [mijlpalen/M7-git.md](mijlpalen/M7-git.md).
