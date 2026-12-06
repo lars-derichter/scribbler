@@ -8,3 +8,5 @@ package-lock.json
 src/core/__fixtures__
 # Scrivenings goldens are exact bytes, a blank line at the end included.
 test/e2e/goldens/composite-*.md
+# Import fixtures are input bytes: a test compares them exactly.
+test/e2e/fixtures/import-notes

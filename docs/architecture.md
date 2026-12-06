@@ -79,6 +79,14 @@ back into bodies or lists every damaged marker with its line,
 now) what to write, and `restoreFile` puts a body back into its file with the
 front matter, byte order mark, line endings and final line break kept.
 
+**`import.ts`** is import: `planImport` takes the files and folders the writer
+picked, as a tree of `ImportEntry`s with their text, and returns the scribbles
+to create (ids, titles, file names unique in the target folder, text with the
+title made explicit), what is skipped and why, and warnings (relative links,
+wiki links, lines that look like Scrivenings markers). `describeImport` and
+`planDocument` turn a plan into the preview message and the Show Plan document;
+`IMPORT_LIMITS` caps what the extension reads.
+
 **`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
 over subtrees and sections and formats counts and progress.
 
@@ -128,7 +136,7 @@ each file: `splitFrontMatter`, then `deriveTitle` and `readScribbleMeta`, then
 Split and merge go through the same transaction (`applyEdit` in
 `src/extension/project/transaction.ts`), which can also rewrite existing files:
 new files, rewrites, moves and the manifest are written in that order and undone
-on failure. Each split or merge records an `UndoSnapshot`
+on failure. Each split, merge or import records an `UndoSnapshot`
 (`src/extension/project/undo.ts`): the manifest and rewritten files as they
 were, and a hash of every file it touched, so that undo can check nothing
 changed since before it puts the old versions back.
@@ -176,6 +184,16 @@ ids the view shows); Open Scribble at Cursor, the split redirect in
 `splitCommands.ts`, and the outline follow in `openCommands.ts` use it. The
 follow remembers, per view, the scribble and document version at the last cursor
 move, so a cursor moved by an edit never moves the outline selection.
+
+Import (`src/extension/commands/importCommands.ts`) reads the picked files with
+`readSources` (`src/extension/import/reader.ts`), which never follows links,
+skips hidden folders and section folders of the project, refuses files with
+unsaved changes and stops past `IMPORT_LIMITS`. Core plans the import for the
+preview; the write plans it again on the fresh manifest inside `project.run` and
+goes through one `applyEdit` transaction: new files for copies, or for moves the
+original renamed through `WorkspaceEdit.renameFile` (its title added first),
+then the manifest. A moved file that changed since it was read stops the import.
+The import is recorded in the same `UndoStore` as split and merge.
 
 Save points live in `src/extension/git/`. `GitFeature` keeps a `ProjectGit` per
 project, refreshes its `GitState` (the history from `GitProject.history`, the

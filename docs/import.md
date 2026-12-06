@@ -1,0 +1,117 @@
+# Import markdown
+
+Most writing does not start in Scribbles. You may have a folder of notes, a
+draft split over a dozen files, or an Obsidian vault. Import turns those files
+into scribbles in one step and leaves the originals alone.
+
+## Import a folder of notes
+
+1. Run **Scribbles: Import Markdown…** from the Command Palette, or choose it
+   from the `…` menu in the Outline view's title bar. Pick the section to import
+   into; Draft comes first.
+2. Pick the files and folders to import. You can pick several at once. (On
+   Windows and Linux, Scribbles first asks whether you want to pick files or
+   folders: their dialogs cannot do both at once.)
+3. Scribbles reads what you picked and asks for a last check: _Import 23 files
+   into Draft as 4 scribbles with 19 children. 2 files will be skipped._ Click
+   **Show Plan** to see every scribble it will create, with its title and new
+   file name, what it skips and why, and what you should check afterwards. Click
+   **Import** to go ahead.
+
+To import into a particular place, right-click a section or a scribble in the
+outline and choose **Import Markdown Here…**. On a section, the new scribbles go
+to its end; on a scribble, they become its last children.
+
+Afterwards the outline selects the first new scribble, and a notification says
+what happened: _Imported 21 scribbles into Draft._ Its **Undo** button takes the
+whole import back. **Show Details** opens the plan in the **Scribbles** output
+panel when files were skipped or something needs a look.
+
+## What becomes a scribble
+
+- **Markdown files** (`.md` and `.markdown`) become scribbles. Other files, such
+  as images and PDFs, are skipped and listed in the plan.
+- **Folders** become scribbles too, with their contents as children. When a
+  folder holds an `index.md`, `README.md` or `_index.md` (in that order of
+  preference), that file is the folder's own text. Otherwise the folder's
+  scribble only has a title. A folder without any markdown inside, at any depth,
+  is skipped.
+- **Hidden files and folders** (names that start with a dot, such as `.git`,
+  `.obsidian` and `.DS_Store`) and `node_modules` are left out. The plan says
+  how many.
+- **Order** follows the names, with numbers in their natural order: `2-scene.md`
+  comes before `10-scene.md`. Files and folders are sorted together. Numbering
+  your files is the easiest way to get the order you want.
+- Files that are not UTF-8 (older Windows files, for example) are skipped:
+  Scribbles never rewrites text it cannot read without loss. Convert them to
+  UTF-8 and import them again.
+- Scribbles does not follow links (symlinks or aliases) to files or folders, and
+  skips files larger than 10 MB. It stops with a message, before it imports
+  anything, when what you picked holds more than 5,000 markdown files or 200 MB
+  of them, more than 50,000 files and folders in all, or folders nested more
+  than 32 levels deep. Pick a smaller folder.
+- Files with unsaved changes in an editor stop the import: save them first.
+
+## How titles are chosen
+
+In a project with the default `titleMode: heading`:
+
+- A file that opens with a heading keeps it, and the heading is its title.
+- A file without one gets a title from its file name, written as a level 1
+  heading at the top (below any front matter). Scribbles drops a number at the
+  start of the name (`01-`, `01_`, `1. `), turns dashes and underscores into
+  spaces and capitalizes the first letter: `01-the-storm.md` becomes _The
+  storm_.
+
+In a project with `titleMode: frontmatter`, a `title` in the file's front matter
+wins, then a heading that opens the file, then the file name. The title is
+written to the front matter when it was not there. The heading stays in the
+text; delete it if you do not want the title twice in an export. Other front
+matter keys (tags, dates, aliases) stay as they are, in both modes.
+
+Apart from that added title, the text stays exactly as it was, line endings and
+byte order mark included.
+
+The new file names follow the titles (_The storm_ becomes `the-storm.md`), with
+`-2` added when a name is taken in the section's folder.
+
+## Copy or move
+
+Files from outside the project folder are **copied**. The originals are never
+changed, renamed or deleted.
+
+When everything you picked is inside the project folder, but outside its section
+folders (you opened your notes folder and created the project in it), Scribbles
+asks: **Move into the project (keeps git history)** or **Copy**. Moving renames
+the files into the section's folder, so git sees a rename and keeps their
+history, and open editors follow their file. The folders they came from stay,
+even when they are empty: delete them yourself when you no longer need them.
+
+Files that are already in a section folder are not imported again. When they are
+not in the outline, they show under **Unlisted files** in their section, where
+**Add to Outline** adds them.
+
+## Undo an import
+
+The notification's **Undo** button, or **Scribbles: Undo Last Split, Merge or
+Import** in the Command Palette, takes the last import back: the files it
+created are deleted, moved files go back where they were with their old text,
+and the outline is as it was. Scribbles remembers one split, merge or import per
+project, the last one. Undo refuses, and changes nothing, when one of the
+imported files or the outline changed since: undo those changes first.
+
+## What to check afterwards
+
+- **Images and links.** A link or image with a relative path, such as
+  `![Map](images/map.png)` or `[see](../other.md)`, points from the file's new
+  place in the section folder, where the target usually is not. The plan lists
+  every file with such links. Copy the images into the project and fix the
+  paths, or use paths relative to the section folder.
+- **Wiki links** (`[[Other note]]`), as Obsidian writes them, stay as plain
+  text.
+- **Long files.** A file that holds a whole draft can become one scribble per
+  chapter or scene: right-click it and choose
+  [Split by Headings…](split-and-merge.md#split-by-headings).
+- **Scrivenings markers.** A file with a line that looks like a Scrivenings
+  marker (`<!-- scribble...`) cannot be shown in a [Scrivenings](scrivenings.md)
+  view until that line is changed. The plan names those files and lines.

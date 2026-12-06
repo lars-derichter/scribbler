@@ -7,6 +7,7 @@ import {
 import { registerExportCommands } from './commands/exportCommands';
 import { registerFileCommands } from './commands/fileCommands';
 import { registerGitCommands } from './commands/gitCommands';
+import { registerImportCommands } from './commands/importCommands';
 import { registerMergeCommands } from './commands/mergeCommands';
 import { registerMetadataCommands } from './commands/metadataCommands';
 import {
@@ -109,6 +110,7 @@ export async function activate(
   registerSplitCommands(services);
   registerMergeCommands(services);
   registerUndoCommands(services);
+  registerImportCommands(services);
   registerExportCommands(services);
   registerGitCommands(services);
   registerSavePointCommands(services);

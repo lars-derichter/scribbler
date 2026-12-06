@@ -1,0 +1,32 @@
+# Import plan
+
+Import 7 files into Draft as 1 scribble with 7 children. 3 files will be skipped.
+
+New files go into draft/; the originals are not changed.
+
+## Scribbles
+
+- Import notes: import-notes.md (from import-notes/, new file)
+  - Chapter One: chapter-one.md (from import-notes/01-chapter-one/index.md)
+    - The storm: the-storm-2.md (from import-notes/01-chapter-one/02-the-storm.md, title added)
+    - Aftermath: aftermath.md (from import-notes/01-chapter-one/10-aftermath.md)
+  - Interlude: interlude.md (from import-notes/2-interlude.md, title added)
+  - Calm: calm-2.md (from import-notes/calm.md)
+  - Crlf note: crlf-note.md (from import-notes/crlf-note.md, title added)
+  - Wiki: wiki.md (from import-notes/wiki.md)
+
+## Skipped
+
+- import-notes/01-chapter-one/images/map.png: not markdown
+- import-notes/01-chapter-one/images/: no markdown files inside
+- import-notes/ideas/list.txt: not markdown
+- import-notes/ideas/: no markdown files inside
+- import-notes/latin1.md: not UTF-8
+- import-notes/linked/: a link; Scribbles does not follow links
+
+Left out without a mention: 1 hidden file or folder (names that start with a dot, and node_modules).
+
+## Check afterwards
+
+- import-notes/01-chapter-one/10-aftermath.md: the link to images/map.png will not resolve from draft/; copy what it points to or fix the link
+- 1 file uses wiki links ([[...]]), which stay as plain text: import-notes/wiki.md

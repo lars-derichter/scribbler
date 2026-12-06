@@ -138,12 +138,13 @@ the original text returns, scribbles a split created are deleted (their editors
 close), and merged scribbles come back from the Trash with their children.
 
 Scribbles remembers one split or merge per project: the last one. A new split,
-merge or import takes its place. Undo also refuses, and changes nothing, when
-one of the files involved or the outline changed after the split or merge, for
-example because you typed in the new scribble and saved it or moved a scribble.
-The message names what changed; undo those changes first, or restore the old
-text by hand (merged scribbles stay in the Trash until you empty it). A file
-with unsaved changes has to be saved or reverted before undo can check it.
+merge or [import](import.md) takes its place. Undo also refuses, and changes
+nothing, when one of the files involved or the outline changed after the split
+or merge, for example because you typed in the new scribble and saved it or
+moved a scribble. The message names what changed; undo those changes first, or
+restore the old text by hand (merged scribbles stay in the Trash until you empty
+it). A file with unsaved changes has to be saved or reverted before undo can
+check it.
 
 VS Code's own Undo (Cmd+Z, Ctrl+Z) does not undo a split or merge: it works
 inside one editor, and a split or merge changes several files.

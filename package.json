@@ -235,6 +235,16 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.importMarkdown",
+        "title": "Import Markdown…",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.importMarkdownHere",
+        "title": "Import Markdown Here…",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.addMetaId",
         "title": "Add Status or Label to Project",
         "category": "Scribbles"
@@ -575,6 +585,14 @@
           "when": "scribbles.hasProject"
         },
         {
+          "command": "scribbles.importMarkdown",
+          "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.importMarkdownHere",
+          "when": "false"
+        },
+        {
           "command": "scribbles.addMetaId",
           "when": "false"
         },
@@ -679,6 +697,11 @@
           "command": "scribbles.refreshOutline",
           "when": "view == scribbles.outline && scribbles.hasProject",
           "group": "navigation@9"
+        },
+        {
+          "command": "scribbles.importMarkdown",
+          "when": "view == scribbles.outline && scribbles.hasProject",
+          "group": "1_import"
         },
         {
           "command": "scribbles.openManifest",
@@ -796,6 +819,16 @@
           "submenu": "scribbles.metadata",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\bmissing\\b)/",
           "group": "4_metadata@1"
+        },
+        {
+          "command": "scribbles.importMarkdownHere",
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "group": "1_new@4"
+        },
+        {
+          "command": "scribbles.importMarkdownHere",
+          "when": "view == scribbles.outline && viewItem == section",
+          "group": "1_new@4"
         },
         {
           "command": "scribbles.addSection",

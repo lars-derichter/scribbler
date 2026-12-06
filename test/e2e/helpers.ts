@@ -127,6 +127,7 @@ export interface TestApi {
   drop(target: unknown, sources: unknown[]): Promise<void>;
   setClock(now: (() => number) | undefined): void;
   failWrites(fail: ((path: string) => boolean) | undefined): void;
+  importLimits(limits: Record<string, number> | undefined): void;
   select(folder: string, id: string): Promise<void>;
   selectQuietly(folder: string, id: string): Promise<boolean>;
   outlineVisible(): boolean;

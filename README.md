@@ -33,6 +33,9 @@ the sidebar.
   timeline of what changed, going back to an earlier version of one scribble or
   the whole project, and sending save points to a remote to work on two
   computers.
+- Import a folder of markdown notes, or a draft split over files, as scribbles
+  in one step: folders become chapters, titles come from headings or file names,
+  and the originals stay untouched. Undo takes the import back.
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.
@@ -48,7 +51,8 @@ the sidebar.
 More in [Getting started](docs/getting-started.md),
 [The outliner](docs/outliner.md), [Metadata](docs/metadata.md) and
 [Split and merge](docs/split-and-merge.md), [Scrivenings](docs/scrivenings.md),
-[Export](docs/export-and-pandoc.md) and [Save points](docs/git-save-points.md).
+[Export](docs/export-and-pandoc.md), [Save points](docs/git-save-points.md) and
+[Import](docs/import.md).
 
 ## Development
 

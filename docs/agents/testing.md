@@ -83,18 +83,22 @@ the e2e tsconfig does not include `src/`. Change both together.
 - `messages`: every notification shown, as `{ level, text, actions? }`
   (`actions` are the button titles). `pressMessageButton(title)` presses a
   button of the newest message that has it and waits for its action.
+- `importLimits(limits)`: lowers the import's read limits (`IMPORT_LIMITS`) so a
+  test can hit one without thousands of files; `undefined` resets them.
 - `lastExport()`: the output path and compile result (markdown, stats, warnings)
   of the last export.
 - `prompter`: a `QueuedPrompter` that replaces input boxes, confirmations and
   pickers. `queue(...answers)` queues answers in order: a string (or `undefined`
   to cancel) for an input box, a boolean for a confirmation, a folder name for
-  the folder picker, a `Uri` for the file picker and the save dialog, a choice
-  id (`inherit`, `none`, a status or label id) for a quick pick, a list of
-  choice ids for a multi-select pick. A prompt with nothing queued throws, and
-  an answer that fails the input box's validation throws too. `asked` lists
-  every prompt shown; `picks` holds the choices of every quick pick (labels,
-  icons, colours, which one is current); `pending()` counts unused answers, so
-  assert it is 0 after the command.
+  the folder picker, a `Uri` for the file picker and the save dialog, a `Uri` or
+  a list of them for the import's open dialog (`pickSources`), a button title
+  for a modal with several buttons (`choose`), a choice id (`inherit`, `none`, a
+  status or label id) for a quick pick, a list of choice ids for a multi-select
+  pick. A prompt with nothing queued throws, and an answer that fails the input
+  box's validation throws too. `asked` lists every prompt shown; `picks` holds
+  the choices of every quick pick (labels, icons, colours, which one is
+  current); `pending()` counts unused answers, so assert it is 0 after the
+  command.
 
 ## Before committing
 

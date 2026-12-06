@@ -152,6 +152,17 @@ and this project adheres to
   view at the same place. Split commands in Scrivenings open the scribble
   instead of splitting there. The status bar counts the whole view, and the
   outline follows the scribble under the cursor (not edits).
+- Import Markdown… (palette, the outline's title bar menu) and Import Markdown
+  Here… (section and scribble context menus) turn markdown files and folders
+  into scribbles: folders become scribbles with their contents as children
+  (`index.md`, `README.md` or `_index.md` as their text), in natural order by
+  name, with titles from the first heading, the front matter or the file name. A
+  preview counts what will happen and Show Plan lists every scribble, skipped
+  file and warning. Files from outside the project are copied and never changed;
+  notes already in the project folder can be moved instead, so git keeps their
+  history. One Undo takes the whole import back. Links are not followed, hidden
+  folders and `node_modules` are left out, and a pick that holds too many or too
+  large files stops with a message.
 
 ### Security
 

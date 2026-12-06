@@ -1,0 +1,8 @@
+import-notes.md "# Import notes\n\n"
+  chapter-one.md "# Chapter One\n\nThe chapter begins.\n"
+    the-storm-2.md "# The storm\n\nRain on the deck.\n"
+    aftermath.md "# Aftermath\n\n![Map](images/map.png)\n\nCalm again.\n"
+  interlude.md "---\nstatus: draft\n---\n# Interlude\n\nA pause between chapters.\n"
+  calm-2.md "# Calm\n\nAnother calm.\n"
+  crlf-note.md "# Crlf note\r\n\r\nLine one.\r\nLine two.\r\n"
+  wiki.md "# Wiki\n\nSee [[Other note]].\n"

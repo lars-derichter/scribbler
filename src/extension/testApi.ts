@@ -1,6 +1,8 @@
 import type { Composites } from './commands/compositeCommands';
 import type { MarkerLook } from './composite/compositeDecorations';
 import { writeFaults } from './fsUtil';
+import { IMPORT_LIMITS } from '../core/import';
+import { readLimits } from './import/reader';
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
 import { exportOutcomes } from './export/exporter';
@@ -125,6 +127,8 @@ export interface TestApi {
    * for, as a full or locked disk would; undefined restores writing.
    */
   failWrites(fail: ((path: string) => boolean) | undefined): void;
+  /** Lowers the import's read limits (`IMPORT_LIMITS`); undefined resets. */
+  importLimits(limits: Partial<typeof IMPORT_LIMITS> | undefined): void;
   /**
    * Drags `sources` (outline elements, or file uris as from the Explorer)
    * and drops them on `target`, through the view's drag and drop controller.
@@ -290,6 +294,9 @@ export function createTestApi(
     setClock,
     failWrites: (fail) => {
       writeFaults.check = fail && ((uri) => fail(uri.fsPath));
+    },
+    importLimits: (limits) => {
+      readLimits.current = { ...IMPORT_LIMITS, ...limits };
     },
     statusBar: () => {
       const { tooltip } = statusBar.item;

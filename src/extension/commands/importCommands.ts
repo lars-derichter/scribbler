@@ -1,0 +1,522 @@
+import * as vscode from 'vscode';
+import type { Choice } from '../../core/choices';
+import {
+  describeImport,
+  type ImportOptions,
+  type ImportPlan,
+  type ImportTarget,
+  importNodes,
+  planDocument,
+  planImport,
+  plannedScribbles,
+} from '../../core/import';
+import type { Manifest, Section } from '../../core/manifest';
+import { defaultSection } from '../../core/project';
+import {
+  collectIds,
+  findNode,
+  findSection,
+  insertNodes,
+  sectionFiles,
+} from '../../core/tree';
+import { type ReadSources, readSources, relate } from '../import/reader';
+import { showInfo, UserError } from '../notify';
+import { MANIFEST_FILE, type Project } from '../project/project';
+import { openManifest } from '../project/projectManager';
+import {
+  applyEdit,
+  type FileMove,
+  type FileRewrite,
+  takenNames,
+} from '../project/transaction';
+import { hashFile, hashText } from '../project/undo';
+import { pickProject, registerCommand, type Services } from '../services';
+import { plural, selectQuietly, UNDO_COMMAND } from './structure';
+
+/** The scheme of the read-only Show Plan document. */
+export const IMPORT_PLAN_SCHEME = 'scribbles-import';
+
+const SECTION_FOLDER =
+  'already in the project (a section folder); files there that the outline does not list show under Unlisted files';
+
+type LoadedProject = Project & { manifest: Manifest };
+
+/** Where an import goes: the end of a section, or a scribble's children. */
+export interface ImportPlace {
+  sectionId: string;
+  /** The scribble whose last children the imported scribbles become. */
+  parentId: string | null;
+}
+
+export function registerImportCommands(services: Services): PlanDocuments {
+  const plans = new PlanDocuments();
+  services.context.subscriptions.push(
+    plans,
+    vscode.workspace.registerTextDocumentContentProvider(
+      IMPORT_PLAN_SCHEME,
+      plans,
+    ),
+  );
+  registerCommand(services, 'scribbles.importMarkdown', () =>
+    importFromPalette(services, plans),
+  );
+  registerCommand(services, 'scribbles.importMarkdownHere', (arg) =>
+    importHere(services, plans, arg),
+  );
+  return plans;
+}
+
+/** The Show Plan document: one at a time, read-only. */
+export class PlanDocuments
+  implements vscode.TextDocumentContentProvider, vscode.Disposable
+{
+  static readonly uri = vscode.Uri.from({
+    scheme: IMPORT_PLAN_SCHEME,
+    path: '/Import Plan.md',
+  });
+  private text = '';
+  private readonly changed = new vscode.EventEmitter<vscode.Uri>();
+  readonly onDidChange = this.changed.event;
+
+  provideTextDocumentContent(): string {
+    return this.text;
+  }
+
+  async show(plan: ImportPlan): Promise<void> {
+    this.text = planDocument(plan);
+    this.changed.fire(PlanDocuments.uri);
+    const document = await vscode.workspace.openTextDocument(PlanDocuments.uri);
+    await vscode.window.showTextDocument(document, { preview: true });
+  }
+
+  dispose(): void {
+    this.changed.dispose();
+  }
+}
+
+/** From the palette or the title bar: pick a project and a section. */
+async function importFromPalette(
+  services: Services,
+  plans: PlanDocuments,
+): Promise<void> {
+  const project = loaded(await pickProject(services));
+  const sections = liveSections(project.manifest.sections);
+  let section = sections[0];
+  if (sections.length > 1) {
+    const choices: Choice[] = sections.map((candidate) => ({
+      id: candidate.id,
+      label: candidate.title,
+      description: `${candidate.folder}/`,
+    }));
+    const picked = await services.prompter.pick(choices, {
+      title: 'Import Markdown',
+      placeHolder: 'Pick the section to import into',
+    });
+    if (!picked) {
+      return;
+    }
+    section = sections.find((candidate) => candidate.id === picked.id);
+  }
+  if (!section) {
+    throw new UserError('This project has no section to import into.');
+  }
+  await importInto(services, plans, project, {
+    sectionId: section.id,
+    parentId: null,
+  });
+}
+
+/** From the context menu of a section (append) or a scribble (children). */
+async function importHere(
+  services: Services,
+  plans: PlanDocuments,
+  arg: unknown,
+): Promise<void> {
+  const [element] = arg === undefined ? [] : services.outline.targets(arg);
+  const project = element && services.outline.provider.project(element);
+  if (!element || !project?.manifest) {
+    await importFromPalette(services, plans);
+    return;
+  }
+  let place: ImportPlace | undefined;
+  if (element.kind === 'section') {
+    place = { sectionId: element.sectionId, parentId: null };
+  } else if (element.kind === 'scribble') {
+    const location = project.locate(element.nodeId);
+    place = location && {
+      sectionId: location.sectionId,
+      parentId: element.nodeId,
+    };
+  }
+  if (!place) {
+    await importFromPalette(services, plans);
+    return;
+  }
+  await importInto(services, plans, loaded(project), place);
+}
+
+function loaded(project: Project | undefined): LoadedProject {
+  if (!project) {
+    throw new UserError('There is no Scribbles project in this workspace.', [
+      {
+        title: 'Create Project',
+        run: () => vscode.commands.executeCommand('scribbles.createProject'),
+      },
+    ]);
+  }
+  if (!project.manifest || project.errors.length > 0) {
+    throw new UserError(
+      `Fix the errors in ${MANIFEST_FILE} first: an import adds to the outline in that file.`,
+      [
+        {
+          title: 'Open Manifest',
+          run: () => openManifest(project, project.errors[0]?.line),
+        },
+      ],
+    );
+  }
+  return project as LoadedProject;
+}
+
+/** The sections an import can go to, the default one first. */
+function liveSections(sections: readonly Section[]): Section[] {
+  const first = defaultSection(sections);
+  return [
+    ...(first ? [first] : []),
+    ...sections.filter(
+      (section) => section !== first && section.kind !== 'trash',
+    ),
+  ];
+}
+
+/** How messages name the place: `Draft`, or `'Chapter One'`. */
+function placeLabel(project: LoadedProject, place: ImportPlace): string {
+  if (place.parentId !== null) {
+    return `'${project.scribbles.get(place.parentId)?.title ?? place.parentId}'`;
+  }
+  return project.section(place.sectionId)?.title ?? place.sectionId;
+}
+
+/**
+ * The whole import into an existing project: pick the files, read them,
+ * copy or move, preview, write, report.
+ */
+async function importInto(
+  services: Services,
+  plans: PlanDocuments,
+  project: LoadedProject,
+  place: ImportPlace,
+): Promise<void> {
+  const section = project.section(place.sectionId);
+  if (!section) {
+    throw new UserError('That section is no longer in the outline.');
+  }
+  if (section.kind === 'trash') {
+    throw new UserError(
+      "Scribbles doesn't import into the Trash. Import into another section.",
+    );
+  }
+  const label = placeLabel(project, place);
+  const picked = await services.prompter.pickSources({
+    title: `Import Markdown into ${label}`,
+    kind: 'filesAndFolders',
+    defaultUri: project.folder.uri,
+  });
+  if (!picked || picked.length === 0) {
+    return;
+  }
+  const sectionFolders = project.manifest.sections.map((candidate) =>
+    project.sectionUri(candidate),
+  );
+  const { read, canMove } = await readPicked(
+    picked,
+    project.folder.uri,
+    sectionFolders,
+  );
+  const folder = project.sectionUri(section);
+  const planFor = (mode: ImportOptions['mode']) =>
+    planImport(read.entries, {
+      titleMode: project.manifest.titleMode,
+      mode,
+      target: importTarget(label, folder, section),
+      existingNames: new Set([
+        ...sectionFiles(section),
+        ...(project.folderFiles.get(section.id) ?? []),
+      ]),
+      takenIds: collectIds(project.manifest.sections),
+    });
+  assertImportable(services, planFor('copy'));
+  const mode = canMove ? await askMode(services, section) : 'copy';
+  if (!mode) {
+    return;
+  }
+  const plan = planFor(mode);
+  if (!(await confirmPlan(services, plans, plan))) {
+    return;
+  }
+  const outcome = await writeImport(services, project, place, read, mode);
+  if (outcome) {
+    await reportImport(services, project, outcome);
+  }
+}
+
+export function importTarget(
+  label: string,
+  folder: vscode.Uri,
+  section: Pick<Section, 'folder'>,
+): ImportTarget {
+  return { label, folderPath: folder.path, folderLabel: `${section.folder}/` };
+}
+
+/**
+ * Reads the picked files. Moving is possible only when every pick lies in
+ * the project folder and outside its section folders.
+ */
+export async function readPicked(
+  picked: readonly vscode.Uri[],
+  root: vscode.Uri,
+  sectionFolders: readonly vscode.Uri[],
+): Promise<{ read: ReadSources; canMove: boolean }> {
+  const read = await vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Window,
+      title: 'Reading the files to import',
+    },
+    () =>
+      readSources(
+        picked,
+        sectionFolders.map((uri) => ({ uri, reason: SECTION_FOLDER })),
+      ),
+  );
+  let canMove = true;
+  for (const uri of picked) {
+    if ((await relate(uri, root)) === 'outside') {
+      canMove = false;
+    }
+    for (const folder of sectionFolders) {
+      if ((await relate(uri, folder)) !== 'outside') {
+        canMove = false;
+      }
+    }
+  }
+  return { read, canMove };
+}
+
+/** Move or copy, for files that are already in the project folder. */
+export async function askMode(
+  services: Services,
+  section: Pick<Section, 'folder'>,
+): Promise<ImportOptions['mode'] | undefined> {
+  const picked = await services.prompter.pick(
+    [
+      {
+        id: 'move',
+        label: 'Move into the project (keeps git history)',
+        detail: `The files move into ${section.folder}/ and are renamed after their titles.`,
+      },
+      {
+        id: 'copy',
+        label: 'Copy',
+        detail: 'The originals stay where they are, unchanged.',
+      },
+    ],
+    {
+      title: 'Import Markdown',
+      placeHolder: 'These files are in the project folder already',
+    },
+  );
+  return picked?.id === 'move' ? 'move' : picked ? 'copy' : undefined;
+}
+
+/** Refuses a plan with nothing to import, before any more questions. */
+export function assertImportable(services: Services, plan: ImportPlan): void {
+  if (plan.scribbles.length === 0) {
+    logPlan(services, plan, 'Nothing to import');
+    throw new UserError(
+      'There is nothing to import: what you picked holds no markdown files that Scribbles can read.',
+      plan.skipped.length > 0 ? [showDetails(services)] : [],
+    );
+  }
+}
+
+/** Shows the preview until the writer imports (true) or cancels (false). */
+export async function confirmPlan(
+  services: Services,
+  plans: PlanDocuments,
+  plan: ImportPlan,
+): Promise<boolean> {
+  const detail =
+    plan.mode === 'move'
+      ? `The files move into ${plan.target.folderLabel} and are renamed after their titles; git keeps their history. You can undo the import afterwards.`
+      : `Scribbles writes new files into ${plan.target.folderLabel} and leaves the originals unchanged. You can undo the import afterwards.`;
+  for (;;) {
+    const answer = await services.prompter.choose({
+      message: describeImport(plan),
+      detail,
+      actions: ['Import', 'Show Plan'],
+    });
+    if (answer !== 'Show Plan') {
+      return answer === 'Import';
+    }
+    await plans.show(plan);
+  }
+}
+
+export interface ImportOutcome {
+  plan: ImportPlan;
+  label: string;
+  snapshotId: number;
+}
+
+/**
+ * Writes an import in one transaction: new files (copies, and folders
+ * without an index file), or for moves the original renamed (and its
+ * title added first), then the manifest. Planned again on the fresh
+ * outline, so names taken in the meantime are avoided. Records the import
+ * for undo. A moved file that changed since it was read stops the import.
+ */
+export async function writeImport(
+  services: Services,
+  project: Project,
+  place: ImportPlace,
+  read: ReadSources,
+  mode: ImportOptions['mode'],
+): Promise<ImportOutcome | undefined> {
+  let outcome: ImportOutcome | undefined;
+  await project.run(() =>
+    applyEdit(services.manager, project, async (state) => {
+      const { sections } = state.manifest;
+      const section = findSection(sections, place.sectionId);
+      if (!section || section.kind === 'trash') {
+        throw new UserError(
+          'The section to import into is no longer in the outline. Scribbles changed nothing.',
+        );
+      }
+      let label = section.title;
+      if (place.parentId !== null) {
+        const location = findNode(sections, place.parentId);
+        if (location?.sectionId !== section.id) {
+          throw new UserError(
+            'The scribble to import into is no longer in that place. Scribbles changed nothing.',
+          );
+        }
+        label = `'${project.scribbles.get(place.parentId)?.title ?? location.node.file}'`;
+      }
+      const folder = project.sectionUri(section);
+      const plan = planImport(read.entries, {
+        titleMode: state.manifest.titleMode,
+        mode,
+        target: importTarget(label, folder, section),
+        existingNames: takenNames(state, section),
+        takenIds: collectIds(sections),
+      });
+      const inserted = insertNodes(sections, importNodes(plan), {
+        sectionId: section.id,
+        parentId: place.parentId,
+        index: Infinity,
+      });
+      if (!inserted.ok) {
+        throw new Error(inserted.error);
+      }
+      const creates: { uri: vscode.Uri; content: string }[] = [];
+      const rewrites: FileRewrite[] = [];
+      const moves: FileMove[] = [];
+      // For undo: where moved files are afterwards, and their text there.
+      const movedRewrites: FileRewrite[] = [];
+      const movedFiles: (FileMove & { hash: string })[] = [];
+      for (const scribble of plannedScribbles(plan)) {
+        const to = vscode.Uri.joinPath(folder, scribble.file);
+        const source = scribble.source;
+        if (mode === 'copy' || !source) {
+          creates.push({ uri: to, content: scribble.text });
+          continue;
+        }
+        const from = read.uris.get(source.path);
+        if (!from) {
+          throw new Error(`No file for ${source.path}`);
+        }
+        if ((await hashFile(from)) !== hashText(source.text)) {
+          throw new UserError(
+            `${vscode.workspace.asRelativePath(from, false)} changed since Scribbles read it. Import again; Scribbles changed nothing.`,
+          );
+        }
+        if (scribble.text !== source.text) {
+          rewrites.push({
+            uri: from,
+            before: source.text,
+            after: scribble.text,
+          });
+          movedRewrites.push({
+            uri: to,
+            before: source.text,
+            after: scribble.text,
+          });
+        }
+        moves.push({ from, to });
+        movedFiles.push({ from, to, hash: hashText(scribble.text) });
+      }
+      return {
+        manifest: { ...state.manifest, sections: inserted.sections },
+        folders: [folder],
+        creates,
+        rewrites,
+        moves,
+        onApplied: (manifest) => {
+          outcome = {
+            plan,
+            label,
+            snapshotId: services.undo.record(project, {
+              kind: 'import',
+              title: label,
+              nodeId: place.parentId ?? undefined,
+              manifest,
+              rewrites: movedRewrites,
+              creates,
+              moves: movedFiles,
+            }),
+          };
+        },
+      };
+    }),
+  );
+  return outcome;
+}
+
+/**
+ * After an import: the plan in the output channel, a notification with
+ * Undo (and Show Details when something was skipped or needs a look),
+ * and the first new scribble selected in the outline.
+ */
+export async function reportImport(
+  services: Services,
+  project: Project,
+  { plan, label, snapshotId }: ImportOutcome,
+): Promise<void> {
+  logPlan(services, plan, `Imported into ${label} (${project.title})`);
+  const actions: { title: string; run: () => unknown }[] = [
+    {
+      title: 'Undo',
+      run: () =>
+        vscode.commands.executeCommand(UNDO_COMMAND, project.key, snapshotId),
+    },
+  ];
+  if (plan.warnings.length > 0 || plan.skipped.length > 0) {
+    actions.push(showDetails(services));
+  }
+  showInfo(
+    `Imported ${plural(plannedScribbles(plan).length)} into ${label}.`,
+    actions,
+  );
+  const first = plan.scribbles[0];
+  if (first) {
+    await selectQuietly(services, project, first.id);
+  }
+}
+
+function showDetails(services: Services): { title: string; run: () => void } {
+  return { title: 'Show Details', run: () => services.log.show(true) };
+}
+
+function logPlan(services: Services, plan: ImportPlan, heading: string): void {
+  services.log.info(`${heading}\n${planDocument(plan)}`);
+}

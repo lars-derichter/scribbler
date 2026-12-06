@@ -18,6 +18,24 @@ export interface Prompter {
     placeHolder: string,
   ): Promise<vscode.WorkspaceFolder | undefined>;
   pickFile(options: vscode.OpenDialogOptions): Promise<vscode.Uri | undefined>;
+  /**
+   * An open dialog for what to import: markdown files and folders, several
+   * at once, or (`folder`) one folder. Undefined when cancelled.
+   */
+  pickSources(options: {
+    title: string;
+    kind: 'filesAndFolders' | 'folder';
+    defaultUri?: vscode.Uri;
+  }): Promise<vscode.Uri[] | undefined>;
+  /**
+   * A modal message with several buttons: the title of the button picked,
+   * or undefined when cancelled.
+   */
+  choose(options: {
+    message: string;
+    detail: string;
+    actions: readonly string[];
+  }): Promise<string | undefined>;
   /** A quick pick; the current choice is highlighted when it opens. */
   pick(
     choices: readonly Choice[],
@@ -83,6 +101,53 @@ export const windowPrompter: Prompter = {
     const [uri] = (await vscode.window.showOpenDialog(options)) ?? [];
     return uri;
   },
+  async pickSources({ title, kind, defaultUri }) {
+    const options: vscode.OpenDialogOptions = { title, openLabel: 'Import' };
+    if (defaultUri) {
+      options.defaultUri = defaultUri;
+    }
+    if (kind === 'folder') {
+      return vscode.window.showOpenDialog({
+        ...options,
+        canSelectFiles: false,
+        canSelectFolders: true,
+        canSelectMany: false,
+      });
+    }
+    if (process.platform === 'darwin') {
+      return vscode.window.showOpenDialog({
+        ...options,
+        canSelectFiles: true,
+        canSelectFolders: true,
+        canSelectMany: true,
+      });
+    }
+    // On Windows and Linux a dialog picks files or folders, not both.
+    const picked = await vscode.window.showQuickPick(
+      [
+        { label: 'Markdown Files…', folders: false },
+        { label: 'Folders…', folders: true },
+      ],
+      { title, placeHolder: 'Import markdown files or whole folders?' },
+    );
+    if (!picked) {
+      return undefined;
+    }
+    return vscode.window.showOpenDialog({
+      ...options,
+      canSelectFiles: !picked.folders,
+      canSelectFolders: picked.folders,
+      canSelectMany: true,
+      ...(picked.folders ? {} : { filters: { Markdown: ['md', 'markdown'] } }),
+    });
+  },
+  async choose({ message, detail, actions }) {
+    return vscode.window.showInformationMessage(
+      message,
+      { modal: true, detail },
+      ...actions,
+    );
+  },
   pick(choices, { title, placeHolder }) {
     return new Promise((resolve) => {
       const quickPick = vscode.window.createQuickPick<ChoiceItem>();
@@ -136,7 +201,8 @@ export class QueuedPrompter implements Prompter {
   /**
    * Queues answers: a string (or undefined to cancel) for input, a boolean
    * for confirm, a folder name for pickFolder, a Uri for pickFile and
-   * saveFile, a choice id for pick, a list of choice ids for pickMany. A function is called when the question is asked,
+   * saveFile, a Uri or a list of them for pickSources, a button title for
+   * choose, a choice id for pick, a list of choice ids for pickMany. A function is called when the question is asked,
    * and what it returns is the answer: to change things while a prompt is
    * open.
    */
@@ -184,6 +250,42 @@ export class QueuedPrompter implements Prompter {
   ): Promise<vscode.Uri | undefined> {
     const uri = this.next(options.title ?? 'file');
     return Promise.resolve(uri instanceof vscode.Uri ? uri : undefined);
+  }
+
+  async pickSources(options: {
+    title: string;
+  }): Promise<vscode.Uri[] | undefined> {
+    const answer = this.next(options.title);
+    if (answer === undefined) {
+      return Promise.resolve(undefined);
+    }
+    const uris: unknown[] = Array.isArray(answer) ? answer : [answer];
+    return Promise.resolve(
+      uris.map((uri) => {
+        if (!(uri instanceof vscode.Uri)) {
+          throw new Error('Expected a Uri or a list of Uris');
+        }
+        return uri;
+      }),
+    );
+  }
+
+  async choose(options: {
+    message: string;
+    detail: string;
+    actions: readonly string[];
+  }): Promise<string | undefined> {
+    this.details.push(options.detail);
+    const answer = this.next(options.message);
+    if (answer === undefined) {
+      return Promise.resolve(undefined);
+    }
+    if (typeof answer !== 'string' || !options.actions.includes(answer)) {
+      throw new Error(
+        `No button ${JSON.stringify(answer)} in ${options.actions.join(', ')}`,
+      );
+    }
+    return Promise.resolve(answer);
   }
 
   async pick(
