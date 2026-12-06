@@ -267,3 +267,21 @@ describe('remoteHost', () => {
     expect(serverName('git@github.com:a/b.git')).toBe('github.com');
   });
 });
+
+describe('parseStatus and nested repositories', () => {
+  it('marks submodule entries and untracked repository folders', () => {
+    const output = [
+      '1 .M S.M. 160000 160000 160000 abc abc book/research',
+      '1 .M N... 100644 100644 100644 abc abc book/draft/a.md',
+      '? book/other/',
+      '? book/draft/new.md',
+      '',
+    ].join('\0');
+    expect(parseStatus(output)).toEqual([
+      { kind: 'changed', path: 'book/research', nested: true },
+      { kind: 'changed', path: 'book/draft/a.md' },
+      { kind: 'untracked', path: 'book/other/', nested: true },
+      { kind: 'untracked', path: 'book/draft/new.md' },
+    ]);
+  });
+});

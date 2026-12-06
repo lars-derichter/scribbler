@@ -417,8 +417,31 @@ export class GitProject {
     return commit ? this.text(['rev-parse', `${commit}^{tree}`]) : undefined;
   }
 
-  /** The project's changed paths (against HEAD and the index). */
+  /**
+   * The project's changed paths (against HEAD and the index). Folders
+   * with a repository of its own are left out: their changes are in that
+   * repository, never in a save point (see `changes`).
+   */
   async status(): Promise<StatusEntry[]> {
+    return (await this.rawStatus()).filter((entry) => !entry.nested);
+  }
+
+  /**
+   * The project's changed paths, and the folders in it that have a git
+   * repository of their own (paths relative to the repository root, no
+   * trailing slash): with changes, or not yet known to this one.
+   */
+  async changes(): Promise<{ changed: StatusEntry[]; nested: string[] }> {
+    const all = await this.rawStatus();
+    return {
+      changed: all.filter((entry) => !entry.nested),
+      nested: all
+        .filter((entry) => entry.nested)
+        .map((entry) => entry.path.replace(/\/$/, '')),
+    };
+  }
+
+  private async rawStatus(): Promise<StatusEntry[]> {
     const result = await this.git(
       ['status', '--porcelain=v2', '-z', '--untracked-files=all', '--', '.'],
       { env: { GIT_OPTIONAL_LOCKS: '0' } },

@@ -42,6 +42,11 @@ folder without asking. Scribbles remembers a yes for this workspace.
   no, for example, when the repository around the project keeps the settings in
   your home folder.
 
+In a repository Scribbles did not start, it writes no `.gitignore`: your exports
+in `build/` go into the save points too, unless that repository already ignores
+them. Add a line `build/` to a `.gitignore` in the project folder to leave them
+out.
+
 **Moving or renaming the project folder** inside such a repository hides its
 earlier save points: Scribbles finds them by the folder they were made in, and
 can't follow a moved project. The Save Points view then says so: "Earlier save
@@ -49,6 +54,13 @@ points were made when this project was in "book"; Scribbles can't follow a moved
 project". They are still in the repository: move the folder back to see them, or
 reach them with git. Scribbles never saves the old folder's removal, because
 that folder is outside the project now.
+
+### A folder with a history of its own
+
+A folder inside the project that is a git repository itself (say a `research`
+folder you keep with git separately) has its own history, which Scribbles
+doesn't keep: save points don't hold its files, and its changes don't count as
+changes of the project. The status bar's tooltip names such folders.
 
 ## Make a save point
 

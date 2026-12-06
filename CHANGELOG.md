@@ -96,7 +96,8 @@ and this project adheres to
   history every `git.intervalMinutes` (10, from 1 to 1440) when something
   changed, limited to the project folder (`git.autosave`, now on by default). A
   status bar item shows when the project was last saved, with what is not in the
-  history yet and why autosave is paused, if it is.
+  history yet and why autosave is paused, if it is. A folder in the project with
+  a git repository of its own is not counted as a change; the tooltip names it.
 - Create Save Point… (status bar, Save Points view, palette) asks for a name and
   an optional description, saves the project's editors and makes a save point.
   The autosaves since the last save point become part of it, unless they are on

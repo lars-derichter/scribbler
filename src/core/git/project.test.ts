@@ -802,6 +802,29 @@ describe('restore and undo', () => {
   });
 });
 
+describe('a folder with a repository of its own', () => {
+  it('is no change of the project, before and after its first autosave', async () => {
+    const project = await novelInCode();
+    await project.savePoint('Start', '');
+    const research = book('research');
+    await writeFiles(root, { 'book/research/a.md': 'a\n' });
+    git(research, 'init', '-q', '-b', 'main');
+    git(research, 'add', '-A');
+    git(research, 'commit', '-q', '-m', 'r');
+
+    expect(await project.status()).toEqual([]);
+    expect((await project.changes()).nested).toEqual(['book/research']);
+    expect(await project.autosave()).toBeUndefined();
+
+    // Once the repository holds the folder, its new files still don't count.
+    git(root, 'add', 'book/research');
+    git(root, 'commit', '-q', '-m', 'Research link');
+    writeFileSync(join(research, 'b.md'), 'b\n');
+    expect(await project.status()).toEqual([]);
+    expect((await project.changes()).nested).toEqual(['book/research']);
+  });
+});
+
 describe('a moved project', () => {
   it('says where its earlier save points were, and never commits the old folder going', async () => {
     const project = await novelInCode();

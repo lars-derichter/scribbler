@@ -140,6 +140,16 @@ export interface StatusEntry {
   path: string;
   /** The old path of a rename. */
   from?: string;
+  /**
+   * A folder with a git repository of its own inside the project: a
+   * submodule entry, or an untracked folder git lists as `dir/`.
+   */
+  nested?: true;
+}
+
+/** Whether a `1` or `2` record is a submodule (its `<sub>` field). */
+function isSubmodule(token: string): boolean {
+  return (token.split(' ')[2] ?? '').startsWith('S');
 }
 
 /** Parses `git status --porcelain=v2 -z`; headers (`#`) are skipped. */
@@ -153,15 +163,34 @@ export function parseStatus(output: string): StatusEntry[] {
     }
     const type = token[0];
     if (type === '?' || type === '!') {
-      entries.push({
+      const entry: StatusEntry = {
         kind: type === '?' ? 'untracked' : 'ignored',
         path: token.slice(2),
-      });
+      };
+      if (type === '?' && entry.path.endsWith('/')) {
+        entry.nested = true;
+      }
+      entries.push(entry);
     } else if (type === '1') {
-      entries.push({ kind: 'changed', path: afterFields(token, 8) });
+      const entry: StatusEntry = {
+        kind: 'changed',
+        path: afterFields(token, 8),
+      };
+      if (isSubmodule(token)) {
+        entry.nested = true;
+      }
+      entries.push(entry);
     } else if (type === '2') {
       const from = tokens[i + 1] ?? '';
-      entries.push({ kind: 'renamed', path: afterFields(token, 9), from });
+      const entry: StatusEntry = {
+        kind: 'renamed',
+        path: afterFields(token, 9),
+        from,
+      };
+      if (isSubmodule(token)) {
+        entry.nested = true;
+      }
+      entries.push(entry);
       i++;
     } else if (type === 'u') {
       entries.push({ kind: 'unmerged', path: afterFields(token, 10) });

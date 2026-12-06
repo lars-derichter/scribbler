@@ -25,6 +25,11 @@ export interface GitState {
   /** Why writes are refused right now, if they are. */
   blocked?: GitRefusal;
   /**
+   * Folders in the project (relative to it) with a git repository of
+   * their own, which save points don't hold.
+   */
+  nested?: string[];
+  /**
    * For `noRepo`: the top of a repository above the project folder that
    * the writer has not agreed to use (yet).
    */
@@ -133,7 +138,7 @@ export class ProjectGit implements vscode.Disposable {
       }
       const [history, status] = await Promise.all([
         this.core.history(),
-        this.core.status(),
+        this.core.changes(),
       ]);
       let blocked: GitRefusal | undefined;
       try {
@@ -148,8 +153,13 @@ export class ProjectGit implements vscode.Disposable {
         kind: 'ready',
         location,
         history,
-        changes: status.length,
+        changes: status.changed.length,
       };
+      if (status.nested.length > 0) {
+        state.nested = status.nested.map((path) =>
+          path.slice(location.prefix.length),
+        );
+      }
       if (blocked) {
         state.blocked = blocked;
       }

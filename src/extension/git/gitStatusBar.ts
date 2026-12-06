@@ -101,6 +101,11 @@ export class GitStatusBar implements vscode.Disposable {
         ? 'Every saved change is in the history.'
         : `$(circle-filled) Changes not in the history yet: ${changes} ${changes === 1 ? 'file' : 'files'}.`,
     );
+    for (const nested of git.state.nested ?? []) {
+      lines.push(
+        `"${escapeMarkdown(nested)}" has a history of its own, which Scribbles doesn't keep.`,
+      );
+    }
     const folder = project.folder.uri.toString();
     this.dirtyShown = vscode.workspace.textDocuments.some(
       (document) =>
