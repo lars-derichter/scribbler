@@ -15,7 +15,8 @@ import {
   isIgnoredName,
   isMarkdownName,
 } from '../../core/import';
-import { realPathOf } from '../fsUtil';
+import { exists, realPathOf } from '../fsUtil';
+import { MANIFEST_FILE } from '../project/project';
 import { UserError } from '../notify';
 
 /** A folder whose contents the import leaves out, and why. */
@@ -40,19 +41,25 @@ export const readLimits: { current: typeof IMPORT_LIMITS } = {
 };
 
 const NOT_FOLLOWED = 'a link; Scribbles does not follow links';
+const ANOTHER_PROJECT = `another Scribbles project (it has its own ${MANIFEST_FILE})`;
 const UNCHANGED = 'Scribbles changed nothing.';
 
 /**
  * Reads the picked files and folders. Folders in `exclude` (the project's
- * section folders) are left out with their reason. Throws a UserError past
- * a limit, or when a markdown file has unsaved changes in an editor: the
- * import would take the text on disk and leave those changes behind.
+ * section folders) are left out with their reason, and so is every folder
+ * with a `scribbles.yaml` of its own except `ownRoot`, the project's
+ * folder: another project's files are not this import's to take. Throws a
+ * UserError for a pick that is another project or lies inside one within
+ * the project folder, past a limit, or when a markdown file has unsaved
+ * changes in an editor: the import would take the text on disk and leave
+ * those changes behind.
  */
 export async function readSources(
   picked: readonly vscode.Uri[],
   exclude: readonly Excluded[],
+  ownRoot?: vscode.Uri,
 ): Promise<ReadSources> {
-  const reader = new Reader(exclude);
+  const reader = new Reader(exclude, ownRoot);
   const entries: ImportEntry[] = [];
   for (const uri of picked) {
     entries.push(await reader.top(uri));
@@ -69,7 +76,10 @@ class Reader {
   private readonly dirty: Set<string>;
   private excludedPaths = new Map<string, string>();
 
-  constructor(private readonly exclude: readonly Excluded[]) {
+  constructor(
+    private readonly exclude: readonly Excluded[],
+    private readonly ownRoot: vscode.Uri | undefined,
+  ) {
     this.dirty = new Set(
       vscode.workspace.textDocuments
         .filter((document) => document.isDirty)
@@ -104,7 +114,36 @@ class Reader {
         return { name, path: uri.path, kind, skipped: reason };
       }
     }
+    if (kind === 'folder') {
+      await this.refuseInsideProject(uri, name);
+    }
     return this.entry(uri, name, type, 0);
+  }
+
+  /**
+   * Refuses a pick inside the project folder that lies in another project
+   * nested there: moving its files would break that project's outline.
+   */
+  private async refuseInsideProject(
+    uri: vscode.Uri,
+    name: string,
+  ): Promise<void> {
+    if (!this.ownRoot) {
+      return;
+    }
+    const below = await relate(uri, this.ownRoot);
+    if (below === 'same' || below === 'outside') {
+      return;
+    }
+    let folder = uri;
+    for (let up = below.split('/').length - 1; up > 0; up--) {
+      folder = vscode.Uri.joinPath(folder, '..');
+      if (await exists(vscode.Uri.joinPath(folder, MANIFEST_FILE))) {
+        throw new UserError(
+          `${name} is inside another Scribbles project (${vscode.workspace.asRelativePath(folder, false)} has its own ${MANIFEST_FILE}). Scribbles doesn't import from one project into another; ${UNCHANGED}`,
+        );
+      }
+    }
   }
 
   private async entry(
@@ -158,6 +197,29 @@ class Reader {
       listing = await vscode.workspace.fs.readDirectory(uri);
     } catch {
       return { ...entry, skipped: 'could not be read' };
+    }
+    const manifest = listing.some(
+      ([child, type]) =>
+        child.toLowerCase() === MANIFEST_FILE &&
+        (type & vscode.FileType.File) !== 0,
+    );
+    if (manifest) {
+      const own =
+        this.ownRoot !== undefined &&
+        (await relate(uri, this.ownRoot)) === 'same';
+      if (depth === 0 && !own) {
+        throw new UserError(
+          `${entry.name} is another Scribbles project (it has its own ${MANIFEST_FILE}). Scribbles doesn't import one project into another; ${UNCHANGED}`,
+        );
+      }
+      if (depth > 0) {
+        return {
+          ...entry,
+          skipped: own
+            ? 'the folder of this Scribbles project'
+            : ANOTHER_PROJECT,
+        };
+      }
     }
     this.entries += listing.length;
     if (this.entries > this.limits.entries) {

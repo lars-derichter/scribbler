@@ -261,6 +261,61 @@ suite('Import markdown', () => {
     await closeAllEditors();
   });
 
+  test('leaves other Scribbles projects alone', async () => {
+    const inbox = file('inbox2');
+    const nested = path.join(inbox, 'nested');
+    fs.mkdirSync(path.join(nested, 'draft'), { recursive: true });
+    fs.writeFileSync(path.join(nested, 'scribbles.yaml'), 'version: 1\n');
+    fs.writeFileSync(path.join(nested, 'draft', 'a.md'), '# A\n');
+    fs.writeFileSync(path.join(inbox, 'note.md'), 'Note.\n');
+    const untouched = snapshot(nested);
+    try {
+      api.prompter.queue(
+        [vscode.Uri.file(inbox)],
+        'move',
+        'Show Plan',
+        'Import',
+      );
+      await vscode.commands.executeCommand(
+        'scribbles.importMarkdownHere',
+        api.element(dir, 'draft'),
+      );
+      await api.idle();
+      const plan = vscode.workspace.textDocuments.find(
+        (document) => document.uri.scheme === 'scribbles-import',
+      );
+      assert.match(
+        plan?.getText() ?? '',
+        /^- inbox2\/nested\/: another Scribbles project \(it has its own scribbles\.yaml\)$/m,
+      );
+      assert.equal(read(file('draft', 'note.md')), '# Note\n\nNote.\n');
+      assert.deepEqual(snapshot(nested), untouched);
+      await api.pressMessageButton('Undo');
+      await api.idle();
+
+      for (const [pick, message] of [
+        [
+          nested,
+          /^nested is another Scribbles project \(it has its own scribbles\.yaml\)\. Scribbles doesn't import one project into another; Scribbles changed nothing\.$/,
+        ],
+        [
+          path.join(nested, 'draft'),
+          /^draft is inside another Scribbles project \(.*nested has its own scribbles\.yaml\)\./,
+        ],
+      ] as const) {
+        api.prompter.queue([vscode.Uri.file(pick)]);
+        await vscode.commands.executeCommand(
+          'scribbles.importMarkdownHere',
+          api.element(dir, 'draft'),
+        );
+        assert.match(lastMessage()?.text ?? '', message);
+      }
+      assert.deepEqual(snapshot(nested), untouched);
+    } finally {
+      fs.rmSync(inbox, { recursive: true, force: true });
+    }
+  });
+
   test('says so when there is nothing to import', async () => {
     api.prompter.queue([vscode.Uri.file(path.join(notes, 'ideas'))]);
     await vscode.commands.executeCommand(

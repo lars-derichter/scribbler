@@ -60,6 +60,10 @@ scribble that **Create Project** adds.
   of them, more than 50,000 files and folders in all, or folders nested more
   than 32 levels deep. Pick a smaller folder.
 - Files with unsaved changes in an editor stop the import: save them first.
+- **Other Scribbles projects** are not imported: a folder with its own
+  `scribbles.yaml` is skipped and listed in the plan. Picking such a folder, or
+  a folder inside another project within your project folder, stops the import
+  with a message, so a move never takes another project's files.
 
 ## How titles are chosen
 

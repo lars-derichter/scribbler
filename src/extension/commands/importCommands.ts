@@ -410,6 +410,7 @@ export async function readPicked(
       readSources(
         picked,
         sectionFolders.map((uri) => ({ uri, reason: SECTION_FOLDER })),
+        root,
       ),
   );
   let canMove = true;
