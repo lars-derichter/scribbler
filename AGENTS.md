@@ -28,6 +28,7 @@ Run lint, typecheck, unit and e2e before every commit that touches code.
 - `src/extension/`: VS Code glue (views, commands, providers).
 - `test/e2e/`: end-to-end suites and fixture projects.
 - `docs/`: user documentation (English). `docs/proces/`: process log (Flemish).
+- `docs/backlog.md`: ideas and bugs not scheduled yet, with decisions taken.
 - `docs/agents/`: task guides, read the one that matches your task.
 
 ## Rules
