@@ -81,6 +81,19 @@ avoids duplicate suggestions.
 - A size estimate: about M8 (completion, links, hover, diagnostics, rename
   rewriting, export transform, backlinks).
 
+## One function for writing after front matter
+
+- **Status:** idea
+- **Raised:** 2026-12-06, in the M9 QC review
+
+The same bug turned up twice: text written straight after a closing `---` that
+has no line break after it, which turns the front matter into body text. M8
+fixed it in the Scrivenings save, and M9 found it again in the import. Each fix
+covers one place. Every place that writes a body, a title or a heading after
+front matter (new scribble, split, merge, title change, Scrivenings save,
+import) should go through one core function with one set of tests for LF, CRLF,
+a BOM, `...` as the closing fence and a missing final line break.
+
 ## Rename the Outline view to Binder
 
 - **Status:** open question
