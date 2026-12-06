@@ -188,3 +188,42 @@ suite('Save points: declining the repository around the project', () => {
     assert.equal(api.git.state(dir)?.kind, 'ready');
   });
 });
+
+suite('Save points: project files that git ignores', () => {
+  let api: TestApi;
+  let repo: string;
+  let dir: string;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    repo = path.dirname(dir);
+    fs.writeFileSync(path.join(repo, '.gitignore'), '*\n!.gitignore\n');
+    git(repo, 'init', '-q', '-b', 'main');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'Dotfiles');
+    api.prompter.queue(true);
+    await addFolder(dir);
+    await api.idle();
+  });
+
+  suiteTeardown(async () => {
+    await removeFolder(dir);
+  });
+
+  test('a save point that would leave them out is refused, naming them', async () => {
+    assert.equal(api.git.state(dir)?.kind, 'ready');
+    api.prompter.queue('Start', '');
+    await vscode.commands.executeCommand(
+      'scribbles.createSavePoint',
+      vscode.Uri.file(dir).toString(),
+    );
+    const message = api.messages.at(-1);
+    assert.equal(message?.level, 'warning');
+    assert.match(
+      message?.text ?? '',
+      /^"scribbles\.yaml" and 4 more of the project's files are ignored by git/,
+    );
+    assert.equal(git(repo, 'log', '--format=%s'), 'Dotfiles');
+  });
+});

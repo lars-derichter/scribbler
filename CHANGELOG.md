@@ -100,7 +100,9 @@ and this project adheres to
   an optional description, saves the project's editors and makes a save point.
   The autosaves since the last save point become part of it, unless they are on
   a remote already, and unless they were amended or changed files outside the
-  project.
+  project. A save point or autosave that git would make without a scribble or
+  `scribbles.yaml`, because a `.gitignore` ignores it, is refused and names the
+  file.
 - Restore Project to This Save Point… (Save Points view) and Undo Last Save
   Point put the whole project back as it was, as a new save point, after keeping
   the current text in an autosave. Show Earlier Versions… (outline, editor)

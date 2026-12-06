@@ -80,6 +80,7 @@ export type RefusalReason =
   | 'notInSavePoint'
   | 'unsafePath'
   | 'ignoredInTheWay'
+  | 'ignoredFiles'
   | 'error';
 
 /**

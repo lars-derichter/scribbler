@@ -458,6 +458,51 @@ describe('save points', () => {
   });
 });
 
+describe('ignored project files', () => {
+  it('refuses a save point or an autosave that would leave them out', async () => {
+    const project = await novelInCode();
+    project.requiredFiles = () => [
+      'scribbles.yaml',
+      'draft/one.md',
+      'draft/new.md',
+      'draft/also.md',
+    ];
+    await writeFiles(root, {
+      '.gitignore':
+        'book/draft/new.md\nbook/draft/also.md\nbook/draft/one.md\n',
+      'book/draft/new.md': 'new\n',
+      'book/draft/also.md': 'also\n',
+    });
+    const head = git(root, 'rev-parse', 'HEAD');
+
+    const refused = await refusal(project.savePoint('Chapter', ''));
+    expect(refused.reason).toBe('ignoredFiles');
+    // one.md is tracked, so its ignore line does not apply.
+    expect(refused.message).toMatch(
+      /^"draft\/new\.md" and 1 more of the project's files are ignored/,
+    );
+    writeFileSync(book('draft/one.md'), 'changed\n');
+    expect((await refusal(project.autosave())).reason).toBe('ignoredFiles');
+    expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
+
+    await fs.rm(join(root, '.gitignore'));
+    expect((await project.savePoint('Chapter', '')).sha).toBeDefined();
+  });
+
+  it('is fine with ignored files the project does not need', async () => {
+    const project = await novelInCode();
+    project.requiredFiles = () => ['scribbles.yaml', 'draft/one.md'];
+    await writeFiles(root, {
+      '.gitignore': 'book/build/\n',
+      'book/build/out.docx': 'export',
+    });
+    await project.savePoint('Chapter', '');
+    expect(
+      git(root, 'ls-tree', '-r', '--name-only', 'HEAD', 'book'),
+    ).not.toContain('build');
+  });
+});
+
 describe('preconditions', () => {
   it('refuses on a detached HEAD', async () => {
     const project = await novelInCode();

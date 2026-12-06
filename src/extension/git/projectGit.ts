@@ -8,7 +8,7 @@ import {
 import { GitRefusal } from '../../core/git/runner';
 import { autosavePause } from '../../core/git/status';
 import { DEFAULT_GIT_SETTINGS, type GitSettings } from '../../core/manifest';
-import type { Project } from '../project/project';
+import { MANIFEST_FILE, type Project } from '../project/project';
 
 export type GitStateKind =
   'disabled' | 'untrusted' | 'loading' | 'noGit' | 'noRepo' | 'error' | 'ready';
@@ -65,6 +65,7 @@ export class ProjectGit implements vscode.Disposable {
     private readonly log: vscode.LogOutputChannel,
   ) {
     this.core = new GitProject(host, project.folder.uri.fsPath);
+    this.core.requiredFiles = () => requiredFiles(project);
   }
 
   dispose(): void {
@@ -297,4 +298,19 @@ export class ProjectGit implements vscode.Disposable {
     this.timer = undefined;
     this.timerMinutes = undefined;
   }
+}
+
+/**
+ * The files a save point of `project` must hold, relative to its folder:
+ * the manifest and every scribble that has a file.
+ */
+export function requiredFiles(project: Project): string[] {
+  const folder = `${project.folder.uri.path.replace(/\/$/, '')}/`;
+  const files = [MANIFEST_FILE];
+  for (const scribble of project.scribbles.values()) {
+    if (scribble.exists && scribble.uri.path.startsWith(folder)) {
+      files.push(scribble.uri.path.slice(folder.length));
+    }
+  }
+  return files;
 }

@@ -56,6 +56,11 @@ Type a name, then, if you like, a sentence or two about what changed (press
 Enter to leave the description out). Scribbles saves your open editors first, so
 the save point holds exactly what you see.
 
+If a `.gitignore` file tells git to ignore one of the project's scribbles or
+`scribbles.yaml`, a save point would quietly leave it out. Scribbles makes no
+save point (and no autosave) then, and names the file, so you can change the
+`.gitignore` first.
+
 ## Autosave
 
 Once a project has its first save point, Scribbles keeps your saved changes in

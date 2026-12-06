@@ -68,6 +68,7 @@ export function gitUserError(
       case 'alreadyRepo':
       case 'unbornHead':
       case 'ignoredInTheWay':
+      case 'ignoredFiles':
         return new UserError(error.message);
       default:
         return new UserError(error.message, [showOutputAction(log)]);

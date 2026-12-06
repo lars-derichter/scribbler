@@ -147,6 +147,8 @@ export const REFUSALS = {
   notInSavePoint: 'That save point does not hold this project.',
   unsafePath:
     "Scribbles can't keep a history for this project: its folder name has a line break in it.",
+  ignoredFiles: (path: string, more: number) =>
+    `"${path}"${more > 0 ? ` and ${more} more of the project's files are` : ' is'} ignored by git (a .gitignore file says so), so a save point would leave ${more > 0 ? 'them' : 'it'} out. Change the .gitignore so it keeps the project's files; Scribbles saved nothing.`,
   ignoredInTheWay: (path: string, more: number) =>
     `"${path}"${more > 0 ? ` (and ${more} more)` : ''} would be overwritten: ${more > 0 ? 'these files are' : 'it is a file that is'} not in the history, because git ignores ${more > 0 ? 'them' : 'it'}, and the version you are going to has a file there. Move or rename it first; Scribbles changed nothing.`,
 } as const;
@@ -165,6 +167,14 @@ export class GitProject {
    * read, written, or gets to run its hooks.
    */
   useOuterRepository = false;
+
+  /**
+   * The files every save point and autosave must hold, relative to the
+   * project folder: set by the host to the manifest and the scribbles.
+   * When git ignores one of them, the write is refused instead of quietly
+   * leaving it out.
+   */
+  requiredFiles: () => readonly string[] = () => [MANIFEST_NAME];
 
   constructor(
     private readonly host: GitHost,
@@ -506,6 +516,40 @@ export class GitProject {
     }
   }
 
+  /**
+   * Refuses, naming them, when git ignores files the project needs:
+   * `add -A` would skip them without a word. Tracked files are never
+   * ignored, so only new ones can be.
+   */
+  private async refuseIgnoredFiles(location: RepoLocation): Promise<void> {
+    const paths = this.requiredFiles().filter(
+      (path) => path !== '' && !/[\0\n\r]/.test(path),
+    );
+    if (paths.length === 0) {
+      return;
+    }
+    // check-ignore takes plain paths and refuses pathspec magic.
+    const result = await this.git(['check-ignore', '-z', '--stdin'], {
+      input: `${paths.join('\0')}\0`,
+      allowFail: true,
+      env: { GIT_LITERAL_PATHSPECS: '0' },
+    });
+    if (result.code === 1) {
+      return;
+    }
+    if (result.code !== 0) {
+      throw new GitCommandError(['check-ignore'], result.code, result.stderr);
+    }
+    const ignored = result.stdout.split('\0').filter(Boolean);
+    if (ignored.length > 0) {
+      throw new GitRefusal(
+        'ignoredFiles',
+        REFUSALS.ignoredFiles(ignored[0] as string, ignored.length - 1),
+        `Ignored project files in ${location.top}: ${ignored.join(', ')}`,
+      );
+    }
+  }
+
   /** Whether the project folder has changes that are not committed. */
   async hasChanges(): Promise<boolean> {
     return (await this.status()).length > 0;
@@ -601,6 +645,7 @@ export class GitProject {
     if (!(await this.hasChanges())) {
       return undefined;
     }
+    await this.refuseIgnoredFiles(context.location);
     const { head } = context;
     const sha = await this.withTempIndex(async (env) => {
       const tree = await this.captureTree(head, env);
@@ -719,6 +764,7 @@ export class GitProject {
       descriptionText,
       location.projectPath,
     );
+    await this.refuseIgnoredFiles(location);
     const run = await this.squashRun(head, location);
     const sha = await this.withTempIndex(async (env) => {
       const tree = await this.captureTree(head, env);
