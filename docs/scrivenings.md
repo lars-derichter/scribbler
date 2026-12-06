@@ -61,7 +61,10 @@ marker, so you can fold the scenes you are not working on.
 Leave the markers as they are: write above and below them, never on them.
 Scribbles does not save Scrivenings while a marker is removed, changed, doubled
 or moved, while there is text above the first one, or while a line looks like a
-marker but is not one (such as `<!-- scribble` typed or pasted in the text).
+marker but is not one. A line looks like a marker when it holds `<!-- scribble`
+anywhere, or the end of a marker of this view (`scribble:k3f9 -->`), such as the
+remains of a marker you partly deleted or text pasted from another view. Writing
+about scribbles in your text is fine.
 
 You do not have to save to find out. As soon as you damage a marker, its line is
 underlined in red and the problem shows in the Problems panel, saying which
@@ -74,7 +77,9 @@ offers:
   marker's line (a Backspace at the start of a scribble joins its first line
   onto the marker), Restore marker puts that text on a line of its own: it never
   takes out a word. When the text and the remains of the marker cannot be told
-  apart, it is not offered.
+  apart, it is not offered. When what is left of a deleted marker sits on its
+  own line (an emptied comment such as `<!-- -->`), that line is flagged: remove
+  it, then Restore marker puts the marker back.
 - **Revert Scrivenings**, always: back to the saved text, your unsaved changes
   in this view gone.
 

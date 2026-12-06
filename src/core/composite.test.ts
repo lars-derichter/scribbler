@@ -148,8 +148,19 @@ describe('markers', () => {
     expect(markerId('<!--scribble:k3f9-->')).toBeUndefined();
     expect(isMarkerLike('<!--scribble:k3f9-->')).toBe(true);
     expect(isMarkerLike('   <!-- Scribble')).toBe(true);
-    expect(isMarkerLike('text <!-- scribble:k3f9 -->')).toBe(false);
+    expect(isMarkerLike('text <!-- scribble:k3f9 -->')).toBe(true);
     expect(isMarkerLike('<!-- note -->')).toBe(false);
+    // The end of a marker counts for an id of the view only.
+    expect(isMarkerLike('scribble:k3f9 -->', new Set(['k3f9']))).toBe(true);
+    expect(isMarkerLike('scribble:k3f9-->', new Set(['k3f9']))).toBe(true);
+    expect(isMarkerLike('scribble:k3f9 -->')).toBe(false);
+    // Prose that mentions scribbles does not.
+    expect(isMarkerLike('I wrote a scribble today.', new Set(['k3f9']))).toBe(
+      false,
+    );
+    expect(isMarkerLike('Each scribble: one scene.', new Set(['k3f9']))).toBe(
+      false,
+    );
   });
 });
 
@@ -309,6 +320,77 @@ describe('parseComposite', () => {
       joined: true,
     });
     expect(error?.fix).toBeUndefined();
+  });
+
+  it('reports what is left of a marker on its own line, never under the next marker', () => {
+    const marker = '<!-- scribble:p2q8 -->';
+    const base = new Map(inputs().map((input) => [input.id, input.text]));
+    for (const remains of ['<!-- scrib -->', '<!-- -->']) {
+      const text = serialized().replace(marker, remains);
+      expect(errorsOf(text, ids, base)).toEqual([
+        {
+          kind: 'removed',
+          id: 'p2q8',
+          line: lineOf(text, remains),
+          remains: true,
+        },
+      ]);
+    }
+    // Without the remains, Restore marker puts it back.
+    const removed = serialized().replace(`${marker}\n`, '');
+    expect(applyFix(removed, errorsOf(removed, ids, base)[0])).toBe(
+      serialized(),
+    );
+  });
+
+  it('restores a marker whose start was deleted, or with text before it', () => {
+    const marker = '<!-- scribble:p2q8 -->';
+    const cut = serialized().replace(marker, 'scribble:p2q8 -->');
+    const [error] = errorsOf(cut);
+    expect(error).toMatchObject({
+      kind: 'malformed',
+      id: 'p2q8',
+      line: lineOf(cut, 'scribble:p2q8 -->'),
+    });
+    expect(applyFix(cut, error)).toBe(serialized());
+
+    const joined = serialized().replace(`\n${marker}`, `\nHello${marker}`);
+    const [after] = errorsOf(joined);
+    expect(after).toMatchObject({
+      kind: 'malformed',
+      id: 'p2q8',
+      joined: true,
+    });
+    const fixed = applyFix(joined, after);
+    expect(fixed).toBe(
+      serialized().replace(`\n${marker}`, `\nHello\n${marker}`),
+    );
+    const parsed = parseComposite(fixed, ids);
+    expect(parsed.ok && parsed.segments[0]?.text).toMatch(/\nHello$/);
+  });
+
+  it('keeps a removed marker fix below a comment that ends the scribble above', () => {
+    const shown = [
+      { id: 'a', title: 'A', text: 'alpha\n<!-- note -->' },
+      { id: 'b', title: 'B', text: '# B\n\nbeta\n' },
+    ];
+    const result = serializeComposite(shown);
+    if (!result.ok) {
+      throw new Error('not serialized');
+    }
+    const text = result.text.replace('<!-- scribble:b -->\n', '');
+    const base = new Map(shown.map((input) => [input.id, input.text]));
+    const [error] = errorsOf(text, ['a', 'b'], base);
+    expect(error?.remains).toBeUndefined();
+    expect(applyFix(text, error)).toBe(result.text);
+  });
+
+  it('shows prose that mentions scribbles', () => {
+    expect(
+      serializeComposite([
+        { id: 'k3f9', title: 'A', text: 'I wrote a scribble: a scene.\n' },
+      ]).ok,
+    ).toBe(true);
   });
 
   it('restores a changed last marker', () => {
@@ -626,6 +708,9 @@ describe('describeCompositeError', () => {
       /above the first marker/,
     );
     expect(say({ kind: 'removed', line: 3 })).toMatch(/a scribble/);
+    expect(say({ kind: 'removed', line: 3, id: 'p2q8', remains: true })).toBe(
+      "The marker for 'The Storm' was removed, and this line looks like what is left of it. Remove this line and restore the marker, or revert, to save this view.",
+    );
   });
 });
 

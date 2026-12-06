@@ -107,6 +107,8 @@ export interface CompositeError {
   id?: string;
   /** The marker line also holds text of a scribble. */
   joined?: boolean;
+  /** For `removed`: the line holds what is left of the marker. */
+  remains?: boolean;
   /** Puts the marker back, when it is clear where it goes. */
   fix?: MarkerFix;
 }
@@ -117,9 +119,16 @@ export type ParseResult =
 
 const MARKER_ID = /^[^\s<>]+$/;
 const EXACT = /^<!-- scribble:(\S+) -->$/;
-const MARKER_LIKE = /^[ \t]*<!--[ \t]*scribble/i;
+/** What is left of a marker: `<!-- scribble` anywhere on a line. */
+const MARKER_LIKE = /<!--\s*scribble/i;
 /** The id a broken marker line still names: `<!-- scribble:k3f9 --`. */
-const NAMED = /scribble\s*:?\s*([^\s<>]+?)(?:\s|--|>|$)/i;
+const NAMED = /<!--\s*scribble\s*:?\s*([^\s<>]+?)(?:\s|--|>|$)/i;
+/** The same without the comment's start: `scribble:k3f9 -->`. */
+const NAMED_BARE = /scribble\s*:\s*([^\s<>]+?)(?:\s|--|>|$)/i;
+
+function namedIn(line: string): string | undefined {
+  return (NAMED.exec(line) ?? NAMED_BARE.exec(line))?.[1];
+}
 
 /** The marker line for a scribble, without line break. */
 export function markerLine(id: string): string {
@@ -131,9 +140,26 @@ export function isMarkerId(id: string): boolean {
   return MARKER_ID.test(id) && !id.includes('--');
 }
 
-/** Whether a line looks like a Scrivenings marker (well-formed or not). */
-export function isMarkerLike(line: string): boolean {
-  return MARKER_LIKE.test(line);
+/**
+ * Whether a line holds a Scrivenings marker or what is left of one: a
+ * well-formed marker, `<!-- scribble` anywhere on it, or `scribble:<id>`
+ * for one of `ids`. A line that mentions "scribble" in prose does not.
+ */
+export function isMarkerLike(
+  line: string,
+  ids: ReadonlySet<string> = new Set(),
+): boolean {
+  if (MARKER_LIKE.test(line)) {
+    return true;
+  }
+  for (const match of line.matchAll(/scribble\s*:\s*([^\s<>]+)/gi)) {
+    const named = match[1] ?? '';
+    // `scribble:k3f9 -->` names k3f9, as does `scribble:k3f9-->`.
+    if (ids.has(named) || ids.has(named.replace(/-+>?$/, ''))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** The id of a well-formed marker line, else undefined. */
@@ -167,6 +193,7 @@ export function serializeComposite(
   segments: readonly CompositeInput[],
 ): SerializeResult {
   let text = '';
+  const ids = new Set(segments.map((segment) => segment.id));
   for (const segment of segments) {
     if (!isMarkerId(segment.id)) {
       return {
@@ -180,7 +207,9 @@ export function serializeComposite(
     const body = normalizeEol(
       segment.text.startsWith(BOM) ? segment.text.slice(1) : segment.text,
     );
-    const line = body.split('\n').findIndex(isMarkerLike);
+    const line = body
+      .split('\n')
+      .findIndex((candidate) => isMarkerLike(candidate, ids));
     if (line >= 0) {
       return {
         ok: false,
@@ -218,16 +247,17 @@ export function parseComposite(
 ): ParseResult {
   const lines = normalizeEol(text).split('\n');
   const position = new Map(expectedIds.map((id, index) => [id, index]));
+  const expected = new Set(expectedIds);
   const markers: MarkerAt[] = [];
   lines.forEach((line, index) => {
-    if (!isMarkerLike(line)) {
+    if (!isMarkerLike(line, expected)) {
       return;
     }
     const id = markerId(line);
     if (id !== undefined && position.has(id)) {
       markers.push({ line: index, id });
     } else {
-      const named = id ?? NAMED.exec(line)?.[1];
+      const named = id ?? namedIn(line);
       markers.push(
         named === undefined ? { line: index } : { line: index, named },
       );
@@ -250,8 +280,9 @@ export function parseComposite(
       .slice(index + 1)
       .some((marker) => marker.id === undefined && marker.named === id);
   let next = 0;
-  /** The line of the last marker taken as a segment start. */
+  /** The line and id of the last marker taken as a segment start. */
   let previousLine = -1;
+  let previousId: string | undefined;
 
   markers.forEach((marker, index) => {
     if (marker.id === undefined) {
@@ -290,6 +321,7 @@ export function parseComposite(
         starts.push({ id: slot, line: marker.line });
         seen.add(slot);
         previousLine = marker.line;
+        previousId = slot;
         next++;
         return;
       }
@@ -346,18 +378,15 @@ export function parseComposite(
         line: marker.line,
         id: gone,
       };
-      const fix =
-        missing.length === 1
-          ? removedFix(lines, previousLine, marker.line, gone, base)
-          : undefined;
-      if (fix) {
-        error.fix = fix;
+      if (missing.length === 1) {
+        placeRemoved(error, lines, previousLine, marker.line, base, previousId);
       }
       errors.push(error);
     }
     starts.push({ id, line: marker.line });
     seen.add(id);
     previousLine = marker.line;
+    previousId = id;
     next = at + 1;
   });
 
@@ -368,12 +397,8 @@ export function parseComposite(
     .filter((id) => !seen.has(id) && !skipped.has(id) && !broken.has(id));
   for (const gone of missing) {
     const error: CompositeError = { kind: 'removed', line: end, id: gone };
-    const fix =
-      missing.length === 1 && expectedIds.length - next === 1
-        ? removedFix(lines, previousLine, lines.length, gone, base)
-        : undefined;
-    if (fix) {
-      error.fix = fix;
+    if (missing.length === 1 && expectedIds.length - next === 1) {
+      placeRemoved(error, lines, previousLine, lines.length, base, previousId);
     }
     errors.push(error);
   }
@@ -457,6 +482,42 @@ function restoreMarker(
   return hasText(line, named)
     ? undefined
     : { line: index, replace: true, text: marker };
+}
+
+/**
+ * Gives a removed marker a fix (see `removedFix`), or, when what is left of
+ * the marker is right above the scribble's text (`<!-- scrib -->`, an
+ * emptied comment), points the error at that line instead: restoring the
+ * marker below it would save those remains into the scribble above.
+ */
+function placeRemoved(
+  error: CompositeError,
+  lines: readonly string[],
+  previousLine: number,
+  nextLine: number,
+  base: ReadonlyMap<string, string> | undefined,
+  previousId: string | undefined,
+): void {
+  const fix =
+    error.id === undefined
+      ? undefined
+      : removedFix(lines, previousLine, nextLine, error.id, base);
+  if (!fix) {
+    return;
+  }
+  const above = fix.line - 1;
+  const line = lines[above] ?? '';
+  // The last line of the scribble above, as shown, is its own text.
+  const ownLast =
+    previousId === undefined
+      ? undefined
+      : base?.get(previousId)?.split('\n').pop();
+  if (above > previousLine && /<!--|-->/.test(line) && line !== ownLast) {
+    error.line = above;
+    error.remains = true;
+    return;
+  }
+  error.fix = fix;
 }
 
 /**
@@ -657,7 +718,9 @@ export function describeCompositeError(
   const name = error.id === undefined ? undefined : `'${title(error.id)}'`;
   switch (error.kind) {
     case 'removed':
-      return `The marker for ${name ?? 'a scribble'} was removed. Restore it to save this view.`;
+      return error.remains
+        ? `The marker for ${name ?? 'a scribble'} was removed, and this line looks like what is left of it. Remove this line and restore the marker, or revert, to save this view.`
+        : `The marker for ${name ?? 'a scribble'} was removed. Restore it to save this view.`;
     case 'malformed':
       if (name && error.joined) {
         return `Text was joined onto the marker line for ${name}. Put the text on a line of its own to save this view.`;
