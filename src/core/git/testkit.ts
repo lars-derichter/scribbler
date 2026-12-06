@@ -59,6 +59,10 @@ export function nodeRunner(
           });
         },
       );
+      // git may exit without reading its input (a failed command, or one
+      // that reads no stdin): the write then fails with EPIPE, which the
+      // callback above reports through the exit code instead.
+      child.stdin?.on('error', () => undefined);
       child.stdin?.end(options.input ?? '');
     });
 }
