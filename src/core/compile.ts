@@ -292,7 +292,7 @@ function render(
   const delta = level - titleLevel;
   const clamped =
     (emitTitle && level > MAX_LEVEL) ||
-    getHeadings(body).some(
+    getHeadings(body, { nested: true }).some(
       (h) =>
         h.startLine !== titleHeading?.startLine && h.level + delta > MAX_LEVEL,
     );
@@ -300,13 +300,13 @@ function render(
   let text: string;
   if (titleHeading) {
     const skipLines = [titleHeading.startLine];
-    text = shiftHeadings(body, delta, { skipLines });
+    text = shiftHeadings(body, delta, { skipLines, nested: true });
     text = emitTitle
       ? setHeadingLevel(text, titleHeading.startLine, level)
       : removeTitleHeading(text);
     text = trimBlankLines(text);
   } else {
-    text = trimBlankLines(shiftHeadings(body, delta));
+    text = trimBlankLines(shiftHeadings(body, delta, { nested: true }));
     if (emitTitle) {
       const generated = heading(level, title);
       text = text === '' ? generated : `${generated}\n\n${text}`;

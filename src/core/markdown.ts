@@ -1,9 +1,9 @@
 /**
  * Heading utilities for markdown bodies (front matter already split off).
  * Block structure comes from markdown-it, so `#` inside code blocks and HTML
- * blocks is ignored and setext headings are recognized. Only top-level
- * headings count: headings inside block quotes and lists are left alone.
- * Lines are 0-based.
+ * blocks is ignored and setext headings are recognized. By default only
+ * top-level headings count: headings inside block quotes and lists are left
+ * alone, unless a function takes `nested: true`. Lines are 0-based.
  */
 import MarkdownIt from 'markdown-it';
 import { readScribbleMeta } from './frontmatter';
@@ -18,19 +18,32 @@ export interface Heading {
   /** Last line, inclusive; the underline for setext headings. */
   endLine: number;
   kind: 'atx' | 'setext';
+  /** True for a heading inside a block quote or a list item. */
+  nested?: boolean;
 }
 
 const md = new MarkdownIt({ html: true });
 
-export function getHeadings(body: string): Heading[] {
+/**
+ * The headings of `body`: the top-level ones, and with `nested` also those
+ * inside block quotes and list items.
+ */
+export function getHeadings(
+  body: string,
+  opts: { nested?: boolean } = {},
+): Heading[] {
   const tokens = md.parse(body, {});
   const headings: Heading[] = [];
   tokens.forEach((token, i) => {
-    if (token.type !== 'heading_open' || token.level !== 0 || !token.map) {
+    if (
+      token.type !== 'heading_open' ||
+      (token.level !== 0 && !opts.nested) ||
+      !token.map
+    ) {
       return;
     }
     const inline = tokens[i + 1];
-    headings.push({
+    const heading: Heading = {
       level: Number(token.tag.slice(1)),
       text: (inline?.content ?? '')
         .split('\n')
@@ -40,7 +53,11 @@ export function getHeadings(body: string): Heading[] {
       startLine: token.map[0],
       endLine: token.map[1] - 1,
       kind: token.markup.startsWith('#') ? 'atx' : 'setext',
-    });
+    };
+    if (token.level !== 0) {
+      heading.nested = true;
+    }
+    headings.push(heading);
   });
   return headings;
 }
@@ -129,15 +146,16 @@ export function removeTitleHeading(body: string): string {
 }
 
 /**
- * Changes every top-level heading's level by `delta`, clamped to 1..6.
- * Headings starting on one of `skipLines` are left alone. A setext heading
- * whose level changes becomes an ATX heading (one line instead of two), so
- * line numbers after it shift.
+ * Changes every top-level heading's level by `delta`, clamped to 1..6; with
+ * `nested`, the headings in block quotes and list items too. Headings
+ * starting on one of `skipLines` are left alone. A setext heading whose
+ * level changes becomes an ATX heading (one line instead of two), so line
+ * numbers after it shift.
  */
 export function shiftHeadings(
   body: string,
   delta: number,
-  opts: { skipLines?: readonly number[] } = {},
+  opts: { skipLines?: readonly number[]; nested?: boolean } = {},
 ): string {
   if (delta === 0) {
     return body;
@@ -145,7 +163,7 @@ export function shiftHeadings(
   const skip = new Set(opts.skipLines ?? []);
   const lines = splitLines(body);
   // Bottom-up, so collapsing a setext heading does not move earlier lines.
-  const headings = getHeadings(body).reverse();
+  const headings = getHeadings(body, { nested: opts.nested }).reverse();
   for (const heading of headings) {
     if (!skip.has(heading.startLine)) {
       relevel(lines, heading, clampLevel(heading.level + delta));
@@ -280,6 +298,10 @@ function relevel(lines: Lines, heading: Heading, level: number): void {
   if (level === heading.level) {
     return;
   }
+  if (heading.nested) {
+    relevelNested(lines, heading, level);
+    return;
+  }
   if (heading.kind === 'atx') {
     const line = lines.text[heading.startLine] ?? '';
     lines.text[heading.startLine] = line.replace(
@@ -295,6 +317,35 @@ function relevel(lines: Lines, heading: Heading, level: number): void {
     heading.startLine,
     heading.endLine,
     text ? `${hashes} ${text}` : hashes,
+  );
+}
+
+/**
+ * `relevel` for a heading inside a block quote or list item: the container
+ * prefix (`> `, `- `, indentation) stays. A heading whose prefix cannot be
+ * told apart from its text is left as it is.
+ */
+function relevelNested(lines: Lines, heading: Heading, level: number): void {
+  const line = lines.text[heading.startLine] ?? '';
+  const hashes = '#'.repeat(level);
+  if (heading.kind === 'atx') {
+    const atx = new RegExp(
+      `^([ \\t>*+\\-\\d.)]*?)#{${heading.level}}(?=[ \\t]|$)`,
+    );
+    lines.text[heading.startLine] = line.replace(atx, `$1${hashes}`);
+    return;
+  }
+  const first = heading.text.split(' ')[0] ?? '';
+  const at = first === '' ? -1 : line.indexOf(first);
+  if (at < 0 || !/^[ \t>*+\-\d.)]*$/.test(line.slice(0, at))) {
+    return;
+  }
+  const text = escapeHeadingText(heading.text);
+  replaceLines(
+    lines,
+    heading.startLine,
+    heading.endLine,
+    `${line.slice(0, at)}${hashes} ${text}`,
   );
 }
 

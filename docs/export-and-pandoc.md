@@ -98,7 +98,8 @@ The rules in full:
   down as if the title had been level 1.
 - Markdown has six heading levels. A heading that would go deeper stays at level
   6, and the export warns about it.
-- Headings inside code blocks, block quotes and lists are left alone.
+- Headings in block quotes and lists move along with the others; headings inside
+  code blocks are left alone.
 - With `emit: { 3: false }` in a preset, the titles at depth 3 are left out, for
   scenes without headings. Their text moves as if the title were there.
 - With `sectionTitles: true`, a selected section's title is a heading at

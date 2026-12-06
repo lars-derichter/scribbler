@@ -361,3 +361,42 @@ describe('removeScribbleMarkers', () => {
     );
   });
 });
+
+describe('nested headings', () => {
+  it('are found only when asked for', () => {
+    const body = '> # Quote\n\n- ## Item\n\n> > ### Deep\n';
+    expect(getHeadings(body)).toEqual([]);
+    expect(
+      getHeadings(body, { nested: true }).map((h) => [h.level, h.text]),
+    ).toEqual([
+      [1, 'Quote'],
+      [2, 'Item'],
+      [3, 'Deep'],
+    ]);
+  });
+
+  it('shift after their container prefix', () => {
+    expect(
+      shiftHeadings(
+        '# Top\n\n> # Quote\n> text\n\n- ## Item\n- 1. # Numbered\n\n> > ### Deep\n\n  continued\n',
+        1,
+        { nested: true },
+      ),
+    ).toBe(
+      '## Top\n\n> ## Quote\n> text\n\n- ### Item\n- 1. ## Numbered\n\n> > #### Deep\n\n  continued\n',
+    );
+  });
+
+  it('turn setext into ATX inside a quote and clamp at 6', () => {
+    expect(
+      shiftHeadings('> Quote *title*\n> ===\n\n> ##### Five\n', 2, {
+        nested: true,
+      }),
+    ).toBe('> ### Quote *title*\n\n> ###### Five\n');
+  });
+
+  it('stay as they are without nested', () => {
+    const body = '> # Quote\n';
+    expect(shiftHeadings(body, 1)).toBe(body);
+  });
+});

@@ -45,7 +45,7 @@ Weeks pass.
 
 #### Scene Three: Take #
 
-> # A quoted heading stays
+> #### A quoted heading moves too
 
 Short scene.
 

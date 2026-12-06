@@ -37,7 +37,7 @@ She left.
 
 Weeks pass.
 
-> # A quoted heading stays
+> ### A quoted heading moves too
 
 Short scene.
 

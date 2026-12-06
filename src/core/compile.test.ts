@@ -162,11 +162,31 @@ describe('compile in heading mode', () => {
   });
 
   it('warns about clamping only for headings that are emitted', () => {
-    const result = run('novel', ['ch2'], { baseLevel: 6, emit: { 2: false } });
+    const { manifest } = project('novel');
+    const files = new Map<string, CompileFile>([
+      ['ch2', { text: '## Chapter Two\n\nWeeks pass.\n', exists: true }],
+      ['s3', { text: '# Scene Three\n\nShort scene.\n', exists: true }],
+    ]);
+    const result = compile({
+      manifest,
+      files,
+      selection: ['ch2'],
+      options: { baseLevel: 6, emit: { 2: false } },
+    });
     expect(result.markdown).toBe(
-      '###### Chapter Two\n\nWeeks pass.\n\n> # A quoted heading stays\n\nShort scene.\n',
+      '###### Chapter Two\n\nWeeks pass.\n\nShort scene.\n',
     );
     expect(result.warnings).toEqual([]);
+  });
+
+  it('shifts and clamps headings in block quotes and lists too', () => {
+    const result = run('novel', ['ch2'], { baseLevel: 6, emit: { 2: false } });
+    expect(result.markdown).toBe(
+      '###### Chapter Two\n\nWeeks pass.\n\n> ###### A quoted heading moves too\n\nShort scene.\n',
+    );
+    expect(result.warnings).toEqual([
+      "Headings in 'Scene Three: Take' deeper than level 6 were flattened",
+    ]);
   });
 
   it('warns about unknown ids in the selection', () => {
