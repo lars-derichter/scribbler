@@ -69,6 +69,7 @@ export function gitUserError(
       case 'unbornHead':
       case 'ignoredInTheWay':
       case 'ignoredFiles':
+      case 'busy':
         return new UserError(error.message);
       default:
         return new UserError(error.message, [showOutputAction(log)]);

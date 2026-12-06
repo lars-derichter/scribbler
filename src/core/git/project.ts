@@ -43,6 +43,9 @@ import {
 
 export const MANIFEST_NAME = 'scribbles.yaml';
 
+/** Retries while the index is locked: 100 ms, 200 ms, ... 800 ms, 4.4 s in all. */
+const INDEX_RETRIES = 9;
+
 /** How many commits along the history Scribbles reads at most. */
 export const HISTORY_LIMIT = 1000;
 
@@ -147,6 +150,7 @@ export const REFUSALS = {
   notInSavePoint: 'That save point does not hold this project.',
   unsafePath:
     "Scribbles can't keep a history for this project: its folder name has a line break in it.",
+  busy: "Another program is using the project's history right now. Try again in a moment.",
   ignoredFiles: (path: string, more: number) =>
     `"${path}"${more > 0 ? ` and ${more} more of the project's files are` : ' is'} ignored by git (a .gitignore file says so), so a save point would leave ${more > 0 ? 'them' : 'it'} out. Change the .gitignore so it keeps the project's files; Scribbles saved nothing.`,
   ignoredInTheWay: (path: string, more: number) =>
@@ -218,7 +222,11 @@ export class GitProject {
     return result;
   }
 
-  /** `git` for commands that write the index: retried while it is locked. */
+  /**
+   * `git` for commands that write the index: retried for about four
+   * seconds while another program holds `index.lock`, then refused as
+   * busy. Other failures throw a `GitCommandError`.
+   */
   private async gitIndex(
     args: readonly string[],
     options: GitRunOptions = {},
@@ -228,10 +236,15 @@ export class GitProject {
       if (result.code === 0) {
         return result;
       }
-      if (!isIndexLocked(result.stderr) || attempt >= 4) {
+      if (!isIndexLocked(result.stderr)) {
         throw new GitCommandError(args, result.code, result.stderr);
       }
-      await new Promise((resolve) => setTimeout(resolve, 100 * (attempt + 1)));
+      if (attempt >= INDEX_RETRIES) {
+        throw new GitRefusal('busy', REFUSALS.busy, result.stderr.trim());
+      }
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.min(100 * (attempt + 1), 800)),
+      );
     }
   }
 
@@ -1274,14 +1287,19 @@ export class GitProject {
       }
     }
     await this.refuseIgnoredInTheWay(target, context.location);
-    const merged = await this.git(
-      ['merge', '--ff-only', '--no-overwrite-ignore', '--quiet', target],
-      {
-        allowFail: true,
-      },
-    );
-    if (merged.code !== 0) {
-      return { kind: 'blocked', detail: merged.stderr.trim() };
+    try {
+      await this.gitIndex([
+        'merge',
+        '--ff-only',
+        '--no-overwrite-ignore',
+        '--quiet',
+        target,
+      ]);
+    } catch (error) {
+      if (error instanceof GitCommandError) {
+        return { kind: 'blocked', detail: error.stderr.trim() };
+      }
+      throw error;
     }
     return { kind: 'fastForwarded', from: head ?? '', to: target };
   }

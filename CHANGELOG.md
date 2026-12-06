@@ -121,8 +121,9 @@ and this project adheres to
   project inside a larger repository asks first, once per workspace), and
   `git: pullOnOpen` gets the latest changes when the project opens, only when
   that changes nothing on this computer but moving forward. **Get Latest
-  Changes** does the same on demand. Diverged histories, changes in the way and
-  sign-in problems change nothing and are explained in plain words.
+  Changes** does the same on demand. Diverged histories, changes in the way,
+  sign-in problems and another program busy with the history change nothing and
+  are explained in plain words.
 
 ### Security
 

@@ -81,6 +81,7 @@ export type RefusalReason =
   | 'unsafePath'
   | 'ignoredInTheWay'
   | 'ignoredFiles'
+  | 'busy'
   | 'error';
 
 /**

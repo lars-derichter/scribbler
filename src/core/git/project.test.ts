@@ -1124,6 +1124,29 @@ describe('the remote', () => {
     expect(read(join(root, 'draft/private.md'))).toBe('MY PRIVATE NOTES\n');
   });
 
+  it('waits while another program holds the index, then says it is busy', async () => {
+    const project = await tracked();
+    writeFileSync(join(other, 'draft/a.md'), 'theirs\n');
+    git(other, 'commit', '-q', '-am', 'Theirs');
+    git(other, 'push', '-q');
+    const lock = join(root, '.git', 'index.lock');
+
+    writeFileSync(lock, '');
+    setTimeout(() => void fs.rm(lock), 300);
+    expect(await project.pull()).toMatchObject({ kind: 'fastForwarded' });
+
+    writeFileSync(join(other, 'draft/a.md'), 'theirs again\n');
+    git(other, 'commit', '-q', '-am', 'Theirs again');
+    git(other, 'push', '-q');
+    writeFileSync(lock, '');
+    const head = git(root, 'rev-parse', 'HEAD');
+    const refused = await refusal(project.pull());
+    expect(refused.reason).toBe('busy');
+    expect(refused.message).toBe(REFUSALS.busy);
+    expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
+    await fs.rm(lock);
+  }, 15_000);
+
   it('reports a remote it cannot reach', async () => {
     const project = await tracked();
     git(root, 'remote', 'set-url', 'origin', join(root, 'no-such-remote'));
