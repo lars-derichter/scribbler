@@ -240,6 +240,19 @@ suite('Export', () => {
     assert.equal(fs.existsSync(file('draft', 'new.md')), false);
   });
 
+  test('an output that is a folder is refused', async () => {
+    fs.mkdirSync(file('build', 'folder.md'), { recursive: true });
+    await exportWith(
+      '$sections',
+      ['draft'],
+      vscode.Uri.file(file('build', 'folder.md')),
+    );
+    assert.equal(
+      lastMessage()?.text,
+      'build/folder.md is a folder. Choose a file name for the export, such as build/export.md.',
+    );
+  });
+
   test('Edit Export Presets opens the manifest at exports', async () => {
     await run('editExportPresets', element('draft'));
     const editor = vscode.window.activeTextEditor;

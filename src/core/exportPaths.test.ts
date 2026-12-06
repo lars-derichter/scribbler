@@ -71,6 +71,9 @@ describe('outputProblem', () => {
     expect(outputProblem('draft/export.md', manifest)).toBe(
       "The export can't go into draft/, the folder of the section Draft: it would show up there as an unlisted scribble. Choose another output path, such as build/export.md.",
     );
+    expect(outputProblem('Draft', manifest)).toBe(
+      'The export would replace draft, the folder of the section Draft. Choose a file name for the export, such as build/export.md.',
+    );
     expect(outputProblem('notes/research/x.md', manifest)).toMatch(
       /can't go into notes\/research\//,
     );

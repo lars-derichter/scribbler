@@ -19,6 +19,7 @@ import {
 import { normalizePath, rebaseLinks, relativePath } from './links';
 import { MetaResolver } from './metadata';
 import { countWords } from './wordcount';
+import { formatNumber, formatWords } from './words';
 
 /** The text of one scribble's file, as the extension read it. */
 export interface CompileFile {
@@ -437,4 +438,14 @@ function trimBlankLines(text: string): string {
     .replace(/^(?:[ \t]*\n)+/, '')
     .replace(/(?:\n[ \t]*)+$/, '');
   return trimmed.trim() === '' ? '' : trimmed;
+}
+
+/** "Exported 12 scribbles (4,321 words) to build/novel.md". */
+export function exportSummary(
+  stats: Pick<CompileResult['stats'], 'scribbles' | 'words'>,
+  output: string,
+  locale: string,
+): string {
+  const scribbles = `${formatNumber(stats.scribbles, locale)} ${stats.scribbles === 1 ? 'scribble' : 'scribbles'}`;
+  return `Exported ${scribbles} (${formatWords(stats.words, locale)}) to ${output}`;
 }

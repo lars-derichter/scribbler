@@ -78,6 +78,9 @@ export function outputProblem(
   }
   for (const section of manifest.sections) {
     const folder = section.folder.toLowerCase();
+    if (lower === folder) {
+      return `The export would replace ${section.folder}, the folder of the section ${section.title}. Choose a file name for the export, such as build/export.md.`;
+    }
     if (!lower.startsWith(`${folder}/`)) {
       continue;
     }

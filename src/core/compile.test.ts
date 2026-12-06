@@ -6,6 +6,7 @@ import {
   type CompileFile,
   type CompileOptions,
   compile,
+  exportSummary,
   yamlHeader,
 } from './compile';
 import { type Manifest, parseManifest } from './manifest';
@@ -486,6 +487,20 @@ describe('the YAML header', () => {
   it('is the whole document when nothing is exported', () => {
     expect(run('essays', [], {}).markdown).toBe(
       `${yamlHeader(project('essays').manifest)}\n`,
+    );
+  });
+});
+
+describe('exportSummary', () => {
+  it('counts scribbles and words, singular for one', () => {
+    expect(
+      exportSummary({ scribbles: 12, words: 4321 }, 'build/novel.md', 'en'),
+    ).toBe('Exported 12 scribbles (4,321 words) to build/novel.md');
+    expect(exportSummary({ scribbles: 1, words: 1 }, 'a.md', 'en')).toBe(
+      'Exported 1 scribble (1 word) to a.md',
+    );
+    expect(exportSummary({ scribbles: 0, words: 0 }, 'a.md', 'en')).toBe(
+      'Exported 0 scribbles (0 words) to a.md',
     );
   });
 });

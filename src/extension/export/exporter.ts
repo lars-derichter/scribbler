@@ -5,6 +5,7 @@ import {
   type CompileOptions,
   type CompileResult,
   compile,
+  exportSummary,
 } from '../../core/compile';
 import { decodeUtf8 } from '../../core/encoding';
 import { outputProblem } from '../../core/exportPaths';
@@ -22,8 +23,6 @@ import {
   pandocStep,
 } from '../../core/pandoc';
 import { walk } from '../../core/tree';
-import { formatNumber } from '../../core/words';
-import { plural } from '../commands/structure';
 import { openFile } from '../editors';
 import { baseName, isInsideReally, writeTextAtomic } from '../fsUtil';
 import {
@@ -96,12 +95,15 @@ export async function runExport(
   }
   await checkReallyInside(project, request);
   await checkPandocOutputs(project, request);
+  await checkNotAFolder(request);
+  const step = pandocStep(request, vscode.workspace.isTrusted);
 
   return vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
       title: `Exporting ${request.label}`,
-      cancellable: request.pandoc !== undefined,
+      // Only pandoc can be cancelled: the export itself is quick.
+      cancellable: step.kind === 'run',
     },
     async (progress, token) => {
       const { files, warnings } = await readFiles(project, request.select);
@@ -124,13 +126,16 @@ export async function runExport(
       const outcome = { output: request.output.fsPath, result };
       exportOutcomes.last = outcome;
       const shownPath = request.relative ?? request.output.fsPath;
-      const summary = `Exported ${plural(result.stats.scribbles)} (${formatNumber(result.stats.words, vscode.env.language)} words) to ${shownPath}`;
+      const summary = exportSummary(
+        result.stats,
+        shownPath,
+        vscode.env.language,
+      );
       const details = logOutcome(services, project, summary, result);
       const detailsAction = details
         ? [{ title: 'Show Details', run: () => services.log.show(true) }]
         : [];
 
-      const step = pandocStep(request, vscode.workspace.isTrusted);
       if (step.kind === 'run' && request.relative !== undefined) {
         if (token.isCancellationRequested) {
           showInfo(
@@ -222,6 +227,19 @@ async function checkReallyInside(
   if (!(await isInsideReally(request.output, project.folder.uri))) {
     throw new UserError(
       `The output of the export preset '${request.presetName}' (${request.relative ?? request.output.fsPath}) leads outside the project folder through a link. Choose a folder inside the project, such as build/.`,
+    );
+  }
+}
+
+/** Refuses an output that is an existing folder. */
+async function checkNotAFolder(request: ExportRequest): Promise<void> {
+  const stat = await vscode.workspace.fs.stat(request.output).then(
+    (found) => found,
+    () => undefined,
+  );
+  if (stat && stat.type & vscode.FileType.Directory) {
+    throw new UserError(
+      `${request.relative ?? request.output.fsPath} is a folder. Choose a file name for the export, such as build/export.md.`,
     );
   }
 }
