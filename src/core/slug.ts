@@ -44,21 +44,59 @@ function truncate(slug: string): string {
 }
 
 /**
+ * File names compared without case, as macOS and Windows compare them.
+ * Names are only ever added, so `unique` remembers per name how far the
+ * `-2`, `-3`, ... suffixes are taken: naming many files from one title
+ * stays linear.
+ */
+export class FileNameSet {
+  private readonly names = new Set<string>();
+  /** Per lowercase `slug + extension`: the lowest suffix maybe still free. */
+  private readonly next = new Map<string, number>();
+
+  constructor(names: Iterable<string> = []) {
+    for (const name of names) {
+      this.add(name);
+    }
+  }
+
+  add(name: string): void {
+    this.names.add(name.toLowerCase());
+  }
+
+  has(name: string): boolean {
+    return this.names.has(name.toLowerCase());
+  }
+
+  /** See `uniqueFileName`. */
+  unique(slug: string, extension: string): string {
+    const plain = `${slug}${extension}`;
+    if (!this.has(plain)) {
+      return plain;
+    }
+    const key = plain.toLowerCase();
+    let n = this.next.get(key) ?? 2;
+    while (this.has(`${slug}-${n}${extension}`)) {
+      n++;
+    }
+    this.next.set(key, n);
+    return `${slug}-${n}${extension}`;
+  }
+}
+
+/**
  * `slug.md`, or `slug-2.md`, `slug-3.md`, ... when taken. The comparison
  * ignores case, because macOS and Windows file systems do. `taken` must hold
  * every name in the folder: the manifest's files and unlisted files on disk.
+ * Pass a `FileNameSet` to name many files in a row.
  */
 export function uniqueFileName(
   slug: string,
-  taken: ReadonlySet<string>,
+  taken: ReadonlySet<string> | FileNameSet,
   extension = '.md',
 ): string {
-  const lower = new Set([...taken].map((name) => name.toLowerCase()));
-  let candidate = `${slug}${extension}`;
-  for (let n = 2; lower.has(candidate.toLowerCase()); n++) {
-    candidate = `${slug}-${n}${extension}`;
-  }
-  return candidate;
+  const names = taken instanceof FileNameSet ? taken : new FileNameSet(taken);
+  return names.unique(slug, extension);
 }
 
 /**

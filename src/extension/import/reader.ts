@@ -33,6 +33,20 @@ export interface ReadSources {
   uris: Map<string, vscode.Uri>;
 }
 
+/** How the caller follows and stops a read. */
+export interface ReadControl {
+  isCancelled: () => boolean;
+  /** Hears how many markdown files have been read. */
+  progress?: (files: number) => void;
+}
+
+/** Thrown when `ReadControl.isCancelled` says to stop. */
+export class ReadCancelled extends Error {
+  constructor() {
+    super('Reading the files to import was cancelled');
+  }
+}
+
 /**
  * The limits in force: `IMPORT_LIMITS`, unless an e2e test lowers them
  * (test hook, so a test need not create 5,000 files).
@@ -53,14 +67,15 @@ const UNCHANGED = 'Scribbles changed nothing.';
  * UserError for a pick that is another project or lies inside one within
  * the project folder, past a limit, or when a markdown file has unsaved
  * changes in an editor: the import would take the text on disk and leave
- * those changes behind.
+ * those changes behind. Throws `ReadCancelled` when `control` says to stop.
  */
 export async function readSources(
   picked: readonly vscode.Uri[],
   exclude: readonly Excluded[],
   ownRoot?: vscode.Uri,
+  control?: ReadControl,
 ): Promise<ReadSources> {
-  const reader = new Reader(exclude, ownRoot);
+  const reader = new Reader(exclude, ownRoot, control);
   const entries: ImportEntry[] = [];
   for (const uri of picked) {
     entries.push(await reader.top(uri));
@@ -81,6 +96,7 @@ class Reader {
   constructor(
     private readonly exclude: readonly Excluded[],
     private readonly ownRoot: vscode.Uri | undefined,
+    private readonly control: ReadControl | undefined,
   ) {
     this.dirty = vscode.workspace.textDocuments
       .filter((document) => document.isDirty)
@@ -152,6 +168,9 @@ class Reader {
     type: vscode.FileType,
     depth: number,
   ): Promise<ImportEntry> {
+    if (this.control?.isCancelled()) {
+      throw new ReadCancelled();
+    }
     this.uris.set(uri.path, uri);
     const isFolder = (type & vscode.FileType.Directory) !== 0;
     const entry: ImportEntry = {
@@ -296,6 +315,9 @@ class Reader {
   private count(size: number): void {
     this.files++;
     this.bytes += size;
+    if (this.files % 100 === 0) {
+      this.control?.progress?.(this.files);
+    }
     if (this.files > this.limits.files) {
       throw new UserError(
         `What you picked holds more than ${this.limits.files.toLocaleString('en-US')} markdown files. Import fewer at a time; ${UNCHANGED}`,

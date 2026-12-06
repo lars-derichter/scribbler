@@ -8,10 +8,12 @@ import {
   isIgnoredName,
   isMarkdownName,
   MANY_FILES,
+  newImportScan,
   naturalCompare,
   planDocument,
   planImport,
   plannedScribbles,
+  scanImport,
   skippedFiles,
   titleFromName,
 } from './import';
@@ -540,6 +542,76 @@ describe('planImport', () => {
       "a.md can't be shown in Scrivenings until its line 4 is changed: it looks like a Scrivenings marker (<!-- scribble...)",
       "sub/c.md can't be shown in Scrivenings until its line 2 is changed: it looks like a Scrivenings marker (<!-- scribble...)",
     ]);
+  });
+});
+
+describe('scanning once', () => {
+  const entries = () => [
+    folder('chapter', (dir) => [
+      file('index.md', '# Chapter\n', dir),
+      file('a.md', 'A [link](a.png) <!-- scribble:zz -->\n', dir),
+      file('map.png', undefined, dir),
+    ]),
+    file('b.md', 'B.\n'),
+    file('.hidden.md', 'H.\n'),
+  ];
+
+  it('scans each file once across the copy plan, the move plan and the write', async () => {
+    const scans = new Map<string, number>();
+    const scan = newImportScan('heading', TARGET.folderPath, (entry) =>
+      scans.set(entry.path, (scans.get(entry.path) ?? 0) + 1),
+    );
+    const read = entries();
+    expect(await scanImport(read, scan, { isCancelled: () => false })).toBe(
+      true,
+    );
+    const copy = plan(read, { scan });
+    const move = plan(read, { scan, mode: 'move' });
+    const write = plan(read, {
+      scan,
+      mode: 'move',
+      existingNames: new Set(['b.md']),
+      takenIds: new Set(['zz']),
+    });
+    expect([...scans.values()]).toEqual([1, 1, 1]);
+    expect([...scans.keys()].sort()).toEqual([
+      `${ROOT}/b.md`,
+      `${ROOT}/chapter/a.md`,
+      `${ROOT}/chapter/index.md`,
+    ]);
+    // The same plans as without the scan; names and ids still per plan.
+    expect(shape(copy)).toBe(shape(plan(entries())));
+    expect(shape(move)).toBe(shape(plan(entries(), { mode: 'move' })));
+    expect(shape(write)).toBe('B=b-2.md Chapter=chapter.md(A=a.md)');
+    expect(copy.warnings).toEqual(plan(entries()).warnings);
+    expect(write.warnings).toEqual(
+      plan(entries(), { takenIds: new Set(['zz']) }).warnings,
+    );
+    expect(write.warnings.some((w) => w.includes('Scrivenings marker'))).toBe(
+      true,
+    );
+  });
+
+  it('fills the scan while planning, and ignores one for another mode or folder', () => {
+    let count = 0;
+    const scan = newImportScan('heading', TARGET.folderPath, () => count++);
+    plan(entries(), { scan });
+    expect(count).toBe(3);
+    const read = entries();
+    plan(read, { scan });
+    plan(read, { scan });
+    expect(count).toBe(6);
+    const other = plan(read, { scan, titleMode: 'frontmatter' });
+    expect(textOf(other, 'b.md')).toBe('---\ntitle: B\n---\nB.\n');
+    plan(read, { scan, target: { ...TARGET, folderPath: '/elsewhere' } });
+    expect(count).toBe(6);
+  });
+
+  it('stops when cancelled', async () => {
+    const scan = newImportScan('heading', TARGET.folderPath);
+    expect(await scanImport(entries(), scan, { isCancelled: () => true })).toBe(
+      false,
+    );
   });
 });
 

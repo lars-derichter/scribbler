@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { freeFileName, MAX_SLUG_LENGTH, slugify, uniqueFileName } from './slug';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  FileNameSet,
+  freeFileName,
+  MAX_SLUG_LENGTH,
+  slugify,
+  uniqueFileName,
+} from './slug';
 
 describe('slugify', () => {
   it.each([
@@ -47,6 +53,32 @@ describe('slugify', () => {
 });
 
 describe('uniqueFileName', () => {
+  it('names many files from one slug in a FileNameSet, without rescanning', () => {
+    const names = new FileNameSet(['Notes.md', 'notes-3.md']);
+    const has = vi.spyOn(names, 'has');
+    const given: string[] = [];
+    for (let i = 0; i < 2000; i++) {
+      const name = uniqueFileName('notes', names);
+      names.add(name);
+      given.push(name);
+    }
+    expect(given.slice(0, 3)).toEqual([
+      'notes-2.md',
+      'notes-4.md',
+      'notes-5.md',
+    ]);
+    expect(given[1999]).toBe('notes-2002.md');
+    expect(names.has('NOTES-2002.MD')).toBe(true);
+    // About two lookups per name, not one per name taken before it.
+    expect(has.mock.calls.length).toBeLessThan(3 * 2000 + 10);
+  });
+
+  it('does not skip a name that was handed out but not added', () => {
+    const names = new FileNameSet(['a.md']);
+    expect(uniqueFileName('a', names)).toBe('a-2.md');
+    expect(uniqueFileName('a', names)).toBe('a-2.md');
+  });
+
   it('uses the slug when it is free', () => {
     expect(uniqueFileName('the-storm', new Set())).toBe('the-storm.md');
   });

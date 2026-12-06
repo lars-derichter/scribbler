@@ -22,7 +22,7 @@ import { normalizePath, relativeDestinations } from './links';
 import type { ScribbleNode, TitleMode } from './manifest/types';
 import { getTitleHeading, setTitle } from './markdown';
 import { newScribbleText } from './project';
-import { slugify, uniqueFileName } from './slug';
+import { FileNameSet, slugify, uniqueFileName } from './slug';
 import { deepEqual, detectEol, displaySafe } from './util';
 import { stringifyYaml } from './yamlText';
 
@@ -83,6 +83,109 @@ export interface ImportOptions {
   /** Every id in the project. */
   takenIds: ReadonlySet<string>;
   random?: RandomSource;
+  /**
+   * What earlier plans worked out from the files, to reuse: from
+   * `newImportScan`, filled by `scanImport` or by planning. Ignored when
+   * it was made for another title mode or target folder.
+   */
+  scan?: ImportScan;
+}
+
+/** What planning works out from one file's text: the slow part. */
+interface ScannedFile {
+  /** The title the file's name gave, which the scan depends on. */
+  nameTitle: string;
+  title: string;
+  /** The new text, byte order mark included. */
+  text: string;
+  titleAdded: boolean;
+  /** The front matter could not be read, so the title was not added. */
+  unreadableFrontMatter: boolean;
+  wiki: boolean;
+  /** Relative link destinations that break in the target folder. */
+  broken: string[];
+  /**
+   * The lines that mention "scribble", by line index: whether one looks
+   * like a marker depends on the ids, which are only known per plan.
+   */
+  markerCandidates: { line: number; text: string }[];
+}
+
+/**
+ * Per file, what planning worked out from its text, so that planning
+ * again (copy or move, and once more when writing) only redoes names and
+ * ids. Valid for one title mode and target folder.
+ */
+export interface ImportScan {
+  readonly titleMode: TitleMode;
+  readonly folderPath: string;
+  readonly files: Map<ImportEntry, ScannedFile>;
+  /** Test hook: called for each file whose text is scanned. */
+  readonly onScan?: (entry: ImportEntry) => void;
+}
+
+export function newImportScan(
+  titleMode: TitleMode,
+  folderPath: string,
+  onScan?: (entry: ImportEntry) => void,
+): ImportScan {
+  return { titleMode, folderPath, files: new Map(), onScan };
+}
+
+/**
+ * Scans the files of `entries` that an import would read into `scan`,
+ * giving way to other work every so often: false when `isCancelled`
+ * said to stop. `progress` hears how many files are done.
+ */
+export async function scanImport(
+  entries: readonly ImportEntry[],
+  scan: ImportScan,
+  control: {
+    isCancelled: () => boolean;
+    progress?: (done: number, total: number) => void;
+  },
+): Promise<boolean> {
+  const files = [...importedFiles(entries)];
+  let pause = Date.now();
+  for (const [done, file] of files.entries()) {
+    if (Date.now() - pause > 50) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (control.isCancelled()) {
+        return false;
+      }
+      control.progress?.(done, files.length);
+      pause = Date.now();
+    }
+    scanned(file.entry, file.nameTitle, scan);
+  }
+  return !control.isCancelled();
+}
+
+/**
+ * The markdown files an import turns into scribbles, with the title their
+ * name gives (a folder's index file takes the folder's name): the files
+ * `visit` reads, in no particular order.
+ */
+function* importedFiles(
+  entries: readonly ImportEntry[],
+): Generator<{ entry: ImportEntry; nameTitle: string }> {
+  for (const entry of entries) {
+    if (isIgnoredName(entry.name) || entry.skipped !== undefined) {
+      continue;
+    }
+    if (entry.kind === 'file') {
+      if (importable(entry)) {
+        yield { entry, nameTitle: titleFromName(entry.name, 'file') };
+      }
+      continue;
+    }
+    const children = entry.children ?? [];
+    const index = indexFile(children);
+    if (index) {
+      yield { entry: index, nameTitle: titleFromName(entry.name, 'folder') };
+    }
+    yield* importedFiles(children.filter((child) => child !== index));
+  }
 }
 
 /** One scribble an import creates. */
@@ -164,7 +267,8 @@ export function titleFromName(name: string, kind: 'file' | 'folder'): string {
 
 interface Context {
   options: ImportOptions;
-  names: Set<string>;
+  scan: ImportScan;
+  names: FileNameSet;
   ids: Set<string>;
   skipped: SkippedEntry[];
   hidden: number;
@@ -172,6 +276,8 @@ interface Context {
   linkWarnings: string[];
   unreadableFrontMatter: string[];
   wiki: string[];
+  /** Per imported file with lines that mention "scribble": those lines. */
+  markers: { from: string; lines: ScannedFile['markerCandidates'] }[];
 }
 
 /**
@@ -185,9 +291,15 @@ export function planImport(
   entries: readonly ImportEntry[],
   options: ImportOptions,
 ): ImportPlan {
+  const scan =
+    options.scan?.titleMode === options.titleMode &&
+    options.scan.folderPath === options.target.folderPath
+      ? options.scan
+      : newImportScan(options.titleMode, options.target.folderPath);
   const context: Context = {
     options,
-    names: new Set(options.existingNames),
+    scan,
+    names: new FileNameSet(options.existingNames),
     ids: new Set(options.takenIds),
     skipped: [],
     hidden: 0,
@@ -195,6 +307,7 @@ export function planImport(
     linkWarnings: [],
     unreadableFrontMatter: [],
     wiki: [],
+    markers: [],
   };
   const scribbles = sorted(entries).flatMap((entry) =>
     visit(entry, parentPath(entry.path), context),
@@ -212,16 +325,11 @@ export function planImport(
     );
   }
   const ids = new Set([...options.takenIds, ...allIds(scribbles)]);
-  for (const scribble of flattenPlanned(scribbles)) {
-    if (!scribble.source) {
-      continue;
-    }
-    const line = scribble.source.text
-      .split(/\r\n|\r|\n/)
-      .findIndex((text) => isMarkerLike(text, ids));
-    if (line >= 0) {
+  for (const { from, lines } of context.markers) {
+    const marker = lines.find(({ text }) => isMarkerLike(text, ids));
+    if (marker) {
       warnings.push(
-        `${scribble.from} can't be shown in Scrivenings until its line ${line + 1} is changed: it looks like a Scrivenings marker (<!-- scribble...)`,
+        `${from} can't be shown in Scrivenings until its line ${marker.line + 1} is changed: it looks like a Scrivenings marker (<!-- scribble...)`,
       );
     }
   }
@@ -275,9 +383,9 @@ function visit(
     return [];
   }
   const scribble = fromText(
-    entry.text,
+    entry,
     titleFromName(entry.name, 'file'),
-    { path: entry.path, shown },
+    shown,
     context,
   );
   return [scribble];
@@ -305,13 +413,8 @@ function visitFolder(
   const index = indexFile(children);
   const nameTitle = titleFromName(entry.name, 'folder');
   let scribble: PlannedScribble;
-  if (index?.text !== undefined) {
-    scribble = fromText(
-      index.text,
-      nameTitle,
-      { path: index.path, shown: displayPath(index, base) },
-      context,
-    );
+  if (index) {
+    scribble = fromText(index, nameTitle, displayPath(index, base), context);
   } else {
     const { text } = newScribbleText(context.options.titleMode, nameTitle);
     scribble = {
@@ -374,15 +477,64 @@ function named(title: string, context: Context): { id: string; file: string } {
   return { id, file };
 }
 
-/** A scribble from a markdown file's text, with its title made explicit. */
+/** A scribble from a markdown file, with its title made explicit. */
 function fromText(
-  text: string,
+  entry: ImportEntry,
   nameTitle: string,
-  source: { path: string; shown: string },
+  shown: string,
   context: Context,
 ): PlannedScribble {
   context.files++;
-  const { titleMode } = context.options;
+  const file = scanned(entry, nameTitle, context.scan);
+  if (file.unreadableFrontMatter) {
+    context.unreadableFrontMatter.push(shown);
+  }
+  if (file.wiki) {
+    context.wiki.push(shown);
+  }
+  if (file.markerCandidates.length > 0) {
+    context.markers.push({ from: shown, lines: file.markerCandidates });
+  }
+  const { broken } = file;
+  if (broken.length > 0) {
+    context.linkWarnings.push(
+      `${shown}: the ${broken.length === 1 ? 'link' : 'links'} to ${list(broken.map(displaySafe))} will not resolve from ${context.options.target.folderLabel}; copy what ${broken.length === 1 ? 'it points' : 'they point'} to or fix the ${broken.length === 1 ? 'link' : 'links'}`,
+    );
+  }
+  return {
+    ...named(file.title, context),
+    title: file.title,
+    text: file.text,
+    source: { path: entry.path, text: entry.text ?? '' },
+    from: shown,
+    titleAdded: file.titleAdded,
+    children: [],
+  };
+}
+
+/** The scan of `entry` (an importable file), from `scan` or made now. */
+function scanned(
+  entry: ImportEntry,
+  nameTitle: string,
+  scan: ImportScan,
+): ScannedFile {
+  let file = scan.files.get(entry);
+  if (file?.nameTitle !== nameTitle) {
+    scan.onScan?.(entry);
+    file = scanText(entry, nameTitle, scan);
+    scan.files.set(entry, file);
+  }
+  return file;
+}
+
+function scanText(
+  entry: ImportEntry,
+  nameTitle: string,
+  scan: ImportScan,
+): ScannedFile {
+  const text = entry.text ?? '';
+  const { titleMode } = scan;
+  let unreadableFrontMatter = false;
   const bom = text.startsWith(BOM) ? BOM : '';
   const content = text.slice(bom.length);
   const split = splitFrontMatter(content);
@@ -409,30 +561,29 @@ function fromText(
         if (!(error instanceof FrontMatterError)) {
           throw error;
         }
-        context.unreadableFrontMatter.push(source.shown);
+        unreadableFrontMatter = true;
       }
     }
   }
 
   const body = split.body.replace(/\r\n?/g, '\n');
-  if (/\[\[[^\]\n]+\]\]/.test(body)) {
-    context.wiki.push(source.shown);
+  const markerCandidates: ScannedFile['markerCandidates'] = [];
+  if (/scribble/i.test(text)) {
+    for (const [line, lineText] of text.split(/\r\n|\r|\n/).entries()) {
+      if (/scribble/i.test(lineText)) {
+        markerCandidates.push({ line, text: lineText });
+      }
+    }
   }
-  const broken = brokenLinks(body, parentPath(source.path), context);
-  if (broken.length > 0) {
-    context.linkWarnings.push(
-      `${source.shown}: the ${broken.length === 1 ? 'link' : 'links'} to ${list(broken.map(displaySafe))} will not resolve from ${context.options.target.folderLabel}; copy what ${broken.length === 1 ? 'it points' : 'they point'} to or fix the ${broken.length === 1 ? 'link' : 'links'}`,
-    );
-  }
-
   return {
-    ...named(title, context),
+    nameTitle,
     title,
     text: bom + result,
-    source: { path: source.path, text },
-    from: source.shown,
     titleAdded: result !== content,
-    children: [],
+    unreadableFrontMatter,
+    wiki: /\[\[[^\]\n]+\]\]/.test(body),
+    broken: brokenLinks(body, parentPath(entry.path), scan.folderPath),
+    markerCandidates,
   };
 }
 
@@ -497,10 +648,13 @@ function withFrontMatterTitle(
 
 /**
  * The relative destinations in `body` that point somewhere else once the
- * file is in the target folder.
+ * file is in `target`. Text without `](` or `]:` has no link or link
+ * definition to parse.
  */
-function brokenLinks(body: string, folder: string, context: Context): string[] {
-  const target = context.options.target.folderPath;
+function brokenLinks(body: string, folder: string, target: string): string[] {
+  if (!/\]\(|\]:/.test(body)) {
+    return [];
+  }
   return relativeDestinations(body).filter((dest) => {
     const path = dest.replace(/[?#].*$/, '');
     let decoded = path;

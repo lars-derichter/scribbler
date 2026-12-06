@@ -159,7 +159,8 @@ and this project adheres to
   name, with titles from the first heading, the front matter or the file name; a
   title added to front matter is one new line, the rest left byte for byte. A
   preview counts what will happen and Show Plan lists every scribble, skipped
-  file and warning. Files from outside the project are copied and never changed;
+  file and warning; reading and planning a large folder shows its progress and
+  can be cancelled. Files from outside the project are copied and never changed;
   notes already in the project folder can be moved instead, so git keeps their
   history. One Undo takes the whole import back. Links are not followed, hidden
   folders, `node_modules` and other Scribbles projects (folders with their own

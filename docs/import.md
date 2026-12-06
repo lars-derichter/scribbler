@@ -12,11 +12,12 @@ into scribbles in one step and leaves the originals alone.
 2. Pick the files and folders to import. You can pick several at once. (On
    Windows and Linux, Scribbles first asks whether you want to pick files or
    folders: their dialogs cannot do both at once.)
-3. Scribbles reads what you picked and asks for a last check: _Import 23 files
-   into Draft as 4 scribbles with 19 children. 2 files will be skipped._ Click
-   **Show Plan** to see every scribble it will create, with its title and new
-   file name, what it skips and why, and what you should check afterwards. Click
-   **Import** to go ahead.
+3. Scribbles reads what you picked (a large folder shows its progress in a
+   notification, where **Cancel** stops it) and asks for a last check: _Import
+   23 files into Draft as 4 scribbles with 19 children. 2 files will be
+   skipped._ Click **Show Plan** to see every scribble it will create, with its
+   title and new file name, what it skips and why, and what you should check
+   afterwards. Click **Import** to go ahead.
 
 To import into a particular place, right-click a section or a scribble in the
 outline and choose **Import Markdown Here…**. On a section, the new scribbles go

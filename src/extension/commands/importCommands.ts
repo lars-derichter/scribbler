@@ -2,15 +2,19 @@ import * as vscode from 'vscode';
 import type { Choice } from '../../core/choices';
 import {
   describeImport,
+  type ImportEntry,
   type ImportOptions,
   type ImportPlan,
+  type ImportScan,
   type ImportTarget,
   importNodes,
+  newImportScan,
   planDocument,
   planImport,
   plannedScribbles,
+  scanImport,
 } from '../../core/import';
-import type { Manifest, Section } from '../../core/manifest';
+import type { Manifest, Section, TitleMode } from '../../core/manifest';
 import { defaultSection } from '../../core/project';
 import {
   collectIds,
@@ -21,7 +25,12 @@ import {
 } from '../../core/tree';
 import { displaySafe } from '../../core/util';
 import { listFiles } from '../fsUtil';
-import { type ReadSources, readSources, relate } from '../import/reader';
+import {
+  ReadCancelled,
+  type ReadSources,
+  readSources,
+  relate,
+} from '../import/reader';
 import { showInfo, UserError } from '../notify';
 import { MANIFEST_FILE, type Project } from '../project/project';
 import { openManifest } from '../project/projectManager';
@@ -247,16 +256,27 @@ async function importInto(
   const sectionFolders = project.manifest.sections.map((candidate) =>
     project.sectionUri(candidate),
   );
-  const { read, canMove } = await readPicked(
-    picked,
-    project.folder.uri,
-    sectionFolders,
-  );
   const folder = project.sectionUri(section);
+  const { titleMode } = project.manifest;
+  const prepared = await withImportProgress(async (progress) => {
+    const { read, canMove } = await readPicked(
+      picked,
+      project.folder.uri,
+      sectionFolders,
+      progress,
+    );
+    const scan = await scanPicked(read.entries, titleMode, folder, progress);
+    return { read, canMove, scan };
+  });
+  if (!prepared) {
+    return;
+  }
+  const { read, canMove, scan } = prepared;
   const planFor = (mode: ImportOptions['mode']) =>
     planImport(read.entries, {
-      titleMode: project.manifest.titleMode,
+      titleMode,
       mode,
+      scan,
       target: importTarget(label, folder, section),
       existingNames: new Set([
         ...sectionFiles(section),
@@ -273,10 +293,68 @@ async function importInto(
   if (!(await confirmPlan(services, plans, plan))) {
     return;
   }
-  const outcome = await writeImport(services, project, place, read, mode);
+  const outcome = await writeImport(services, project, place, read, mode, scan);
   if (outcome) {
     await reportImport(services, project, outcome);
   }
+}
+
+/** How a long read or scan reports progress and hears of a cancel. */
+interface ImportProgress {
+  isCancelled: () => boolean;
+  report: (message: string) => void;
+}
+
+/**
+ * Runs `task` (reading and scanning what was picked) with a progress
+ * notification that can cancel it. Undefined when cancelled.
+ */
+async function withImportProgress<T>(
+  task: (progress: ImportProgress) => Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: 'Reading the files to import',
+        cancellable: true,
+      },
+      (progress, token) =>
+        task({
+          isCancelled: () => token.isCancellationRequested,
+          report: (message) => progress.report({ message }),
+        }),
+    );
+  } catch (error) {
+    if (error instanceof ReadCancelled) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Works out titles, new texts and links of the files to import once, so
+ * that the plans for the preview and the write reuse them.
+ */
+async function scanPicked(
+  entries: readonly ImportEntry[],
+  titleMode: TitleMode,
+  folder: vscode.Uri,
+  progress: ImportProgress,
+): Promise<ImportScan> {
+  const scan = newImportScan(titleMode, folder.path);
+  const done = await scanImport(entries, scan, {
+    isCancelled: progress.isCancelled,
+    progress: (files, total) =>
+      progress.report(
+        `Planning: ${files.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} files`,
+      ),
+  });
+  if (!done) {
+    throw new ReadCancelled();
+  }
+  return scan;
 }
 
 /**
@@ -336,28 +414,43 @@ async function importFolderAsProject(
   }
   const folderOf = (section: Section) =>
     vscode.Uri.joinPath(folder.uri, ...section.folder.split('/'));
-  const { read, canMove } = await readPicked(
-    [source],
-    folder.uri,
-    manifest.sections.map(folderOf),
-  );
-  const [root] = read.entries;
-  if (root?.skipped !== undefined) {
-    throw new UserError(
-      `Scribbles can't import ${displaySafe(root.name)}: it is ${root.skipped}.`,
-    );
-  }
-  // The folder's contents, not the folder itself: it is the project now.
-  const contents: ReadSources = {
-    entries: root?.children ?? [],
-    uris: read.uris,
-  };
   const draftUri = folderOf(draft);
+  const prepared = await withImportProgress(async (progress) => {
+    const { read, canMove } = await readPicked(
+      [source],
+      folder.uri,
+      manifest.sections.map(folderOf),
+      progress,
+    );
+    const [root] = read.entries;
+    if (root?.skipped !== undefined) {
+      throw new UserError(
+        `Scribbles can't import ${displaySafe(root.name)}: it is ${root.skipped}.`,
+      );
+    }
+    // The folder's contents, not the folder itself: it is the project now.
+    const contents: ReadSources = {
+      entries: root?.children ?? [],
+      uris: read.uris,
+    };
+    const scan = await scanPicked(
+      contents.entries,
+      manifest.titleMode,
+      draftUri,
+      progress,
+    );
+    return { contents, canMove, scan };
+  });
+  if (!prepared) {
+    return;
+  }
+  const { contents, canMove, scan } = prepared;
   const existingNames = new Set(await listFiles(draftUri));
   const planFor = (mode: ImportOptions['mode']) =>
     planImport(contents.entries, {
       titleMode: manifest.titleMode,
       mode,
+      scan,
       target: importTarget(displaySafe(draft.title), draftUri, draft),
       existingNames,
       takenIds: collectIds(manifest.sections),
@@ -381,6 +474,7 @@ async function importFolderAsProject(
     { sectionId: draft.id, parentId: null },
     contents,
     mode,
+    scan,
   );
   if (outcome) {
     await reportImport(services, project, outcome);
@@ -407,18 +501,17 @@ export async function readPicked(
   picked: readonly vscode.Uri[],
   root: vscode.Uri,
   sectionFolders: readonly vscode.Uri[],
+  progress?: ImportProgress,
 ): Promise<{ read: ReadSources; canMove: boolean }> {
-  const read = await vscode.window.withProgress(
-    {
-      location: vscode.ProgressLocation.Window,
-      title: 'Reading the files to import',
+  const read = await readSources(
+    picked,
+    sectionFolders.map((uri) => ({ uri, reason: SECTION_FOLDER })),
+    root,
+    progress && {
+      isCancelled: progress.isCancelled,
+      progress: (files) =>
+        progress.report(`${files.toLocaleString('en-US')} files read`),
     },
-    () =>
-      readSources(
-        picked,
-        sectionFolders.map((uri) => ({ uri, reason: SECTION_FOLDER })),
-        root,
-      ),
   );
   let canMove = true;
   for (const uri of picked) {
@@ -513,6 +606,7 @@ export async function writeImport(
   place: ImportPlace,
   read: ReadSources,
   mode: ImportOptions['mode'],
+  scan?: ImportScan,
 ): Promise<ImportOutcome | undefined> {
   let outcome: ImportOutcome | undefined;
   await project.run(() =>
@@ -535,9 +629,12 @@ export async function writeImport(
         label = `'${displaySafe(project.scribbles.get(place.parentId)?.title ?? location.node.file)}'`;
       }
       const folder = project.sectionUri(section);
+      // Names and ids again, on the fresh outline; the scan of the files
+      // is reused unless the title mode or the section folder changed.
       const plan = planImport(read.entries, {
         titleMode: state.manifest.titleMode,
         mode,
+        scan,
         target: importTarget(label, folder, section),
         existingNames: takenNames(state, section),
         takenIds: collectIds(sections),
