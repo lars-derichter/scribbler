@@ -23,6 +23,9 @@ the sidebar.
   for pandoc: heading levels follow the outline, a pandoc YAML header comes from
   the project's metadata, and presets save an export for next time. A preset can
   run pandoc right after, to make a Word document, PDF or EPUB.
+- Save points: a history of the whole project in git, without git commands.
+  Autosave every few minutes, named save points that tidy the autosaves away,
+  and going back to an earlier version of one scribble or the whole project.
 - A Trash to recover deleted scribbles.
 - Works on plain files: changes made in the Explorer, by hand in
   `scribbles.yaml` or by git show up in the outline right away.
@@ -37,8 +40,8 @@ the sidebar.
 
 More in [Getting started](docs/getting-started.md),
 [The outliner](docs/outliner.md), [Metadata](docs/metadata.md) and
-[Split and merge](docs/split-and-merge.md) and
-[Export](docs/export-and-pandoc.md).
+[Split and merge](docs/split-and-merge.md), [Export](docs/export-and-pandoc.md)
+and [Save points](docs/git-save-points.md).
 
 ## Development
 

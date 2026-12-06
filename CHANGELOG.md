@@ -95,6 +95,10 @@ and this project adheres to
   the project folder (`git.autosave`, now on by default). A status bar item
   shows when the project was last saved, with what is not in the history yet and
   why autosave is paused, if it is.
+- Create Save Point… (status bar, Save Points view, palette) asks for a name and
+  an optional description, saves the project's editors and makes a save point.
+  The autosaves since the last save point become part of it, unless they are on
+  a remote already.
 
 ### Security
 

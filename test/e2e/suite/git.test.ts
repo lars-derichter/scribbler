@@ -121,4 +121,24 @@ suite('Save points: a project inside a larger repository', () => {
     );
     assert.equal(git(repo, 'log', '--format=%s'), 'Code and book');
   });
+
+  test('a first save point there holds only the project, and starts autosave', async () => {
+    fs.writeFileSync(path.join(repo, 'code.txt'), 'changed, not ours\n');
+    api.prompter.queue('Book only', '');
+    await vscode.commands.executeCommand(
+      'scribbles.createSavePoint',
+      vscode.Uri.file(dir).toString(),
+    );
+    assert.equal(api.prompter.pending(), 0);
+    const name = path.basename(dir);
+    assert.equal(
+      git(repo, 'show', '--name-only', '--format=%s', 'HEAD'),
+      `Book only\n\n${name}/draft/calm.md`,
+    );
+    assert.equal(git(repo, 'status', '--porcelain'), 'M code.txt');
+    fs.writeFileSync(path.join(dir, 'draft', 'calm.md'), '# Calm\n\nNewer.\n');
+    await api.idle();
+    assert.equal((await api.git.autosave(dir)).kind, 'saved');
+    assert.equal(git(repo, 'status', '--porcelain'), 'M code.txt');
+  });
 });

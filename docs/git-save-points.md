@@ -33,13 +33,33 @@ points hold only the project's files, and going back to a save point only
 changes files in the project folder. Your other files, and changes you have
 staged for them, stay exactly as they are.
 
+## Make a save point
+
+A save point is a version of the whole project with a name you choose, such as
+"Finished chapter 3". Make one whenever you reach a point you might want to come
+back to:
+
+- click the `Saved …` item in the status bar,
+- click **+** in the Save Points view's title bar, or
+- run **Scribbles: Create Save Point…** from the Command Palette.
+
+Type a name, then, if you like, a sentence or two about what changed (press
+Enter to leave the description out). Scribbles saves your open editors first, so
+the save point holds exactly what you see.
+
 ## Autosave
 
 Once a project has its first save point, Scribbles keeps your saved changes in
 the history every 10 minutes: an autosave. It only does so when a file in the
 project changed, and only what you saved: text you typed but did not save yet
 stays in the editor until you save it. Autosaves are not meant to be looked at
-one by one; the next save point you make replaces them (see below).
+one by one: the next save point you make takes their place. Nothing is lost,
+because the save point holds everything they held; your history just shows one
+named step instead of a row of autosaves.
+
+Autosaves that already went to another computer (see
+[Working on two computers](#working-on-two-computers)) are never replaced. They
+stay in the history as they are.
 
 The status bar shows when the project was last saved in its history, for example
 `Saved 4 min ago`. Hover over it to see your last save point, whether there are

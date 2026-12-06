@@ -117,6 +117,12 @@ export class GitStatusBar implements vscode.Disposable {
         pause ??
         `Autosave runs ${intervalText(git.settings.intervalMinutes)} when something changed.`,
     );
+    lines.push('', 'Click to create a save point.');
+    this.item.command = {
+      command: 'scribbles.createSavePoint',
+      title: 'Create Save Point',
+      arguments: [project.key],
+    };
     const tooltip = new vscode.MarkdownString(lines.join('  \n'), true);
     this.item.tooltip = tooltip;
     this.item.show();

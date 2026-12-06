@@ -1,0 +1,114 @@
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  addFolder,
+  closeAllEditors,
+  copyFixture,
+  getApi,
+  git,
+  removeFolder,
+  type TestApi,
+} from '../helpers';
+
+suite('Save points: named save points', () => {
+  let api: TestApi;
+  let dir: string;
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const subjects = () => git(dir, 'log', '--format=%s').split('\n');
+  const key = () => vscode.Uri.file(dir).toString();
+  const create = async (...answers: unknown[]) => {
+    api.prompter.queue(...answers);
+    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    assert.equal(api.prompter.pending(), 0, 'unused answers');
+  };
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    await addFolder(dir);
+    await vscode.commands.executeCommand(
+      'scribbles.startTrackingHistory',
+      key(),
+    );
+    await api.idle();
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('a save point replaces the autosaves before it and saves editors first', async () => {
+    for (const text of ['One.', 'One. Two.']) {
+      fs.writeFileSync(file('draft', 'calm.md'), `# Calm\n\n${text}\n`);
+      await api.idle();
+      assert.equal((await api.git.autosave(dir)).kind, 'saved');
+    }
+    assert.deepEqual(subjects(), ['Autosave', 'Autosave', 'Start']);
+    const editor = await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'opening.md')),
+    );
+    await editor.edit((edit) =>
+      edit.insert(
+        new vscode.Position(editor.document.lineCount, 0),
+        'Not saved yet.\n',
+      ),
+    );
+    api.messages.length = 0;
+
+    await create('Chapter one', 'Rewrote the opening.\nAnd the calm.');
+
+    assert.deepEqual(subjects(), ['Chapter one', 'Start']);
+    assert.equal(
+      git(dir, 'log', '-1', '--format=%B'),
+      'Chapter one\n\nRewrote the opening.\nAnd the calm.\n\nScribbles-Save-Point: .',
+    );
+    assert.equal(editor.document.isDirty, false);
+    assert.match(git(dir, 'show', 'HEAD:draft/opening.md'), /Not saved yet\./);
+    assert.match(git(dir, 'show', 'HEAD:draft/calm.md'), /One\. Two\./);
+    assert.equal(git(dir, 'status', '--porcelain'), '');
+    await api.idle();
+    const state = api.git.state(dir);
+    assert.deepEqual(
+      state?.entries.map((entry) => entry.name),
+      ['Chapter one', 'Start'],
+    );
+    assert.deepEqual(state?.pending, []);
+    assert.deepEqual(api.messages.at(-1), {
+      level: 'status',
+      text: 'Saved "Chapter one"',
+    });
+  });
+
+  test('without changes or autosaves it is a save point of its own', async () => {
+    await create('Same again', '');
+    assert.deepEqual(subjects().slice(0, 2), ['Same again', 'Chapter one']);
+  });
+
+  test('cancelling the name or the description makes nothing', async () => {
+    await create(undefined);
+    await create('Never made', undefined);
+    assert.equal(subjects()[0], 'Same again');
+  });
+
+  test('a name is required', async () => {
+    api.prompter.queue('   ');
+    await assert.rejects(
+      Promise.resolve(
+        vscode.commands.executeCommand('scribbles.createSavePoint', key()),
+      ),
+      /Give the save point a name/,
+    );
+    assert.equal(api.prompter.asked.at(-1), 'Name of the save point');
+  });
+
+  test('the status bar creates a save point for its project', async () => {
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'calm.md')),
+    );
+    const bar = api.git.statusBar();
+    assert.match(bar.tooltip, /Click to create a save point/);
+  });
+});

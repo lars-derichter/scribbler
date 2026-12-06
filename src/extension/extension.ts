@@ -10,6 +10,7 @@ import { registerOrderCommands } from './commands/orderCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
 import { registerScribbleCommands } from './commands/scribbleCommands';
+import { registerSavePointCommands } from './commands/savePointCommands';
 import { registerSectionCommands } from './commands/sectionCommands';
 import { registerSplitCommands } from './commands/splitCommands';
 import { registerUndoCommands } from './commands/undoCommands';
@@ -84,6 +85,7 @@ export async function activate(
   registerUndoCommands(services);
   registerExportCommands(services);
   registerGitCommands(services);
+  registerSavePointCommands(services);
   const inspector = new InspectorView(
     context.extensionUri,
     manager,

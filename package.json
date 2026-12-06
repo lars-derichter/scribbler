@@ -269,6 +269,12 @@
         "command": "scribbles.showOutput",
         "title": "Show Output",
         "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.createSavePoint",
+        "title": "Create Save Point…",
+        "category": "Scribbles",
+        "icon": "$(add)"
       }
     ],
     "viewsContainers": {
@@ -343,6 +349,11 @@
         "view": "scribbles.savePoints",
         "when": "scribbles.git.state == loading",
         "contents": "Reading the history…"
+      },
+      {
+        "view": "scribbles.savePoints",
+        "when": "scribbles.git.state == empty",
+        "contents": "No save points yet. A save point keeps the whole project as it is now, under a name you choose.\n[Create Save Point](command:scribbles.createSavePoint)"
       }
     ],
     "menus": {
@@ -518,6 +529,10 @@
         {
           "command": "scribbles.showOutput",
           "when": "scribbles.hasProject"
+        },
+        {
+          "command": "scribbles.createSavePoint",
+          "when": "scribbles.hasProject"
         }
       ],
       "view/title": [
@@ -550,6 +565,11 @@
           "command": "scribbles.editExportPresets",
           "when": "view == scribbles.outline && scribbles.hasProject",
           "group": "2_manifest"
+        },
+        {
+          "command": "scribbles.createSavePoint",
+          "when": "view == scribbles.savePoints && scribbles.git.ready",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
