@@ -48,3 +48,7 @@ exports:
   - name: Through a link
     select: [draft]
     output: linked/escape.md
+  - name: Pandoc over the manifest
+    select: [draft]
+    output: build/over.md
+    pandoc: { args: [-o, scribbles.yaml] }

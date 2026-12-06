@@ -187,16 +187,24 @@ exports:
       args: [-o, build/manuscript.docx]
 ```
 
-Scribbles runs `pandoc build/manuscript.md -o build/manuscript.docx` in the
-project folder: the exported file first, then the `args` as written, each list
-item one argument. No shell is involved, so spaces, quotes and `*` in an
+Scribbles runs
+`pandoc ./build/manuscript.md --resource-path=build:. -o build/manuscript.docx`
+in the project folder: the exported file first, then the `args` as written, each
+list item one argument. No shell is involved, so spaces, quotes and `*` in an
 argument reach pandoc as they are. A notification shows the progress; cancel it
 to stop pandoc. The full command line and pandoc's messages go to the
 **Scribbles** output channel.
 
+Pandoc's `-o` or `--output` follows the rules of a preset's output, except that
+any file type is fine: inside the project folder, not under a folder whose name
+starts with a dot, not through a link out of the project, not over a scribble or
+`scribbles.yaml`, not into a section folder. Scribbles refuses the export before
+writing anything otherwise.
+
 Pandoc looks for images relative to its working directory, so Scribbles adds
-`--resource-path=build:.` (the export's folder, then the project folder) to the
-arguments; set `--resource-path` in `args` to choose your own.
+`--resource-path=build:.` (the export's folder, then the project folder; `;`
+instead of `:` on Windows) to the arguments; set `--resource-path` in `args` to
+choose your own.
 
 When pandoc is not on your `PATH`, or you want another one, set
 `scribbles.pandoc.path` to the executable, for example `/opt/local/bin/pandoc`.

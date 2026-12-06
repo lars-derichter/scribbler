@@ -17,6 +17,8 @@ import {
   commandLine,
   pandocArgs,
   pandocOutput,
+  pandocOutputProblem,
+  pandocOutputs,
   pandocStep,
 } from '../../core/pandoc';
 import { walk } from '../../core/tree';
@@ -93,6 +95,7 @@ export async function runExport(
     throw new UserError(problem);
   }
   await checkReallyInside(project, request);
+  await checkPandocOutputs(project, request);
 
   return vscode.window.withProgress(
     {
@@ -135,6 +138,7 @@ export async function runExport(
           );
           return outcome;
         }
+        await checkPandocOutputs(project, request);
         progress.report({ message: 'Running pandoc…' });
         const ran = await pandoc(
           services,
@@ -219,6 +223,40 @@ async function checkReallyInside(
     throw new UserError(
       `The output of the export preset '${request.presetName}' (${request.relative ?? request.output.fsPath}) leads outside the project folder through a link. Choose a folder inside the project, such as build/.`,
     );
+  }
+}
+
+/**
+ * Refuses a pandoc step whose -o/--output would write where a preset may
+ * not: outside the project (also through a link), under a dot folder, over
+ * the manifest or a scribble, or into a section folder.
+ */
+async function checkPandocOutputs(
+  project: Project,
+  request: ExportRequest,
+): Promise<void> {
+  const manifest = project.manifest;
+  if (!request.pandoc || !manifest || !vscode.workspace.isTrusted) {
+    return;
+  }
+  const problem = pandocOutputProblem(request.pandoc.args, manifest);
+  const actions = [
+    { title: 'Open Manifest', run: () => openManifest(project) },
+  ];
+  if (problem) {
+    throw new UserError(
+      `${problem} (export preset '${request.label}')`,
+      actions,
+    );
+  }
+  for (const output of pandocOutputs(request.pandoc.args)) {
+    const uri = vscode.Uri.joinPath(project.folder.uri, ...output.split('/'));
+    if (!(await isInsideReally(uri, project.folder.uri))) {
+      throw new UserError(
+        `Pandoc's output ${output} leads outside the project folder through a link (export preset '${request.label}'). Choose a folder inside the project, such as build/.`,
+        actions,
+      );
+    }
   }
 }
 

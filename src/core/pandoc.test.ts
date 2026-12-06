@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { commandLine, pandocArgs, pandocOutput, pandocStep } from './pandoc';
+import {
+  commandLine,
+  pandocArgs,
+  pandocOutput,
+  pandocOutputProblem,
+  pandocOutputs,
+  pandocStep,
+} from './pandoc';
 
 describe('pandocStep', () => {
   const preset = { pandoc: { args: ['-o', 'book.docx'] } };
@@ -58,31 +65,85 @@ describe('commandLine', () => {
 describe('pandocArgs', () => {
   it("puts the exported file's folder on the resource path", () => {
     expect(pandocArgs('build/a.md', ['-o', 'build/a.docx'], ':')).toEqual([
-      'build/a.md',
+      './build/a.md',
       '--resource-path=build:.',
       '-o',
       'build/a.docx',
     ]);
     expect(pandocArgs('out/x/a.md', [], ';')).toEqual([
-      'out/x/a.md',
+      './out/x/a.md',
       '--resource-path=out/x;.',
     ]);
   });
 
   it('leaves the resource path to the preset, or the root', () => {
     expect(pandocArgs('build/a.md', ['--resource-path', 'img'], ':')).toEqual([
-      'build/a.md',
+      './build/a.md',
       '--resource-path',
       'img',
     ]);
     expect(pandocArgs('build/a.md', ['--resource-path=img'], ':')).toEqual([
-      'build/a.md',
+      './build/a.md',
       '--resource-path=img',
     ]);
     expect(pandocArgs('a.md', ['-o', 'a.pdf'], ':')).toEqual([
-      'a.md',
+      './a.md',
       '-o',
       'a.pdf',
     ]);
+  });
+});
+
+describe('pandocArgs and file names', () => {
+  it('passes a file name starting with a dash as a path', () => {
+    expect(pandocArgs('-draft.md', ['-o', 'x.html'], ':')).toEqual([
+      './-draft.md',
+      '-o',
+      'x.html',
+    ]);
+  });
+});
+
+describe('pandocOutputProblem', () => {
+  const manifest = {
+    sections: [
+      {
+        id: 'draft',
+        title: 'Draft',
+        folder: 'draft',
+        children: [{ id: 'a', file: 'a.md' }],
+      },
+    ],
+  };
+
+  it('lists every output and checks each one', () => {
+    expect(
+      pandocOutputs(['-o', 'a.docx', '--output=b.pdf', '-oc.epub', '-o', '-']),
+    ).toEqual(['a.docx', 'b.pdf', 'c.epub']);
+    expect(
+      pandocOutputProblem(['-o', 'build/a.docx'], manifest),
+    ).toBeUndefined();
+    expect(pandocOutputProblem(['--toc'], manifest)).toBeUndefined();
+  });
+
+  it('refuses outputs a preset could not write either', () => {
+    expect(pandocOutputProblem(['-o', 'scribbles.yaml'], manifest)).toMatch(
+      /^Pandoc's output: The export would overwrite scribbles\.yaml/,
+    );
+    expect(pandocOutputProblem(['--output=draft/a.md'], manifest)).toMatch(
+      /overwrite the scribble draft\/a\.md/,
+    );
+    expect(pandocOutputProblem(['-o', 'draft/a.docx'], manifest)).toMatch(
+      /can't go into draft\//,
+    );
+    expect(pandocOutputProblem(['-o', '../x.docx'], manifest)).toBe(
+      "Pandoc's output ../x.docx must be a path inside the project folder, such as build/book.docx.",
+    );
+    expect(pandocOutputProblem(['-o', '/tmp/x.docx'], manifest)).toMatch(
+      /inside the project folder/,
+    );
+    expect(
+      pandocOutputProblem(['-o', 'build/ok.docx', '-o.git/config'], manifest),
+    ).toMatch(/starts with a dot/);
   });
 });

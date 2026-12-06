@@ -272,6 +272,17 @@ suite('Export', () => {
       ]);
     });
 
+    test("pandoc's -o may not overwrite the manifest", async () => {
+      const manifest = read(file('scribbles.yaml'));
+      await exportWith('preset:Pandoc over the manifest');
+      assert.match(
+        lastMessage()?.text ?? '',
+        /^Pandoc's output: The export would overwrite scribbles\.yaml/,
+      );
+      assert.equal(read(file('scribbles.yaml')), manifest);
+      assert.equal(fs.existsSync(file('build', 'over.md')), false);
+    });
+
     test('a missing pandoc says how to fix it', async () => {
       await setPandoc(path.join(dir, 'no-such-pandoc'));
       await exportWith('preset:Manuscript docx');
