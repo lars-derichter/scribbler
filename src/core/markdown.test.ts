@@ -6,6 +6,7 @@ import {
   escapeHeadingText,
   getHeadings,
   getTitleHeading,
+  removeScribbleMarkers,
   removeTitleHeading,
   setHeadingLevel,
   setTitle,
@@ -333,5 +334,30 @@ describe('titleFromFileName', () => {
     ['v1.2-final.md', 'V1.2 final'],
   ])('turns %j into %j', (fileName, title) => {
     expect(titleFromFileName(fileName)).toBe(title);
+  });
+});
+
+describe('removeScribbleMarkers', () => {
+  it('removes marker lines and keeps other comments', () => {
+    expect(
+      removeScribbleMarkers(
+        '<!-- scribble:a1 -->\n# A\n\nText.\n\n<!-- scribble:b2 -->\n\n<!-- keep -->\nMore.\n',
+      ),
+    ).toBe('# A\n\nText.\n\n<!-- keep -->\nMore.\n');
+  });
+
+  it('keeps markers in code and leaves other text on a marker line', () => {
+    const code = '```\n<!-- scribble:a1 -->\n```\n';
+    expect(removeScribbleMarkers(code)).toBe(code);
+    expect(removeScribbleMarkers('<!-- scribble:a1 --><!-- keep -->\n')).toBe(
+      '<!-- keep -->\n',
+    );
+    expect(removeScribbleMarkers('No markers.\n')).toBe('No markers.\n');
+  });
+
+  it('keeps CRLF line endings', () => {
+    expect(removeScribbleMarkers('<!-- scribble:a1 -->\r\n# A\r\n')).toBe(
+      '# A\r\n',
+    );
   });
 });

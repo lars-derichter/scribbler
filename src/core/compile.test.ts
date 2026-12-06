@@ -1,0 +1,231 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { type CompileFile, type CompileOptions, compile } from './compile';
+import { type Manifest, parseManifest } from './manifest';
+import { walk } from './tree';
+import { countWords } from './wordcount';
+
+const FIXTURES = join(__dirname, '__fixtures__/compile');
+
+/** A fixture project: its manifest and every listed file as on disk. */
+function project(name: string): {
+  manifest: Manifest;
+  files: Map<string, CompileFile>;
+} {
+  const dir = join(FIXTURES, name);
+  const parsed = parseManifest(
+    readFileSync(join(dir, 'scribbles.yaml'), 'utf8'),
+  );
+  if (!parsed.ok) {
+    throw new Error(parsed.errors.map((error) => error.message).join('\n'));
+  }
+  const { manifest } = parsed;
+  const files = new Map<string, CompileFile>();
+  const folders = new Map(manifest.sections.map((s) => [s.id, s.folder]));
+  walk(manifest.sections, ({ node, sectionId }) => {
+    const path = join(dir, folders.get(sectionId) ?? '', node.file);
+    files.set(
+      node.id,
+      existsSync(path)
+        ? { text: readFileSync(path, 'utf8'), exists: true }
+        : { text: '', exists: false },
+    );
+  });
+  return { manifest, files };
+}
+
+/**
+ * Compares with `expected/<name>.md`. Run with UPDATE_GOLDENS=1 to write
+ * the files instead, then review every change by eye.
+ */
+function expectGolden(name: string, actual: string): void {
+  const path = join(FIXTURES, 'expected', `${name}.md`);
+  if (process.env.UPDATE_GOLDENS) {
+    writeFileSync(path, actual);
+  }
+  expect(actual).toBe(readFileSync(path, 'utf8'));
+}
+
+function run(name: string, selection: string[], options?: CompileOptions) {
+  const { manifest, files } = project(name);
+  return compile({ manifest, files, selection, options });
+}
+
+describe('compile in heading mode', () => {
+  it('compiles a section with titles at their depth', () => {
+    const result = run('novel', ['draft']);
+    expectGolden('novel-draft', result.markdown);
+    expect(result.stats.scribbles).toBe(7);
+    expect(result.stats.skipped).toEqual([
+      { id: 'part2', reason: 'excluded' },
+      { id: 'ch3', reason: 'excluded' },
+      { id: 'gone', reason: 'missing' },
+    ]);
+    expect(result.warnings).toEqual([
+      'Skipped draft/missing.md: the file is missing',
+    ]);
+  });
+
+  it('counts the words of the exported scribbles as the outline does', () => {
+    const { files } = project('novel');
+    const words = (id: string) => countWords(files.get(id)?.text ?? '');
+    expect(run('novel', ['ch2']).stats.words).toBe(words('ch2') + words('s3'));
+    expect(run('novel', ['ch1']).stats.words).toBe(
+      words('ch1') + words('s1') + words('s2'),
+    );
+  });
+
+  it('starts at baseLevel', () => {
+    expectGolden(
+      'novel-base2',
+      run('novel', ['draft'], { baseLevel: 2 }).markdown,
+    );
+  });
+
+  it('drops the titles of one depth with emit false', () => {
+    expectGolden(
+      'novel-emit3',
+      run('novel', ['draft'], { emit: { 3: false } }).markdown,
+    );
+  });
+
+  it('emits section titles above their scribbles', () => {
+    const result = run('novel', ['draft', 'notes'], { sectionTitles: true });
+    expectGolden('novel-section-titles', result.markdown);
+    expect(result.stats.skipped).toContainEqual({
+      id: 'n1',
+      reason: 'excluded',
+    });
+  });
+
+  it('makes a selected chapter depth 1', () => {
+    const result = run('novel', ['ch1']);
+    expectGolden('novel-chapter', result.markdown);
+    expect(result.stats.scribbles).toBe(3);
+  });
+
+  it('emits a chapter and one of its scenes once, in outline order', () => {
+    const both = run('novel', ['s2', 'ch1', 's2']);
+    expect(both.markdown).toBe(run('novel', ['ch1']).markdown);
+    expect(both.stats.scribbles).toBe(3);
+  });
+
+  it('keeps outline order across selected scribbles', () => {
+    const result = run('novel', ['s3', 's1']);
+    expect(result.markdown.indexOf('# Scene One')).toBeLessThan(
+      result.markdown.indexOf('# Scene Three'),
+    );
+    expect(result.markdown.startsWith('# Scene One\n')).toBe(true);
+  });
+
+  it('skips an included child of an excluded parent', () => {
+    const result = run('novel', ['ch3']);
+    expect(result.markdown).toBe('');
+    expect(result.stats).toEqual({
+      scribbles: 0,
+      words: 0,
+      skipped: [{ id: 'ch3', reason: 'excluded' }],
+    });
+  });
+
+  it('keeps the children of a missing file at their depth', () => {
+    const result = run('novel', ['gone']);
+    expect(result.markdown).toBe(
+      "## Orphan\n\nIts parent's file is missing.\n",
+    );
+    expect(result.warnings).toEqual([
+      'Skipped draft/missing.md: the file is missing',
+    ]);
+  });
+
+  it('counts files without an entry as missing', () => {
+    const { manifest } = project('novel');
+    const result = compile({ manifest, files: new Map(), selection: ['s1'] });
+    expect(result.stats.skipped).toEqual([{ id: 's1', reason: 'missing' }]);
+  });
+
+  it('flattens headings deeper than 6 with one warning per scribble', () => {
+    const result = run('novel', ['draft'], { baseLevel: 4 });
+    expectGolden('novel-clamped', result.markdown);
+    expect(result.warnings).toEqual([
+      "Headings in 'Scene One' deeper than level 6 were flattened",
+      "Headings in 'Scene two' deeper than level 6 were flattened",
+      'Skipped draft/missing.md: the file is missing',
+    ]);
+  });
+
+  it('warns about clamping only for headings that are emitted', () => {
+    const result = run('novel', ['ch2'], { baseLevel: 6, emit: { 2: false } });
+    expect(result.markdown).toBe(
+      '###### Chapter Two\n\nWeeks pass.\n\n> # A quoted heading stays\n\nShort scene.\n',
+    );
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('warns about unknown ids in the selection', () => {
+    const result = run('novel', ['nope', 'ch2']);
+    expect(result.warnings).toEqual([
+      "The selection names 'nope', which is not in the outline",
+    ]);
+    expect(result.stats.scribbles).toBe(2);
+  });
+
+  it('normalizes line endings and a byte order mark', () => {
+    const { manifest, files } = project('novel');
+    const crlf = new Map(
+      [...files].map(([id, file]) => [
+        id,
+        { ...file, text: `\uFEFF${file.text.replace(/\n/g, '\r\n')}` },
+      ]),
+    );
+    const result = compile({ manifest, files: crlf, selection: ['draft'] });
+    expect(result.markdown).toBe(run('novel', ['draft']).markdown);
+  });
+
+  it('removes Scrivenings markers but keeps other comments', () => {
+    const result = run('novel', ['s1']);
+    expect(result.markdown).not.toContain('scribble:');
+    expect(result.markdown).toContain('<!-- a note to self -->');
+  });
+
+  it('returns nothing for an empty selection', () => {
+    expect(run('novel', []).markdown).toBe('');
+  });
+
+  it('emits a section title even when the section exports nothing', () => {
+    expect(run('novel', ['notes'], { sectionTitles: true }).markdown).toBe(
+      '# Notes & Ideas\n',
+    );
+  });
+
+  it('leaves out a scribble with no text and no emitted title', () => {
+    const { manifest } = project('novel');
+    const files = new Map<string, CompileFile>([
+      ['ch2', { text: '## Chapter Two\n', exists: true }],
+      ['s3', { text: '# Scene Three\n\n\n', exists: true }],
+    ]);
+    const result = compile({
+      manifest,
+      files,
+      selection: ['ch2'],
+      options: { emit: { 1: false, 2: false } },
+    });
+    expect(result.markdown).toBe('');
+    expect(result.stats.scribbles).toBe(2);
+  });
+});
+
+describe('compile in frontmatter mode', () => {
+  it('generates titles from the front matter and shifts the body', () => {
+    const result = run('essays', ['draft']);
+    expectGolden('essays-draft', result.markdown);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('shifts the body as if the title were there when it is dropped', () => {
+    expect(run('essays', ['e1'], { emit: { 1: false } }).markdown).toBe(
+      '# A heading in the body\n\nWalking is thinking.\n\n## Smaller\n\nWith the feet.\n\n## The First Mile\n\nThe first mile is the hardest.\n\n## Why\n\nBecause.\n',
+    );
+  });
+});

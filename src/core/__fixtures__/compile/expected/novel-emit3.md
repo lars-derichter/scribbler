@@ -1,0 +1,46 @@
+# Part One
+
+The first part opens here.
+
+## Chapter One
+
+It begins on a Monday.
+
+### The house
+
+The house stood on a hill.
+
+Anna wakes up.
+
+```md
+# Not a heading
+## Also not one
+```
+
+<!-- a note to self -->
+
+#### The kitchen
+
+Coffee, then the letter.
+
+##### A detail
+
+The stamp was French.
+
+The rain fell all afternoon.
+
+#### Later
+
+She left.
+
+## Chapter Two
+
+Weeks pass.
+
+> # A quoted heading stays
+
+Short scene.
+
+## Orphan
+
+Its parent's file is missing.

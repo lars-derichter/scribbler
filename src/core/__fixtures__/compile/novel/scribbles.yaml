@@ -1,0 +1,35 @@
+version: 1
+title: The Novel
+titleMode: heading
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: part1
+        file: part-one.md
+        children:
+          - id: ch1
+            file: chapter-one.md
+            children:
+              - { id: s1, file: scene-one.md }
+              - { id: s2, file: scene-two.md }
+          - id: ch2
+            file: chapter-two.md
+            children:
+              - { id: s3, file: scene-three.md }
+      - id: part2
+        file: part-two.md
+        children:
+          - { id: ch3, file: chapter-three.md }
+      - id: gone
+        file: missing.md
+        children:
+          - { id: orphan, file: orphan.md }
+  - id: notes
+    title: Notes & Ideas
+    folder: notes
+    defaults: { include: false }
+    children:
+      - { id: n1, file: idea.md }
+  - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }

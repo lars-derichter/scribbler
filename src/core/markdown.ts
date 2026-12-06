@@ -169,6 +169,58 @@ export function setHeadingLevel(
   return joinLines(lines);
 }
 
+const MARKER = /<!--\s*scribble:[^\n]*?-->/g;
+
+/**
+ * Removes Scrivenings boundary markers (`<!-- scribble:k3f9 -->`) from
+ * top-level HTML blocks; other comments, and markers inside code, stay. A
+ * line that held only markers goes, together with a blank line after it
+ * when one comes before it too, so no double blank line is left behind.
+ */
+export function removeScribbleMarkers(body: string): string {
+  if (!body.includes('scribble:')) {
+    return body;
+  }
+  const lines = splitLines(body);
+  const drop = new Set<number>();
+  for (const token of md.parse(body, {})) {
+    if (token.type !== 'html_block' || token.level !== 0 || !token.map) {
+      continue;
+    }
+    for (let i = token.map[0]; i < token.map[1]; i++) {
+      const line = lines.text[i] ?? '';
+      const cleaned = line.replace(MARKER, '');
+      if (cleaned === line) {
+        continue;
+      }
+      if (cleaned.trim() === '') {
+        drop.add(i);
+      } else {
+        lines.text[i] = cleaned;
+      }
+    }
+  }
+  const isBlank = (i: number) =>
+    !drop.has(i) && (lines.text[i] ?? '').trim() === '';
+  for (const i of [...drop].sort((a, b) => a - b)) {
+    let before = i - 1;
+    while (drop.has(before)) {
+      before--;
+    }
+    if (before >= 0 && isBlank(before) && isBlank(i + 1)) {
+      drop.add(i + 1);
+    }
+  }
+  const kept: Lines = { text: [], eol: [] };
+  lines.text.forEach((text, i) => {
+    if (!drop.has(i)) {
+      kept.text.push(text);
+      kept.eol.push(lines.eol[i] ?? '');
+    }
+  });
+  return joinLines(kept);
+}
+
 /**
  * The scribble's title per title mode, falling back to the file name: no
  * extension, dashes and underscores as spaces, first letter capitalized.

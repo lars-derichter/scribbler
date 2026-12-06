@@ -1,0 +1,295 @@
+/**
+ * Export: compiles a selection of the outline into one markdown document,
+ * with heading levels that follow the outline. See docs/export-and-pandoc.md.
+ */
+import { readScribbleMeta, splitFrontMatter } from './frontmatter';
+import type { CascadingMeta, Manifest, ScribbleNode } from './manifest/types';
+import {
+  deriveTitle,
+  escapeHeadingText,
+  getHeadings,
+  getTitleHeading,
+  removeScribbleMarkers,
+  removeTitleHeading,
+  setHeadingLevel,
+  shiftHeadings,
+} from './markdown';
+import { MetaResolver } from './metadata';
+import { countWords } from './wordcount';
+
+/** The text of one scribble's file, as the extension read it. */
+export interface CompileFile {
+  /** The whole file, front matter included. */
+  text: string;
+  exists: boolean;
+}
+
+export interface CompileOptions {
+  /** Heading level of the titles at depth 1. Default 1. */
+  baseLevel?: number;
+  /** Per depth: `false` drops the title headings at that depth. */
+  emit?: Readonly<Record<number, boolean>>;
+  /**
+   * Emit a selected section's title as a heading at `baseLevel`, with
+   * everything below it one level deeper.
+   */
+  sectionTitles?: boolean;
+}
+
+export type SkipReason = 'excluded' | 'missing';
+
+export interface CompileResult {
+  markdown: string;
+  stats: {
+    /** Scribbles whose text is in the output. */
+    scribbles: number;
+    /** Their words, counted as the outline counts them. */
+    words: number;
+    /** Scribbles in the selection that were left out, in outline order. */
+    skipped: { id: string; reason: SkipReason }[];
+  };
+  warnings: string[];
+}
+
+export interface CompileInput {
+  manifest: Pick<
+    Manifest,
+    'title' | 'titleMode' | 'statuses' | 'labels' | 'defaults' | 'sections'
+  >;
+  /** By node id. Nodes without an entry count as missing files. */
+  files: ReadonlyMap<string, CompileFile>;
+  /** Section and node ids; each brings its subtree. Order does not matter. */
+  selection: readonly string[];
+  options?: CompileOptions;
+}
+
+/** Deepest markdown heading level. */
+const MAX_LEVEL = 6;
+
+interface Part {
+  data: Record<string, unknown>;
+  body: string;
+  text: string;
+}
+
+/**
+ * Compiles the selection in outline order. A selected section contributes
+ * its scribbles, a selected scribble itself and its subtree; what is
+ * selected twice (a chapter and one of its scenes) is emitted once.
+ * Scribbles that are not exported (the include exception) are skipped with
+ * their subtrees; missing files are skipped with a warning, their children
+ * are not.
+ */
+export function compile(input: CompileInput): CompileResult {
+  const { manifest, files, options = {} } = input;
+  const baseLevel = options.baseLevel ?? 1;
+  const result: CompileResult = {
+    markdown: '',
+    stats: { scribbles: 0, words: 0, skipped: [] },
+    warnings: [],
+  };
+
+  const parts = new Map<string, Part>();
+  const meta = new Map<string, CascadingMeta>();
+  for (const [id, file] of files) {
+    if (!file.exists) {
+      continue;
+    }
+    const text = normalize(file.text);
+    const { data, body } = splitFrontMatter(text);
+    parts.set(id, { data, body, text });
+    meta.set(id, readScribbleMeta(data));
+  }
+  const resolver = new MetaResolver(manifest, meta);
+
+  const blocks: string[] = [];
+  const emitNode = (
+    node: ScribbleNode,
+    folder: string,
+    depth: number,
+    offset: number,
+  ): void => {
+    if (resolver.resolve(node.id)?.exported === false) {
+      skipSubtree(node, result);
+      return;
+    }
+    const part = parts.get(node.id);
+    if (part) {
+      const rendered = render(part, node.file, {
+        titleMode: manifest.titleMode,
+        level: baseLevel + depth - 1 + offset,
+        emitTitle: options.emit?.[depth] !== false,
+      });
+      if (rendered.text !== '') {
+        blocks.push(rendered.text);
+      }
+      if (rendered.clamped) {
+        result.warnings.push(
+          `Headings in '${rendered.title}' deeper than level ${MAX_LEVEL} were flattened`,
+        );
+      }
+      result.stats.scribbles++;
+      result.stats.words += countWords(part.text);
+    } else {
+      result.stats.skipped.push({ id: node.id, reason: 'missing' });
+      result.warnings.push(
+        `Skipped ${folder}/${node.file}: the file is missing`,
+      );
+    }
+    for (const child of node.children ?? []) {
+      emitNode(child, folder, depth + 1, offset);
+    }
+  };
+
+  for (const root of selectionRoots(manifest.sections, input.selection)) {
+    if (root.kind === 'unknown') {
+      result.warnings.push(
+        `The selection names '${root.id}', which is not in the outline`,
+      );
+      continue;
+    }
+    const section = root.section;
+    if (root.kind === 'section') {
+      let offset = 0;
+      if (options.sectionTitles) {
+        blocks.push(heading(baseLevel, section.title));
+        offset = 1;
+      }
+      for (const child of section.children) {
+        emitNode(child, section.folder, 1, offset);
+      }
+    } else {
+      emitNode(root.node, section.folder, 1, 0);
+    }
+  }
+
+  result.markdown = blocks.length > 0 ? `${blocks.join('\n\n')}\n` : '';
+  return result;
+}
+
+type Root =
+  | { kind: 'section'; section: Manifest['sections'][number] }
+  | {
+      kind: 'node';
+      section: Manifest['sections'][number];
+      node: ScribbleNode;
+    }
+  | { kind: 'unknown'; id: string };
+
+/**
+ * The selected items that no other selected item contains, in outline order;
+ * unknown ids last.
+ */
+function selectionRoots(
+  sections: Manifest['sections'],
+  selection: readonly string[],
+): Root[] {
+  const wanted = new Set(selection);
+  const found = new Set<string>();
+  const roots: Root[] = [];
+  for (const section of sections) {
+    const sectionWanted = wanted.has(section.id);
+    if (sectionWanted) {
+      found.add(section.id);
+      roots.push({ kind: 'section', section });
+    }
+    const visit = (node: ScribbleNode, covered: boolean): void => {
+      const selected = wanted.has(node.id);
+      if (selected) {
+        found.add(node.id);
+        if (!covered) {
+          roots.push({ kind: 'node', section, node });
+        }
+      }
+      for (const child of node.children ?? []) {
+        visit(child, covered || selected);
+      }
+    };
+    for (const node of section.children) {
+      visit(node, sectionWanted);
+    }
+  }
+  for (const id of wanted) {
+    if (!found.has(id)) {
+      roots.push({ kind: 'unknown', id });
+    }
+  }
+  return roots;
+}
+
+function skipSubtree(node: ScribbleNode, result: CompileResult): void {
+  result.stats.skipped.push({ id: node.id, reason: 'excluded' });
+  for (const child of node.children ?? []) {
+    skipSubtree(child, result);
+  }
+}
+
+/**
+ * One scribble's text at title level `level`. In heading mode the title
+ * heading is moved to that level and the body headings by the same amount;
+ * without a title heading (and in frontmatter mode) a heading is generated
+ * from the derived title, and the body headings move as if the title had
+ * been a level 1 heading. `emitTitle: false` drops the title, the body
+ * moves all the same.
+ */
+function render(
+  part: Part,
+  fileName: string,
+  opts: { titleMode: Manifest['titleMode']; level: number; emitTitle: boolean },
+): { text: string; title: string; clamped: boolean } {
+  const body = removeScribbleMarkers(part.body);
+  const title = deriveTitle({
+    titleMode: opts.titleMode,
+    body,
+    data: part.data,
+    fileName,
+  });
+  const { level, emitTitle } = opts;
+  const titleHeading =
+    opts.titleMode === 'heading' ? getTitleHeading(body) : undefined;
+  const titleLevel = titleHeading?.level ?? 1;
+  const delta = level - titleLevel;
+  const clamped =
+    (emitTitle && level > MAX_LEVEL) ||
+    getHeadings(body).some(
+      (h) =>
+        h.startLine !== titleHeading?.startLine && h.level + delta > MAX_LEVEL,
+    );
+
+  let text: string;
+  if (titleHeading) {
+    const skipLines = [titleHeading.startLine];
+    text = shiftHeadings(body, delta, { skipLines });
+    text = emitTitle
+      ? setHeadingLevel(text, titleHeading.startLine, level)
+      : removeTitleHeading(text);
+    text = trimBlankLines(text);
+  } else {
+    text = trimBlankLines(shiftHeadings(body, delta));
+    if (emitTitle) {
+      const generated = heading(level, title);
+      text = text === '' ? generated : `${generated}\n\n${text}`;
+    }
+  }
+  return { text, title, clamped };
+}
+
+/** An ATX heading at `level` (clamped to 1..6) for plain-text `title`. */
+function heading(level: number, title: string): string {
+  const hashes = '#'.repeat(Math.min(MAX_LEVEL, Math.max(1, level)));
+  const text = escapeHeadingText(title.replace(/\s+/g, ' ').trim());
+  return text ? `${hashes} ${text}` : hashes;
+}
+
+/** Without a byte order mark, with `\n` line endings. */
+function normalize(text: string): string {
+  return text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+}
+
+/** Drops blank lines at the start and the end; '' when nothing is left. */
+function trimBlankLines(text: string): string {
+  const trimmed = text
+    .replace(/^(?:[ \t]*\n)+/, '')
+    .replace(/(?:\n[ \t]*)+$/, '');
+  return trimmed.trim() === '' ? '' : trimmed;
+}

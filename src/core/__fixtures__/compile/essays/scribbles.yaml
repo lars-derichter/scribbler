@@ -1,0 +1,14 @@
+version: 1
+title: Essays
+titleMode: frontmatter
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: e1
+        file: on-walking.md
+        children:
+          - { id: e1a, file: the-first-mile.md }
+      - { id: e2, file: untitled-thoughts.md }
+  - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }
