@@ -67,6 +67,7 @@ export function gitUserError(
       case 'noEarlierSavePoint':
       case 'alreadyRepo':
       case 'unbornHead':
+      case 'ignoredInTheWay':
         return new UserError(error.message);
       default:
         return new UserError(error.message, [showOutputAction(log)]);

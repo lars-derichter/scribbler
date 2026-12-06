@@ -79,6 +79,7 @@ export type RefusalReason =
   | 'noEarlierSavePoint'
   | 'notInSavePoint'
   | 'unsafePath'
+  | 'ignoredInTheWay'
   | 'error';
 
 /**

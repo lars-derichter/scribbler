@@ -510,6 +510,103 @@ describe('restore and undo', () => {
     expect(existsSync(join(root, 'draft/b.md'))).toBe(false);
   });
 
+  it('keeps ignored files that are not in the way', async () => {
+    const project = await novelInCode();
+    await writeFiles(root, { '.gitignore': 'book/build/\n' });
+    await project.savePoint('Start', '');
+    const start = git(root, 'rev-parse', 'HEAD');
+    await writeFiles(root, {
+      'book/build/out.docx': 'export',
+      'book/draft/three.md': 'three\n',
+    });
+    await project.savePoint('Three', '');
+    await project.restoreTo(start, 'Restored "Start"');
+    expect(read(book('build/out.docx'))).toBe('export');
+    expect(existsSync(book('draft/three.md'))).toBe(false);
+  });
+
+  /**
+   * A save point "With notes" holding `paths`, then a history where they
+   * are gone and ignored, and ignored files on disk at `ignoredFiles`.
+   */
+  async function ignoredLater(
+    paths: Record<string, string>,
+    ignore: string,
+    ignoredFiles: Record<string, string>,
+  ): Promise<{ project: GitProject; withNotes: string }> {
+    const project = await novelInCode();
+    await writeFiles(root, paths);
+    await project.savePoint('With notes', '');
+    const withNotes = git(root, 'rev-parse', 'HEAD');
+    git(root, 'rm', '-r', '-q', '--', ...Object.keys(paths));
+    await writeFiles(root, { '.gitignore': ignore });
+    git(root, 'add', '.gitignore');
+    git(root, 'commit', '-q', '-m', 'Ignore notes');
+    await writeFiles(root, ignoredFiles);
+    return { project, withNotes };
+  }
+
+  it.each<{
+    what: string;
+    paths: Record<string, string>;
+    ignore: string;
+    ignored: Record<string, string>;
+    named: string;
+  }>([
+    {
+      what: 'a file where the save point has a file',
+      paths: { 'book/notes.txt': 'tracked\n' },
+      ignore: 'book/notes.txt\n',
+      ignored: { 'book/notes.txt': 'PRIVATE\n' },
+      named: '"notes.txt"',
+    },
+    {
+      what: 'a file where the save point has a folder',
+      paths: { 'book/notes/a.md': 'tracked\n' },
+      ignore: 'book/notes\n',
+      ignored: { 'book/notes': 'PRIVATE\n' },
+      named: '"notes"',
+    },
+    {
+      what: 'a file inside an ignored folder where the save point has one',
+      paths: { 'book/build/keep.md': 'tracked\n' },
+      ignore: 'book/build/\n',
+      ignored: {
+        'book/build/keep.md': 'PRIVATE\n',
+        'book/build/other.md': 'other\n',
+      },
+      named: '"build/keep.md"',
+    },
+    {
+      what: 'a folder of ignored files where the save point has a file',
+      paths: { 'book/cache': 'tracked\n' },
+      ignore: 'book/cache\n',
+      ignored: { 'book/cache/a.txt': 'PRIVATE\n' },
+      named: '"cache/a.txt"',
+    },
+  ])(
+    'refuses, changing nothing, when an ignored file is in the way: $what',
+    async ({ paths, ignore, ignored, named }) => {
+      const { project, withNotes } = await ignoredLater(paths, ignore, ignored);
+      writeFileSync(book('draft/one.md'), 'not in the history yet\n');
+      const head = git(root, 'rev-parse', 'HEAD');
+      const status = git(root, 'status', '--porcelain', '--ignored');
+
+      const refused = await refusal(
+        project.restoreTo(withNotes, 'Restored "With notes"'),
+      );
+
+      expect(refused.reason).toBe('ignoredInTheWay');
+      expect(refused.message).toContain(named);
+      expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
+      expect(git(root, 'status', '--porcelain', '--ignored')).toBe(status);
+      for (const [path, text] of Object.entries(ignored)) {
+        expect(read(join(root, path))).toBe(text);
+      }
+      expect(read(book('draft/one.md'))).toBe('not in the history yet\n');
+    },
+  );
+
   it('refuses a commit that does not hold the project', async () => {
     const project = await novelInCode();
     git(root, 'commit', '-q', '--allow-empty', '-m', 'x');
@@ -837,6 +934,31 @@ describe('the remote', () => {
     expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
     expect(read(join(root, 'code.txt'))).toBe('code\n');
     expect(read(join(root, 'book/draft/a.md'))).toBe('two\n');
+  });
+
+  it('refuses to move forward over an ignored file, changing nothing', async () => {
+    const project = await tracked();
+    await writeFiles(root, { '.gitignore': 'draft/private.md\n' });
+    git(root, 'add', '.gitignore');
+    git(root, 'commit', '-q', '-m', 'Ignore private');
+    git(root, 'push', '-q');
+    writeFileSync(join(root, 'draft/private.md'), 'MY PRIVATE NOTES\n');
+    git(other, 'pull', '-q');
+    await writeFiles(other, {
+      '.gitignore': '',
+      'draft/private.md': 'from the other computer\n',
+    });
+    git(other, 'add', '-A');
+    git(other, 'commit', '-q', '-m', 'Private, shared');
+    git(other, 'push', '-q');
+    const head = git(root, 'rev-parse', 'HEAD');
+
+    const refused = await refusal(project.pull());
+
+    expect(refused.reason).toBe('ignoredInTheWay');
+    expect(refused.message).toContain('"draft/private.md"');
+    expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
+    expect(read(join(root, 'draft/private.md'))).toBe('MY PRIVATE NOTES\n');
   });
 
   it('reports a remote it cannot reach', async () => {

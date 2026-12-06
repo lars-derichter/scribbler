@@ -103,7 +103,9 @@ and this project adheres to
   Point put the whole project back as it was, as a new save point, after keeping
   the current text in an autosave. Show Earlier Versions… (outline, editor)
   lists the save points where a scribble differs, opens a diff, and Restore This
-  Version puts the earlier text in the editor, unsaved.
+  Version puts the earlier text in the editor, unsaved. A restore that would
+  overwrite a file git ignores (and so is in no save point) changes nothing and
+  names the file.
 - The Save Points view shows the history newest first: **Changes since "<last
   save point>"** with its autosaves, then each save point with how long ago it
   was and how many words it added or removed, and changes made outside

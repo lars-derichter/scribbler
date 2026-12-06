@@ -146,6 +146,8 @@ export const REFUSALS = {
   notInSavePoint: 'That save point does not hold this project.',
   unsafePath:
     "Scribbles can't keep a history for this project: its folder name has a line break in it.",
+  ignoredInTheWay: (path: string, more: number) =>
+    `"${path}"${more > 0 ? ` (and ${more} more)` : ''} would be overwritten: ${more > 0 ? 'these files are' : 'it is a file that is'} not in the history, because git ignores ${more > 0 ? 'them' : 'it'}, and the version you are going to has a file there. Move or rename it first; Scribbles changed nothing.`,
 } as const;
 
 /**
@@ -350,6 +352,109 @@ export class GitProject {
     return parseStatus(result.stdout).filter(
       (entry) => entry.kind !== 'ignored',
     );
+  }
+
+  /**
+   * Ignored files in the project folder (never in the history, so git
+   * replaces them without asking) that moving the project to `commit`
+   * would overwrite or remove: a file where `commit` has a file, a file
+   * where it has a folder, or a file inside a folder where it has a file.
+   * Paths are relative to the repository root.
+   */
+  async ignoredInTheWay(commit: string): Promise<string[]> {
+    const read = { env: { GIT_OPTIONAL_LOCKS: '0' } };
+    const list = (output: string) => output.split('\0').filter(Boolean);
+    const ignored = list(
+      (
+        await this.git(
+          [
+            'ls-files',
+            '-z',
+            '--full-name',
+            '--others',
+            '--ignored',
+            '--exclude-standard',
+            '--directory',
+            '--',
+            '.',
+          ],
+          read,
+        )
+      ).stdout,
+    );
+    if (ignored.length === 0) {
+      return [];
+    }
+    const files = new Set(
+      list(
+        (
+          await this.git(
+            ['ls-tree', '-r', '-z', '--full-name', '--name-only', commit],
+            read,
+          )
+        ).stdout,
+      ),
+    );
+    const folders = new Set<string>();
+    for (const file of files) {
+      for (let i = file.indexOf('/'); i >= 0; i = file.indexOf('/', i + 1)) {
+        folders.add(file.slice(0, i));
+      }
+    }
+    // An ignored folder (listed as `dir/`) matters only where `commit` has
+    // something inside it: then its files are looked at one by one.
+    const location = await this.requireRepo();
+    const expand = ignored.filter(
+      (path) =>
+        path.endsWith('/') &&
+        (folders.has(path.slice(0, -1)) ||
+          files.has(path.slice(0, -1)) ||
+          hasFileAbove(path.slice(0, -1), files)),
+    );
+    const paths = ignored.filter((path) => !path.endsWith('/'));
+    if (expand.length > 0) {
+      paths.push(
+        ...list(
+          (
+            await this.git(
+              [
+                'ls-files',
+                '-z',
+                '--full-name',
+                '--others',
+                '--ignored',
+                '--exclude-standard',
+                '--',
+                ...expand.map((path) => path.slice(location.prefix.length)),
+              ],
+              read,
+            )
+          ).stdout,
+        ),
+      );
+    }
+    return paths
+      .filter(
+        (path) =>
+          files.has(path) || folders.has(path) || hasFileAbove(path, files),
+      )
+      .sort();
+  }
+
+  /** Refuses, naming the file, when ignored files are in the way of `commit`. */
+  private async refuseIgnoredInTheWay(
+    commit: string,
+    location: RepoLocation,
+  ): Promise<void> {
+    const paths = await this.ignoredInTheWay(commit);
+    if (paths.length > 0) {
+      const shown = (paths[0] as string).slice(location.prefix.length);
+      throw new GitRefusal(
+        'ignoredInTheWay',
+        REFUSALS.ignoredInTheWay(shown, paths.length - 1),
+        `Ignored files in the way: ${paths.join(', ')}`,
+      );
+    }
   }
 
   /** Whether the project folder has changes that are not committed. */
@@ -616,6 +721,7 @@ export class GitProject {
       return { kind: 'unchanged' };
     }
     const { base, commit } = planned;
+    await this.refuseIgnoredInTheWay(commit, location);
     await this.swap(head, commit, cleanName(title));
     try {
       // The index holds the captured state for the project, so the merge
@@ -1014,14 +1120,28 @@ export class GitProject {
         return { kind: 'outside', paths };
       }
     }
-    const merged = await this.git(['merge', '--ff-only', '--quiet', target], {
-      allowFail: true,
-    });
+    await this.refuseIgnoredInTheWay(target, context.location);
+    const merged = await this.git(
+      ['merge', '--ff-only', '--no-overwrite-ignore', '--quiet', target],
+      {
+        allowFail: true,
+      },
+    );
     if (merged.code !== 0) {
       return { kind: 'blocked', detail: merged.stderr.trim() };
     }
     return { kind: 'fastForwarded', from: head ?? '', to: target };
   }
+}
+
+/** Whether one of the folders above `path` is a file in `files`. */
+function hasFileAbove(path: string, files: ReadonlySet<string>): boolean {
+  for (let i = path.indexOf('/'); i >= 0; i = path.indexOf('/', i + 1)) {
+    if (files.has(path.slice(0, i))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** A manifest from a `cat-file` object, if it is a valid one. */

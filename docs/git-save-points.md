@@ -134,6 +134,11 @@ come back. Scribbles first saves your open editors and keeps your current text
 in the history as an autosave, and the restore itself becomes a new save point
 called `Restored "<name>"`. Changing your mind is one more restore away.
 
+Files that git ignores, such as your exports in `build/`, are in no save point,
+so a restore leaves them alone. If the save point you go back to has a file
+where you now have an ignored file, Scribbles stops before changing anything and
+names the file: move or rename it, then restore again.
+
 Autosaves can be restored the same way: expand a save point, or **Changes
 since…**, to see them.
 
@@ -183,6 +188,9 @@ goes wrong, Scribbles stops and changes nothing:
 - **Both computers have save points the other doesn't have**: Scribbles doesn't
   combine two histories. Combining them takes git itself (`git pull`, which may
   ask you to settle conflicting lines), or a git app such as GitHub Desktop.
+- **An ignored file in the way**: the latest changes have a file where this
+  computer has a file that git ignores. Scribbles names it; move or rename it,
+  then get the latest changes again.
 - **Changes in the way**: files on this computer have changes that are not in
   the history yet, and the latest changes would overwrite them.
 
