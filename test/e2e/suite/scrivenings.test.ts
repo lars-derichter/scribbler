@@ -738,4 +738,23 @@ suite('Scrivenings', () => {
       );
     }
   });
+
+  test('an undo across a save is saved, never lost', async () => {
+    const editor = await open('ch01');
+    const scene = () => read(file('draft', 'cut-scene.md'));
+    await replace(editor, 'Nobody reads this', 'Nobody reads this, truly');
+    assert.ok(await editor.document.save());
+    await api.idle();
+    assert.match(scene(), /Nobody reads this, truly/);
+    // Undo back to the text from before the save, then save that.
+    await vscode.window.showTextDocument(editor.document);
+    await vscode.commands.executeCommand('undo');
+    await waitFor(() => !editor.document.getText().includes(', truly'));
+    assert.ok(editor.document.isDirty);
+    assert.ok(await editor.document.save());
+    await api.idle();
+    assert.doesNotMatch(scene(), /truly/);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.doesNotMatch(editor.document.getText(), /truly/);
+  });
 });

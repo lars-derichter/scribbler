@@ -327,19 +327,21 @@ export class CompositeFileSystem
   }
 
   /**
-   * A composite editor without unsaved changes holds a text the file system
-   * served or saved: that text's snapshot is the base of the next save.
+   * A composite editor without unsaved changes holds the text the file
+   * system served or saved last: that text's snapshot is the base of the
+   * next save. Only the newest counts. The change event of an edit can
+   * arrive before the editor reports itself dirty, so an undo back to an
+   * older text (from before a save) must not make that text the base: the
+   * save would then see no change and the view would reload without it.
    */
   private adoptClean(document: vscode.TextDocument): void {
     if (!isComposite(document.uri) || document.isDirty) {
       return;
     }
     const state = this.states.get(compositeKey(document.uri));
-    // Only a served text counts: the change event of an edit can arrive
-    // before the editor reports itself dirty.
-    const snapshot = state?.served.get(document.getText());
-    if (state && snapshot) {
-      state.base = snapshot;
+    const newest = state && [...state.served].pop();
+    if (state && newest && newest[0] === document.getText()) {
+      state.base = newest[1];
     }
   }
 

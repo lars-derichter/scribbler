@@ -158,7 +158,8 @@ disk; `stat` reports a new mtime only when that text changes, so a clean view
 reloads after a change on disk and a dirty one gets VS Code's "file is newer"
 check, while metadata changes leave it alone. The provider remembers the
 segments of every text it served or saved, and takes as the base of the next
-save the one the editor holds while it is clean. `writeFile` parses, plans and
+save the newest one, once the editor holds it without unsaved changes (an undo
+back to an older text never makes that the base). `writeFile` parses, plans and
 writes only the changed scribbles in one `applyEdit` transaction inside
 `project.run`; every refusal is a `UserError` with buttons, and VS Code keeps
 the editor dirty. `compositeDecorations.ts` draws the markers (dimmed, with the
