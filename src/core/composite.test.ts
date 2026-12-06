@@ -690,7 +690,41 @@ describe('segmentAt and segmentRanges', () => {
     });
     expect(segmentAt(text, 10_000)?.id).toBe('a1b2');
     expect(segmentAt(`Stray\n${text}`, 0)).toBeUndefined();
-    expect(segmentAt(text, storm + 1, new Set(['k3f9']))?.id).toBe('k3f9');
+    expect(segmentAt(text, storm + 1, ids)?.id).toBe('p2q8');
+    // A marker of a scribble not in the view is no segment's start.
+    expect(segmentAt(text, storm + 1, ['k3f9'])).toBeUndefined();
+  });
+
+  it('counts a damaged marker that names a scribble, and is unsure elsewhere', () => {
+    const storm = lineOf(text, '<!-- scribble:p2q8 -->');
+    const base = new Map(inputs().map((input) => [input.id, input.text]));
+    // A Backspace joined the first line of The Storm onto its marker.
+    const joined = text.replace(
+      '<!-- scribble:p2q8 -->\n',
+      '<!-- scribble:p2q8 -->',
+    );
+    expect(segmentAt(joined, storm + 3, ids, base)).toEqual({
+      id: 'p2q8',
+      markerLine: storm,
+      bodyLine: 2,
+    });
+    // A marker-like line that names nobody: not the scribble above it.
+    const nameless = text.replace('<!-- scribble:p2q8 -->', '<!-- scribble');
+    expect(segmentAt(nameless, storm + 3, ids, base)).toBeUndefined();
+    expect(segmentAt(nameless, storm - 1, ids, base)?.id).toBe('k3f9');
+    // A removed marker: the text below the one above may be either's.
+    const removed = text.replace('<!-- scribble:p2q8 -->\n', '');
+    expect(segmentAt(removed, storm + 2, ids, base)).toBeUndefined();
+    expect(segmentAt(removed, storm + 2)?.id).toBe('k3f9');
+    // Elsewhere the view is sure.
+    expect(
+      segmentAt(
+        removed,
+        lineOf(removed, '<!-- scribble:a1b2 -->') + 1,
+        ids,
+        base,
+      )?.id,
+    ).toBe('a1b2');
   });
 
   it('spans each segment from its marker to the line above the next', () => {

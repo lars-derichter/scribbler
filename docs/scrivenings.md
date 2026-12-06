@@ -31,7 +31,9 @@ out, with a message.
 
 - **Open Scribble at Cursor** (right-click in the view, or the Command Palette)
   opens the scribble under the cursor in its own editor, at the same line and
-  column. On a marker it opens at the start of the scribble's text.
+  column. On a marker it opens at the start of the scribble's text. While a
+  marker near the cursor is damaged, it says so instead of guessing which
+  scribble you are in; the outline does not follow there either.
 - The outline follows the cursor: move into another scribble and the outline
   selects it, a moment later. Typing never moves the selection, even when an
   edit leaves the cursor in another scribble. Turn this off with

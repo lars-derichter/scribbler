@@ -1,5 +1,9 @@
 import * as vscode from 'vscode';
-import { compositeMembers, segmentAt } from '../../core/composite';
+import {
+  compositeMembers,
+  isMarkerLike,
+  segmentAt,
+} from '../../core/composite';
 import {
   bodyStartLine,
   CompositeFileSystem,
@@ -99,11 +103,12 @@ export function segmentUnderCursor(
   if (!project) {
     return undefined;
   }
-  const ids = files.expectedOf(uri)?.ids;
+  const expected = files.expectedOf(uri);
   const at = segmentAt(
     editor.document.getText(),
     editor.selection.active.line,
-    ids && new Set(ids),
+    expected?.ids,
+    expected && new Map(expected.segments.map((s) => [s.id, s.text])),
   );
   return at && { project, id: at.id, bodyLine: at.bodyLine };
 }
@@ -124,8 +129,15 @@ async function openScribbleAtCursor(
   }
   const at = segmentUnderCursor(services, files, editor);
   if (!at) {
+    const { document, selection } = editor;
+    const belowMarker = Array.from(
+      { length: selection.active.line + 1 },
+      (_, line) => document.lineAt(line).text,
+    ).some((line) => isMarkerLike(line));
     throw new UserError(
-      'The cursor is above the first marker. Put it in a scribble, then open it.',
+      belowMarker
+        ? 'A damaged marker near the cursor leaves unclear which scribble this is. Restore the marker (the Problems panel shows it), then open the scribble.'
+        : 'The cursor is above the first marker. Put it in a scribble, then open it.',
     );
   }
   const scribble = at.project.scribbles.get(at.id);

@@ -678,22 +678,58 @@ export interface SegmentPosition {
 
 /**
  * The segment a 0-based `line` of a composite belongs to: the nearest
- * well-formed marker at or above it whose id is in `ids` (all markers
- * count when `ids` is undefined). Undefined above the first marker.
+ * marker at or above it of a scribble in `ids` (the view's, in order; all
+ * markers count when undefined). A damaged marker that still names one
+ * counts as that scribble's. Undefined above the first marker, and where
+ * the markers do not say for sure: below a marker-like line that names no
+ * scribble of the view, in a segment whose marker is doubled or out of
+ * order, or where a marker was removed between this marker and the next,
+ * so the line may be another scribble's text. `base` is as for
+ * `parseComposite`.
  */
 export function segmentAt(
   text: string,
   line: number,
-  ids?: ReadonlySet<string>,
+  ids?: readonly string[],
+  base?: ReadonlyMap<string, string>,
 ): SegmentPosition | undefined {
   const lines = normalizeEol(text).split('\n');
-  for (let i = Math.min(line, lines.length - 1); i >= 0; i--) {
-    const id = markerId(lines[i] ?? '');
-    if (id !== undefined && (!ids || ids.has(id))) {
-      return { id, markerLine: i, bodyLine: line === i ? -1 : line - i - 1 };
+  const known = ids && new Set(ids);
+  const has = (id: string | undefined): id is string =>
+    id !== undefined && (!known || known.has(id));
+  let found: SegmentPosition | undefined;
+  for (let i = Math.min(line, lines.length - 1); i >= 0 && !found; i--) {
+    const candidate = lines[i] ?? '';
+    const exact = markerId(candidate);
+    if (exact === undefined && !isMarkerLike(candidate, known)) {
+      continue;
     }
+    const id = exact ?? namedIn(candidate);
+    if (!has(id)) {
+      return undefined;
+    }
+    found = { id, markerLine: i, bodyLine: line === i ? -1 : line - i - 1 };
   }
-  return undefined;
+  if (!found || !ids) {
+    return found;
+  }
+  const parsed = parseComposite(text, ids, base);
+  if (parsed.ok) {
+    return found;
+  }
+  const start = found.markerLine;
+  const next = lines.findIndex(
+    (candidate, index) => index > start && isMarkerLike(candidate, known),
+  );
+  const end = next < 0 ? lines.length - 1 : next;
+  const id = found.id;
+  const unsure = parsed.errors.some((error) =>
+    error.kind === 'removed'
+      ? error.line > start && error.line <= end
+      : error.line === start &&
+        !(error.kind === 'malformed' && error.id === id),
+  );
+  return unsure ? undefined : found;
 }
 
 /** The segments' marker lines and the lines they span, for folding. */
