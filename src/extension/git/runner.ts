@@ -42,9 +42,6 @@ function subcommand(args: readonly string[]): string {
   return '';
 }
 
-/** Test hook (e2e only): environment added to every git command. */
-export const gitTestEnv: { env?: Record<string, string> } = {};
-
 /**
  * Runs git with `execFile`: no shell, so arguments are never parsed or
  * expanded. Prompts are off (`GIT_TERMINAL_PROMPT=0`): git fails instead of
@@ -67,7 +64,6 @@ export function gitRunner(log: vscode.LogOutputChannel): GitRunner {
           env: {
             ...process.env,
             GIT_TERMINAL_PROMPT: '0',
-            ...gitTestEnv.env,
             ...options.env,
           },
           encoding: 'buffer',
