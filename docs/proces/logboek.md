@@ -46,3 +46,7 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   dataverlies. Fix-agent opnieuw onderbroken door de verbruikslimiet en hervat;
   zeventien fix-commits, e2e vijf keer na elkaar groen. Zie
   [mijlpalen/M4-metadata.md](mijlpalen/M4-metadata.md).
+- **M5 afgerond:** splitsen en samenvoegen in vijf commits plus de fix voor de
+  rode CI-test. QC-review met twaalf bevindingen, waarvan twee met risico op
+  dataverlies; twaalf fix-commits en één aanpassing van de manager. Zie
+  [mijlpalen/M5-split-merge.md](mijlpalen/M5-split-merge.md).
