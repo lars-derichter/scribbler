@@ -130,10 +130,9 @@ async function sendSavePoints(
     }
   }
   const result = await withProgress(`Sending save points to ${remote}…`, () =>
-    network(services, remote, () =>
-      withGitErrors(services.log, { projectKey: project.key, failed }, () =>
-        git.core.push(),
-      ),
+    // The timeout becomes its own message before the generic one.
+    withGitErrors(services.log, { projectKey: project.key, failed }, () =>
+      network(services, remote, () => git.core.push()),
     ),
   );
   // What went to the remote is no longer folded into the next save point.
@@ -188,8 +187,8 @@ async function getLatestChanges(
   const result = await withProgress(
     `Getting the latest changes from ${remote}…`,
     () =>
-      network(services, remote, () =>
-        withGitErrors(services.log, { projectKey: project.key, failed }, () =>
+      withGitErrors(services.log, { projectKey: project.key, failed }, () =>
+        network(services, remote, () =>
           git.write((core) => core.pull(), { files: true }),
         ),
       ),

@@ -44,6 +44,12 @@ function subcommand(args: readonly string[]): string {
 }
 
 /**
+ * Test hook (e2e only): git subcommands that fail as if the process could
+ * not run, e.g. `push` → `timeout`, without starting git.
+ */
+export const gitFaults = new Map<string, GitSpawnError['reason']>();
+
+/**
  * Runs git with `execFile`: no shell, so arguments are never parsed or
  * expanded. Prompts are off (`GIT_TERMINAL_PROMPT=0`): git fails instead of
  * waiting for a password nobody can type. No `GIT_*` variable of the
@@ -63,6 +69,12 @@ export function gitRunner(
         ? (text: string) => log.debug(text)
         : (text: string) => log.info(text);
       write(`${line}${options.cwd ? `  (in ${options.cwd})` : ''}`);
+      const fault = gitFaults.get(subcommand(args));
+      if (fault) {
+        log.error(`${line}: test fault ${fault}`);
+        reject(new GitSpawnError(fault, `${line} did not finish in time`));
+        return;
+      }
       const child = execFile(
         'git',
         [...args],

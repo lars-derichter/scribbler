@@ -13,6 +13,7 @@ import type { QueuedPrompter } from './prompts';
 import type { WordCountStatusBar } from './statusBar';
 import type { GitFeature } from './git/gitFeature';
 import { shownChanges } from './git/changesEditor';
+import { gitFaults } from './git/runner';
 import type { GitStatusBar } from './git/gitStatusBar';
 import type { AutosaveOutcome } from './git/projectGit';
 import type {
@@ -139,6 +140,8 @@ export interface TestApi {
     savePoints(): Promise<OutlineNode[]>;
     /** The changes editors opened so far, oldest first. */
     changesShown(): PlainChanges[];
+    /** Makes a git subcommand fail as if it timed out, or clears that. */
+    fault(subcommand: string, reason: 'timeout' | undefined): void;
     /** Waits until no git state is being read. */
     idle(): Promise<void>;
     /** Runs one tick of the project's autosave timer, now. */
@@ -312,6 +315,13 @@ export function createTestApi(
       savePoints: async () => {
         await savePoints.settled();
         return plainSavePoints(savePoints);
+      },
+      fault: (subcommand, reason) => {
+        if (reason) {
+          gitFaults.set(subcommand, reason);
+        } else {
+          gitFaults.delete(subcommand);
+        }
       },
       changesShown: () =>
         shownChanges.map(({ title, files }) => ({

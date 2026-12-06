@@ -87,6 +87,23 @@ suite('Save points: sending save points to a remote', () => {
     assert.equal(remoteSubject(), 'Sent');
   });
 
+  test('a remote that takes too long gets its own message', async () => {
+    fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), 'Slow.\n');
+    await api.idle();
+    api.git.fault('push', 'timeout');
+    try {
+      api.prompter.queue('Slow', '');
+      await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+      await api.idle();
+    } finally {
+      api.git.fault('push', undefined);
+    }
+    const message = api.messages.at(-1);
+    assert.equal(message?.level, 'warning');
+    assert.match(message?.text ?? '', /took too long to answer/);
+    assert.equal(remoteSubject(), 'Sent');
+  });
+
   test('a remote with newer changes refuses it, and nothing is forced', async () => {
     changeElsewhere(other, '# Calm\n\nThe laptop.\n', 'From the laptop');
     const head = () => git(dir, 'rev-parse', 'HEAD');

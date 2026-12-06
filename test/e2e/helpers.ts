@@ -133,6 +133,7 @@ export interface TestApi {
   git: {
     state(folder: string): PlainGitState | undefined;
     savePoints(): Promise<OutlineNode[]>;
+    fault(subcommand: string, reason: 'timeout' | undefined): void;
     changesShown(): {
       title: string;
       files: { label: string; original: string; modified: string }[];
