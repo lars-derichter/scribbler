@@ -194,6 +194,8 @@ const MARKER = /<!--\s*scribble:[^\n]*?-->/g;
  * top-level HTML blocks; other comments, and markers inside code, stay. A
  * line that held only markers goes, together with a blank line after it
  * when one comes before it too, so no double blank line is left behind.
+ * Between two lines of text it becomes a blank line, so the paragraphs it
+ * separated stay apart.
  */
 export function removeScribbleMarkers(body: string): string {
   if (!body.includes('scribble:')) {
@@ -218,15 +220,29 @@ export function removeScribbleMarkers(body: string): string {
       }
     }
   }
-  const isBlank = (i: number) =>
-    !drop.has(i) && (lines.text[i] ?? '').trim() === '';
-  for (const i of [...drop].sort((a, b) => a - b)) {
-    let before = i - 1;
-    while (drop.has(before)) {
-      before--;
+  const blank = (i: number) => (lines.text[i] ?? '').trim() === '';
+  const exists = (i: number) => i >= 0 && i < lines.text.length;
+  const sorted = [...drop].sort((a, b) => a - b);
+  for (let k = 0; k < sorted.length; k++) {
+    // A run of marker lines, first..last.
+    const first = sorted[k] as number;
+    let last = first;
+    while (sorted[k + 1] === last + 1) {
+      last++;
+      k++;
     }
-    if (before >= 0 && isBlank(before) && isBlank(i + 1)) {
-      drop.add(i + 1);
+    const before = first - 1;
+    const after = last + 1;
+    if (!exists(before) || !exists(after)) {
+      continue;
+    }
+    if (!blank(before) && !blank(after)) {
+      // Between two lines of text: a blank line keeps them apart, as the
+      // marker did (it ended the paragraph before it).
+      drop.delete(first);
+      lines.text[first] = '';
+    } else if (blank(before) && blank(after)) {
+      drop.add(after);
     }
   }
   const kept: Lines = { text: [], eol: [] };
@@ -237,6 +253,40 @@ export function removeScribbleMarkers(body: string): string {
     }
   });
   return joinLines(kept);
+}
+
+/**
+ * Puts a blank line before every heading (top-level, in block quotes and in
+ * list items) that follows a line of text: pandoc reads `# Title` right
+ * below a paragraph line as text. Inside a block quote the blank line keeps
+ * the quote's `>` prefix; a heading on a list item's marker line needs none.
+ */
+export function blankBeforeHeadings(body: string): string {
+  const lines = splitLines(body);
+  const headings = getHeadings(body, { nested: true }).reverse();
+  for (const heading of headings) {
+    const at = heading.startLine;
+    if (at === 0) {
+      continue;
+    }
+    const line = lines.text[at] ?? '';
+    const quote = /^(?:[ \t]*>)+/.exec(line)?.[0] ?? '';
+    if (
+      heading.nested &&
+      /^[ \t]*(?:[-+*]|\d+[.)])[ \t]/.test(line.slice(quote.length))
+    ) {
+      continue;
+    }
+    const previous = lines.text[at - 1] ?? '';
+    const sameQuote = quote !== '' && previous.startsWith(quote);
+    const rest = sameQuote ? previous.slice(quote.length) : previous;
+    if (rest.replace(/>/g, '').trim() === '') {
+      continue;
+    }
+    lines.text.splice(at, 0, sameQuote ? quote.trimEnd() : '');
+    lines.eol.splice(at, 0, lines.eol[at - 1] || '\n');
+  }
+  return joinLines(lines);
 }
 
 /**

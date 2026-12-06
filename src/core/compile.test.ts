@@ -215,6 +215,23 @@ describe('compile in heading mode', () => {
     expect(result.markdown).toContain('<!-- a note to self -->');
   });
 
+  it('puts a blank line before headings that follow text, as pandoc needs', () => {
+    const { manifest } = project('novel');
+    const files = new Map<string, CompileFile>([
+      ['ch2', { text: '# Chapter Two\n\nPara\n# Sub\n', exists: true }],
+      [
+        's3',
+        {
+          text: '# Scene\n\nfirst\n<!-- scribble:x -->\nsecond\n<!-- scribble:y -->\n## Deep\n',
+          exists: true,
+        },
+      ],
+    ]);
+    expect(compile({ manifest, files, selection: ['ch2'] }).markdown).toBe(
+      '# Chapter Two\n\nPara\n\n# Sub\n\n## Scene\n\nfirst\n\nsecond\n\n### Deep\n',
+    );
+  });
+
   it('returns nothing for an empty selection', () => {
     expect(run('novel', []).markdown).toBe('');
   });

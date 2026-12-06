@@ -6,6 +6,7 @@ import { stringify } from 'yaml';
 import { readScribbleMeta, splitFrontMatter } from './frontmatter';
 import type { CascadingMeta, Manifest, ScribbleNode } from './manifest/types';
 import {
+  blankBeforeHeadings,
   deriveTitle,
   escapeHeadingText,
   getHeadings,
@@ -312,7 +313,7 @@ function render(
       text = text === '' ? generated : `${generated}\n\n${text}`;
     }
   }
-  return { text, title, clamped };
+  return { text: blankBeforeHeadings(text), title, clamped };
 }
 
 /** An ATX heading at `level` (clamped to 1..6) for plain-text `title`. */

@@ -45,7 +45,8 @@ never overwrites a scribble or `scribbles.yaml`.
   below it are not.
 - Front matter and Scrivenings markers are removed. Other HTML comments stay
   (pandoc leaves them out of most formats).
-- Each scribble is separated from the next by one blank line.
+- Each scribble is separated from the next by one blank line, and every heading
+  gets a blank line above it, as pandoc needs.
 
 Warnings, and the scribbles that were left out, go to the **Scribbles** output
 channel; the notification then has a **Show Details** button.

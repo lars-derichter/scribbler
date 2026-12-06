@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  blankBeforeHeadings,
   deriveTitle,
   escapeHeadingText,
   getHeadings,
@@ -346,6 +347,14 @@ describe('removeScribbleMarkers', () => {
     ).toBe('# A\n\nText.\n\n<!-- keep -->\nMore.\n');
   });
 
+  it('leaves a blank line where a marker separated two paragraphs', () => {
+    expect(
+      removeScribbleMarkers(
+        'first para\n<!-- scribble:x -->\nsecond para\n<!-- scribble:y -->\n<!-- scribble:z -->\n# Sub\n',
+      ),
+    ).toBe('first para\n\nsecond para\n\n# Sub\n');
+  });
+
   it('keeps markers in code and leaves other text on a marker line', () => {
     const code = '```\n<!-- scribble:a1 -->\n```\n';
     expect(removeScribbleMarkers(code)).toBe(code);
@@ -398,5 +407,28 @@ describe('nested headings', () => {
   it('stay as they are without nested', () => {
     const body = '> # Quote\n';
     expect(shiftHeadings(body, 1)).toBe(body);
+  });
+});
+
+describe('blankBeforeHeadings', () => {
+  it('separates a heading from the line of text above it', () => {
+    expect(blankBeforeHeadings('# A\n\nPara\n## Sub\n\n- item\n# Sub2\n')).toBe(
+      '# A\n\nPara\n\n## Sub\n\n- item\n\n# Sub2\n',
+    );
+  });
+
+  it('keeps the quote prefix and leaves list marker lines alone', () => {
+    expect(blankBeforeHeadings('> text\n> # Quoted\n\n- one\n- # Item\n')).toBe(
+      '> text\n>\n> # Quoted\n\n- one\n- # Item\n',
+    );
+  });
+
+  it('changes nothing when every heading has a blank line above', () => {
+    const body = '# A\n\ntext\n\n## B\n\n```\nx\n# not a heading\n```\n';
+    expect(blankBeforeHeadings(body)).toBe(body);
+  });
+
+  it('keeps CRLF line endings', () => {
+    expect(blankBeforeHeadings('Para\r\n# H\r\n')).toBe('Para\r\n\r\n# H\r\n');
   });
 });
