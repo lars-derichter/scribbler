@@ -157,10 +157,10 @@ suite('Merge', () => {
       editor.document.getText().endsWith('Third Part\n----------\n\nThree.\n'),
     );
   });
-  test('the selection flags and palette Merge count a visible selection only', async () => {
+  /** Selects "the-storm.md" and the scribble after it, as the user would. */
+  async function selectTwo(): Promise<void> {
     await api.select(dir, 'stor');
     await waitFor(() => api.selection().length === 1);
-    assert.equal(api.selectionFlags().multipleScribbles, false);
     // The list command acts only once the list has the keyboard focus.
     for (let attempt = 0; api.selection().length < 2; attempt++) {
       await vscode.commands.executeCommand('list.expandSelectionDown');
@@ -172,6 +172,13 @@ suite('Merge', () => {
         }
       }
     }
+  }
+
+  test('the selection flags and palette Merge count a visible selection only', async () => {
+    await api.select(dir, 'stor');
+    await waitFor(() => api.selection().length === 1);
+    assert.equal(api.selectionFlags().multipleScribbles, false);
+    await selectTwo();
     assert.equal(api.selectionFlags().multipleScribbles, true);
 
     // A selection in a hidden view is no target for the palette.
@@ -187,6 +194,16 @@ suite('Merge', () => {
       assert.equal(shape(section('draft')), before);
     } finally {
       await vscode.commands.executeCommand('scribbles.outline.focus');
+    }
+    await waitFor(() => api.outlineVisible());
+    // VS Code may drop the selection while it renders the view again (it
+    // then reports the change, and the flags follow it); the flags must
+    // count a visible selection again, so make one if it is gone.
+    if (api.selection().length < 2) {
+      console.log(
+        'The outline selection was dropped on reopening; selecting again.',
+      );
+      await selectTwo();
     }
     await waitFor(() => api.selectionFlags().multipleScribbles === true);
   });
