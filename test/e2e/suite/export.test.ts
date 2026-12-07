@@ -196,7 +196,7 @@ suite('Export', () => {
       await exportWith('preset:Manuscript');
       assert.equal(
         lastMessage()?.text,
-        "The output of the export preset 'Manuscript' (build/manuscript.md) goes through links Scribbler can't follow (ELOOP). Choose a folder inside the project, such as build/.",
+        "The output of the export preset 'Manuscript' (build/manuscript.md) goes through links that lead in a loop. Choose a folder inside the project, such as build/.",
       );
     } finally {
       fs.rmSync(file('build'));
@@ -391,6 +391,37 @@ suite('Export', () => {
     await exportWith('$sections', ['draft'], target);
     assert.match(lastMessage()?.text ?? '', /can't go into draft\//);
     assert.equal(fs.existsSync(file('draft', 'new.md')), false);
+  });
+
+  test('an ad hoc output through a link loop is refused in words', async function () {
+    skipOnWindows(this, 'links need extra rights on Windows');
+    clearBuild();
+    fs.symlinkSync('build', file('build'), 'dir');
+    try {
+      await exportWith(
+        '$sections',
+        ['draft'],
+        vscode.Uri.file(file('build', 'loop.md')),
+      );
+      assert.equal(
+        lastMessage()?.text,
+        "Scribbler can't follow build/loop.md: it goes through links that lead in a loop. Choose another path, then try again.",
+      );
+    } finally {
+      fs.rmSync(file('build'));
+    }
+  });
+
+  test('an ad hoc output below a file is refused in words', async () => {
+    await exportWith(
+      '$sections',
+      ['draft'],
+      vscode.Uri.file(file('draft', 'the-boat.md', 'x.md')),
+    );
+    assert.equal(
+      lastMessage()?.text,
+      "Scribbler can't follow draft/the-boat.md/x.md: it treats a file as a folder. Choose another path, then try again.",
+    );
   });
 
   test('an output that is a folder is refused', async () => {

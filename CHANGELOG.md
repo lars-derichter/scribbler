@@ -45,6 +45,9 @@ and this project adheres to
 
 ### Fixed
 
+- **A path Scribbler can't follow** (links that loop, a file where a folder
+  should be) in an import pick or an ad hoc export's output gives a message that
+  says why in words, instead of a raw error code.
 - **YAML that reads as a reference** (`title: *Storm*`) is reported as a front
   matter or `scribbler.yaml` error with a hint to quote it, instead of failing
   to load the project.

@@ -383,6 +383,23 @@ suite('Import markdown', () => {
     }
   });
 
+  test('a pick through a link loop is refused in words', async function () {
+    skipOnWindows(this, 'links need extra rights on Windows');
+    const elsewhere = emptyFolder('looping');
+    const loop = path.join(elsewhere, 'loop');
+    fs.symlinkSync('loop', loop, 'dir');
+    api.prompter.queue([vscode.Uri.file(path.join(loop, 'note.md'))]);
+    await vscode.commands.executeCommand(
+      'scribbler.importMarkdownHere',
+      api.element(dir, 'draft'),
+    );
+    assert.match(
+      lastMessage()?.text ?? '',
+      /^Scribbler can't follow .*loop\/note\.md: it goes through links that lead in a loop\. Choose another path, then try again\.$/,
+    );
+    assert.equal(section('draft').length, 2);
+  });
+
   test('refuses to copy a file that changed since it was read', async () => {
     const elsewhere = emptyFolder('changing');
     const note = path.join(elsewhere, 'note.md');

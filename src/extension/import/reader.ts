@@ -15,7 +15,7 @@ import {
   isIgnoredName,
 } from '../../core/import';
 import { displaySafe, isMarkdownName } from '../../core/util';
-import { exists, realPathOf } from '../fsUtil';
+import { exists, readablePathOf } from '../fsUtil';
 import { MANIFEST_FILE } from '../project/project';
 import { UserError } from '../notify';
 
@@ -108,9 +108,9 @@ class UnsavedEditors {
     this.paths ??= Promise.all(
       this.dirty
         .filter((dirty) => dirty.scheme === 'file')
-        .map((dirty) => realPathOf(dirty.fsPath)),
+        .map((dirty) => readablePathOf(dirty.fsPath)),
     ).then((paths) => new Set(paths));
-    return (await this.paths).has(await realPathOf(uri.fsPath));
+    return (await this.paths).has(await readablePathOf(uri.fsPath));
   }
 }
 
@@ -375,8 +375,8 @@ export async function relate(
       : 'outside';
   }
   const [real, base] = await Promise.all([
-    realPathOf(target.fsPath),
-    realPathOf(folder.fsPath),
+    readablePathOf(target.fsPath),
+    readablePathOf(folder.fsPath),
   ]);
   const relative = path.relative(base, real);
   if (relative === '') {

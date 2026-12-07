@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { decodeUtf8, type Utf8Text } from '../core/encoding';
+import { displaySafe } from '../core/util';
 import { type WriteMode, writeProblem } from '../core/writePolicy';
 import { openFile } from './editors';
 import { saveAction, UserError } from './notify';
@@ -218,7 +219,8 @@ const MAX_LINKS = 40;
  * existing ancestor with the rest appended. A link whose destination does
  * not exist yet resolves to that destination, since writing through it
  * would create the file there. Errors other than a missing path (a link
- * loop, no permission) are thrown: never guess where a path leads.
+ * loop, no permission) are thrown: never guess where a path leads. Read
+ * side callers use `readablePathOf`.
  */
 export async function realPathOf(fsPath: string, hops = 0): Promise<string> {
   const full = path.resolve(fsPath);
@@ -246,6 +248,41 @@ export async function realPathOf(fsPath: string, hops = 0): Promise<string> {
   return realPathOf(path.resolve(realParent, link), hops + 1);
 }
 
+/**
+ * Why a path can't be followed, in words that start with "it": for an
+ * error `realPathOf` threw.
+ */
+export function unfollowable(error: unknown): string {
+  switch ((error as NodeJS.ErrnoException).code) {
+    case 'ELOOP':
+      return 'it goes through links that lead in a loop';
+    case 'ENOTDIR':
+      return 'it treats a file as a folder';
+    case 'EACCES':
+    case 'EPERM':
+      return 'it goes through a folder Scribbler may not open';
+    case 'ENAMETOOLONG':
+      return 'it is too long';
+    default:
+      return "it goes through links Scribbler can't follow";
+  }
+}
+
+/**
+ * `realPathOf` for a path Scribbler only reads or compares: an error other
+ * than a missing path becomes a UserError that says in words why the path
+ * can't be followed. Write checks call `realPathOf` and refuse instead.
+ */
+export async function readablePathOf(fsPath: string): Promise<string> {
+  try {
+    return await realPathOf(fsPath);
+  } catch (error) {
+    throw new UserError(
+      `Scribbler can't follow ${displaySafe(vscode.workspace.asRelativePath(vscode.Uri.file(fsPath), false))}: ${unfollowable(error)}. Choose another path, then try again.`,
+    );
+  }
+}
+
 /** True when real path `child` is `parent` or inside it. */
 function realInside(child: string, parent: string): boolean {
   const relative = path.relative(parent, child);
@@ -269,8 +306,8 @@ export async function realRelative(
     return undefined;
   }
   const [real, base] = await Promise.all([
-    realPathOf(target.fsPath),
-    realPathOf(folder.fsPath),
+    readablePathOf(target.fsPath),
+    readablePathOf(folder.fsPath),
   ]);
   const relative = path.relative(base, real);
   return relative === '' ||
@@ -323,11 +360,7 @@ export async function checkWrite(
   try {
     real = await landing(target, root, mode);
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    return {
-      ok: false,
-      reason: `it goes through links Scribbler can't follow${code ? ` (${code})` : ''}`,
-    };
+    return { ok: false, reason: unfollowable(error) };
   }
   if (real === undefined) {
     return {
