@@ -448,6 +448,7 @@ const EMPTY_REASONS: Record<EmptyExport, string> = {
     'None of the scribbles or sections this export names is in the outline anymore',
   unreadable:
     'None of the scribbles in this export could be read: their files are missing',
+  trash: 'Every scribble this export names is in the Trash',
   excluded:
     'Every scribble in this export is excluded from export (include: false)',
   empty: 'This export holds no scribbles',

@@ -492,6 +492,51 @@ describe('the YAML header', () => {
   });
 });
 
+describe('scribbles in the Trash', () => {
+  /** The novel with Chapter Two (and its scene) moved to the Trash. */
+  function trashed() {
+    const fixture = project('novel');
+    const draft = fixture.manifest.sections[0];
+    const trash = fixture.manifest.sections[2];
+    const part1 = draft?.children[0];
+    const ch2 = part1?.children?.pop();
+    if (!trash || !ch2) {
+      throw new Error('fixture changed');
+    }
+    trash.children.push(ch2);
+    return fixture;
+  }
+
+  it('leaves a selected scribble in the Trash out, with a warning', () => {
+    const { manifest, files } = trashed();
+    const result = compile({ manifest, files, selection: ['ch2', 's1'] });
+    expect(result.warnings).toContain(
+      'Skipped trash/chapter-two.md: it is in the Trash',
+    );
+    expect(result.stats.skipped).toEqual([{ id: 'ch2', reason: 'trash' }]);
+    expect(result.markdown).not.toContain('Chapter Two');
+    expect(result.stats.scribbles).toBe(1);
+    expect(
+      emptyExport(
+        manifest.sections,
+        ['ch2'],
+        compile({
+          manifest,
+          files,
+          selection: ['ch2'],
+        }).stats,
+      ),
+    ).toBe('trash');
+  });
+
+  it('exports the Trash when the Trash section is selected', () => {
+    const { manifest, files } = trashed();
+    const result = compile({ manifest, files, selection: ['trash'] });
+    expect(result.warnings).toEqual([]);
+    expect(result.stats.scribbles).toBe(2);
+  });
+});
+
 describe('emptyExport', () => {
   const why = (selection: string[], files?: Map<string, CompileFile>) => {
     const fixture = project('novel');

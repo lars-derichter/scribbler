@@ -41,9 +41,9 @@ never overwrites a scribble or `scribbler.yaml`.
 An export that would hold none of its scribbles writes nothing, and leaves the
 previous output (and what pandoc made from it) as it was: when every scribble or
 section a preset names is gone from the outline, when none of its scribbles'
-files could be read, or when every scribble in it is excluded from export. The
-message says which, with **Edit Export Presets** for a preset and **Show
-Details** for the warnings.
+files could be read, when everything it names is in the Trash, or when every
+scribble in it is excluded from export. The message says which, with **Edit
+Export Presets** for a preset and **Show Details** for the warnings.
 
 ## What goes in
 
@@ -56,6 +56,10 @@ Details** for the warnings.
   everything below them.
 - A scribble whose file is missing is left out with a warning; the scribbles
   below it are not.
+- A scribble in the Trash is left out, with everything below it and a warning
+  that names its file, even when a preset names it: a scene you moved to the
+  Trash after saving the preset stays out of the manuscript. Select the Trash
+  section itself to export what is in it.
 - Front matter that Scribbler cannot read never makes text disappear quietly:
   without a closing `---` line, the whole file is exported as text; prose
   between two `---` lines at the top (no `key: value` pairs) is exported with

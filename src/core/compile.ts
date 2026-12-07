@@ -47,7 +47,11 @@ export interface CompileOptions {
   metadata?: Readonly<Record<string, unknown>>;
 }
 
-export type SkipReason = 'excluded' | 'missing';
+/**
+ * Why a scribble in the selection was left out: excluded from export, its
+ * file missing, or (a selected root only) it sits in the Trash.
+ */
+export type SkipReason = 'excluded' | 'missing' | 'trash';
 
 export interface CompileResult {
   markdown: string;
@@ -103,7 +107,8 @@ interface Part {
  * selected twice (a chapter and one of its scenes) is emitted once.
  * Scribbles that are not exported (the include exception) are skipped with
  * their subtrees; missing files are skipped with a warning, their children
- * are not.
+ * are not. A selected scribble in the Trash is skipped with its subtree and
+ * a warning; the Trash section selected as a whole exports its scribbles.
  */
 export function compile(input: CompileInput): CompileResult {
   const { manifest, files, options = {} } = input;
@@ -190,6 +195,14 @@ export function compile(input: CompileInput): CompileResult {
       continue;
     }
     const section = root.section;
+    if (root.kind === 'node' && section.kind === 'trash') {
+      // Deleted writing stays out unless the Trash itself is selected.
+      result.stats.skipped.push({ id: root.node.id, reason: 'trash' });
+      result.warnings.push(
+        `Skipped ${section.folder}/${root.node.file}: it is in the Trash`,
+      );
+      continue;
+    }
     if (root.kind === 'section') {
       let offset = 0;
       if (options.sectionTitles) {
@@ -289,11 +302,13 @@ export function selectionRoots(
 /**
  * Why a compiled export holds none of its scribbles, or undefined when it
  * holds one: every root it names is gone from the outline (`unknown`), no
- * scribble could be read (`unreadable`), every scribble is excluded from
- * export (`excluded`), or the selection holds no scribble (`empty`).
+ * scribble could be read (`unreadable`), every root it names is in the
+ * Trash (`trash`), every scribble is excluded from export (`excluded`), or
+ * the selection holds no scribble (`empty`).
  * Writing such an export would replace a usable output with nothing.
  */
-export type EmptyExport = 'unknown' | 'unreadable' | 'excluded' | 'empty';
+export type EmptyExport =
+  'unknown' | 'unreadable' | 'trash' | 'excluded' | 'empty';
 
 export function emptyExport(
   sections: Manifest['sections'],
@@ -309,6 +324,12 @@ export function emptyExport(
   }
   if (stats.skipped.some((skip) => skip.reason === 'missing')) {
     return 'unreadable';
+  }
+  if (
+    stats.skipped.length > 0 &&
+    stats.skipped.every((skip) => skip.reason === 'trash')
+  ) {
+    return 'trash';
   }
   return stats.skipped.length > 0 ? 'excluded' : 'empty';
 }
