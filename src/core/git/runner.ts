@@ -98,3 +98,19 @@ export class GitRefusal extends Error {
     this.name = 'GitRefusal';
   }
 }
+
+/**
+ * A write that failed half way and could not be undone completely. The
+ * message says, in the writer's words, what state the branch and the
+ * files are in and which commit holds the writer's text; `detail` is for
+ * the log.
+ */
+export class GitIncomplete extends Error {
+  constructor(
+    message: string,
+    readonly detail: string,
+  ) {
+    super(message);
+    this.name = 'GitIncomplete';
+  }
+}

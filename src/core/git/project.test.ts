@@ -9,7 +9,13 @@ import {
   REFUSALS,
   repositoryScope,
 } from './project';
-import { type GitRunner, GitRefusal, GitSpawnError } from './runner';
+import {
+  GitIncomplete,
+  type GitResult,
+  type GitRunner,
+  GitRefusal,
+  GitSpawnError,
+} from './runner';
 import {
   cleanup,
   git,
@@ -872,6 +878,130 @@ describe('restore and undo', () => {
     await expect(project.restoreTo(start, 'R')).rejects.toThrow(/read-tree/);
     expect(read(book('draft/one.md'))).toBe('Saved at the last moment.\n');
     expect(git(root, 'rev-parse', 'HEAD')).toBe(later);
+  });
+
+  /** A project whose runner fails `read-tree -m` once `failing` is set. */
+  async function failingRestore(
+    rollback: (
+      args: readonly string[],
+      calls: readonly string[][],
+    ) => GitResult | undefined,
+  ) {
+    const run = nodeRunner();
+    const calls: string[][] = [];
+    let failing = false;
+    const runner: GitRunner = async (args, options) => {
+      if (failing) {
+        calls.push([...args]);
+        if (args[0] === 'read-tree' && args[1] === '-m') {
+          return { stdout: '', stderr: 'error: disk full', code: 128 };
+        }
+        const answer = rollback(args, calls);
+        if (answer) {
+          return answer;
+        }
+      }
+      return run(args, options);
+    };
+    const project = await novelInCode(runner);
+    await project.savePoint('Start', '');
+    const start = git(root, 'rev-parse', 'HEAD');
+    writeFileSync(book('draft/one.md'), 'Later.\n');
+    await project.savePoint('Later', '');
+    const later = git(root, 'rev-parse', 'HEAD');
+    writeFileSync(book('draft/one.md'), 'Not in the history yet.\n');
+    failing = true;
+    return { project, start, later, calls };
+  }
+
+  it('puts the branch back when a restore fails, retrying a locked index', async () => {
+    let locked = true;
+    const { project, start, calls } = await failingRestore((args, seen) => {
+      const rollingBack = seen.some(
+        (call) => call[0] === 'read-tree' && call[1] === '-m',
+      );
+      if (args[0] === 'reset' && rollingBack && locked) {
+        locked = false;
+        return {
+          stdout: '',
+          stderr: "fatal: Unable to create '.git/index.lock': File exists.",
+          code: 128,
+        };
+      }
+      return undefined;
+    });
+    await expect(project.restoreTo(start, 'R')).rejects.toThrow(/read-tree/);
+    // The branch is at the autosave of the text that was not in history.
+    expect(subjects().slice(0, 2)).toEqual(['Autosave', 'Later']);
+    expect(git(root, 'show', 'HEAD:book/draft/one.md')).toBe(
+      'Not in the history yet.',
+    );
+    expect(read(book('draft/one.md'))).toBe('Not in the history yet.\n');
+    // One reset before the read-tree, two (one locked) in the rollback.
+    expect(calls.filter((args) => args[0] === 'reset')).toHaveLength(3);
+    expect(git(root, 'status', '--porcelain', '--', 'book')).toBe('');
+  });
+
+  it('says what state things are in when the branch cannot be put back', async () => {
+    const { project, start, later } = await failingRestore((args) =>
+      args[0] === 'update-ref' && !args.includes('-m')
+        ? { stdout: '', stderr: 'fatal: cannot lock ref', code: 128 }
+        : undefined,
+    );
+    const error = await project.restoreTo(start, 'R').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(GitIncomplete);
+    const restore = git(root, 'rev-parse', 'HEAD');
+    const base = git(root, 'rev-parse', 'HEAD^');
+    expect(base).not.toBe(later);
+    expect(git(root, 'show', `${base}:book/draft/one.md`)).toBe(
+      'Not in the history yet.',
+    );
+    const message = (error as Error).message;
+    expect(message).toContain(`'main' points to ${restore.slice(0, 7)}`);
+    expect(message).toContain(`commit ${base.slice(0, 7)}`);
+    expect((error as GitIncomplete).detail).toContain('cannot lock ref');
+  });
+
+  it('says so when the index cannot be put back', async () => {
+    const calls: string[][] = [];
+    const { project, start } = await failingRestore((args) => {
+      calls.push([...args]);
+      return args[0] === 'reset' &&
+        calls.some((call) => call[0] === 'read-tree')
+        ? { stdout: '', stderr: 'fatal: broken index', code: 128 }
+        : undefined;
+    });
+    const error = await project.restoreTo(start, 'R').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(GitIncomplete);
+    const base = git(root, 'rev-parse', 'HEAD');
+    const message = (error as Error).message;
+    expect(message).toContain("'main' is back where it was");
+    expect(message).toContain('git status');
+    expect(message).toContain(`commit ${base.slice(0, 7)}`);
+  });
+
+  it('refuses to move a branch HEAD no longer points to', async () => {
+    const run = nodeRunner();
+    let switchBranch = false;
+    const runner: GitRunner = async (args, options) => {
+      if (switchBranch && args[0] === 'write-tree') {
+        switchBranch = false;
+        git(root, 'branch', 'other');
+        git(root, 'symbolic-ref', 'HEAD', 'refs/heads/other');
+      }
+      return run(args, options);
+    };
+    const project = await novelInCode(runner);
+    await project.savePoint('Start', '');
+    const start = git(root, 'rev-parse', 'HEAD');
+    writeFileSync(book('draft/one.md'), 'Later.\n');
+    await project.savePoint('Later', '');
+    const later = git(root, 'rev-parse', 'HEAD');
+    switchBranch = true;
+    expect((await refusal(project.restoreTo(start, 'R'))).reason).toBe('moved');
+    expect(git(root, 'rev-parse', 'main')).toBe(later);
+    expect(git(root, 'rev-parse', 'other')).toBe(later);
+    expect(read(book('draft/one.md'))).toBe('Later.\n');
   });
 
   it('undoes the last save point, keeping it in the history', async () => {

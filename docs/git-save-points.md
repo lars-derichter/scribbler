@@ -210,6 +210,11 @@ so a restore leaves them alone. If the save point you go back to has a file
 where you now have an ignored file, Scribbler stops before changing anything and
 names the file: move or rename it, then restore again.
 
+When a restore fails half way (a full disk, another git program holding the
+history), Scribbler puts the history back where it was and keeps your files as
+they are. If it cannot put everything back, the message says where the history
+now points and names the commit that holds your text from before the restore.
+
 Autosaves can be restored the same way: expand a save point, or **Changes
 since…**, to see them.
 
@@ -302,8 +307,9 @@ Each save point is a commit on the current branch with a
 has a `Scribbler-Before-Delete: <project path>` trailer. Commits are built with
 plumbing in a temporary index (`read-tree`, `add -A -- <project>`, `write-tree`,
 `commit-tree`) and the branch moves with `update-ref` and the expected old
-value, so a branch that moved meanwhile refuses the write. Your own index is
-only reset for the project's paths.
+value, so a branch that moved meanwhile refuses the write. It is the branch HEAD
+pointed to when the write started: a switch to another branch meanwhile refuses
+the write too. Your own index is only reset for the project's paths.
 
 A save point replaces only the autosaves right below it that are unpushed, are
 no merges, carry exactly the message Scribbler writes (`Autosave` and the

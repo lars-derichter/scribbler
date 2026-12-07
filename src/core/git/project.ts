@@ -35,6 +35,7 @@ import {
 } from './parse';
 import {
   GitCommandError,
+  GitIncomplete,
   GitRefusal,
   type GitResult,
   type GitRunner,
@@ -692,18 +693,30 @@ export class GitProject {
   }
 
   /**
-   * Moves the branch from `from` to `to`, only if it is still at `from`:
-   * when another program moved it meanwhile, nothing changes and the
+   * Moves `branch` (the one `prepareWrite` found HEAD on) from `from` to
+   * `to`, only if HEAD still points to it and it is still at `from`: when
+   * another program switched or moved it meanwhile, nothing changes and the
    * writer is told to try again.
    */
   private async swap(
+    branch: string,
     from: string | undefined,
     to: string,
     reason: string,
   ): Promise<void> {
+    const symbolic = await this.git(['symbolic-ref', '-q', 'HEAD'], {
+      allowFail: true,
+    });
+    if (symbolic.code !== 0 || symbolic.stdout.trim() !== branch) {
+      throw new GitRefusal(
+        'moved',
+        REFUSALS.moved,
+        `HEAD no longer points to ${branch}`,
+      );
+    }
     const old = from ?? '0'.repeat(to.length);
     const result = await this.git(
-      ['update-ref', '-m', `scribbles: ${reason}`, 'HEAD', to, old],
+      ['update-ref', '-m', `scribbles: ${reason}`, branch, to, old],
       { allowFail: true },
     );
     if (result.code !== 0) {
@@ -752,7 +765,7 @@ export class GitProject {
     if (!sha) {
       return undefined;
     }
-    await this.swap(head, sha, 'autosave');
+    await this.swap(context.branch, head, sha, 'autosave');
     return { sha, indexSynced: await this.syncIndex() };
   }
 
@@ -776,7 +789,7 @@ export class GitProject {
         beforeDeleteMessage(what, context.location.projectPath),
       ),
     );
-    await this.swap(head, sha, 'before delete');
+    await this.swap(context.branch, head, sha, 'before delete');
     await this.syncIndex();
     return sha;
   }
@@ -886,7 +899,7 @@ export class GitProject {
       const tree = await this.captureTree(head, env);
       return this.commitTree(tree, [run.parent], message);
     });
-    await this.swap(head, sha, `save point ${cleanName(name)}`);
+    await this.swap(context.branch, head, sha, `save point ${cleanName(name)}`);
     return { sha, squashed: run.count, indexSynced: await this.syncIndex() };
   }
 
@@ -958,7 +971,7 @@ export class GitProject {
     }
     const { base, commit } = planned;
     await this.refuseIgnoredInTheWay(commit, location);
-    await this.swap(head, commit, cleanName(title));
+    await this.swap(context.branch, head, commit, cleanName(title));
     try {
       // The index holds the captured state for the project, so the merge
       // below sees exactly what is on disk and refuses to overwrite a file
@@ -967,13 +980,74 @@ export class GitProject {
       await this.git(['update-index', '-q', '--refresh'], { allowFail: true });
       await this.gitIndex(['read-tree', '-m', '-u', base, commit]);
     } catch (error) {
-      // Back to the captured state: the files on disk are kept as they
-      // are, and every version of them is in the history.
-      await this.git(['update-ref', 'HEAD', base, commit], { allowFail: true });
-      await this.git(['reset', '-q', base, '--', '.'], { allowFail: true });
+      await this.rollBackRestore(context.branch, base, commit, error);
       throw error;
     }
     return { kind: 'restored', sha: commit, captured: base !== head };
+  }
+
+  /**
+   * After a failed restore: moves `branch` back from `commit` to `base` (the
+   * captured state) and the index with it; the files on disk are kept as
+   * they are, and every version of them is in the history. Each step is
+   * checked: when the branch or the index cannot be put back, throws a
+   * `GitIncomplete` that says what state they are in and which commit
+   * holds the writer's text.
+   */
+  private async rollBackRestore(
+    branch: string,
+    base: string,
+    commit: string,
+    cause: unknown,
+  ): Promise<void> {
+    const problems: string[] = [];
+    const moved = await this.git(['update-ref', branch, base, commit], {
+      allowFail: true,
+    });
+    if (moved.code !== 0) {
+      problems.push(`update-ref: ${moved.stderr.trim()}`);
+    }
+    let indexBack = true;
+    try {
+      await this.gitIndex(['reset', '-q', base, '--', '.']);
+    } catch (error) {
+      indexBack = false;
+      problems.push(
+        `reset: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    if (problems.length === 0) {
+      return;
+    }
+    const name = branch.replace(/^refs\/heads\//, '');
+    const now = (
+      await this.git(['rev-parse', '-q', '--verify', branch], {
+        allowFail: true,
+      })
+    ).stdout.trim();
+    const short = (sha: string) => sha.slice(0, 7);
+    const parts = [
+      'Scribbler could not restore the project, and could not put everything back as it was.',
+      now === base
+        ? `The branch '${name}' is back where it was.`
+        : `The branch '${name}' points to ${now ? short(now) : 'an unknown commit'}${now === commit ? ', the restore that failed' : ''}, not to your text.`,
+      'The files in the project folder are as you left them, or partly restored.',
+    ];
+    if (!indexBack) {
+      parts.push(
+        "Git's record of the project's files (the index) was not put back, so `git status` may show changes that are not there.",
+      );
+    }
+    parts.push(
+      `Your text from before the restore is in commit ${short(base)}: restore that commit to get back to it.`,
+    );
+    throw new GitIncomplete(
+      parts.join(' '),
+      [
+        `Restore of ${commit} failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+        ...problems,
+      ].join('\n'),
+    );
   }
 
   /**

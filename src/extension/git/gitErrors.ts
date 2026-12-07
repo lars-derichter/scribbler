@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { IDENTITY_HELP_URL } from '../../core/git/project';
 import {
   GitCommandError,
+  GitIncomplete,
   GitRefusal,
   GitSpawnError,
 } from '../../core/git/runner';
@@ -74,6 +75,10 @@ export function gitUserError(
       default:
         return new UserError(error.message, [showOutputAction(log)]);
     }
+  }
+  if (error instanceof GitIncomplete) {
+    log.error(error.detail);
+    return new UserError(error.message, [showOutputAction(log)], 'error');
   }
   if (error instanceof GitCommandError || error instanceof GitSpawnError) {
     log.error(error.message);
