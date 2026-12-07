@@ -7,6 +7,7 @@
 import {
   INHERIT_VALUE,
   type MetaField,
+  NEW_LABEL_VALUE,
   type WebviewMessage,
 } from './inspectorProtocol';
 import { NO_LABEL } from './manifest/types';
@@ -142,7 +143,7 @@ function metaValue(
     field === 'status'
       ? known.statuses
       : field === 'label'
-        ? [NO_LABEL, ...known.labels]
+        ? [NO_LABEL, NEW_LABEL_VALUE, ...known.labels]
         : ['include', 'exclude'];
   return allowed.includes(value) ? value : undefined;
 }

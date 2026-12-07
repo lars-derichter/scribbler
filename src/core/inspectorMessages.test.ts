@@ -63,6 +63,8 @@ describe('parseWebviewMessage', () => {
     });
     expect(meta('label', 'anna').ok).toBe(true);
     expect(meta('label', 'none').ok).toBe(true);
+    expect(meta('label', '$new').ok).toBe(true);
+    expect(meta('status', '$new').ok).toBe(false);
     expect(meta('status', null)).toMatchObject({ message: { value: null } });
     expect(meta('label', '')).toMatchObject({ message: { value: null } });
   });

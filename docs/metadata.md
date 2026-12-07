@@ -46,7 +46,8 @@ change it in place:
   typing.
 - **Status**, **Label** and **Include in export**: pick a value, or **Inherit**
   to take it from above. Under an inherited value, a muted line says where it
-  comes from.
+  comes from. The last entry of **Label**, **New Label…**, adds a label to the
+  project (a new project has none yet) and gives it to the scribble.
 - **Word target**: type a number and press Enter or move on to another field;
   leave it empty for no target. Escape restores the current target.
 
@@ -90,7 +91,7 @@ A label is a colour on the scribble's icon. A common use is the point-of-view
 character of each scene, so you see at a glance whose chapter it is.
 
 1. Run **Scribbles: New Label…**, or choose **New Label…** at the end of the
-   **Set Label…** list.
+   **Set Label…** list or of the Inspector's **Label** field.
 2. Type a name, such as "POV Anna", and pick a colour.
 3. Select Anna's scenes in the outline and choose **Set Label…** › POV Anna.
 
