@@ -12,6 +12,7 @@ import {
   buildHistory,
   type EntryKind,
   entryKind,
+  formatDate,
   type History,
   type HistoryEntry,
   RECENT_SAVE_POINTS,
@@ -1076,22 +1077,22 @@ export class GitProject {
         allowFail: true,
       })
     ).stdout.trim();
-    const short = (sha: string) => sha.slice(0, 7);
     const parts = [
       'Scribbler could not restore the project, and could not put everything back as it was.',
       now === base
         ? `The branch '${name}' is back where it was.`
-        : `The branch '${name}' points to ${now ? short(now) : 'an unknown commit'}${now === commit ? ', the restore that failed' : ''}, not to your text.`,
+        : `The branch '${name}' points to ${now === commit ? 'the restore that failed' : 'a commit Scribbler did not expect'}, not to your text.`,
       'The files in the project folder are as you left them, or partly restored.',
     ];
     if (!indexBack) {
       parts.push(
-        "Git's record of the project's files (the index) was not put back, so `git status` may show changes that are not there.",
+        "Git's record of the project's files (the index) was not put back, so the git status command may show changes that are not there.",
       );
     }
     parts.push(
-      `Your text from before the restore is in commit ${short(base)}: restore that commit to get back to it.`,
+      `Your text from before the restore is in ${await this.entryName(base)} in the Save Points view: restore it to get back to it.`,
     );
+    problems.push(`Branch ${branch} at ${now || '(none)'}; text in ${base}`);
     throw new GitIncomplete(
       parts.join(' '),
       [
@@ -1099,6 +1100,38 @@ export class GitProject {
         ...problems,
       ].join('\n'),
     );
+  }
+
+  /**
+   * A commit as the Save Points view names it, for messages: `the save
+   * point 'Draft'`, `the autosave of 7 Dec 2026, 14:03`, `the copy from
+   * before deleting 'Storm'`, `the commit 'Fix typo'`.
+   */
+  private async entryName(sha: string): Promise<string> {
+    const location = await this.locate();
+    const [commit] = parseLog(
+      (
+        await this.git(
+          ['log', '-1', '-z', `--format=format:${LOG_FORMAT}`, sha],
+          {
+            allowFail: true,
+          },
+        )
+      ).stdout,
+    );
+    if (!commit || !location) {
+      return 'the commit before the restore';
+    }
+    switch (entryKind(commit, location.projectPath, true)) {
+      case 'savePoint':
+        return `the save point '${commit.subject}'`;
+      case 'autosave':
+        return `the autosave of ${formatDate(commit.time * 1000, 'en')}`;
+      case 'beforeDelete':
+        return `the copy from ${commit.subject.charAt(0).toLowerCase()}${commit.subject.slice(1)}`;
+      default:
+        return `the commit '${commit.subject}'`;
+    }
   }
 
   /**

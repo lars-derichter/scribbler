@@ -219,7 +219,9 @@ names the file: move or rename it, then restore again.
 When a restore fails half way (a full disk, another git program holding the
 history), Scribbler puts the history back where it was and keeps your files as
 they are. If it cannot put everything back, the message says where the history
-now points and names the commit that holds your text from before the restore.
+now points and names the entry in the Save Points view that holds your text from
+before the restore, usually an autosave: restore that entry to get your text
+back.
 
 Autosaves can be restored the same way: expand a save point, or **Changes
 since…**, to see them.

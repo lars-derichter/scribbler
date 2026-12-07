@@ -970,9 +970,17 @@ describe('restore and undo', () => {
       'Not in the history yet.',
     );
     const message = (error as Error).message;
-    expect(message).toContain(`'main' points to ${restore.slice(0, 7)}`);
-    expect(message).toContain(`commit ${base.slice(0, 7)}`);
+    expect(message).toContain(
+      "The branch 'main' points to the restore that failed, not to your text.",
+    );
+    // The entry is named as the Save Points view shows it, not by sha.
+    expect(message).toMatch(
+      /Your text from before the restore is in the autosave of .+ in the Save Points view: restore it to get back to it\.$/,
+    );
+    expect(message).not.toContain(restore.slice(0, 7));
+    expect(message).not.toContain(base.slice(0, 7));
     expect((error as GitIncomplete).detail).toContain('cannot lock ref');
+    expect((error as GitIncomplete).detail).toContain(base);
   });
 
   it('says so when the index cannot be put back', async () => {
@@ -989,8 +997,10 @@ describe('restore and undo', () => {
     const base = git(root, 'rev-parse', 'HEAD');
     const message = (error as Error).message;
     expect(message).toContain("'main' is back where it was");
-    expect(message).toContain('git status');
-    expect(message).toContain(`commit ${base.slice(0, 7)}`);
+    expect(message).toContain('so the git status command may show changes');
+    expect(message).not.toContain('`');
+    expect(message).toContain('is in the autosave of ');
+    expect(message).not.toContain(base.slice(0, 7));
   });
 
   it('refuses to move a branch HEAD no longer points to', async () => {
