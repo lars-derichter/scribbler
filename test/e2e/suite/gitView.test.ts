@@ -190,6 +190,21 @@ suite('Save points: a history longer than the view reads', () => {
     await removeFolder(dir);
   });
 
+  test('the palette pickers offer save points the view does not show yet', async () => {
+    const longAgo = git(dir, 'log', '--format=%H', '--grep=^Long ago$', '-1');
+    api.prompter.queue(longAgo);
+    await vscode.commands.executeCommand('scribbler.compareSavePoint', key());
+    assert.equal(api.prompter.pending(), 0);
+    assert.deepEqual(
+      api.prompter.picks.at(-1)?.choices.map((choice) => choice.label),
+      ['Long ago', 'Start'],
+    );
+    assert.equal(
+      api.messages.at(-1)?.text,
+      "The project on disk is the same as in 'Long ago'.",
+    );
+  });
+
   test('still knows the last save point, and shows older entries on request', async () => {
     assert.equal(api.git.state(dir)?.lastSavePoint, 'Long ago');
     // The status bar follows the active editor's project.

@@ -42,6 +42,7 @@ export function findEntry(
   for (const entry of [
     ...(history?.pending ?? []),
     ...(history?.entries ?? []),
+    ...(history?.recentSavePoints ?? []),
   ]) {
     if (entry.sha === sha) {
       return entry;

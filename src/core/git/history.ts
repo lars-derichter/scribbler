@@ -49,6 +49,12 @@ export interface History {
    */
   truncated?: boolean;
   /**
+   * When `truncated` and the commits read hold fewer: the project's newest
+   * save points (up to `RECENT_SAVE_POINTS`) found through the whole
+   * history, newest first, for pickers and lookups by sha.
+   */
+  recentSavePoints?: HistoryEntry[];
+  /**
    * Where the project's earlier save points were made, when it has none
    * of its own here: a project path in Scribbler's trailers whose
    * `scribbler.yaml` is gone. A moved project can't be followed.
@@ -125,9 +131,22 @@ export function toEntry(commit: CommitInfo, kind: EntryKind): HistoryEntry {
   };
 }
 
+/** How many save points a truncated history finds beyond its commits. */
+export const RECENT_SAVE_POINTS = 20;
+
 /** The save points of a history, newest first. */
 export function savePoints(history: History): HistoryEntry[] {
   return history.entries.filter((entry) => entry.kind === 'savePoint');
+}
+
+/**
+ * The save points to offer in a picker, newest first: those in the commits
+ * read, or the recent ones found beyond them when those are more.
+ */
+export function pickableSavePoints(history: History): HistoryEntry[] {
+  const shown = savePoints(history);
+  const recent = history.recentSavePoints ?? [];
+  return recent.length > shown.length ? recent : shown;
 }
 
 /**

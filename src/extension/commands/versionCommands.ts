@@ -4,7 +4,7 @@ import {
   formatDate,
   formatWordDelta,
   relativeTime,
-  savePoints,
+  pickableSavePoints,
 } from '../../core/git/history';
 import { minimalChange } from '../../core/textEdit';
 import { countWords } from '../../core/wordcount';
@@ -81,7 +81,7 @@ async function showEarlierVersions(
     );
   }
   const git = await readyGit(services, project);
-  const points = git.state.history ? savePoints(git.state.history) : [];
+  const points = git.state.history ? pickableSavePoints(git.state.history) : [];
   if (points.length === 0) {
     throw new UserError('This project has no save points yet.');
   }

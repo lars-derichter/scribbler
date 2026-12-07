@@ -165,7 +165,8 @@ over one to see its full date, its description and the files it changed.
   view reads at once (the newest 1000 commits of the repository, which in a
   repository shared with code can hold few of the project's own). Click it to
   show the next 1000. The status bar, autosave and Go Back always find your last
-  save points, however far back they are.
+  save points, however far back they are, and the palette's Restore and Compare
+  commands offer your 20 newest save points even when the view shows fewer.
 
 Click a save point to see what it changed: one editor opens with a diff for each
 changed file, the save point before it on the left and this one on the right.

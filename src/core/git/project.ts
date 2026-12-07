@@ -14,6 +14,8 @@ import {
   entryKind,
   type History,
   type HistoryEntry,
+  RECENT_SAVE_POINTS,
+  savePoints,
   toEntry,
 } from './history';
 import {
@@ -1243,8 +1245,12 @@ export class GitProject {
     const { commits, touched, truncated } = await this.log();
     const history = buildHistory(commits, location.projectPath, touched);
     history.truncated = truncated;
+    if (truncated && savePoints(history).length < RECENT_SAVE_POINTS) {
+      history.recentSavePoints =
+        await this.newestSavePoints(RECENT_SAVE_POINTS);
+    }
     if (truncated) {
-      history.lastSavePoint ??= (await this.newestSavePoints(1))[0];
+      history.lastSavePoint ??= history.recentSavePoints?.[0];
       history.lastSaved ??= (
         await this.newestEntries(['savePoint', 'autosave'], 1)
       )[0];

@@ -3,7 +3,7 @@ import {
   formatDate,
   formatWordDelta,
   relativeTime,
-  savePoints,
+  pickableSavePoints,
 } from '../../core/git/history';
 import { cleanName } from '../../core/git/parse';
 import { HISTORY_LIMIT, REFUSALS } from '../../core/git/project';
@@ -81,7 +81,7 @@ async function pickSavePoint(
 ): Promise<{ projectKey: string; kind: string; sha: string } | undefined> {
   const project = await gitProject(services, arg);
   const git = await readyGit(services, project);
-  const points = git.state.history ? savePoints(git.state.history) : [];
+  const points = git.state.history ? pickableSavePoints(git.state.history) : [];
   if (points.length === 0) {
     throw new UserError(REFUSALS.unbornHead, [
       {

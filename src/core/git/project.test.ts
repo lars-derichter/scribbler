@@ -1704,6 +1704,11 @@ describe('beyond the history window', () => {
     });
     expect(history.truncated).toBe(true);
     expect(history.lastSaved?.sha).toBe(second.sha);
+    // Pickers and lookups by sha get the save points beyond the window.
+    expect(history.recentSavePoints?.map((entry) => entry.name)).toEqual([
+      'Draft two',
+      'Draft one',
+    ]);
     expect(
       (await project.newestSavePoints(2)).map((entry) => entry.name),
     ).toEqual(['Draft two', 'Draft one']);
@@ -1720,6 +1725,7 @@ describe('beyond the history window', () => {
     project.historyLimit = 20;
     const more = await project.history();
     expect(more.truncated).toBe(false);
+    expect(more.recentSavePoints).toBeUndefined();
     expect(more.entries.map((entry) => entry.name)).toEqual([
       "Back to 'Draft one'",
       'Draft two',
