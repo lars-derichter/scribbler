@@ -11,7 +11,7 @@ for real; see "Public repository and Marketplace" in
 ## Packaging
 
 - `npm run package` runs `vsce package` (production build first, through
-  `vscode:prepublish`) and writes `scribbles-<version>.vsix`. It must finish
+  `vscode:prepublish`) and writes `scribbler-<version>.vsix`. It must finish
   without warnings.
 - `.vscodeignore` is an allowlist: `dist/` (no source maps), the codicons,
   `media/icon.png`, `media/scribbler.svg`, `media/walkthrough/`, README,
@@ -24,7 +24,7 @@ for real; see "Public repository and Marketplace" in
   `raw/HEAD`). They resolve only while the repository is public or the reader is
   signed in to GitHub with access.
 - CI packages on every push to main and uploads the VSIX as the workflow
-  artifact `scribbles-vsix`. Its checkouts keep no token
+  artifact `scribbler-vsix`. Its checkouts keep no token
   (`persist-credentials: false`); the workflows only read the repository.
 
 ## Cutting a release
@@ -47,7 +47,7 @@ for real; see "Public repository and Marketplace" in
      release with `gh release create --verify-tag` and the VSIX attached. A tag
      with a hyphen (`v1.0.0-beta.1`) makes a prerelease.
 4. Verify without touching your own VS Code setup:
-   `code --user-data-dir <tmp> --extensions-dir <tmp> --install-extension scribbles-X.Y.Z.vsix`,
+   `code --user-data-dir <tmp> --extensions-dir <tmp> --install-extension scribbler-X.Y.Z.vsix`,
    then `--list-extensions --show-versions` with the same two options. Open a
    fixture project with those options to check that the outline and the
    walkthrough appear.

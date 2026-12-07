@@ -58,8 +58,8 @@ jobs:
       - name: Upload VSIX
         uses: actions/upload-artifact@v7
         with:
-          name: scribbles-vsix
-          path: scribbles-*.vsix
+          name: scribbler-vsix
+          path: scribbler-*.vsix
           if-no-files-found: error
 
   unit-macos:

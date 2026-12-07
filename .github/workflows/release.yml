@@ -70,7 +70,7 @@ jobs:
 
       - run: npm run package
 
-      - run: cp scribbles-*.vsix "$RUNNER_TEMP/release/"
+      - run: cp scribbler-*.vsix "$RUNNER_TEMP/release/"
 
       - name: Upload the VSIX and the release notes
         uses: actions/upload-artifact@v7
@@ -101,9 +101,9 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           prerelease=()
           if [[ "$version" == *-* ]]; then prerelease=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" "scribbles-$version.vsix" \
+          gh release create "$GITHUB_REF_NAME" "scribbler-$version.vsix" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --title "Scribbles $version" \
+            --title "Scribbler $version" \
             --notes-file release-notes.md \
             "${prerelease[@]}"
