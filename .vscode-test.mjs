@@ -1,5 +1,6 @@
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -7,8 +8,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { defineConfig } from '@vscode/test-cli';
+import { downloadAndUnzipVSCode } from '@vscode/test-electron';
 
 const pkg = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
@@ -42,12 +44,8 @@ const ceiling = [...new Set([tmpdir(), realpathSync(tmpdir())])].join(
   delimiter,
 );
 
-export default defineConfig({
-  label: 'e2e',
-  files: 'out/suite/**/*.test.js',
+const shared = {
   version,
-  workspaceFolder: workspace,
-  launchArgs: ['--disable-extensions', '--disable-workspace-trust'],
   env: {
     GIT_CONFIG_GLOBAL: gitConfig,
     GIT_CONFIG_NOSYSTEM: '1',
@@ -61,4 +59,75 @@ export default defineConfig({
     ui: 'tdd',
     timeout: 20_000,
   },
+};
+
+// Restricted Mode: workspace trust stays on and a profile of its own never
+// asks (security.workspace.trust.startupPrompt: never), so VS Code opens a
+// copy of fixtures/export untrusted. The suites in test/e2e/restricted/
+// check that no git command and no pandoc step runs. @vscode/test-electron
+// always adds --disable-workspace-trust, so this run starts VS Code through
+// a small wrapper that drops that one argument.
+const code = await downloadAndUnzipVSCode(version);
+const wrapper = join(root, 'code-with-trust.cjs');
+writeFileSync(
+  wrapper,
+  [
+    `const { spawn } = require('node:child_process');`,
+    `const args = process.argv.slice(2).filter((arg) => arg !== '--disable-workspace-trust');`,
+    `spawn(${JSON.stringify(code)}, args, { stdio: 'inherit' }).on('exit', (status) => process.exit(status ?? 1));`,
+    '',
+  ].join('\n'),
+);
+// What test-electron runs: a shell script, or on Windows a .cmd file (which
+// it starts through the shell).
+const launcher =
+  process.platform === 'win32'
+    ? join(root, 'code-with-trust.cmd')
+    : join(root, 'code-with-trust');
+writeFileSync(
+  launcher,
+  process.platform === 'win32'
+    ? `@"${process.execPath}" "${wrapper}" %*\r\n`
+    : `#!/bin/sh\nexec '${process.execPath}' '${wrapper}' "$@"\n`,
+  { mode: 0o755 },
+);
+const restrictedData = '.vscode-test/user-data-restricted';
+rmSync(restrictedData, { recursive: true, force: true });
+mkdirSync(join(restrictedData, 'User'), { recursive: true });
+writeFileSync(
+  join(restrictedData, 'User', 'settings.json'),
+  JSON.stringify({
+    'security.workspace.trust.enabled': true,
+    'security.workspace.trust.startupPrompt': 'never',
+    'security.workspace.trust.emptyWindow': false,
+  }),
+);
+cpSync('test/e2e/fixtures/export', join(root, 'restricted'), {
+  recursive: true,
 });
+const restrictedWorkspace = join(root, 'restricted.code-workspace');
+writeFileSync(
+  restrictedWorkspace,
+  JSON.stringify({ folders: [{ path: 'restricted' }] }),
+);
+
+export default defineConfig([
+  {
+    ...shared,
+    label: 'e2e',
+    files: 'out/suite/**/*.test.js',
+    workspaceFolder: workspace,
+    launchArgs: ['--disable-extensions', '--disable-workspace-trust'],
+  },
+  {
+    ...shared,
+    label: 'restricted',
+    useInstallation: { fromPath: launcher },
+    files: 'out/restricted/**/*.test.js',
+    workspaceFolder: restrictedWorkspace,
+    launchArgs: [
+      '--disable-extensions',
+      `--user-data-dir=${resolve(restrictedData)}`,
+    ],
+  },
+]);

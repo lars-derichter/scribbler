@@ -52,6 +52,17 @@ folders without VS Code reloading the window. It also deletes
 (and reruns the tests in it) from an interrupted run. Mocha uses the `tdd` UI
 (`suite`, `test`, `suiteSetup`) with a 20 s timeout.
 
+`npm run test:e2e` runs two configurations. `e2e` runs `test/e2e/suite/` with
+workspace trust off. `restricted` runs `test/e2e/restricted/` in Restricted
+Mode: trust on, a profile of its own (`.vscode-test/user-data-restricted`) with
+`security.workspace.trust.startupPrompt: never`, and a copy of `fixtures/export`
+that is not trusted. `@vscode/test-electron` always passes
+`--disable-workspace-trust`, so that configuration starts VS Code through a
+generated wrapper that drops the flag. Pick one with `--label`: to run one
+suite, `npx vscode-test --label e2e --run out/suite/export.test.js` (after
+`npm run build` and `npm run compile:e2e`); without `--label`, `--run` runs the
+file in both.
+
 ### Helpers (`test/e2e/helpers.ts`)
 
 - `getApi()` activates the extension and returns its test API.
