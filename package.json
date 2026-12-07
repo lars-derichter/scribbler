@@ -1344,7 +1344,7 @@
     "@eslint/js": "^10.0.1",
     "@types/markdown-it": "^14.2.0",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.11",
     "@types/vscode": "~1.140.0",
     "@vitest/coverage-v8": "^5.1.2",
     "@vscode/codicons": "0.0.46-24",
