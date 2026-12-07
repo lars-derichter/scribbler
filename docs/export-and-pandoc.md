@@ -31,7 +31,10 @@ another format: **Markdown only**, **Word document**, **EPUB e-book** or **PDF**
 `build/manuscript.docx` next to `build/manuscript.md`. Pandoc has to be
 installed for that step to run. The button is there only when a preset could
 write to that file again: a `.md` or `.markdown` file inside the project folder,
-not in a folder or file whose name starts with a dot.
+not in a folder or file whose name starts with a dot. When you press it,
+Scribbler checks the file as a run of the preset would, links resolved as they
+are then, and saves nothing if a link now leads the file somewhere a preset may
+not write.
 
 Export uses the text as it is in your editors: unsaved changes go into the
 export, without saving them. It reads the outline and the scribbles at one

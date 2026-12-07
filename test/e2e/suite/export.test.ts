@@ -318,6 +318,29 @@ suite('Export', () => {
     );
   });
 
+  test('Save as Preset checks the output as a run of the preset would', async function () {
+    skipOnWindows(this, 'links need extra rights on Windows');
+    fs.rmSync(file('out'), { recursive: true, force: true });
+    api.prompter.queue(vscode.Uri.file(file('out', 'linked.md')));
+    await run('exportSelection', element('ch2'), [element('ch2')]);
+    assert.ok(lastMessage()?.actions?.includes('Save as Preset…'));
+    // Before the button is pressed, out/ becomes a link into a section.
+    fs.rmSync(file('out'), { recursive: true, force: true });
+    fs.symlinkSync('draft', file('out'), 'dir');
+    const manifest = read(file('scribbler.yaml'));
+    try {
+      await api.pressMessageButton('Save as Preset…');
+      assert.equal(api.prompter.pending(), 0);
+      assert.equal(
+        lastMessage()?.text,
+        "A preset can't write to out/linked.md: it leads to draft/linked.md through a link. The export can't go into draft/, the folder of the section Draft: it would show up there as an unlisted scribble. Choose another output path, such as build/export.md.",
+      );
+      assert.equal(read(file('scribbler.yaml')), manifest);
+    } finally {
+      fs.rmSync(file('out'));
+    }
+  });
+
   test('Save as Preset is offered only for an output a preset can replay', async () => {
     fs.rmSync(file('out'), { recursive: true, force: true });
     for (const name of [['.drafts', 'selection.md'], ['selection.txt']]) {

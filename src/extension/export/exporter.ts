@@ -349,23 +349,41 @@ async function checkReallyInside(
     return;
   }
   const declared = request.relative ?? request.output.fsPath;
-  const checked = await checkWrite(
+  const problem = await landingProblem(
+    project,
+    manifest,
     request.output,
-    project.folder.uri,
-    'replace',
+    declared,
   );
-  if (!checked.ok) {
-    throw new UserError(
-      `The output of the export preset '${request.presetName}' (${declared}) ${checked.reason.replace(/^it /, '')}. Choose a folder inside the project, such as build/.`,
-    );
-  }
-  const real = checked.real;
-  const problem = outputProblem(real, manifest);
   if (problem) {
     throw new UserError(
-      `The output of the export preset '${request.presetName}' (${declared}) leads to ${real} through a link. ${problem}`,
+      `The output of the export preset '${request.presetName}' (${declared}) ${problem}`,
     );
   }
+}
+
+/**
+ * Why a preset may not write to `output` (declared as `declared`) once
+ * links are resolved, as `checkReallyInside` judges it, or undefined. The
+ * text follows the output's name: "leads to …".
+ */
+async function landingProblem(
+  project: Project,
+  manifest: Manifest,
+  output: vscode.Uri,
+  declared: string,
+): Promise<string | undefined> {
+  const checked = await checkWrite(output, project.folder.uri, 'replace');
+  if (!checked.ok) {
+    return `${checked.reason.replace(/^it /, '')}. Choose a folder inside the project, such as build/.`;
+  }
+  const problem = outputProblem(checked.real, manifest);
+  if (!problem) {
+    return undefined;
+  }
+  return checked.real === declared
+    ? `would be refused when the preset runs. ${problem}`
+    : `leads to ${checked.real} through a link. ${problem}`;
 }
 
 /** Refuses an output that is an existing folder. */
@@ -647,8 +665,8 @@ function presetOutput(request: ExportRequest): string | undefined {
 
 /**
  * Saves an ad hoc export as a preset in the manifest. Its output and the
- * pandoc step it gets pass the checks a preset's run makes, so the preset
- * can run again.
+ * pandoc step it gets pass the checks a preset's run makes, links resolved
+ * as they are now, so the preset can run again.
  */
 export async function saveAsPreset(
   services: Services,
@@ -660,6 +678,17 @@ export async function saveAsPreset(
     throw new UserError(
       `A preset can't write to ${request.relative ?? request.output.fsPath}: its output must be a markdown file in the project folder, not in a folder or file whose name starts with a dot. Export to a path such as build/book.md, then save that as a preset.`,
     );
+  }
+  const problem =
+    project.manifest &&
+    (await landingProblem(
+      project,
+      project.manifest,
+      vscode.Uri.joinPath(project.folder.uri, ...output.split('/')),
+      output,
+    ));
+  if (problem) {
+    throw new UserError(`A preset can't write to ${output}: it ${problem}`);
   }
   const name = await services.prompter.input({
     title: 'Save as Preset',

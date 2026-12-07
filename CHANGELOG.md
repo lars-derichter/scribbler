@@ -45,6 +45,8 @@ and this project adheres to
 
 ### Fixed
 
+- **Save as Preset…** checks the output as a run of the preset would, links
+  resolved, so it no longer saves a preset that would be refused when it runs.
 - **Delete Section** checks the links on the way to an empty section folder
   before it changes `scribbler.yaml`. When it may not delete the folder, the
   section stays, instead of leaving the folder behind without its section.
