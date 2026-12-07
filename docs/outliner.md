@@ -57,7 +57,7 @@ choose **Reveal in Outline**, or run **Scribbles: Reveal in Outline**.
 - **New Scribble** (the `+` button on a scribble or section, or the context
   menu) asks for a title and adds the scribble right after the selected
   scribble, or at the end of the selected section. With nothing selected it goes
-  to the end of Draft.
+  after the scribble in the active editor, or else to the end of Draft.
 - **New Child Scribble** adds the scribble as the last child of the selected
   scribble.
 
@@ -196,7 +196,11 @@ Forward. In the outline they indent and outdent instead; everywhere else they
 keep their usual meaning.
 
 Commands that act on the selection in the outline, such as Indent or Locate
-File…, appear in the Command Palette only while that selection fits them.
+File…, appear in the Command Palette only while that selection fits them. The
+selection counts only while the outline is visible: with the outline hidden, or
+nothing selected in it, commands such as Move to Trash, Rename Scribble and
+Indent act on the scribble in the active editor. A scribble you selected in a
+hidden outline long ago is never their target.
 
 If the outline ever looks out of date, click **Refresh Outline** in the view's
 title bar to read every file again.

@@ -471,15 +471,15 @@
         },
         {
           "command": "scribbles.newChildScribble",
-          "when": "scribbles.hasProject && scribbles.selection.liveScribble"
+          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.activeEditorIsScribble)"
         },
         {
           "command": "scribbles.renameScribble",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || scribbles.activeEditorIsScribble)"
         },
         {
           "command": "scribbles.moveToTrash",
-          "when": "scribbles.hasProject && scribbles.selection.liveScribble"
+          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.activeEditorIsScribble)"
         },
         {
           "command": "scribbles.restoreFromTrash",
@@ -495,19 +495,19 @@
         },
         {
           "command": "scribbles.moveUp",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || scribbles.activeEditorIsScribble)"
         },
         {
           "command": "scribbles.moveDown",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || scribbles.activeEditorIsScribble)"
         },
         {
           "command": "scribbles.indent",
-          "when": "scribbles.hasProject && scribbles.selection.scribble"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
         },
         {
           "command": "scribbles.outdent",
-          "when": "scribbles.hasProject && scribbles.selection.scribble"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
         },
         {
           "command": "scribbles.addSection",

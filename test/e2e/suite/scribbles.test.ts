@@ -333,4 +333,25 @@ suite('Scribble commands', () => {
     await run('emptyTrash', element('trash'));
     assert.equal(lastMessage(), 'The Trash is empty');
   });
+
+  test('from the palette with the outline hidden, Move to Trash takes the active scribble', async () => {
+    const [first, second] = section('draft');
+    assert.ok(first && second);
+    await api.select(dir, first.id);
+    await waitFor(() => api.selectionFlags().liveScribble === true);
+    await vscode.commands.executeCommand('workbench.action.closeSidebar');
+    // A selection nobody can see offers no palette command.
+    await waitFor(() => api.selectionFlags().liveScribble === false);
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', second.file)),
+    );
+
+    await run('moveToTrash');
+    assert.deepEqual(
+      section('trash').map((node) => node.id),
+      [second.id],
+    );
+    assert.equal(section('draft')[0]?.id, first.id);
+    await closeAllEditors();
+  });
 });

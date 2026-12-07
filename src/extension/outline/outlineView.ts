@@ -26,7 +26,10 @@ export class OutlineView implements vscode.Disposable {
   private published = '';
   private selected: readonly OutlineElement[] = [];
 
-  constructor(manager: ProjectManager, testMode: boolean) {
+  constructor(
+    private readonly manager: ProjectManager,
+    testMode: boolean,
+  ) {
     this.provider = new OutlineProvider(manager);
     this.dragAndDrop = new OutlineDragAndDrop(manager, testMode);
     this.treeView = vscode.window.createTreeView(OUTLINE_VIEW, {
@@ -78,13 +81,13 @@ export class OutlineView implements vscode.Disposable {
   }
 
   /**
-   * What the selection is, as `scribbles.selection.*` context keys.
-   * `multipleScribbles` enables Merge in the palette, so it counts only a
-   * visible selection.
+   * What the visible selection is, as `scribbles.selection.*` context keys:
+   * a palette command offered for a selection nobody can see would act on
+   * something else than the writer expects.
    */
   selectionFlags(): SelectionFlags {
-    const flags = selectionFlags(
-      this.selection.map((element): SelectedItem => {
+    return selectionFlags(
+      this.visibleSelection.map((element): SelectedItem => {
         const project = this.provider.project(element);
         if (element.kind === 'scribble') {
           const scribble = project?.scribbles.get(element.nodeId);
@@ -104,10 +107,6 @@ export class OutlineView implements vscode.Disposable {
         return { kind: element.kind };
       }),
     );
-    return {
-      ...flags,
-      multipleScribbles: flags.multipleScribbles && this.treeView.visible,
-    };
   }
 
   private publishSelection(): void {
@@ -129,7 +128,9 @@ export class OutlineView implements vscode.Disposable {
   /**
    * The elements a command acts on. Context menus pass the clicked element
    * and the selection; keybindings and the palette pass nothing, so the
-   * view's selection counts.
+   * visible selection counts, else the active editor's scribble. A
+   * selection in a hidden outline is never a target: it may be a scribble
+   * the writer left long ago.
    */
   targets(arg?: unknown, args?: unknown): OutlineElement[] {
     if (isElement(arg)) {
@@ -138,7 +139,22 @@ export class OutlineView implements vscode.Disposable {
       }
       return [arg];
     }
-    return [...this.selection];
+    const visible = this.visibleSelection;
+    if (visible.length > 0) {
+      return [...visible];
+    }
+    const active = this.activeScribble();
+    return active ? [active] : [];
+  }
+
+  /** The scribble in the active text editor, as an outline element. */
+  activeScribble(): ScribbleElement | undefined {
+    const uri = vscode.window.activeTextEditor?.document.uri;
+    const project = uri && this.manager.projectFor(uri);
+    const scribble = uri && project?.findByUri(uri);
+    return project && scribble
+      ? this.provider.scribbleElement(project, scribble.id)
+      : undefined;
   }
 
   /**
