@@ -303,12 +303,41 @@ export function selectionRoots(
  * Why a compiled export holds none of its scribbles, or undefined when it
  * holds one: every root it names is gone from the outline (`unknown`), no
  * scribble could be read (`unreadable`), every root it names is in the
- * Trash (`trash`), every scribble is excluded from export (`excluded`), or
- * the selection holds no scribble (`empty`).
- * Writing such an export would replace a usable output with nothing.
+ * Trash (`trash`), every scribble is excluded from export (`excluded`), the
+ * selection holds no scribble (`empty`), or more than one of these
+ * (`mixed`). Writing such an export would replace a usable output with
+ * nothing.
  */
 export type EmptyExport =
-  'unknown' | 'unreadable' | 'trash' | 'excluded' | 'empty';
+  'unknown' | 'unreadable' | 'trash' | 'excluded' | 'empty' | 'mixed';
+
+/** How many roots or scribbles each cause kept out of an export. */
+interface EmptyCauses {
+  /** Roots the outline no longer has. */
+  gone: number;
+  /** Roots in all. */
+  roots: number;
+  missing: number;
+  trash: number;
+  excluded: number;
+}
+
+function emptyCauses(
+  sections: Manifest['sections'],
+  selection: readonly string[],
+  stats: CompileResult['stats'],
+): EmptyCauses {
+  const roots = selectionRoots(sections, selection);
+  const count = (reason: SkipReason) =>
+    stats.skipped.filter((skip) => skip.reason === reason).length;
+  return {
+    gone: roots.filter((root) => root.kind === 'unknown').length,
+    roots: roots.length,
+    missing: count('missing'),
+    trash: count('trash'),
+    excluded: count('excluded'),
+  };
+}
 
 export function emptyExport(
   sections: Manifest['sections'],
@@ -318,20 +347,80 @@ export function emptyExport(
   if (stats.scribbles > 0) {
     return undefined;
   }
-  const roots = selectionRoots(sections, selection);
-  if (roots.length > 0 && roots.every((root) => root.kind === 'unknown')) {
-    return 'unknown';
+  const causes = emptyCauses(sections, selection, stats);
+  const found: EmptyExport[] = [];
+  if (causes.gone > 0) {
+    // Roots that are there but hold nothing are a cause of their own.
+    found.push(causes.gone === causes.roots ? 'unknown' : 'mixed');
   }
-  if (stats.skipped.some((skip) => skip.reason === 'missing')) {
-    return 'unreadable';
+  if (causes.missing > 0) {
+    found.push('unreadable');
   }
-  if (
-    stats.skipped.length > 0 &&
-    stats.skipped.every((skip) => skip.reason === 'trash')
-  ) {
-    return 'trash';
+  if (causes.trash > 0) {
+    found.push('trash');
   }
-  return stats.skipped.length > 0 ? 'excluded' : 'empty';
+  if (causes.excluded > 0) {
+    found.push('excluded');
+  }
+  if (found.length === 0) {
+    return 'empty';
+  }
+  return found.length === 1 ? found[0] : 'mixed';
+}
+
+/**
+ * Why an export holds none of its scribbles, in the writer's words, as the
+ * start of a sentence: with counts per cause when there is more than one.
+ */
+export function emptyExportReason(
+  sections: Manifest['sections'],
+  selection: readonly string[],
+  stats: CompileResult['stats'],
+): string | undefined {
+  const why = emptyExport(sections, selection, stats);
+  switch (why) {
+    case undefined:
+      return undefined;
+    case 'unknown':
+      return 'None of the scribbles or sections this export names is in the outline anymore';
+    case 'unreadable':
+      return 'None of the scribbles in this export could be read: their files are missing';
+    case 'trash':
+      return 'Every scribble this export names is in the Trash';
+    case 'excluded':
+      return 'Every scribble in this export is excluded from export (include: false)';
+    case 'empty':
+      return 'This export holds no scribbles';
+    case 'mixed':
+      break;
+  }
+  const causes = emptyCauses(sections, selection, stats);
+  const scribbles = (n: number) => `${n} ${n === 1 ? 'scribble' : 'scribbles'}`;
+  const is = (n: number) => (n === 1 ? 'is' : 'are');
+  const parts: string[] = [];
+  if (causes.gone > 0) {
+    parts.push(
+      `${causes.gone} ${causes.gone === 1 ? 'scribble or section it names is' : 'scribbles or sections it names are'} no longer in the outline`,
+    );
+  }
+  if (causes.missing > 0) {
+    parts.push(
+      `${scribbles(causes.missing)} could not be read (the file is missing)`,
+    );
+  }
+  if (causes.trash > 0) {
+    parts.push(`${scribbles(causes.trash)} ${is(causes.trash)} in the Trash`);
+  }
+  if (causes.excluded > 0) {
+    parts.push(
+      `${scribbles(causes.excluded)} ${is(causes.excluded)} excluded from export (include: false)`,
+    );
+  }
+  if (parts.length === 1) {
+    parts.push('the rest holds no scribbles');
+  }
+  const last = parts.pop() ?? '';
+  return `This export holds none of its scribbles: ${parts.join(', ')} and ${last}`;
 }
 
 function skipSubtree(node: ScribbleNode, result: CompileResult): void {

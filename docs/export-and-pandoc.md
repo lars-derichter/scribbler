@@ -41,9 +41,11 @@ never overwrites a scribble or `scribbler.yaml`.
 An export that would hold none of its scribbles writes nothing, and leaves the
 previous output (and what pandoc made from it) as it was: when every scribble or
 section a preset names is gone from the outline, when none of its scribbles'
-files could be read, when everything it names is in the Trash, or when every
-scribble in it is excluded from export. The message says which, with **Edit
-Export Presets** for a preset and **Show Details** for the warnings.
+files could be read, when everything it names is in the Trash, when every
+scribble in it is excluded from export, or when it names only an empty section
+or an empty Trash. The message says which, and when there is more than one cause
+it counts each (one scribble gone from the outline and one in the Trash, say),
+with **Edit Export Presets** for a preset and **Show Details** for the warnings.
 
 ## What goes in
 

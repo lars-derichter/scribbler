@@ -7,6 +7,7 @@ import {
   type CompileOptions,
   compile,
   emptyExport,
+  emptyExportReason,
   exportSummary,
   yamlHeader,
 } from './compile';
@@ -559,13 +560,55 @@ describe('emptyExport', () => {
 
   it('stops when no scribble could be read', () => {
     expect(why(['ch3'], new Map())).toBe('unreadable');
-    expect(why(['nope', 'ch3'], new Map())).toBe('unreadable');
+    // One root gone as well: both causes are named.
+    expect(why(['nope', 'ch3'], new Map())).toBe('mixed');
   });
 
   it('stops when everything is excluded, or nothing is selected', () => {
     expect(why(['notes'])).toBe('excluded');
     expect(why(['trash'])).toBe('empty');
     expect(why([])).toBe('empty');
+  });
+
+  it('counts each cause when there is more than one', () => {
+    const parsed = parseManifest(`version: 1
+title: T
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children: []
+  - id: trash
+    title: Trash
+    folder: trash
+    kind: trash
+    children:
+      - { id: tttt, file: storm.md }
+`);
+    if (!parsed.ok) {
+      throw new Error(JSON.stringify(parsed.errors));
+    }
+    const { sections } = parsed.manifest;
+    const stats = {
+      scribbles: 0,
+      words: 0,
+      skipped: [{ id: 'tttt', reason: 'trash' as const }],
+    };
+    // One root gone, one in the Trash: not "every scribble is in the Trash".
+    expect(emptyExport(sections, ['gone', 'tttt'], stats)).toBe('mixed');
+    expect(emptyExportReason(sections, ['gone', 'tttt'], stats)).toBe(
+      'This export holds none of its scribbles: 1 scribble or section it names is no longer in the outline and 1 scribble is in the Trash',
+    );
+    // One root gone, one an empty section.
+    const none = { scribbles: 0, words: 0, skipped: [] };
+    expect(emptyExport(sections, ['gone', 'draft'], none)).toBe('mixed');
+    expect(emptyExportReason(sections, ['gone', 'draft'], none)).toBe(
+      'This export holds none of its scribbles: 1 scribble or section it names is no longer in the outline and the rest holds no scribbles',
+    );
+    // A single cause keeps its own wording.
+    expect(emptyExportReason(sections, ['tttt'], stats)).toBe(
+      'Every scribble this export names is in the Trash',
+    );
   });
 });
 
