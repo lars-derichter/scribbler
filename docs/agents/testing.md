@@ -14,7 +14,8 @@
   `inspector.post` skips the webview.
 - The scripts in `scripts/` (plain `.mjs`, run by the workflows) have their
   tests next to them too: `scripts/foo.mjs` → `scripts/foo.test.mjs`.
-- Coverage target for `src/core/`: 90% lines. Check with `npm run coverage`.
+- Coverage target for `src/core/`: 90% lines. Check with `npm run coverage`; the
+  Linux CI job runs it, so a drop below the threshold fails CI.
 - Filesystem tests use a fresh temp dir (`fs.mkdtemp(os.tmpdir() + ...)`),
   removed in `afterEach`.
 - Git tests create real temporary repos. Set `GIT_AUTHOR_NAME`,

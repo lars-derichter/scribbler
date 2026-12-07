@@ -30,7 +30,9 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
-      - run: npm test
+      # The unit tests with coverage: fails below the threshold in
+      # vitest.config.mts (90% of the lines in src/core/).
+      - run: npm run coverage
       - run: npm run build
 
       # .vscode-test.mjs downloads the VS Code version named in engines.vscode.
