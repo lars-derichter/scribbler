@@ -45,17 +45,18 @@ If the project folder is already inside a git repository, for example next to
 the code of a website, Scribbles asks once whether to keep the project's history
 in that repository. Running git there also runs that repository's own settings
 and hooks, so Scribbles never uses a repository that starts above your project
-folder without asking. Scribbles remembers a yes for this workspace.
+folder without asking. When you agree, Scribbles remembers it for this
+workspace.
 
-- **Yes**: Scribbles uses that repository and never starts a second one inside
-  it. Everything Scribbles does is limited to the project folder: save points
-  hold only the project's files, and going back to a save point only changes
-  files in the project folder. Your other files, and changes you have staged for
-  them, stay exactly as they are.
-- **No**: the project has no history yet. **Turn On Save Points** then starts
-  one in the project folder itself, separate from the repository around it. Say
-  no, for example, when the repository around the project keeps the settings in
-  your home folder.
+- **Use That Repository**: Scribbles uses that repository and never starts a
+  second one inside it. Everything Scribbles does is limited to the project
+  folder: save points hold only the project's files, and going back to a save
+  point only changes files in the project folder. Your other files, and changes
+  you have staged for them, stay exactly as they are.
+- **Cancel**: the project has no history yet. **Turn On Save Points** then
+  starts one in the project folder itself, separate from the repository around
+  it. Choose it, for example, when the repository around the project keeps the
+  settings in your home folder.
 
 In a repository Scribbles did not start, it writes no `.gitignore`: your exports
 in `build/` go into the save points too, unless that repository already ignores
