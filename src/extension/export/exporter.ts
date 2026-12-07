@@ -32,7 +32,13 @@ import {
 } from '../../core/pandoc';
 import { walk } from '../../core/tree';
 import { openFile } from '../editors';
-import { baseName, checkWrite, renameOver, writeTextAtomic } from '../fsUtil';
+import {
+  baseName,
+  checkWrite,
+  realPathOf,
+  renameOver,
+  writeTextAtomic,
+} from '../fsUtil';
 import {
   showError,
   showInfo,
@@ -92,7 +98,7 @@ export async function runExport(
   // One version of the project: the manifest, the files it names and the
   // editors' unsaved text, read together in the project queue, so an
   // outline edit can't land between reading the outline and the files.
-  const snapshot = await project.run(async () => {
+  const snapshot: Snapshot = await project.run(async () => {
     const manifest = project.manifest;
     if (!manifest || project.errors.length > 0) {
       throw new UserError(
@@ -111,7 +117,7 @@ export async function runExport(
     };
   });
   await exportHooks.afterSnapshot?.();
-  const { manifest, files, warnings } = snapshot;
+  const { manifest } = snapshot;
   const problem =
     request.relative === undefined
       ? undefined
@@ -124,6 +130,22 @@ export async function runExport(
   await checkNotAFolder(request);
   const step = pandocStep(request, vscode.workspace.isTrusted);
 
+  return oneAtATime(request.output, () =>
+    publish(services, project, request, snapshot, step),
+  );
+}
+
+/**
+ * Compiles a snapshot, writes the output and runs the pandoc step, with
+ * progress. Runs through `oneAtATime`.
+ */
+function publish(
+  services: Services,
+  project: Project,
+  request: ExportRequest,
+  { manifest, files, warnings }: Snapshot,
+  step: ReturnType<typeof pandocStep>,
+): Thenable<ExportOutcome | undefined> {
   return vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
@@ -258,6 +280,55 @@ export async function runExport(
       return outcome;
     },
   );
+}
+
+interface Snapshot {
+  manifest: Manifest;
+  files: Map<string, CompileFile>;
+  warnings: string[];
+}
+
+/** The last export queued for each output, by `outputKey`. */
+const publishing = new Map<string, Promise<void>>();
+
+/**
+ * Runs `work` after every export queued earlier for the same output has
+ * finished, so two exports to one file (and its pandoc step) never
+ * interleave: the one started last is published last.
+ */
+async function oneAtATime<T>(
+  output: vscode.Uri,
+  work: () => Thenable<T>,
+): Promise<T> {
+  const key = await outputKey(output);
+  const mine = (publishing.get(key) ?? Promise.resolve()).then(work);
+  const done = mine.then(
+    () => undefined,
+    () => undefined,
+  );
+  publishing.set(key, done);
+  try {
+    return await mine;
+  } finally {
+    if (publishing.get(key) === done) {
+      publishing.delete(key);
+    }
+  }
+}
+
+/**
+ * The output's real path, links resolved, in one letter case where file
+ * names ignore case; the URI itself outside the file system or when the
+ * path can't be resolved.
+ */
+async function outputKey(output: vscode.Uri): Promise<string> {
+  if (output.scheme !== 'file') {
+    return output.toString();
+  }
+  const real = await realPathOf(output.fsPath).catch(() => output.fsPath);
+  return process.platform === 'darwin' || process.platform === 'win32'
+    ? real.toLowerCase()
+    : real;
 }
 
 /**

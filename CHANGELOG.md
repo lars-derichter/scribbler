@@ -79,6 +79,8 @@ and this project adheres to
   commands no longer hit the outline's scribble while you work in another.
 - **An export** reads the outline and the scribbles at one moment, so an outline
   change while it runs no longer mixes the old outline with the new files.
+- **Two exports to the same file** run one after the other, so the markdown and
+  the document pandoc makes from it come from the same export.
 
 ## [0.1.0] - 2026-12-07
 

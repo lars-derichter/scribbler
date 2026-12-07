@@ -13,6 +13,7 @@ import {
   read,
   removeFolder,
   type TestApi,
+  waitFor,
 } from '../helpers';
 
 suite('Export', () => {
@@ -611,6 +612,56 @@ suite('Export', () => {
         'book.docx',
         'book.md',
       ]);
+    });
+
+    test('two exports to the same output publish one after the other', async function () {
+      if (process.platform === 'win32') {
+        this.skip();
+      }
+      // A pandoc that copies its input to -o, taking its time over an input
+      // that says SLOW: it reads the input first, leaves pandoc.slow and
+      // waits.
+      const fake = path.join(
+        fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-pandoc-')),
+        'pandoc',
+      );
+      fs.writeFileSync(
+        fake,
+        [
+          '#!/bin/sh',
+          'out=; in=',
+          'while [ $# -gt 0 ]; do',
+          '  case "$1" in -o) out="$2"; shift ;; *.md) in="$1" ;; esac',
+          '  shift',
+          'done',
+          'text=$(cat "$in")',
+          'case "$text" in *SLOW*) touch "$0.slow"; sleep 3 ;; esac',
+          'printf \'%s\' "$text" > "$out"',
+          '',
+        ].join('\n'),
+        { mode: 0o755 },
+      );
+      await setPandoc(fake);
+      clearBuild();
+      const storm = file('draft', 'the-storm.md');
+      const before = read(storm);
+      const book = file('build', 'book.md');
+      try {
+        fs.writeFileSync(storm, before.replace('Three days', 'SLOW days'));
+        api.prompter.queue('preset:Book docx');
+        const first = run('export');
+        // The first pandoc has read the SLOW markdown and waits.
+        await waitFor(() => fs.existsSync(`${fake}.slow`));
+        fs.writeFileSync(storm, before);
+        await exportWith('preset:Book docx');
+        await first;
+        const markdown = read(book);
+        assert.ok(!markdown.includes('SLOW'), 'the later export is published');
+        assert.equal(read(file('build', 'book.docx')), markdown.trimEnd());
+      } finally {
+        fs.writeFileSync(storm, before);
+        fs.rmSync(path.dirname(fake), { recursive: true, force: true });
+      }
     });
 
     test("pandoc's standard output is logged as a size, not as text", async function () {
