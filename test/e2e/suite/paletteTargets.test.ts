@@ -7,6 +7,7 @@ import {
   copyFixture,
   findNode,
   getApi,
+  projectAt,
   read,
   removeFolder,
   type TestApi,
@@ -98,6 +99,26 @@ suite('Palette commands follow the surface used last', () => {
     await setStatus('draft');
     assert.match(scene(1), /^status: draft$/m);
     assert.match(scene(2), /^status: final$/m);
+  });
+
+  test("the outline's toolbar acts on the outline", async () => {
+    await api.select(dir, 'sc1');
+    await openScene(3);
+    // What the toolbar's + runs: a view/title command gets no argument.
+    api.prompter.queue('From the Toolbar');
+    await vscode.commands.executeCommand('scribbler.outline.newScribble');
+    await api.idle();
+    const children = (id: string) =>
+      projectAt(api, dir)
+        ?.sections.find((section) => section.id === 'draft')
+        ?.children.find((node) => node.id === id)
+        ?.children.map((node) => node.file);
+    assert.deepEqual(children('ch1'), [
+      'scene-1.md',
+      'from-the-toolbar.md',
+      'scene-2.md',
+    ]);
+    assert.deepEqual(children('ch2'), ['scene-3.md']);
   });
 
   test('the outline keys keep acting on the outline', async () => {

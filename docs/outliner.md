@@ -253,5 +253,11 @@ in it, and the palette acts on that scribble. Which commands the palette offers
 follows the same rule. The outline's own keys and its context menu always act on
 the outline's selection.
 
+The buttons in the outline's title bar count as working in the outline: **New
+Scribble…** (+) adds the scribble after the one selected in the outline, **Add
+Section…** and the **…** menu's **Open Project File** and **Edit Export
+Presets** use the project of the outline's selection. With nothing selected in
+the outline, they use the scribble in the active editor.
+
 If the outline ever looks out of date, click **Refresh Scribbler View** in the
 view's title bar to read every file again.

@@ -21,6 +21,11 @@ export const OUTLINE_VIEW = 'scribbler.outline';
  * selection only.
  */
 export const OUTLINE_KEY = 'outlineKey';
+/**
+ * The argument of the outline's toolbar buttons (`scribbler.outline.*`): its
+ * view/title commands get none of their own.
+ */
+export const OUTLINE_TOOLBAR = 'outlineToolbar';
 
 export class OutlineView implements vscode.Disposable {
   readonly provider: OutlineProvider;
@@ -194,14 +199,16 @@ export class OutlineView implements vscode.Disposable {
    * The elements a command acts on. Context menus pass the clicked element
    * and the selection. The outline's own keys pass `OUTLINE_KEY` and act on
    * the visible selection only: with nothing selected they act on nothing,
-   * never on the editor the writer happens to have open. Both count as
-   * using the outline. The palette passes nothing: it acts where the writer
+   * never on the editor the writer happens to have open. The toolbar passes
+   * `OUTLINE_TOOLBAR`: the visible selection, else the active editor's
+   * scribble. All three count as using the outline. The palette passes
+   * nothing: it acts where the writer
    * worked last, the visible selection or the active editor's scribble,
    * else on whichever of the two there is. A selection in a hidden outline
    * is never a target: it may be a scribble the writer left long ago.
    */
   targets(arg?: unknown, args?: unknown): OutlineElement[] {
-    if (isElement(arg) || arg === OUTLINE_KEY) {
+    if (isElement(arg) || arg === OUTLINE_KEY || arg === OUTLINE_TOOLBAR) {
       this.useOutline();
     }
     if (isElement(arg)) {
@@ -215,6 +222,9 @@ export class OutlineView implements vscode.Disposable {
       return [...visible];
     }
     const active = this.activeScribble();
+    if (arg === OUTLINE_TOOLBAR) {
+      return visible.length > 0 ? [...visible] : active ? [active] : [];
+    }
     if (this.surface === 'editor' && active) {
       return [active];
     }

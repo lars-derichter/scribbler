@@ -297,6 +297,29 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.outline.newScribble",
+        "title": "New Scribble…",
+        "category": "Scribbler",
+        "icon": "$(add)"
+      },
+      {
+        "command": "scribbler.outline.addSection",
+        "title": "Add Section…",
+        "category": "Scribbler",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "scribbler.outline.openManifest",
+        "title": "Open Project File (scribbler.yaml)",
+        "category": "Scribbler",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "scribbler.outline.editExportPresets",
+        "title": "Edit Export Presets",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.openScroll",
         "title": "Open as Scroll",
         "category": "Scribbler",
@@ -841,16 +864,32 @@
         {
           "command": "scribbler.hello",
           "when": "false"
+        },
+        {
+          "command": "scribbler.outline.newScribble",
+          "when": "false"
+        },
+        {
+          "command": "scribbler.outline.addSection",
+          "when": "false"
+        },
+        {
+          "command": "scribbler.outline.openManifest",
+          "when": "false"
+        },
+        {
+          "command": "scribbler.outline.editExportPresets",
+          "when": "false"
         }
       ],
       "view/title": [
         {
-          "command": "scribbler.newScribble",
+          "command": "scribbler.outline.newScribble",
           "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "navigation@1"
         },
         {
-          "command": "scribbler.addSection",
+          "command": "scribbler.outline.addSection",
           "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "navigation@2"
         },
@@ -870,12 +909,12 @@
           "group": "1_import"
         },
         {
-          "command": "scribbler.openManifest",
+          "command": "scribbler.outline.openManifest",
           "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "2_manifest"
         },
         {
-          "command": "scribbler.editExportPresets",
+          "command": "scribbler.outline.editExportPresets",
           "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "2_manifest"
         },

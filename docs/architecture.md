@@ -122,17 +122,20 @@ offer.
 ## Commands, selection and context keys
 
 A command run from a menu gets its target as an argument; the outline's keys
-pass `outlineKey` and act on the visible selection. Run from the palette without
-an argument, `OutlineView.targets()` acts on the surface the writer used last:
-the outline (a selection change, an outline key, a context menu) or a text
-editor on a project file (a new active editor that is not the selected scribble,
-a cursor moved by keyboard or mouse). The outline's selection counts only while
-the outline is visible, so a command never acts on a selection the writer cannot
-see; with only one of the two available, that one counts. The
-`scribbler.selection.*` context keys follow the same rule: they describe the
-visible selection, or nothing while the palette acts on the editor's scribble.
-`scribbler.outlineSelection.*` always describe the visible selection, for the
-outline's keybindings and context menu.
+pass `outlineKey` and act on the visible selection. The outline's title bar has
+commands of its own (`scribbler.outline.*`, hidden from the palette) that pass
+`outlineToolbar`: the visible selection, else the active editor's scribble; a
+view/title command would get no argument and follow the palette rule. All three
+count as using the outline. Run from the palette without an argument,
+`OutlineView.targets()` acts on the surface the writer used last: the outline (a
+selection change, an outline key, a context menu) or a text editor on a project
+file (a new active editor that is not the selected scribble, a cursor moved by
+keyboard or mouse). The outline's selection counts only while the outline is
+visible, so a command never acts on a selection the writer cannot see; with only
+one of the two available, that one counts. The `scribbler.selection.*` context
+keys follow the same rule: they describe the visible selection, or nothing while
+the palette acts on the editor's scribble. `scribbler.outlineSelection.*` always
+describe the visible selection, for the outline's keybindings and context menu.
 
 Context keys the extension sets, for `when` clauses in `package.json`:
 `scribbler.ready` (activated), `scribbler.hasProject`,
