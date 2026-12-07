@@ -87,6 +87,8 @@ the e2e tsconfig does not include `src/`. Change both together.
   button of the newest message that has it and waits for its action.
 - `importLimits(limits)`: lowers the import's read limits (`IMPORT_LIMITS`) so a
   test can hit one without thousands of files; `undefined` resets them.
+- `log()`: every line written to the **Scribbler** output channel, as
+  `level: text` (`info: Pandoc finished`).
 - `lastExport()`: the output path and compile result (markdown, stats, warnings)
   of the last export.
 - `prompter`: a `QueuedPrompter` that replaces input boxes, confirmations and

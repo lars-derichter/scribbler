@@ -64,6 +64,8 @@ and this project adheres to
   during the download.
 - **Save as Preset…** appears only for an export a preset can run again, so a
   saved preset no longer fails on its next run because of its output path.
+- **The output channel** no longer holds the whole document when a pandoc step
+  writes to standard output, only its size in bytes.
 
 ## [0.1.0] - 2026-12-07
 

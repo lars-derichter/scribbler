@@ -95,6 +95,8 @@ export interface TestApi {
   pressMessageButton(title: string): Promise<void>;
   /** The output path and compile result of the last export. */
   lastExport(): { output: string; result: unknown } | undefined;
+  /** Every line written to the Scribbler output channel, as `level: text`. */
+  log(): string[];
   /** Waits until pending loads and reloads have finished. */
   idle(): Promise<void>;
   /** How often the model fired a whole change and a words-only change. */
@@ -193,6 +195,35 @@ export interface TestApi {
   };
 }
 
+/** The lines written to a `recordingLog`, for e2e assertions. */
+export const logLines: string[] = [];
+
+/**
+ * The output channel with every line it gets also kept in `logLines`, as
+ * `info: text`: tests read what a user would find there.
+ */
+export function recordingLog(
+  channel: vscode.LogOutputChannel,
+): vscode.LogOutputChannel {
+  const levels = new Set(['trace', 'debug', 'info', 'warn', 'error']);
+  return new Proxy(channel, {
+    get(target, property, receiver) {
+      const value: unknown = Reflect.get(target, property, receiver);
+      if (typeof property !== 'string' || typeof value !== 'function') {
+        return value;
+      }
+      const method = value as (...args: unknown[]) => unknown;
+      if (levels.has(property)) {
+        return (message: unknown, ...rest: unknown[]) => {
+          logLines.push(`${property}: ${String(message)}`);
+          return method.call(target, message, ...rest);
+        };
+      }
+      return method.bind(target);
+    },
+  });
+}
+
 export function createTestApi(
   parts: {
     manager: ProjectManager;
@@ -286,6 +317,7 @@ export function createTestApi(
     pressMessageButton,
     lastExport: () =>
       exportOutcomes.last && structuredClone(exportOutcomes.last),
+    log: () => [...logLines],
     idle,
     changes: () => ({ ...changes }),
     projects: () => manager.list().map(plainProject),

@@ -68,3 +68,7 @@ exports:
     select: [draft]
     output: build/log.md
     pandoc: { args: [-so, build/log.html, --log=.git/pandoc.json] }
+  - name: Pandoc to standard output
+    select: [draft]
+    output: build/stdout.md
+    pandoc: { args: [-t, plain] }

@@ -9,8 +9,8 @@ export type PandocResult =
 
 /**
  * Runs pandoc with `execFile`: no shell, so arguments are never parsed or
- * expanded. Its standard error goes to `log` line by line. Cancelling
- * kills the process.
+ * expanded. Its standard error goes to `log` line by line; of its standard
+ * output only the size. Cancelling kills the process.
  */
 export function runPandoc(options: {
   executable: string;
@@ -33,8 +33,11 @@ export function runPandoc(options: {
             log.warn(`pandoc: ${line}`);
           }
         }
-        if (`${stdout}`.trim() !== '') {
-          log.info(`pandoc wrote to standard output:\n${stdout}`);
+        // Without -o, standard output is the converted manuscript: the log
+        // (which writers copy into bug reports) gets only its size.
+        const bytes = Buffer.byteLength(`${stdout}`, 'utf8');
+        if (bytes > 0) {
+          log.info(`pandoc wrote ${bytes} bytes to standard output`);
         }
         if (cancelled) {
           resolve({ kind: 'cancelled' });

@@ -104,6 +104,8 @@ export interface TestApi {
   };
   messages: { level: string; text: string; actions?: string[] }[];
   pressMessageButton(title: string): Promise<void>;
+  /** Every line written to the Scribbler output channel, as `level: text`. */
+  log(): string[];
   lastExport():
     | {
         output: string;

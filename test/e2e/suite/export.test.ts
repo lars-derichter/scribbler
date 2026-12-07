@@ -587,6 +587,29 @@ suite('Export', () => {
       ]);
     });
 
+    test("pandoc's standard output is logged as a size, not as text", async function () {
+      if (process.platform === 'win32') {
+        this.skip();
+      }
+      const fake = path.join(
+        fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-pandoc-')),
+        'pandoc',
+      );
+      fs.writeFileSync(fake, "#!/bin/sh\nprintf 'The manuscript itself'\n", {
+        mode: 0o755,
+      });
+      await setPandoc(fake);
+      const before = api.log().length;
+      await exportWith('preset:Pandoc to standard output');
+      const lines = api.log().slice(before);
+      assert.ok(
+        lines.includes('info: pandoc wrote 21 bytes to standard output'),
+        lines.join('\n'),
+      );
+      assert.ok(!lines.some((line) => line.includes('manuscript itself')));
+      fs.rmSync(path.dirname(fake), { recursive: true, force: true });
+    });
+
     test('a missing pandoc says how to fix it', async () => {
       await setPandoc(path.join(dir, 'no-such-pandoc'));
       clearBuild();

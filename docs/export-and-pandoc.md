@@ -214,7 +214,9 @@ in the project folder: the exported file first, then the `args` as written, each
 list item one argument. No shell is involved, so spaces, quotes and `*` in an
 argument reach pandoc as they are. A notification shows the progress; cancel it
 to stop pandoc. The full command line and pandoc's messages go to the
-**Scribbler** output channel.
+**Scribbler** output channel. A step without `-o` makes pandoc write the
+document to its standard output; the output channel then says only how many
+bytes it wrote, so your text never ends up in the log.
 
 Before pandoc runs, Scribbler checks every file and folder the arguments make it
 write:

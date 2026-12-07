@@ -42,7 +42,7 @@ import { UndoStore } from './project/undo';
 import { QueuedPrompter, windowPrompter } from './prompts';
 import type { Services } from './services';
 import { SessionTracker, WordCountStatusBar } from './statusBar';
-import { createTestApi, type TestApi } from './testApi';
+import { createTestApi, recordingLog, type TestApi } from './testApi';
 
 export async function activate(
   context: vscode.ExtensionContext,
@@ -54,7 +54,10 @@ export async function activate(
   const outline = new OutlineView(manager, testMode);
   // One output channel for the whole extension: export results, refused
   // Inspector messages.
-  const log = vscode.window.createOutputChannel('Scribbler', { log: true });
+  const channel = vscode.window.createOutputChannel('Scribbler', {
+    log: true,
+  });
+  const log = testMode ? recordingLog(channel) : channel;
   const git = new GitFeature(
     manager,
     gitHost(log, testMode ? TEST_GIT_ENV : []),
