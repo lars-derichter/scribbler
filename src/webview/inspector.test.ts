@@ -202,6 +202,20 @@ describe('Inspector selects', () => {
     expect(sent()).toEqual([]);
   });
 
+  it('drop a keyboard choice when the selection changes', () => {
+    status().focus();
+    arrowTo(status(), 'final');
+    // Another scribble with the same status: the select looks the same.
+    push(scribbles({ ids: ['b'] }));
+    expect(status().value).toBe('todo');
+    status().blur();
+    expect(sent()).toEqual([]);
+    // Not browsing any more: a change without a key is a choice.
+    status().value = 'draft';
+    status().dispatchEvent(new Event('change', { bubbles: true }));
+    expect(sent()).toEqual([setStatus(['b'], 'draft')]);
+  });
+
   it('are off, with every other control, when nothing may change', async () => {
     await load(
       scribbles({

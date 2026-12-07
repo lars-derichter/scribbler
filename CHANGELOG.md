@@ -45,6 +45,9 @@ and this project adheres to
 
 ### Fixed
 
+- **The Inspector's selects** drop a value you moved to with the keys but did
+  not choose when the selection changes, instead of writing it to the newly
+  selected scribbles when you leave the select.
 - **Save as Preset…** checks the output as a run of the preset would, links
   resolved, so it no longer saves a preset that would be refused when it runs.
 - **Delete Section** checks the links on the way to an empty section folder

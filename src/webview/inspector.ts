@@ -238,14 +238,14 @@ function renderScribbles(next: ScribblesState, sameSelection: boolean): void {
   fields.synopsis.placeholder = next.synopsis === null ? 'Mixed' : '';
   grow(fields.synopsis);
 
-  renderSelect(fields.status, fields.statusNote, next.status);
+  renderSelect(fields.status, fields.statusNote, next.status, sameSelection);
   fields.statusIcon.className = `codicon codicon-${next.status.icon ?? 'blank'}`;
-  renderSelect(fields.label, fields.labelNote, next.label);
+  renderSelect(fields.label, fields.labelNote, next.label, sameSelection);
   fields.labelSwatch.hidden = next.label.color === undefined;
   fields.labelSwatch.style.backgroundColor = next.label.color
     ? themeColor(next.label.color)
     : '';
-  renderSelect(fields.include, fields.includeNote, next.include);
+  renderSelect(fields.include, fields.includeNote, next.include, sameSelection);
 
   if (!sameSelection) {
     resetTarget(fields.target, fields.targetError, next.target);
@@ -273,19 +273,29 @@ const drawn = new WeakMap<HTMLSelectElement, string>();
  */
 const sent = new WeakMap<HTMLSelectElement, string>();
 
+/**
+ * Selects the writer is moving through with keys that change the value
+ * without choosing it (see the select handlers below).
+ */
+const browsing = new Set<HTMLSelectElement>();
+
 function renderSelect(
   select: HTMLSelectElement,
   note: HTMLElement,
   field: SelectField,
+  sameSelection: boolean,
 ): void {
   // Every pause in typing pushes a new state for the word count; rebuilding
-  // unchanged options would also close a select the writer has open.
+  // unchanged options would also close a select the writer has open. Another
+  // selection always draws: a value the keys moved to belongs to the
+  // scribbles that were selected, and must not be written to the new ones.
   const key = JSON.stringify(field);
-  if (drawn.get(select) === key) {
+  if (sameSelection && drawn.get(select) === key) {
     return;
   }
   drawn.set(select, key);
   sent.delete(select);
+  browsing.delete(select);
   const options = field.options.map(({ value, label }) => {
     const option = document.createElement('option');
     option.value = value;
@@ -491,12 +501,10 @@ for (const [select, field] of [
   [fields.label, 'label'],
   [fields.include, 'include'],
 ] as const) {
-  /** True after a key that moves through the options. */
-  let browsing = false;
   const current = () =>
     state.kind === 'scribbles' ? (state[field].value ?? MIXED) : MIXED;
   const commit = () => {
-    browsing = false;
+    browsing.delete(select);
     const value = select.value;
     if (value === MIXED || value === current() || value === sent.get(select)) {
       return;
@@ -507,21 +515,21 @@ for (const [select, field] of [
     setMeta(field, value === INHERIT_VALUE ? null : value);
   };
   select.addEventListener('pointerdown', () => {
-    browsing = false;
+    browsing.delete(select);
   });
   select.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();
       commit();
     } else if (event.key === 'Escape') {
-      browsing = false;
+      browsing.delete(select);
       select.value = current();
     } else if (event.key !== 'Tab') {
-      browsing = true;
+      browsing.add(select);
     }
   });
   select.addEventListener('change', () => {
-    if (!browsing) {
+    if (!browsing.has(select)) {
       commit();
     }
   });
