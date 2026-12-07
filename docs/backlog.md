@@ -162,3 +162,51 @@ Scrivener calls its outliner the Binder, and writers coming from Scrivener look
 for that name. The view is called "Outline" now, which also collides with VS
 Code's own Outline view in the Explorer. For v0.1.0 the name stays "Outline";
 the choice is for Lars.
+
+## Public repository and Marketplace
+
+- **Status:** decided, later
+- **Raised:** 2026-12-07, in the M10 QC review
+
+The repository is private, so for anyone without access the documentation links
+in the extension (the welcome views, the README in the Extensions view) give a
+404, and the GitHub release can't be downloaded. v0.1.0 ships that way, for
+Lars's own use. Lars wants to try the extension in real life before it goes
+further:
+
+> You do not publish in vscode marketplace yet? I would like to wait until I
+> have tried the extension in real life.
+
+Before going public: make the repository public (the process log in
+`docs/proces/` becomes public with it) or bundle the docs in the VSIX and open
+them with the markdown preview, uncomment the README screenshots, and decide on
+Marketplace publishing (`vsce publish`, a publisher account and a token in the
+release workflow) and Open VSX.
+
+## Follow-ups from M10
+
+- **Status:** idea
+- **Raised:** 2026-12-07, by the M10 implementation agent and QC reviewer
+
+- **E2E tests that don't need window focus.** The Merge and Inspector
+  multi-select tests use `list.expandSelectionDown`, and the auto-rename tests
+  depend on focus-driven saves. They fail when someone works at the Mac while
+  the suite runs. Selecting through the API would make them reliable locally.
+- **Hide Undo when there is nothing to undo.** A context key for the undo store,
+  so the palette hides _Undo Last Split, Merge or Import_ instead of showing it
+  and saying there is nothing to undo.
+- **Inspector selects write on every arrow key.** On Windows and Linux, arrowing
+  through a closed `<select>` fires `change`, so status, label and include are
+  written to the front matter for each value passed.
+- **Outer repository question every session.** Only a yes is stored; a no is
+  asked again next time. Storing "not now" for the session or a "don't ask
+  again" would be calmer.
+- **Stale selection with `followActiveEditor: false`.** The visible selection
+  then stays where it was and still wins over the active editor for palette
+  commands.
+- **AltGr on Windows layouts.** Ctrl+Alt+N and Ctrl+Alt+K are AltGr+N and
+  AltGr+K, which type letters on some layouts (Polish AltGr+N is ń). The focus
+  scope keeps editors safe; the outline keys could still surprise.
+- **actionlint in CI**, so a broken workflow fails on push instead of on the
+  first tag.
+- **Windows in CI** for the unit tests. Windows has never been tested.
