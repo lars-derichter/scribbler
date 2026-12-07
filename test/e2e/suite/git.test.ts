@@ -76,6 +76,85 @@ suite('Save points: starting a history', () => {
   });
 });
 
+suite('Save points: a name and email for git', () => {
+  let api: TestApi;
+  let dir: string;
+  // The test run's own git config (see .vscode-test.mjs), never the
+  // developer's: put back as it was after each test.
+  const globalConfig = process.env.GIT_CONFIG_GLOBAL ?? '';
+  let saved = '';
+  const key = () => vscode.Uri.file(dir).toString();
+  const lastMessage = () => api.messages[api.messages.length - 1];
+  const forgetIdentity = () =>
+    fs.writeFileSync(globalConfig, saved.replace(/\[user\][^[]*/, ''));
+
+  suiteSetup(async () => {
+    assert.ok(globalConfig, 'GIT_CONFIG_GLOBAL is not set');
+    saved = read(globalConfig);
+    api = await getApi();
+    dir = copyFixture('basic');
+    await addFolder(dir);
+    await api.idle();
+  });
+
+  teardown(() => {
+    fs.writeFileSync(globalConfig, saved);
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('Start Tracking History asks for them, for this project only', async () => {
+    forgetIdentity();
+    await waitFor(() => api.git.state(dir)?.kind === 'noRepo');
+    await vscode.commands.executeCommand(
+      'scribbles.startTrackingHistory',
+      key(),
+    );
+    assert.equal(
+      lastMessage()?.text,
+      "Save points carry your name and email, and git on this computer doesn't know them yet.",
+    );
+    assert.deepEqual(lastMessage()?.actions, [
+      'Enter Name and Email…',
+      'How to Set Them',
+    ]);
+    assert.equal(fs.existsSync(path.join(dir, '.git')), false);
+
+    api.prompter.queue('Anna Writer', 'anna@example.com', 'repository');
+    await api.pressMessageButton('Enter Name and Email…');
+    await api.idle();
+    assert.equal(api.prompter.pending(), 0);
+    assert.equal(
+      git(dir, 'log', '--format=%an <%ae> %s'),
+      'Anna Writer <anna@example.com> Start',
+    );
+    assert.equal(git(dir, 'config', '--local', 'user.name'), 'Anna Writer');
+    assert.doesNotMatch(read(globalConfig), /Anna/);
+  });
+
+  test('Create Save Point asks for them, for every project, and goes on', async () => {
+    git(dir, 'config', '--local', '--unset', 'user.name');
+    git(dir, 'config', '--local', '--unset', 'user.email');
+    forgetIdentity();
+    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    assert.equal(lastMessage()?.actions?.[0], 'Enter Name and Email…');
+
+    api.prompter.queue('Bo Writer', 'bo@example.com', 'global', 'Second', '');
+    await api.pressMessageButton('Enter Name and Email…');
+    await api.idle();
+    assert.equal(api.prompter.pending(), 0);
+    assert.equal(
+      git(dir, 'log', '-1', '--format=%an <%ae> %s'),
+      'Bo Writer <bo@example.com> Second',
+    );
+    assert.match(read(globalConfig), /name = Bo Writer/);
+    assert.match(read(globalConfig), /email = bo@example.com/);
+  });
+});
+
 suite('Save points: a project inside a larger repository', () => {
   let api: TestApi;
   let repo: string;

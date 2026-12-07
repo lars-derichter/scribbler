@@ -40,7 +40,7 @@ export function autosavePause(input: AutosaveInput): string | undefined {
     case undefined:
       return undefined;
     case 'noIdentity':
-      return 'Autosave is paused: set your name and email for git first.';
+      return "Autosave is paused: git doesn't know your name and email yet. Create a save point to enter them.";
     case 'detached':
       return "Autosave is paused: the project's history is showing an earlier version.";
     case 'inProgress':

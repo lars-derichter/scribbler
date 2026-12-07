@@ -53,6 +53,33 @@ export const HISTORY_LIMIT = 1000;
 export const IDENTITY_HELP_URL =
   'https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup#_your_identity';
 
+/** The name and email git puts on save points. */
+export interface Identity {
+  name: string;
+  email: string;
+}
+
+/**
+ * Why a name for save points is refused, or undefined when git takes it.
+ * Git refuses `<`, `>` and line breaks in a name.
+ */
+export function identityNameProblem(name: string): string | undefined {
+  if (name.trim() === '') {
+    return 'Enter your name.';
+  }
+  return /[<>\r\n]/.test(name)
+    ? 'A name cannot hold < or > or a line break.'
+    : undefined;
+}
+
+/** Why an email for save points is refused, or undefined when it is fine. */
+export function identityEmailProblem(email: string): string | undefined {
+  const trimmed = email.trim();
+  return /^[^\s<>@]+@[^\s<>@]+$/.test(trimmed)
+    ? undefined
+    : 'Enter an email address, such as anna@example.com.';
+}
+
 /** What the git core needs from its host besides the runner. */
 export interface GitHost {
   run: GitRunner;
@@ -143,7 +170,8 @@ export const REFUSALS = {
     "The project's history is showing an earlier version right now, so Scribbles won't make or restore save points. Go back to the latest version with your git tool first; Scribbles changed nothing.",
   inProgress:
     'Another git tool is in the middle of combining changes in this project. Finish or cancel that first; Scribbles changed nothing.',
-  noIdentity: 'Set your name and email for git first.',
+  noIdentity:
+    "Save points carry your name and email, and git on this computer doesn't know them yet.",
   moved:
     "The project's history changed while Scribbles was saving, so nothing was changed. Try again.",
   unbornHead: 'This project has no save points yet.',
@@ -1165,18 +1193,46 @@ export class GitProject {
   // Starting a history
 
   /**
-   * Starts a repository in the project folder and makes the first save
-   * point. Refused inside an existing repository, and before anything is
-   * written when git has no name and email.
+   * Starts a repository in the project folder. Refused inside an existing
+   * repository, and before anything is written when git has no name and
+   * email, unless `identity` gives the ones to write into the new
+   * repository's own config.
    */
-  async init(): Promise<void> {
+  async init(identity?: Identity): Promise<void> {
     if (await this.locate()) {
       throw new GitRefusal('alreadyRepo', REFUSALS.alreadyRepo);
     }
-    if (!(await this.hasIdentity())) {
+    if (!identity && !(await this.hasIdentity())) {
       throw new GitRefusal('noIdentity', REFUSALS.noIdentity);
     }
     await this.git(['init', '-q']);
+    if (identity) {
+      await this.setIdentity(identity, 'repository');
+    }
+  }
+
+  /**
+   * Tells git the name and email for save points: in the writer's own git
+   * config (`global`, every repository on this computer) or in the config
+   * of the project's repository only. Only ever called on the writer's
+   * explicit choice.
+   */
+  async setIdentity(
+    identity: Identity,
+    scope: 'global' | 'repository',
+  ): Promise<void> {
+    const problem =
+      identityNameProblem(identity.name) ??
+      identityEmailProblem(identity.email);
+    if (problem) {
+      throw new Error(problem);
+    }
+    if (scope === 'repository') {
+      await this.requireRepo();
+    }
+    const where = scope === 'global' ? '--global' : '--local';
+    await this.git(['config', where, 'user.name', identity.name.trim()]);
+    await this.git(['config', where, 'user.email', identity.email.trim()]);
   }
 
   // ---------------------------------------------------------------------

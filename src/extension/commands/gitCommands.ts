@@ -5,6 +5,7 @@ import {
   GIT_DOWNLOAD_URL,
   showOutputAction,
 } from '../git/gitErrors';
+import { type ChosenIdentity, noIdentityError } from '../git/identity';
 import type { ProjectGit } from '../git/projectGit';
 import { showInfo, UserError } from '../notify';
 import type { Project } from '../project/project';
@@ -120,9 +121,16 @@ function notReady(services: Services, git: ProjectGit): UserError {
 /**
  * Start Tracking History: a new repository in the project folder, a
  * `.gitignore` when there is none, and a first save point "Start". Never
- * inside an existing repository.
+ * inside an existing repository. When git doesn't know the writer's name
+ * and email, asks for them first; `identity` is what the writer entered,
+ * for this project only when its scope says so (the new repository's own
+ * config, written right after `git init`).
  */
-async function startTracking(services: Services, arg: unknown): Promise<void> {
+async function startTracking(
+  services: Services,
+  arg: unknown,
+  identity?: ChosenIdentity,
+): Promise<void> {
   const project = await gitProject(services, arg);
   const git = services.git.get(project);
   if (!git) {
@@ -136,6 +144,16 @@ async function startTracking(services: Services, arg: unknown): Promise<void> {
   if (git.state.kind !== 'noRepo') {
     throw notReady(services, git);
   }
+  if (!identity && !(await git.core.hasIdentity().catch(() => true))) {
+    throw noIdentityError(services, async (chosen) => {
+      if (chosen.scope === 'global') {
+        await git.core.setIdentity(chosen, 'global');
+        return startTracking(services, project.key);
+      }
+      return startTracking(services, project.key, chosen);
+    });
+  }
+  const ownIdentity = identity?.scope === 'repository' ? identity : undefined;
   await withGitErrors(
     services.log,
     {
@@ -144,7 +162,7 @@ async function startTracking(services: Services, arg: unknown): Promise<void> {
     },
     () =>
       git.write(async (core) => {
-        await core.init();
+        await core.init(ownIdentity);
         const ignore = vscode.Uri.joinPath(project.folder.uri, '.gitignore');
         if (!(await exists(ignore))) {
           await writeNewFile(ignore, GITIGNORE, project.folder.uri);

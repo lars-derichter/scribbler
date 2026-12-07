@@ -2,7 +2,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GitProject, REFUSALS } from './project';
+import {
+  GitProject,
+  identityEmailProblem,
+  identityNameProblem,
+  REFUSALS,
+} from './project';
 import { type GitRunner, GitRefusal, GitSpawnError } from './runner';
 import {
   cleanup,
@@ -537,7 +542,7 @@ describe('preconditions', () => {
     writeFileSync(book('draft/one.md'), 'a\n');
     const error = await refusal(project.autosave());
     expect(error.reason).toBe('noIdentity');
-    expect(error.message).toBe('Set your name and email for git first.');
+    expect(error.message).toBe(REFUSALS.noIdentity);
     expect(subjects()).toEqual(['First']);
   });
 
@@ -999,6 +1004,79 @@ describe('starting a history', () => {
     );
     expect((await refusal(project.init())).reason).toBe('noIdentity');
     expect(existsSync(join(root, '.git'))).toBe(false);
+  });
+
+  it('starts with a name and email of its own when given one', async () => {
+    const project = new GitProject(
+      nodeHost(
+        nodeRunner({
+          GIT_CONFIG_GLOBAL: '/dev/null',
+          GIT_CONFIG_NOSYSTEM: '1',
+        }),
+      ),
+      root,
+    );
+    writeFileSync(join(root, 'scribbles.yaml'), manifest([]));
+    await project.init({ name: ' Anna ', email: 'anna@example.com' });
+    expect(git(root, 'config', '--local', 'user.name')).toBe('Anna');
+    expect(await project.hasIdentity()).toBe(true);
+    await project.savePoint('Start', '');
+    expect(git(root, 'log', '-1', '--format=%an <%ae>')).toBe(
+      'Anna <anna@example.com>',
+    );
+  });
+});
+
+describe('the name and email for save points', () => {
+  it('writes them to the global config or to the repository', async () => {
+    const globalConfig = join(root, 'global.gitconfig');
+    writeFileSync(globalConfig, '');
+    const run = nodeRunner({
+      GIT_CONFIG_GLOBAL: globalConfig,
+      GIT_CONFIG_NOSYSTEM: '1',
+    });
+    const project = await novelInCode(run);
+    await project.setIdentity(
+      { name: 'Anna', email: 'anna@example.com' },
+      'global',
+    );
+    expect(read(globalConfig)).toMatch(/name = Anna/);
+    expect(read(globalConfig)).toMatch(/email = anna@example.com/);
+
+    writeFileSync(globalConfig, '');
+    expect(await project.hasIdentity()).toBe(false);
+    await project.setIdentity(
+      { name: 'Bo', email: 'bo@example.com' },
+      'repository',
+    );
+    expect(read(globalConfig)).toBe('');
+    expect(git(root, 'config', '--local', 'user.email')).toBe('bo@example.com');
+    expect(await project.hasIdentity()).toBe(true);
+  });
+
+  it('needs a repository for a repository identity, and a valid one', async () => {
+    const project = new GitProject(nodeHost(nodeRunner()), root);
+    expect(
+      (
+        await refusal(
+          project.setIdentity({ name: 'A', email: 'a@b.c' }, 'repository'),
+        )
+      ).reason,
+    ).toBe('notRepo');
+    await expect(
+      project.setIdentity({ name: 'A', email: 'nope' }, 'global'),
+    ).rejects.toThrow(/email address/);
+  });
+
+  it('checks names and emails as git would take them', () => {
+    expect(identityNameProblem("Anna O'Brien")).toBeUndefined();
+    expect(identityNameProblem('  ')).toMatch(/Enter your name/);
+    expect(identityNameProblem('Anna <a>')).toMatch(/</);
+    expect(identityNameProblem('Anna\nB')).toMatch(/line break/);
+    expect(identityEmailProblem(' anna@example.com ')).toBeUndefined();
+    expect(identityEmailProblem('anna')).toMatch(/email address/);
+    expect(identityEmailProblem('an na@example.com')).toMatch(/email/);
+    expect(identityEmailProblem('<a@b>')).toMatch(/email/);
   });
 });
 

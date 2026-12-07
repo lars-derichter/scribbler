@@ -20,9 +20,23 @@ The command is also in the Command Palette: **Scribbles: Start Tracking
 History**.
 
 Save points need git on your computer. If Scribbles can't find it, the view says
-so, with a link to download it. Scribbles also needs a name and email to put on
-your save points; if git doesn't have one yet, Scribbles tells you how to set
-them.
+so, with a link to download it.
+
+Every save point carries your name and email. A git that was just installed
+doesn't know them yet, so the first time you turn on save points or make a save
+point, Scribbles asks: click **Enter Name and Email…**, type your name and your
+email, and choose where git keeps them:
+
+- **Use for all projects on this computer** (recommended) writes them to your
+  own git settings, the ones every git repository on this computer uses. You
+  never have to enter them again.
+- **Only this project** writes them to this project's history settings, so each
+  new project asks again.
+
+Scribbles never changes your git settings without that choice. Your email stays
+on this computer unless you send save points to a server (see
+[Working on two computers](#working-on-two-computers)). **How to Set Them**
+explains how to set them with git yourself instead.
 
 ### A project inside a larger repository
 
@@ -99,7 +113,7 @@ The status bar shows when the project was last saved in its history, for example
 `Saved 4 min ago`. Hover over it to see your last save point, whether there are
 changes that are not in the history yet, and whether autosave runs. When
 autosave can't run, for example because git doesn't know your name and email
-yet, it pauses and the tooltip says why.
+yet, it pauses and the tooltip says why. Make a save point to enter them.
 
 In a project inside a repository that Scribbles did not start, autosave waits
 until you make your first save point there, so Scribbles never adds history to a

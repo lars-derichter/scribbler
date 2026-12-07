@@ -9,6 +9,7 @@ import { REFUSALS } from '../../core/git/project';
 import { changedFiles, showChanges } from '../git/changesEditor';
 import { entryLabel, findEntry, previousOf } from '../git/entries';
 import { withGitErrors } from '../git/gitErrors';
+import { requireIdentity } from '../git/identity';
 import type { ProjectGit } from '../git/projectGit';
 import { showInfo, showStatus, UserError } from '../notify';
 import type { Project } from '../project/project';
@@ -202,6 +203,7 @@ async function undoLastSavePoint(
 ): Promise<void> {
   const project = await gitProject(services, arg);
   const git = await readyGit(services, project);
+  await requireIdentity(services, git, () => undoLastSavePoint(services, arg));
   const [last, previous] = git.state.history
     ? savePoints(git.state.history)
     : [];
@@ -257,6 +259,7 @@ async function restoreSavePoint(
   }
   const project = await gitProject(services, arg);
   const git = await readyGit(services, project);
+  await requireIdentity(services, git, () => restoreSavePoint(services, arg));
   const entry = findEntry(git, sha);
   if (!entry) {
     throw new UserError('That save point is no longer in the history.');
@@ -318,6 +321,7 @@ async function createSavePoint(
 ): Promise<void> {
   const project = await gitProject(services, arg);
   const git = await readyGit(services, project);
+  await requireIdentity(services, git, () => createSavePoint(services, arg));
   const name = await services.prompter.input({
     title: 'Create Save Point',
     prompt: 'Name of the save point',
