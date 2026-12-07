@@ -4,7 +4,7 @@
 project. Folders become scribbles with their files as children, and each title
 comes from the file's first heading or its name.
 
-Before anything changes, Scribbles shows what it will import. Files from outside
+Before anything changes, Scribbler shows what it will import. Files from outside
 the project are copied, so the originals stay as they are.
 
 Right-click a section or a scribble in the outline and choose **Import Markdown

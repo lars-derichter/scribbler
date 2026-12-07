@@ -7,10 +7,10 @@ remove the `<!--` and `-->` around its line in `README.md`.
 General setup for every shot:
 
 - Work on a copy of the fixture, never on `test/e2e/fixtures/` itself:
-  `cp -R test/e2e/fixtures/<name> ~/scribbles-shots/<name>`.
+  `cp -R test/e2e/fixtures/<name> ~/scribbler-shots/<name>`.
 - Install the release VSIX in a separate profile, so your own extensions and
   settings stay out of the picture:
-  `code --user-data-dir ~/scribbles-shots/user --extensions-dir ~/scribbles-shots/ext --install-extension scribbles-<version>.vsix`,
+  `code --user-data-dir ~/scribbler-shots/user --extensions-dir ~/scribbler-shots/ext --install-extension scribbler-<version>.vsix`,
   then open the copy with the same two options.
 - Window 1280×800 at 2× (Retina), theme **Light Modern** (or **Dark Modern**,
   but the same for all six), font size 14, minimap and breadcrumbs off.
@@ -86,7 +86,7 @@ preset with a pandoc step made.
 
 **Setup:** the project from shot 1, with pandoc installed. Run the preset
 `Manuscript docx` once, open `build/manuscript.docx` in Word (or Pages) and put
-that window beside VS Code. Then run **Scribbles: Export…** and take the shot
+that window beside VS Code. Then run **Scribbler: Export…** and take the shot
 with the quick pick open. Two side-by-side window shots joined into one image
 are fine.
 

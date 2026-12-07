@@ -1,18 +1,18 @@
-# Scribbles
+# Scribbler
 
-Scribbles turns VS Code into a writing environment in the spirit of Scrivener,
+Scribbler turns VS Code into a writing environment in the spirit of Scrivener,
 for a novel, a thesis or any text too long for one file. You write in plain
 markdown files, one per scene or section, and arrange them in an outline in the
 sidebar: nest them, reorder them, split and merge them, give them a status and a
-word target. When the draft is ready, Scribbles exports it as one manuscript
+word target. When the draft is ready, Scribbler exports it as one manuscript
 that pandoc turns into a Word document, an EPUB or a PDF.
 
 <!-- ![The Scribbler view with statuses, POV labels and word targets, the Inspector and the word count in the status bar](docs/images/hero-outline.png) -->
 
-## Why Scribbles
+## Why Scribbler
 
 - **Your text stays plain markdown.** Every scribble is an ordinary `.md` file.
-  Any editor, any sync service and git can read it, with or without Scribbles.
+  Any editor, any sync service and git can read it, with or without Scribbler.
 - **The structure lives in one small file.** `scribbler.yaml` holds the order
   and nesting, so moving a chapter never moves files around.
 - **Nothing is lost by accident.** A Trash for deleted scribbles, one-step undo
@@ -50,7 +50,7 @@ can be undone in one step. [Split and merge](docs/split-and-merge.md)
 ### The Scroll
 
 Open a chapter, a section or any selection as one continuous text. Edit across
-scenes, save, and every change goes back into its own file. Scribbles refuses a
+scenes, save, and every change goes back into its own file. Scribbler refuses a
 save that could put a word in the wrong place. [The Scroll](docs/scroll.md)
 
 <!-- ![Chapter One in the Scroll, with a dimmed marker line before each scene](docs/images/scroll.png) -->
@@ -83,25 +83,25 @@ Files from outside the project are copied, never changed.
 
 ## Install
 
-Scribbles is not on the Visual Studio Marketplace. Install it from a VSIX file:
+Scribbler is not on the Visual Studio Marketplace. Install it from a VSIX file:
 
-1. Download `scribbles-<version>.vsix` from the
+1. Download `scribbler-<version>.vsix` from the
    [latest GitHub release](https://github.com/lars-derichter/vscode-scribbler/releases/latest).
 2. In VS Code, open the Extensions view, click its `…` menu and choose **Install
    from VSIX…**, or run **Extensions: Install from VSIX…** from the Command
    Palette, and pick the file.
 
-From a terminal: `code --install-extension scribbles-<version>.vsix`.
+From a terminal: `code --install-extension scribbler-<version>.vsix`.
 
 ## Quick start
 
 1. Open the folder that should hold your project (**File > Open Folder…**).
-2. Click the Scribbles icon in the activity bar and choose **Create Scribbles
+2. Click the Scribbler icon in the activity bar and choose **Create Scribbler
    Project**. Already have notes in markdown? Choose **Import Markdown Folder…**
    instead.
 3. Start writing in the first scribble that opens.
 
-The walkthrough on VS Code's Welcome page, **Get Started with Scribbles**, takes
+The walkthrough on VS Code's Welcome page, **Get Started with Scribbler**, takes
 you through the rest step by step: run **Welcome: Open Walkthrough…** and pick
 it. Or read [Getting started](docs/getting-started.md).
 
@@ -109,7 +109,7 @@ it. Or read [Getting started](docs/getting-started.md).
 
 - VS Code 1.140 or newer.
 - [Git](https://git-scm.com/downloads), only for save points. When git does not
-  know your name and email yet, Scribbles asks for them.
+  know your name and email yet, Scribbler asks for them.
 - [Pandoc](https://pandoc.org/installing.html), only for export presets that
   make a Word document, EPUB or PDF. PDF also needs LaTeX, such as TeX Live.
 
@@ -137,7 +137,7 @@ The outline keys work while the Scribbler view has focus. Change any of them in
 | `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
 | `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
 | `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |
-| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbles runs no git command.                                                       |
+| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbler runs no git command.                                                       |
 
 Project-wide options, such as statuses, labels, targets and export presets, live
 in `scribbler.yaml`: see the
@@ -162,7 +162,7 @@ repository the project is already in.
   written then, and the message says how to go on.
 - **Split and merge write to disk.** The editor's own Undo (Cmd+Z) does not take
   them back; use the Undo button or **Undo Last Split, Merge or Import**.
-- **Only UTF-8 files** are rewritten or imported. Scribbles leaves files in
+- **Only UTF-8 files** are rewritten or imported. Scribbler leaves files in
   other encodings alone rather than garble them.
 - **A moved project loses sight of its save points** when it lives inside a
   larger git repository. They are still there; move the folder back or use git.
@@ -171,7 +171,7 @@ repository the project is already in.
   Scrivener to markdown files first, then import the folder.
 - **Tested on macOS and Linux.** The end-to-end tests run on both; Windows has
   not been tested.
-- **Desktop only.** Scribbles does not run in vscode.dev or github.dev.
+- **Desktop only.** Scribbler does not run in vscode.dev or github.dev.
 
 ## Documentation
 
@@ -190,7 +190,7 @@ repository the project is already in.
 
 Prerequisites: Node.js (current LTS or newer), npm and VS Code 1.140 or newer.
 Run `npm ci`, open the folder in VS Code and press F5 (**Run Extension**) to
-start an Extension Development Host with Scribbles loaded; open a fixture such
+start an Extension Development Host with Scribbler loaded; open a fixture such
 as `test/e2e/fixtures/basic` in it. `npm test` runs the unit tests,
 `npm run test:e2e` the end-to-end tests in a real VS Code, and `npm run package`
 builds the VSIX. [AGENTS.md](AGENTS.md) lists every command and the project
@@ -199,7 +199,7 @@ together.
 
 ## Licence and notices
 
-Scribbles is released under the [MIT licence](LICENSE).
+Scribbler is released under the [MIT licence](LICENSE).
 
 The Inspector uses the [codicons](https://github.com/microsoft/vscode-codicons)
 icon font by Microsoft, licensed under

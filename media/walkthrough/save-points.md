@@ -11,5 +11,5 @@ Nothing is ever lost: going back adds a new save point, so the newer versions
 stay in the history too.
 
 Save points use git, but you need no git knowledge. After the first one,
-Scribbles also keeps your saved changes on a timer, every 10 minutes. The first
-time, Scribbles asks for the name and email git puts on every save point.
+Scribbler also keeps your saved changes on a timer, every 10 minutes. The first
+time, Scribbler asks for the name and email git puts on every save point.

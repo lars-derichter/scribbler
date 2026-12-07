@@ -4,7 +4,7 @@ Drafts change shape. A chapter grows into two, three short scenes turn out to be
 one. Split and merge restructure your scribbles without copying and pasting text
 between files.
 
-Split and merge work on saved text. Before they change anything, Scribbles saves
+Split and merge work on saved text. Before they change anything, Scribbler saves
 every scribble involved that has unsaved changes. If a save fails, nothing
 changes. Every split and merge either completes or leaves all files and the
 outline as they were, and you can undo it in one step.
@@ -13,7 +13,7 @@ outline as they were, and you can undo it in one step.
 
 Put the cursor where the new scribble should start and press **Cmd+Alt+K**
 (**Ctrl+Alt+K** on Windows and Linux), or right-click in the editor and choose
-**Split at Cursor**. The command is also in the Command Palette as **Scribbles:
+**Split at Cursor**. The command is also in the Command Palette as **Scribbler:
 Split at Cursor**.
 
 Everything from the cursor to the end of the file moves to a new scribble right
@@ -23,8 +23,8 @@ its front matter and its children.
 - **The title.** If the moved text starts with a heading, that heading becomes
   the new scribble's title, as a level 1 heading; headings below it move up by
   the same number of levels, so a `## Scene` with a `### Beat` becomes `# Scene`
-  with `## Beat`. Otherwise Scribbles asks for a title and suggests the first
-  words of the moved text. In a project with `titleMode: frontmatter`, Scribbles
+  with `## Beat`. Otherwise Scribbler asks for a title and suggests the first
+  words of the moved text. In a project with `titleMode: frontmatter`, Scribbler
   always asks, with the heading's text as the suggestion. Keep that title and
   the heading leaves the text, with the headings below it moved up; type another
   title and the heading stays as it is.
@@ -34,13 +34,13 @@ its front matter and its children.
 - **Afterwards** the new scribble opens with the cursor at the start of its
   text, and the outline selects it.
 
-Scribbles does not split when the cursor is in the front matter, in or above the
+Scribbler does not split when the cursor is in the front matter, in or above the
 title heading, or when only blank lines follow it. A message says why.
 
 ### The keyboard shortcut
 
 Scrivener splits with Cmd+K, but in VS Code Cmd+K (Ctrl+K) starts a chord such
-as Cmd+K Cmd+S, so Scribbles uses **Cmd+Alt+K** on macOS and **Ctrl+Alt+K** on
+as Cmd+K Cmd+S, so Scribbler uses **Cmd+Alt+K** on macOS and **Ctrl+Alt+K** on
 Windows and Linux. VS Code's default shortcuts do not use these keys in a text
 editor. The shortcut works only while a scribble's editor has the focus. Some
 extensions (Bookmarks, for one) use the same keys, and on some Windows keyboard
@@ -50,9 +50,9 @@ open **Keyboard Shortcuts** and search for `scribbler.splitAtCursor`.
 ## Split with a selection as the title
 
 Select the title of the new scribble on one line, right-click and choose **Split
-with Selection as Title** (or run **Scribbles: Split with Selection as Title**).
+with Selection as Title** (or run **Scribbler: Split with Selection as Title**).
 The split happens at the start of that line, so the whole line moves to the new
-scribble, and Scribbles does not ask for a title:
+scribble, and Scribbler does not ask for a title:
 
 - When the line is a heading, that heading becomes the title, as a level 1
   heading, with the headings below it moved up by the same number of levels. In
@@ -68,7 +68,7 @@ Cursor. The command needs a selection on a single line below the title.
 
 A long scribble with chapters or scenes under headings can become one scribble
 per heading in one step. Right-click the scribble in the outline or in its
-editor and choose **Split by Headings…** (or run **Scribbles: Split by
+editor and choose **Split by Headings…** (or run **Scribbler: Split by
 Headings…**, which splits the scribble selected in the outline, or the one in
 the active editor).
 
@@ -93,12 +93,12 @@ taken.
 
 Select two or more scribbles in the outline (Cmd-click or Ctrl-click, or
 Shift+Up and Shift+Down), right-click and choose **Merge Scribbles…**, or run
-**Scribbles: Merge Scribbles…**. From the Command Palette, the selection counts
+**Scribbler: Merge Scribbles…**. From the Command Palette, the selection counts
 only while the outline is open, so a merge never acts on scribbles you cannot
 see.
 
 The first selected scribble in outline order is the one the others merge into.
-Scribbles asks what to do with the titles of the others:
+Scribbler asks what to do with the titles of the others:
 
 - **Keep titles as headings**: each title becomes a heading one level below the
   first scribble's title, so scenes merged into `# Chapter One` start with
@@ -124,7 +124,7 @@ Then:
   the children of `Scene` stand where `Scene` stood among the children of
   `Chapter`, not at the end.
 
-Scribbles does not merge scribbles from different projects, scribbles in the
+Scribbler does not merge scribbles from different projects, scribbles in the
 Trash, scribbles whose file is missing, or unlisted files. A message says which
 one stands in the way.
 
@@ -132,12 +132,12 @@ one stands in the way.
 
 After a split or merge, a notification says what happened ("Split 'The Storm'
 into 2 scribbles", "Merged 3 scribbles into 'The Storm'") and has an **Undo**
-button. **Scribbles: Undo Last Split, Merge or Import** in the Command Palette
+button. **Scribbler: Undo Last Split, Merge or Import** in the Command Palette
 does the same. Undo puts every file and the outline back exactly as they were:
 the original text returns, scribbles a split created are deleted (their editors
 close), and merged scribbles come back from the Trash with their children.
 
-Scribbles remembers one split or merge per project: the last one. A new split,
+Scribbler remembers one split or merge per project: the last one. A new split,
 merge or [import](import.md) takes its place. Undo also refuses, and changes
 nothing, when one of the files involved or the outline changed after the split
 or merge, for example because you typed in the new scribble and saved it or

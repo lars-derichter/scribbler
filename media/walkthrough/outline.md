@@ -15,5 +15,5 @@ In the editor, **Split at Cursor** (Cmd+Alt+K, or Ctrl+Alt+K) turns the text
 after the cursor into a new scribble. **Merge Scribbles…** joins scribbles you
 select in the outline.
 
-A scribble's title is its first heading. When you change it, Scribbles renames
+A scribble's title is its first heading. When you change it, Scribbler renames
 the file to match.

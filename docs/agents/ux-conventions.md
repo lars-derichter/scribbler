@@ -6,8 +6,8 @@ Follow the
 
 ## Commands
 
-- Palette title: `Scribbles: <Verb> <Object>` in Title Case (VS Code style),
-  e.g. `Scribbles: New Scribble`, `Scribbles: Create Save Point`.
+- Palette title: `Scribbler: <Verb> <Object>` in Title Case (VS Code style),
+  e.g. `Scribbler: New Scribble`, `Scribbler: Create Save Point`.
 - Every action is reachable from the palette. Tree actions also appear in the
   context menu; the two or three most frequent ones as inline icons.
 - Hide commands where they make no sense with `when` clauses and
@@ -58,4 +58,5 @@ Follow the
 - Unsaved editors must be saved or explicitly handled before an operation
   touches their files.
 - Terms in the UI: "scribble", "section", "project", "save point", "the Scroll"
-  (for the composite view). Use them consistently.
+  (for the composite view), "the Scribbler view" (for the outline in the
+  sidebar). Use them consistently.

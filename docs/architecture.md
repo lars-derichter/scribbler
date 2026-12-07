@@ -1,6 +1,6 @@
 # Architecture
 
-Scribbles has two layers. `src/core/` holds pure logic: no `vscode` import
+Scribbler has two layers. `src/core/` holds pure logic: no `vscode` import
 (ESLint enforces it), no UI, and unit tests next to every module.
 `src/extension/` is the VS Code glue: views, commands, file watchers and
 providers. The extension layer reads files, hands their text to core functions,
@@ -103,7 +103,7 @@ implements with `execFile` (`src/extension/git/runner.ts`) and the unit tests
 with a Node runner on temporary repositories (`testkit.ts`). `parse.ts` reads
 git's output (`log` with NUL-separated fields and trailers,
 `status --porcelain=v2 -z`, `cat-file --batch`) and builds commit messages.
-`project.ts` (`GitProject`) is git for one Scribbles project: it finds the
+`project.ts` (`GitProject`) is git for one Scribbler project: it finds the
 repository around the project folder, checks the preconditions of every write,
 and builds every commit with plumbing in a temporary index (`read-tree`,
 `add -A -- .`, `write-tree`, `commit-tree`), then moves the branch with
@@ -155,7 +155,7 @@ renders it and posts edits back. The messages are typed in
 `src/core/inspectorProtocol.ts`. The extension trusts no message: it checks each
 with `parseWebviewMessage` (`src/core/inspectorMessages.ts`), which allows only
 known types, fields and targets, positive whole word targets, and the project's
-own status and label ids. A refused message is logged to the **Scribbles**
+own status and label ids. A refused message is logged to the **Scribbler**
 output channel and changes nothing. The webview keeps no state of its own: after
 every edit, and on every change to the model, the extension pushes the state
 again.
@@ -189,7 +189,7 @@ Export (`src/extension/export/exporter.ts`, commands in
 `src/extension/commands/exportCommands.ts`) reads the text of every scribble in
 the sections the selection touches, unsaved editor text first, hands it to
 `compile` and writes the result with `writeTextAtomic`. Warnings go to the
-**Scribbles** output channel, which `activate` creates once and passes to every
+**Scribbler** output channel, which `activate` creates once and passes to every
 feature through `Services.log`. A preset's pandoc step (`src/core/pandoc.ts`
 decides whether it runs, `src/extension/export/pandoc.ts` runs it) goes through
 `execFile` without a shell, in the project folder, only in a trusted workspace.

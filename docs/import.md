@@ -1,18 +1,18 @@
 # Import markdown
 
-Most writing does not start in Scribbles. You may have a folder of notes, a
+Most writing does not start in Scribbler. You may have a folder of notes, a
 draft split over a dozen files, or an Obsidian vault. Import turns those files
 into scribbles in one step and leaves the originals alone.
 
 ## Import a folder of notes
 
-1. Run **Scribbles: Import Markdown…** from the Command Palette, or choose it
+1. Run **Scribbler: Import Markdown…** from the Command Palette, or choose it
    from the `…` menu in the title bar of the Scribbler view. Pick the section to
    import into; Draft comes first.
 2. Pick the files and folders to import. You can pick several at once. (On
-   Windows and Linux, Scribbles first asks whether you want to pick files or
+   Windows and Linux, Scribbler first asks whether you want to pick files or
    folders: their dialogs cannot do both at once.)
-3. Scribbles reads what you picked (a large folder shows its progress in a
+3. Scribbler reads what you picked (a large folder shows its progress in a
    notification, where **Cancel** stops it) and asks for a last check: _Import
    23 files into Draft as 4 scribbles with 19 nested scribbles. 2 files will be
    skipped._ Click **Import** to go ahead, or **Show Plan** to see every
@@ -28,13 +28,13 @@ to its end; on a scribble, they become its last children.
 
 Afterwards the outline selects the first new scribble, and a notification says
 what happened: _Imported 21 scribbles into Draft._ Its **Undo** button takes the
-whole import back. **Show Details** opens the plan in the **Scribbles** output
+whole import back. **Show Details** opens the plan in the **Scribbler** output
 panel when files were skipped or something needs a look.
 
 ### Start a project from your notes
 
-When the folder you opened has no Scribbles project yet, the Scribbler view
-offers **Import Markdown Folder…**. Pick the folder with your notes: Scribbles
+When the folder you opened has no Scribbler project yet, the Scribbler view
+offers **Import Markdown Folder…**. Pick the folder with your notes: Scribbler
 asks for the project's title, shows the same preview, then creates the project
 and imports the folder's files and subfolders into Draft. Nothing is written
 until you click **Import**. The project starts without the empty `Untitled`
@@ -57,9 +57,9 @@ scribble that **Create Project…** adds.
   comes before `10-scene.md`. Files and folders are sorted together. Numbering
   your files is the easiest way to get the order you want.
 - Files that are not UTF-8 (older Windows files, for example) are skipped:
-  Scribbles never rewrites text it cannot read without loss. Convert them to
+  Scribbler never rewrites text it cannot read without loss. Convert them to
   UTF-8 and import them again.
-- Scribbles does not follow links (symlinks or aliases) to files or folders, and
+- Scribbler does not follow links (symlinks or aliases) to files or folders, and
   skips files larger than 10 MB. It stops with a message, before it imports
   anything, when what you picked holds more than 5,000 markdown files or 200 MB
   of them, more than 50,000 files and folders in all, or folders nested more
@@ -67,10 +67,10 @@ scribble that **Create Project…** adds.
 - Files with unsaved changes in an editor stop the import: save them first. This
   holds when the editor opened the file under another path, through a link (a
   workspace folder opened as `~/novel` that links to `/Volumes/work/novel`).
-- A file that changes after Scribbles read it, before you click **Import**,
-  stops the import as well: Scribbles only imports the text the plan was made
+- A file that changes after Scribbler read it, before you click **Import**,
+  stops the import as well: Scribbler only imports the text the plan was made
   from. Import again to get the new text.
-- **Other Scribbles projects** are not imported: a folder with its own
+- **Other Scribbler projects** are not imported: a folder with its own
   `scribbler.yaml` is skipped and listed in the plan. Picking such a folder, or
   a folder inside another project within your project folder, stops the import
   with a message, so a move never takes another project's files.
@@ -87,7 +87,7 @@ In a project with the default `titleMode: heading`:
 - A file without one takes the `title` in its front matter, if it has one, and
   otherwise a title from its file name. That title is written as a level 1
   heading at the top (below the front matter, which stays as it is). For the
-  file name, Scribbles drops a number at the start of the name (`01-`, `01_`,
+  file name, Scribbler drops a number at the start of the name (`01-`, `01_`,
   `1. `, and `01 ` when it starts with a zero), turns dashes and underscores
   into spaces and capitalizes the first letter: `01-the-storm.md` becomes _The
   storm_. A date at the start stays whole (`2024-05-03-meeting.md` becomes
@@ -96,7 +96,7 @@ In a project with the default `titleMode: heading`:
 
 In a project with `titleMode: frontmatter`, a `title` in the file's front matter
 wins, then a heading that opens the file, then the file name. When the front
-matter has no title yet, Scribbles adds a `title:` line at its end (or a new
+matter has no title yet, Scribbler adds a `title:` line at its end (or a new
 front matter block at the top); the rest of the front matter stays exactly as
 you wrote it, spacing and comments included. The heading stays in the text;
 delete it if you do not want the title twice in an export. Other front matter
@@ -114,7 +114,7 @@ Files from outside the project folder are **copied**. The originals are never
 changed, renamed or deleted.
 
 When everything you picked is inside the project folder, but outside its section
-folders (you opened your notes folder and created the project in it), Scribbles
+folders (you opened your notes folder and created the project in it), Scribbler
 asks: **Move into the project (keeps git history)** or **Copy**. Moving renames
 the files into the section's folder, so git sees a rename and keeps their
 history, and open editors follow their file. The folders they came from stay,
@@ -126,10 +126,10 @@ not in the outline, they show under **Unlisted files** in their section, where
 
 ## Undo an import
 
-The notification's **Undo** button, or **Scribbles: Undo Last Split, Merge or
+The notification's **Undo** button, or **Scribbler: Undo Last Split, Merge or
 Import** in the Command Palette, takes the last import back: the files it
 created are deleted, moved files go back where they were with their old text,
-and the outline is as it was. Scribbles remembers one split, merge or import per
+and the outline is as it was. Scribbler remembers one split, merge or import per
 project, the last one. Undo refuses, and changes nothing, when one of the
 imported files or the outline changed since: undo those changes first.
 

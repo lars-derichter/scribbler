@@ -12,4 +12,4 @@ A chapter passes its status, label and include in export on to its scenes,
 unless a scene sets its own. With no scribble selected, the Inspector shows the
 project's word count and targets.
 
-Scribbles keeps this metadata in the front matter at the top of each file.
+Scribbler keeps this metadata in the front matter at the top of each file.

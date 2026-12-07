@@ -50,7 +50,7 @@ outline selects that scribble without taking the focus. In the
 [Scroll](scroll.md) it selects the scribble under the cursor. Turn this off with
 the setting `scribbler.outline.followActiveEditor`. To jump to the current file
 in the outline yourself, right-click in the editor and choose **Reveal in
-Scribbler**, or run **Scribbles: Reveal in Scribbler**.
+Scribbler**, or run **Scribbler: Reveal in Scribbler**.
 
 ## Add scribbles
 
@@ -124,27 +124,27 @@ Trash cannot be deleted either.
 ## Rename a scribble
 
 Select a scribble and press F2, or choose **Rename Scribble…** in the context
-menu. Scribbles changes the title in the file (the first heading, or `title` in
+menu. Scribbler changes the title in the file (the first heading, or `title` in
 the front matter) and renames the file to match. An open editor follows the
 file, even with unsaved changes; those stay unsaved.
 
-You can also just edit the title in the file. When you save, Scribbles renames
+You can also just edit the title in the file. When you save, Scribbler renames
 the file to match the new title. Turn this off with the setting
 `scribbler.autoRenameFiles`; **Rename Scribble…** still renames the file.
 
-Renaming on save only touches files that Scribbles named: files whose name still
+Renaming on save only touches files that Scribbler named: files whose name still
 matches their old title, such as `the-storm.md` or `the-storm-2.md` for "The
 Storm". A name you chose yourself, such as `01-opening.md`, stays, and so does a
 file without a title of its own (no heading, or no `title` in frontmatter mode).
 **Rename Scribble…** renames any file.
 
 With `files.autoSave` set to `afterDelay`, every pause in typing saves the file;
-Scribbles does not rename on those saves, so a half-typed title never becomes a
+Scribbler does not rename on those saves, so a half-typed title never becomes a
 file name. The rename happens on the next save you make yourself, or when
 auto-save saves because the editor or the window loses focus.
 
 When the rename cannot happen yet, for example because `scribbler.yaml` has
-errors or unsaved changes, Scribbles says so once and tries again on the next
+errors or unsaved changes, Scribbler says so once and tries again on the next
 save.
 
 ## Recover deleted scribbles
@@ -159,16 +159,16 @@ In the Trash:
   gone, it goes to the end of its old section.
 - **Delete Permanently** (or the Delete key, or Cmd+Backspace on macOS) deletes
   the selected scribbles and their files, after a confirmation. Without save
-  points Scribbles keeps no copy. With [save points](git-save-points.md) turned
-  on, Scribbles first keeps the project as it is in an autosave, so the history
+  points Scribbler keeps no copy. With [save points](git-save-points.md) turned
+  on, Scribbler first keeps the project as it is in an autosave, so the history
   holds the text up to the last word: to get it back, restore the project to
   that autosave in the Save Points view.
 - **Empty Trash** (the button on the Trash section) deletes everything in the
   Trash, after a confirmation.
 
-## Files changed outside Scribbles
+## Files changed outside Scribbler
 
-Scribbles watches the project folder. When you edit `scribbler.yaml` by hand,
+Scribbler watches the project folder. When you edit `scribbler.yaml` by hand,
 rename or delete files in the Explorer, or pull changes with git, the outline
 updates by itself.
 
@@ -187,7 +187,7 @@ updates by itself.
 These work while the outline has the focus, on what is selected in it. With
 nothing selected they do nothing (except New Scribble, which adds one at the end
 of the Draft), never act on the scribble open in the editor. To put the focus
-there from the keyboard, run **Scribbles: Focus on Scribbler View** from the
+there from the keyboard, run **Scribbler: Focus on Scribbler View** from the
 Command Palette.
 
 | Key                             | Action                                          |

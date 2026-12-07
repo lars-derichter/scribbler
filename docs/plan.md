@@ -1,4 +1,4 @@
-# Scribbles: development plan
+# Scribbler: development plan
 
 ## Context
 
@@ -146,7 +146,7 @@ markers and trash restore info refer to ids.
   Scrivener). UX spike in M3 confirms the drop rule.
 - Context menu + inline actions: new sibling/child, rename, split, merge, open
   as Scroll, set status/label, toggle include, export selection, move to trash.
-  Every command is also in the palette under the `Scribbles:` prefix.
+  Every command is also in the palette under the `Scribbler:` prefix.
 - Status bar: words in the current scribble, target progress, last save point
   ("Saved 4 min ago"), click to make a save point.
 - The outline follows the active editor (reveal).

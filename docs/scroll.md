@@ -8,7 +8,7 @@ back into the scribble it belongs to. Each scribble stays its own file.
 ## Open a chapter as one text
 
 Right-click a scribble or a section in the outline and choose **Open as
-Scroll**, or select them and run **Scribbles: Open as Scroll**. Run from the
+Scroll**, or select them and run **Scribbler: Open as Scroll**. Run from the
 Command Palette with nothing selected in the outline (or the outline hidden), it
 opens the scribble in the active editor, and without one the Draft section.
 
@@ -54,7 +54,7 @@ Each scribble starts with a marker line:
 Rain hit the deck.
 ```
 
-The marker tells Scribbles where one scribble ends and the next begins; `k3f9`
+The marker tells Scribbler where one scribble ends and the next begins; `k3f9`
 is the scribble's id in `scribbler.yaml`. Markers are HTML comments, so the
 markdown preview does not show them. In the editor a marker line is dimmed, with
 the scribble's title after it, its status and label (tinted with the label
@@ -63,7 +63,7 @@ to see the scribble's file, with a link to open it. Each scribble folds from its
 marker, so you can fold the scenes you are not working on.
 
 Leave the markers as they are: write above and below them, never on them.
-Scribbles does not save the Scroll while a marker is removed, changed or
+Scribbler does not save the Scroll while a marker is removed, changed or
 doubled, while the markers are out of the outline's order, while there is text
 above the first one, or while a line looks like a marker but is not one. A line
 looks like a marker when it holds `<!-- scribble` anywhere, or the end of a
@@ -76,7 +76,7 @@ underlined in red and the problem shows in the Problems panel, saying which
 scribble it belongs to. The quick fix (the light bulb, or Cmd+. or Ctrl+.)
 offers:
 
-- **Restore marker**, when Scribbles knows where the marker belongs: a marker
+- **Restore marker**, when Scribbler knows where the marker belongs: a marker
   you changed, or one you deleted while the text around it stayed as it was. It
   puts the marker back, and nothing else changes. When text ended up on the
   marker's line (a Backspace at the start of a scribble joins its first line
@@ -101,7 +101,7 @@ file, including blank lines at its end.
 
 ## What happens on save
 
-Save the Scroll as any file (Cmd+S or Ctrl+S, or auto-save). Scribbles then:
+Save the Scroll as any file (Cmd+S or Ctrl+S, or auto-save). Scribbler then:
 
 1. checks the markers,
 2. finds the scribbles whose text you changed,
@@ -110,7 +110,7 @@ Save the Scroll as any file (Cmd+S or Ctrl+S, or auto-save). Scribbles then:
 A marker moved up or down between its neighbours, without passing another
 marker, moves the boundary between two scribbles: the lines it passed now belong
 to the other scribble, as if you had cut them from the end of one and pasted
-them at the start of the next. That is a fine edit and Scribbles saves it, but
+them at the start of the next. That is a fine edit and Scribbler saves it, but
 it says "Moved text from 'The Harbour' to 'The Storm'." after the save, so a
 marker moved by accident (Alt+Up on its line) does not go unnoticed. Undo in the
 view, then save, puts the text back.
@@ -125,9 +125,9 @@ saving the scribble itself would: the file is renamed to match the title. With
 be half typed, so the rename waits for the next save of the view that you make
 yourself (Cmd+S or Ctrl+S), even if that save changes another scribble.
 
-## When Scribbles refuses to save
+## When Scribbler refuses to save
 
-Scribbles never guesses. When a save could put words in the wrong place or
+Scribbler never guesses. When a save could put words in the wrong place or
 overwrite other work, it saves nothing, says why and keeps your changes in the
 editor:
 
@@ -141,19 +141,19 @@ editor:
   revert that editor first (**Open 'The Storm'**), then save the Scroll.
 - **A scribble of the view went to the Trash or left the outline.** The view no
   longer matches the outline: copy your changes, then revert.
-- **A file is not UTF-8.** Scribbles never rewrites such a file. Convert it to
+- **A file is not UTF-8.** Scribbler never rewrites such a file. Convert it to
   UTF-8 first.
 
 A refused save keeps the editor dirty, and VS Code reports the save as failed,
-with the same explanation. When you saved yourself, Scribbles also shows its own
+with the same explanation. When you saved yourself, Scribbler also shows its own
 message with the buttons, so you see two notifications. With auto-save on,
-Scribbles shows its message only the first time a save is refused for a reason,
+Scribbler shows its message only the first time a save is refused for a reason,
 not after every pause in your typing; the red underline stays until the problem
 is gone.
 
 When a file of the view changes on disk while you have unsaved changes, VS Code
 says the file on disk is newer when you save, with **Compare** and
-**Overwrite**. Overwrite is safe here: Scribbles still writes only the scribbles
+**Overwrite**. Overwrite is safe here: Scribbler still writes only the scribbles
 you changed, and refuses a scribble that changed on disk too.
 
 Without unsaved changes, the Scroll follows the files: when a scribble changes
@@ -174,7 +174,7 @@ any Scroll with unsaved changes, so nothing you wrote there is lost.
   splitting the chapter you opened in the Scroll puts it after the chapter,
   outside the view.
 - It does not save unsaved changes kept from before VS Code restarted. VS Code
-  restores them in the view, but Scribbles no longer knows which text they were
+  restores them in the view, but Scribbler no longer knows which text they were
   made on, so it cannot tell your changes from changes on disk, and it never
   guesses. The save is refused with **Copy to New Editor**, which puts the
   view's whole text in a new untitled editor so nothing you typed is lost,

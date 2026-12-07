@@ -33,7 +33,7 @@ notes work as they are.
 - **Two scribbles with the same title** make the link ambiguous. The link gets a
   warning, with a quick fix to choose the target.
 
-**Editor (plain editors and Scrivenings).**
+**Editor (plain editors and the Scroll).**
 
 - Completion after `[[` lists titles, with the section and parent as detail.
 - Cmd/Ctrl+click opens the target (`DocumentLinkProvider`).
@@ -55,7 +55,7 @@ title). Each export preset gets a `links` option:
 - `text`: `[[Title|shown]]` becomes `shown`.
 
 **Clashes with other extensions.** Foam, Markdown Memo and similar extensions
-also complete `[[`. A setting, `scribbles.wikilinks.enabled` (default `true`),
+also complete `[[`. A setting, `scribbler.wikilinks.enabled` (default `true`),
 avoids duplicate suggestions.
 
 ### Decisions
@@ -108,7 +108,7 @@ text that survives any editor and diffs well in git:
 | `{==text==}{>>note<<}` | Comment on a range of text |
 | `{>>note<<}`           | Comment at a point         |
 
-Alternatives: HTML comments (invisible in preview, but Scrivenings already uses
+Alternatives: HTML comments (invisible in preview, but the Scroll already uses
 `<!-- scribble:id -->` as its marker, so the two would have to stay apart), or
 pandoc spans (`[text]{.comment-start}`), which are precise but hard to type.
 
@@ -137,8 +137,7 @@ use.
   changes with `pandoc --track-changes=all`) becomes the main workflow.
 - Is revision mode (colour per round) wanted, or only accept and reject?
 - CriticMarkup, or another format?
-- Does the composite (Scrivenings) view need the same commands and decorations
-  from the start?
+- Does the Scroll need the same commands and decorations from the start?
 
 ## One function for writing after front matter
 
@@ -147,21 +146,11 @@ use.
 
 The same bug turned up twice: text written straight after a closing `---` that
 has no line break after it, which turns the front matter into body text. M8
-fixed it in the Scrivenings save, and M9 found it again in the import. Each fix
+fixed it in the Scroll's save, and M9 found it again in the import. Each fix
 covers one place. Every place that writes a body, a title or a heading after
-front matter (new scribble, split, merge, title change, Scrivenings save,
-import) should go through one core function with one set of tests for LF, CRLF,
-a BOM, `...` as the closing fence and a missing final line break.
-
-## Rename the Outline view to Binder
-
-- **Status:** open question
-- **Raised:** 2026-12, in the M10 UX review
-
-Scrivener calls its outliner the Binder, and writers coming from Scrivener look
-for that name. The view is called "Outline" now, which also collides with VS
-Code's own Outline view in the Explorer. For v0.1.0 the name stays "Outline";
-the choice is for Lars.
+front matter (new scribble, split, merge, title change, Scroll save, import)
+should go through one core function with one set of tests for LF, CRLF, a BOM,
+`...` as the closing fence and a missing final line break.
 
 ## Public repository and Marketplace
 

@@ -1,6 +1,6 @@
 # Create a project
 
-A Scribbles project is a folder with a small project file, `scribbler.yaml`, and
+A Scribbler project is a folder with a small project file, `scribbler.yaml`, and
 three section folders:
 
 | Folder   | What goes in it                         |

@@ -2,7 +2,7 @@
 
 Every scribble can carry a status, a label, a synopsis, a word target and
 whether it goes into an export. You set them with commands, never by typing
-YAML; Scribbles stores them in the front matter at the top of the file.
+YAML; Scribbler stores them in the front matter at the top of the file.
 
 ```markdown
 ---
@@ -18,9 +18,9 @@ target: 1500
 ## Where to find the commands
 
 - Right-click scribbles in the outline and open the **Metadata** submenu.
-- Or run them from the Command Palette: **Scribbles: Set Status…**, **Scribbles:
-  Set Label…**, **Scribbles: Toggle Include in Export**, **Scribbles: Edit
-  Synopsis…** and **Scribbles: Set Word Target…**.
+- Or run them from the Command Palette: **Scribbler: Set Status…**, **Scribbler:
+  Set Label…**, **Scribbler: Toggle Include in Export**, **Scribbler: Edit
+  Synopsis…** and **Scribbler: Set Word Target…**.
 
 They act on the scribbles selected in the outline. With nothing selected, or
 with the outline hidden, they act on the scribble in the active editor. Set
@@ -41,7 +41,7 @@ there or the outline hidden, of the scribble in the active editor) and lets you
 change it in place:
 
 - **Title**: type a new title and press Enter or move on to another field.
-  Scribbles renames the scribble, file included, as Rename Scribble does.
+  Scribbler renames the scribble, file included, as Rename Scribble does.
 - **Synopsis**: saved when you leave the field, and after a short pause in
   typing.
 - **Status**, **Label** and **Include in export**: pick a value, or **Inherit**
@@ -80,7 +80,7 @@ scribble's own value.
 
 **Set Status…** offers the project's statuses with their icons. The status is
 the scribble's icon in the outline. A new project has To do, Draft, Revised and
-Final; edit the list with **Scribbles: Edit Statuses and Labels**, which opens
+Final; edit the list with **Scribbler: Edit Statuses and Labels**, which opens
 `scribbler.yaml` at the `statuses:` key. Each status has an `id`, a `label` and
 an `icon` from the
 [codicon set](https://microsoft.github.io/vscode-codicons/dist/codicon.html).
@@ -90,7 +90,7 @@ an `icon` from the
 A label is a colour on the scribble's icon. A common use is the point-of-view
 character of each scene, so you see at a glance whose chapter it is.
 
-1. Run **Scribbles: New Label…**, choose **New Label…** at the end of the **Set
+1. Run **Scribbler: New Label…**, choose **New Label…** at the end of the **Set
    Label…** list, or click the `+` button next to the Inspector's **Label**
    field.
 2. Type a name, such as "POV Anna", and pick a colour.
@@ -158,15 +158,15 @@ Turn the status bar item off with the setting `scribbler.statusBar.enabled`.
 ## Statuses or labels the project does not know
 
 When the front matter names a status or label that is not in `scribbler.yaml`,
-for example after a typo, Scribbles ignores it and shows the inherited value.
+for example after a typo, Scribbler ignores it and shows the inherited value.
 The tooltip and the Problems panel warn about it. Put the cursor on the line and
 press Cmd+. (Ctrl+. on Windows and Linux) to add it to the project or remove it
 from the file.
 
-When the front matter itself is not valid YAML, Scribbles does not change the
+When the front matter itself is not valid YAML, Scribbler does not change the
 file. Fix it first; the warning has an **Open File** button.
 
-Scribbles only rewrites files saved as UTF-8 (with or without a byte order mark,
+Scribbler only rewrites files saved as UTF-8 (with or without a byte order mark,
 which it keeps). It refuses to change the metadata or title of a file in another
 encoding, because rewriting it would garble its special characters. Convert the
 file first: in VS Code, click the encoding in the status bar and choose **Save

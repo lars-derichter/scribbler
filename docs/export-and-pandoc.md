@@ -1,13 +1,13 @@
 # Export
 
 Export turns the outline, or part of it, into one markdown file that pandoc
-turns into a Word document, a PDF or an e-book. Scribbles writes the headings
+turns into a Word document, a PDF or an e-book. Scribbler writes the headings
 for you: a chapter's title becomes a level 2 heading because it sits below a
 part, whatever level it has in its own file.
 
 ## Export something
 
-Run **Scribbles: Export…** from the Command Palette, or click the export icon in
+Run **Scribbler: Export…** from the Command Palette, or click the export icon in
 the outline's title bar. The list offers:
 
 - **Run Last Export Again**, at the top once you exported something in this
@@ -49,7 +49,7 @@ never overwrites a scribble or `scribbler.yaml`.
   everything below them.
 - A scribble whose file is missing is left out with a warning; the scribbles
   below it are not.
-- Front matter that Scribbles cannot read never makes text disappear quietly:
+- Front matter that Scribbler cannot read never makes text disappear quietly:
   without a closing `---` line, the whole file is exported as text; prose
   between two `---` lines at the top (no `key: value` pairs) is exported with
   the lines as scene breaks (`* * *`); YAML with a mistake in it is left out.
@@ -59,7 +59,7 @@ never overwrites a scribble or `scribbler.yaml`.
   `![Map](../draft/img/map.png)` in `build/manuscript.md`. This covers inline
   links and images and reference definitions (`[map]: img/map.png`). Links with
   a scheme (`https:`, `mailto:`), anchors (`#part`), absolute paths and anything
-  in code stay as written. A destination Scribbles cannot tell apart in the text
+  in code stay as written. A destination Scribbler cannot tell apart in the text
   (the same text in a code span, a link in a table) stays as written too, with a
   warning.
 - Front matter and Scroll markers are removed. Other HTML comments stay (pandoc
@@ -67,7 +67,7 @@ never overwrites a scribble or `scribbler.yaml`.
 - Each scribble is separated from the next by one blank line, and every heading
   gets a blank line above it, as pandoc needs.
 
-Warnings, and the scribbles that were left out, go to the **Scribbles** output
+Warnings, and the scribbles that were left out, go to the **Scribbler** output
 channel; the notification then has a **Show Details** button.
 
 ## Heading levels
@@ -156,7 +156,7 @@ values for the document's title page, language and properties; see
 
 ## Presets
 
-Presets live under `exports` in `scribbler.yaml`. **Scribbles: Edit Export
+Presets live under `exports` in `scribbler.yaml`. **Scribbler: Edit Export
 Presets** opens the file there. A preset with every option:
 
 ```yaml
@@ -193,21 +193,21 @@ exports:
       args: [-o, build/manuscript.docx]
 ```
 
-Scribbles runs
+Scribbler runs
 `pandoc ./build/manuscript.md --resource-path=build:. -o build/manuscript.docx`
 in the project folder: the exported file first, then the `args` as written, each
 list item one argument. No shell is involved, so spaces, quotes and `*` in an
 argument reach pandoc as they are. A notification shows the progress; cancel it
 to stop pandoc. The full command line and pandoc's messages go to the
-**Scribbles** output channel.
+**Scribbler** output channel.
 
 Pandoc's `-o` or `--output` follows the rules of a preset's output, except that
 any file type is fine: inside the project folder, not under a folder whose name
 starts with a dot, not through a link out of the project, not over a scribble or
-`scribbler.yaml`, not into a section folder. Scribbles refuses the export before
+`scribbler.yaml`, not into a section folder. Scribbler refuses the export before
 writing anything otherwise.
 
-Pandoc looks for images relative to its working directory, so Scribbles adds
+Pandoc looks for images relative to its working directory, so Scribbler adds
 `--resource-path=build:.` (the export's folder, then the project folder; `;`
 instead of `:` on Windows) to the arguments; set `--resource-path` in `args` to
 choose your own.
@@ -248,7 +248,7 @@ at every level 1 heading, in Word, PDF and EPUB alike.
 
 A preset can run pandoc with any arguments, and pandoc filters (`--filter`,
 `--lua-filter`) run code. Running the export preset of a project you got from
-someone else is like running its build script. Scribbles therefore runs pandoc
+someone else is like running its build script. Scribbler therefore runs pandoc
 steps only from presets in the project's own `scribbler.yaml`, and only in a
 workspace you trust (VS Code's
 [Workspace Trust](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)).
@@ -256,7 +256,7 @@ What a preset can do without trust is limited to writing its markdown file, and
 only where an export belongs: a `.md` or `.markdown` file inside the project
 folder, not in a folder or file whose name starts with a dot (`.git`,
 `.vscode`), not through a link that leads out of the project, and never over a
-scribble or `scribbler.yaml`. Scribbles checks this for every preset, trusted or
+scribble or `scribbler.yaml`. Scribbler checks this for every preset, trusted or
 not. In restricted mode the export writes that file, says that the pandoc step
 did not run, and offers to manage workspace trust; `scribbler.pandoc.path` from
 the workspace's settings is ignored there too.

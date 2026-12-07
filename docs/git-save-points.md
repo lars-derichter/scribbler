@@ -1,31 +1,31 @@
 # Save points
 
-Scribbles can keep the history of your project: every version you save stays
+Scribbler can keep the history of your project: every version you save stays
 available, so you can see what changed and go back to an earlier version of one
-scene or of the whole project. You don't need to know git to use it; Scribbles
+scene or of the whole project. You don't need to know git to use it; Scribbler
 uses git underneath and never asks you for git commands.
 
 ## Turn on save points
 
 Open the **Save Points** view in the Scribbler sidebar, below the Inspector
 (click its title to expand it). A project without a history shows **Turn On Save
-Points**. Click it, and Scribbles:
+Points**. Click it, and Scribbler:
 
 - starts a history (a git repository) in the project folder,
 - writes a `.gitignore` that leaves out `build/` (where exports go) and
   `.DS_Store`, unless the folder has a `.gitignore` already,
 - makes a first save point called 'Start' with the project as it is now.
 
-The command is also in the Command Palette (**Scribbles: Turn On Save Points**),
+The command is also in the Command Palette (**Scribbler: Turn On Save Points**),
 and the status bar shows `No save points` for a project without a history: click
 it to do the same.
 
-Save points need git on your computer. If Scribbles can't find it, the view says
+Save points need git on your computer. If Scribbler can't find it, the view says
 so, with a link to download it.
 
 Every save point carries your name and email. A git that was just installed
 doesn't know them yet, so the first time you turn on save points or make a save
-point, Scribbles asks: click **Enter Name and Email…**, type your name and your
+point, Scribbler asks: click **Enter Name and Email…**, type your name and your
 email, and choose where git keeps them:
 
 - **Use for all projects on this computer** (recommended) writes them to your
@@ -38,7 +38,7 @@ email, and choose where git keeps them:
   **Only the repository in '<folder>'**: the settings are that repository's, so
   they go on every commit made there, not only on this project's save points.
 
-Scribbles never changes your git settings without that choice. Your email stays
+Scribbler never changes your git settings without that choice. Your email stays
 on this computer unless you send save points to a server (see
 [Working on two computers](#working-on-two-computers)). **How to Set Them**
 explains how to set them with git yourself instead.
@@ -46,14 +46,14 @@ explains how to set them with git yourself instead.
 ### A project inside a larger repository
 
 If the project folder is already inside a git repository, for example next to
-the code of a website, Scribbles asks once whether to keep the project's history
+the code of a website, Scribbler asks once whether to keep the project's history
 in that repository. Running git there also runs that repository's own settings
-and hooks, so Scribbles never uses a repository that starts above your project
-folder without asking. When you agree, Scribbles remembers it for this
+and hooks, so Scribbler never uses a repository that starts above your project
+folder without asking. When you agree, Scribbler remembers it for this
 workspace.
 
-- **Use That Repository**: Scribbles uses that repository and never starts a
-  second one inside it. Everything Scribbles does is limited to the project
+- **Use That Repository**: Scribbler uses that repository and never starts a
+  second one inside it. Everything Scribbler does is limited to the project
   folder: save points hold only the project's files, and going back to a save
   point only changes files in the project folder. Your other files, and changes
   you have staged for them, stay exactly as they are.
@@ -62,23 +62,23 @@ workspace.
   it. Choose it, for example, when the repository around the project keeps the
   settings in your home folder.
 
-In a repository Scribbles did not start, it writes no `.gitignore`: your exports
+In a repository Scribbler did not start, it writes no `.gitignore`: your exports
 in `build/` go into the save points too, unless that repository already ignores
 them. Add a line `build/` to a `.gitignore` in the project folder to leave them
 out.
 
 **Moving or renaming the project folder** inside such a repository hides its
-earlier save points: Scribbles finds them by the folder they were made in, and
+earlier save points: Scribbler finds them by the folder they were made in, and
 can't follow a moved project. The Save Points view then says so: "Earlier save
-points were made when this project was in 'book'; Scribbles can't follow a moved
+points were made when this project was in 'book'; Scribbler can't follow a moved
 project". They are still in the repository: move the folder back to see them, or
-reach them with git. Scribbles never saves the old folder's removal, because
+reach them with git. Scribbler never saves the old folder's removal, because
 that folder is outside the project now.
 
 ### A folder with a history of its own
 
 A folder inside the project that is a git repository itself (say a `research`
-folder you keep with git separately) has its own history, which Scribbles
+folder you keep with git separately) has its own history, which Scribbler
 doesn't keep: save points don't hold its files, and its changes don't count as
 changes of the project. The status bar's tooltip names such folders.
 
@@ -90,20 +90,20 @@ back to:
 
 - click the `Save point: …` item in the status bar,
 - click **+** in the Save Points view's title bar, or
-- run **Scribbles: Create Save Point…** from the Command Palette.
+- run **Scribbler: Create Save Point…** from the Command Palette.
 
 Type a name, then, if you like, a sentence or two about what changed (press
-Enter to leave the description out). Scribbles saves your open editors first, so
+Enter to leave the description out). Scribbler saves your open editors first, so
 the save point holds exactly what you see.
 
 If a `.gitignore` file tells git to ignore one of the project's scribbles or
-`scribbler.yaml`, a save point would quietly leave it out. Scribbles makes no
+`scribbler.yaml`, a save point would quietly leave it out. Scribbler makes no
 save point (and no autosave) then, and names the file, so you can change the
 `.gitignore` first.
 
 ## Autosave
 
-Once a project has its first save point, Scribbles keeps your saved changes in
+Once a project has its first save point, Scribbler keeps your saved changes in
 the history every 10 minutes: an autosave. It only does so when a file in the
 project changed, and only what you saved: text you typed but did not save yet
 stays in the editor until you save it. Autosaves are not meant to be looked at
@@ -122,8 +122,8 @@ that are not in the history yet, and whether autosave runs. When autosave can't
 run, for example because git doesn't know your name and email yet, it pauses and
 the tooltip says why. Make a save point to enter them.
 
-In a project inside a repository that Scribbles did not start, autosave waits
-until you make your first save point there, so Scribbles never adds history to a
+In a project inside a repository that Scribbler did not start, autosave waits
+until you make your first save point there, so Scribbler never adds history to a
 repository you didn't ask it to.
 
 Change the timer in `scribbler.yaml`:
@@ -148,13 +148,13 @@ over one to see its full date, its description and the files it changed.
   went to another computer before the save point was made and so stayed in the
   history.
 - Changes made with git itself, or by another program, show muted as
-  `changed outside Scribbles`.
+  `changed outside Scribbler`.
 
 Click a save point to see what it changed: one editor opens with a diff for each
 changed file, the save point before it on the left and this one on the right.
 Clicking **Changes since…** compares the last save point with your files now. To
 compare any save point with your files now, right-click it and choose **Compare
-with Current**, or run **Scribbles: Compare Save Point with Current…** and pick
+with Current**, or run **Scribbler: Compare Save Point with Current…** and pick
 the save point. The earlier versions are read-only.
 
 The refresh button in the view's title bar reads the history again, for example
@@ -179,23 +179,23 @@ read it over, then save to keep it (the notification has a **Save** button), or
 press Ctrl+Z (Cmd+Z on a Mac) to take it back. Restoring one scribble makes no
 save point by itself.
 
-Scribbles finds a scribble in every save point even when its file was renamed
+Scribbler finds a scribble in every save point even when its file was renamed
 since, because the outline gives each scribble a fixed id.
 
 ### The whole project
 
 Right-click a save point in the Save Points view and choose **Restore Project to
-This Save Point**, or run **Scribbles: Restore Project to Save Point…** from the
+This Save Point**, or run **Scribbler: Restore Project to Save Point…** from the
 Command Palette and pick the save point. After you confirm, every scribble and
 the outline go back to how they were at that save point: files added since are
-removed, deleted files come back. Scribbles first saves your open editors and
+removed, deleted files come back. Scribbler first saves your open editors and
 keeps your current text in the history as an autosave, and the restore itself
 becomes a new save point called `Restored '<name>'`. Changing your mind is one
 more restore away.
 
 Files that git ignores, such as your exports in `build/`, are in no save point,
 so a restore leaves them alone. If the save point you go back to has a file
-where you now have an ignored file, Scribbles stops before changing anything and
+where you now have an ignored file, Scribbler stops before changing anything and
 names the file: move or rename it, then restore again.
 
 Autosaves can be restored the same way: expand a save point, or **Changes
@@ -203,7 +203,7 @@ since…**, to see them.
 
 ### Go back to the previous save point
 
-**Scribbles: Go Back to Previous Save Point**, in the Command Palette or the
+**Scribbler: Go Back to Previous Save Point**, in the Command Palette or the
 Save Points view's **…** menu, takes the project back to the save point before
 the last one, after asking. That takes out everything you wrote since that
 earlier save point, the last save point included, and the question says so, with
@@ -222,7 +222,7 @@ repository on the server, connect the project to it on the first computer
 (`git remote add origin <address>`, then `git push -u origin HEAD`) and copy it
 to the second with `git clone <address>`.
 
-After that, Scribbles can keep the two in step. In `scribbler.yaml`:
+After that, Scribbler can keep the two in step. In `scribbler.yaml`:
 
 ```yaml
 git:
@@ -236,7 +236,7 @@ git:
 - With `pullOnOpen`, opening the project gets what the other computer sent and
   brings your files up to date, as long as this computer has nothing the server
   doesn't have. If you have unsaved editors when the project opens, it waits.
-- **Scribbles: Get Latest Changes**, in the Command Palette or the Save Points
+- **Scribbler: Get Latest Changes**, in the Command Palette or the Save Points
   view's **…** menu, does the same whenever you like.
 
 Both run in the background, with a spinner in the status bar, and give up when
@@ -245,32 +245,32 @@ as `github.com`, or call it "the server" when it is a folder on this computer.
 
 The habit that keeps this simple: make a save point before you leave one
 computer, and let the other one get the latest changes when you start. When that
-goes wrong, Scribbles stops and changes nothing:
+goes wrong, Scribbler stops and changes nothing:
 
 - **The server has newer changes**: your save point was not sent, because the
   other computer sent something first. It is safe on this computer.
-- **Both computers have save points the other doesn't have**: Scribbles doesn't
+- **Both computers have save points the other doesn't have**: Scribbler doesn't
   combine two histories. Combining them takes git itself (`git pull`, which may
   ask you to settle conflicting lines), or a git app such as GitHub Desktop.
 - **An ignored file in the way**: the latest changes have a file where this
-  computer has a file that git ignores. Scribbles names it; move or rename it,
+  computer has a file that git ignores. Scribbler names it; move or rename it,
   then get the latest changes again.
 - **Changes in the way**: files on this computer have changes that are not in
   the history yet, and the latest changes would overwrite them.
 
-**Signing in.** Scribbles never asks for a password: git runs without a
-terminal, so a server that wants one refuses, and Scribbles says so. Set git up
+**Signing in.** Scribbler never asks for a password: git runs without a
+terminal, so a server that wants one refuses, and Scribbler says so. Set git up
 once to sign in on its own, with a credential helper (Git Credential Manager, or
-the macOS keychain helper that comes with git) or an SSH key, and Scribbles uses
+the macOS keychain helper that comes with git) or an SSH key, and Scribbler uses
 that.
 
 If the project is a folder inside a larger repository, sending a save point
 sends that repository's whole history, including changes outside the project
-that you made with git. Scribbles asks before the first time in each workspace.
+that you made with git. Scribbler asks before the first time in each workspace.
 Getting the latest changes only goes ahead when they change nothing outside the
 project folder.
 
-## What Scribbles never does
+## What Scribbler never does
 
 - It never forces a send, and never rewrites history that went to a server:
   autosaves that were sent stay as they are.
@@ -291,11 +291,11 @@ value, so a branch that moved meanwhile refuses the write. Your own index is
 only reset for the project's paths.
 
 A save point replaces only the autosaves right below it that are unpushed, are
-no merges, carry exactly the message Scribbles writes (`Autosave` and the
+no merges, carry exactly the message Scribbler writes (`Autosave` and the
 trailer) and change nothing outside the project folder. A commit you amended or
 wrote yourself with the trailer is never replaced.
 
-| In Scribbles                   | In git                                                                                                                       |
+| In Scribbler                   | In git                                                                                                                       |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | Turn On Save Points            | `git init`, a `.gitignore`, the first commit                                                                                 |
 | Autosave                       | a commit of the project folder only, when it changed                                                                         |
@@ -307,15 +307,15 @@ wrote yourself with the trailer is never replaced.
 | Get Latest Changes, pullOnOpen | `git fetch <remote>`, then `git merge --ff-only` when this branch is behind and the incoming changes stay inside the project |
 
 Commits you make yourself show in the Save Points view as "changed outside
-Scribbles". Scribbles refuses to write while a merge, rebase or cherry-pick is
+Scribbler". Scribbler refuses to write while a merge, rebase or cherry-pick is
 in progress, on a detached HEAD, or without `user.name` and `user.email`.
 
 ## Turning it off
 
 Set `scribbler.git.enabled` to `false` in your settings to turn off every
-history feature: Scribbles then runs no git command at all.
+history feature: Scribbler then runs no git command at all.
 
 In a workspace you have not trusted, save points are always off. Running git in
-a folder can run programs that the folder's own git settings name, so Scribbles
+a folder can run programs that the folder's own git settings name, so Scribbler
 waits until you trust the workspace. The Save Points view has a button that
 opens the trust dialog.

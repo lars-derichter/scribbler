@@ -1,8 +1,8 @@
 # Project file and settings reference
 
-A Scribbles project keeps its outline and its project-wide options in one file,
-`scribbler.yaml`, at the root of the project folder. Scribbles writes and
-updates it for you, so you rarely need to open it. When you do (**Scribbles:
+A Scribbler project keeps its outline and its project-wide options in one file,
+`scribbler.yaml`, at the root of the project folder. Scribbler writes and
+updates it for you, so you rarely need to open it. When you do (**Scribbler:
 Open Project File (scribbler.yaml)**, or the `…` menu of the Scribbler view),
 this page says what each key means. Editor-wide options are VS Code settings;
 they are at the end of this page.
@@ -52,7 +52,7 @@ git:
   pullOnOpen: false
 ```
 
-Scribbles keeps your comments and the order of your keys when it changes the
+Scribbler keeps your comments and the order of your keys when it changes the
 file. When the file has a mistake, the Scribbler view shows the error as its
 first item and in the Problems panel, and keeps showing the last valid outline
 until you fix it.
@@ -133,7 +133,7 @@ Other keys, such as tags or dates from another app, stay as they are.
 
 ## VS Code settings
 
-Change these in **Settings** (search for "Scribbles") or in `settings.json`.
+Change these in **Settings** (search for "Scribbler") or in `settings.json`.
 
 | Setting                                | Default  | What it does                                                                                                        |
 | -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -141,4 +141,4 @@ Change these in **Settings** (search for "Scribbles") or in `settings.json`.
 | `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
 | `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
 | `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |
-| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbles runs no git command.                                                       |
+| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbler runs no git command.                                                       |
