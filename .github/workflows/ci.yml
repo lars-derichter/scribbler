@@ -50,6 +50,16 @@ jobs:
 
       - run: xvfb-run -a npm run test:e2e
 
+      # After the e2e run: packaging rebuilds dist/ for production.
+      - run: npm run package
+
+      - name: Upload VSIX
+        uses: actions/upload-artifact@v7
+        with:
+          name: scribbles-vsix
+          path: scribbles-*.vsix
+          if-no-files-found: error
+
   unit-macos:
     runs-on: macos-latest
     steps:

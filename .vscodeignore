@@ -7,4 +7,7 @@
 !README.md
 !CHANGELOG.md
 !LICENSE
-!media/**
+# Not media/icon.svg: the icon's source, rendered to icon.png by npm run icon.
+!media/icon.png
+!media/scribbles.svg
+!media/walkthrough/**

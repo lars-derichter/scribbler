@@ -1,7 +1,7 @@
 {
   "name": "scribbles",
   "displayName": "Scribbles",
-  "description": "Scrivener-style outliner for markdown writing projects",
+  "description": "Write a book in plain markdown files: a Scrivener-style outline to reorder, split and merge them, and one manuscript for pandoc when you export.",
   "version": "0.0.1",
   "publisher": "lars-derichter",
   "license": "MIT",
@@ -10,6 +10,10 @@
     "type": "git",
     "url": "https://github.com/lars-derichter/vscode-scribbles"
   },
+  "bugs": {
+    "url": "https://github.com/lars-derichter/vscode-scribbles/issues"
+  },
+  "homepage": "https://github.com/lars-derichter/vscode-scribbles#readme",
   "icon": "media/icon.png",
   "galleryBanner": {
     "color": "#1D3F66",
@@ -20,6 +24,18 @@
   },
   "categories": [
     "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "writing",
+    "scrivener",
+    "outliner",
+    "novel",
+    "manuscript",
+    "book",
+    "thesis",
+    "pandoc",
+    "binder"
   ],
   "activationEvents": [
     "workspaceContains:scribbles.yaml",
