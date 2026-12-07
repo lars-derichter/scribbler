@@ -11,13 +11,14 @@ waar het misloopt.
 
 ## Leeswijzer
 
-| Document                           | Inhoud                                                                                           |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [01-intake.md](01-intake.md)       | De oorspronkelijke prompt en het volledige interview, letterlijk                                 |
-| [beslissingen.md](beslissingen.md) | Elke ontwerpbeslissing met alternatieven en wie ze nam                                           |
-| [logboek.md](logboek.md)           | Chronologisch logboek van het project                                                            |
-| [mijlpalen/](mijlpalen/)           | Per mijlpaal: de letterlijke opdrachten aan de agents, het resultaat, de review en een reflectie |
-| [../plan.md](../plan.md)           | Het ontwikkelplan (Engels)                                                                       |
+| Document                             | Inhoud                                                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| [01-intake.md](01-intake.md)         | De oorspronkelijke prompt en het volledige interview, letterlijk                                 |
+| [beslissingen.md](beslissingen.md)   | Elke ontwerpbeslissing met alternatieven en wie ze nam                                           |
+| [logboek.md](logboek.md)             | Chronologisch logboek van het project                                                            |
+| [mijlpalen/](mijlpalen/)             | Per mijlpaal: de letterlijke opdrachten aan de agents, het resultaat, de review en een reflectie |
+| [slotreflectie.md](slotreflectie.md) | Terugblik op de samenwerking na v0.1.0                                                           |
+| [../plan.md](../plan.md)             | Het ontwikkelplan (Engels)                                                                       |
 
 ## Rollen
 

@@ -106,3 +106,32 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   > implementation for now.
 
   Dat werd [../backlog.md](../backlog.md).
+
+## 7 december 2026
+
+- **Backlog aangevuld.** Lars voegde een tweede idee toe:
+
+  > One more for the backlog: a workflow (and format) for revising and
+  > commenting on text.
+
+  De implementatie-agent van M10 nam het niet-gecommitte bestand mee in een
+  eigen commit (`git add -u`). De manager liet hem dat terugdraaien.
+
+- **M10 onderbroken en hervat.** De verbruikslimiet stopte de agent midden in de
+  documentatieronde. Na de reset:
+
+  > Ok, continue with M10
+
+- **M10 afgerond:** 33 commits (UX-review, icoon, rondleiding, packaging,
+  release-workflow, documentatie). QC-review met negen bevindingen, waaronder
+  een regressie waarbij een toets in de outline de scribble in de editor trof.
+  Acht fix-commits. Lars besliste dat de repository voorlopig privé blijft, en
+  vroeg:
+
+  > You do not publish in vscode marketplace yet? I would like to wait until I
+  > have tried the extension in real life.
+
+- **v0.1.0 uitgebracht:** versie 0.1.0 in package.json, tag `v0.1.0`; de
+  release-workflow testte alles opnieuw en maakte de GitHub-release met de VSIX.
+  Geen Marketplace. Zie [mijlpalen/M10-release.md](mijlpalen/M10-release.md) en
+  de [slotreflectie](slotreflectie.md).
