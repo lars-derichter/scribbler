@@ -227,6 +227,8 @@ export const REFUSALS = {
     "Save points carry your name and email, and git on this computer doesn't know them yet.",
   moved:
     "The project's history changed while Scribbler was saving, so nothing was changed. Try again.",
+  movedDuringPull:
+    "The project's history changed while Scribbler was getting the latest changes, so it changed no files. Get the latest changes again.",
   unbornHead: 'This project has no save points yet.',
   noEarlierSavePoint:
     'There is no earlier save point to go back to: that needs at least two save points.',
@@ -1667,6 +1669,19 @@ export class GitProject {
     await this.refuseIgnoredInTheWay(target, context.location);
     if (beforeApply && !(await beforeApply())) {
       return { kind: 'stopped' };
+    }
+    // The fetch can take a while: the checks above hold only for the branch
+    // and commit they were made on.
+    const [symbolic, now] = await Promise.all([
+      this.git(['symbolic-ref', '-q', 'HEAD'], { allowFail: true }),
+      this.head(),
+    ]);
+    if (symbolic.stdout.trim() !== context.branch || now !== head) {
+      throw new GitRefusal(
+        'moved',
+        REFUSALS.movedDuringPull,
+        `HEAD moved from ${context.branch} at ${head ?? '(none)'} during the fetch`,
+      );
     }
     try {
       await this.gitIndex([

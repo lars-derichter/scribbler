@@ -1504,6 +1504,47 @@ describe('the remote', () => {
     expect(read(join(root, 'draft/a.md'))).toBe('from the other computer\n');
   });
 
+  it('refuses to move forward when HEAD switched branch during the fetch', async () => {
+    const run = nodeRunner();
+    let switchOnFetch = false;
+    const runner: GitRunner = async (args, options) => {
+      const result = await run(args, options);
+      if (switchOnFetch && args[0] === 'fetch') {
+        switchOnFetch = false;
+        // Another tool switches branch while the download runs.
+        git(root, 'checkout', '-q', 'side');
+      }
+      return result;
+    };
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    const project = await repoWith(
+      root,
+      { 'scribbler.yaml': manifest([]), 'draft/a.md': 'one\n' },
+      '.',
+      runner,
+    );
+    git(root, 'remote', 'add', 'origin', remote);
+    git(root, 'push', '-q', '-u', 'origin', 'main');
+    git(root, 'branch', 'side');
+    git(other, 'clone', '-q', remote, '.');
+    writeFileSync(join(other, 'draft/a.md'), 'from elsewhere\n');
+    git(other, 'commit', '-q', '-am', 'Elsewhere');
+    git(other, 'push', '-q');
+    const before = git(root, 'rev-parse', 'main');
+    switchOnFetch = true;
+    const refused = await project.pull({ beforeApply: () => true }).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(refused).toBeInstanceOf(GitRefusal);
+    expect((refused as GitRefusal).reason).toBe('moved');
+    expect((refused as GitRefusal).message).toBe(REFUSALS.movedDuringPull);
+    expect(git(root, 'symbolic-ref', 'HEAD')).toBe('refs/heads/side');
+    expect(git(root, 'rev-parse', 'side')).toBe(before);
+    expect(git(root, 'rev-parse', 'main')).toBe(before);
+    expect(read(join(root, 'draft/a.md'))).toBe('one\n');
+  });
+
   it('stops on diverged histories and on local changes in the way', async () => {
     const project = await tracked();
     writeFileSync(join(other, 'draft/a.md'), 'theirs\n');
