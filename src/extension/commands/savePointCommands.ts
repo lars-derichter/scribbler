@@ -132,12 +132,12 @@ async function showSavePointChanges(
   if (element.kind === 'changes') {
     const last = git.state.history?.lastSavePoint;
     await openChanges(services, git, {
-      title: last ? `Changes since "${last.name}"` : 'Changes',
+      title: last ? `Changes since '${last.name}'` : 'Changes',
       from: last?.sha,
       to: undefined,
       fromLabel: last?.name,
       none: last
-        ? `Nothing changed on disk since "${last.name}".`
+        ? `Nothing changed on disk since '${last.name}'.`
         : 'Nothing changed on disk yet.',
     });
     return;
@@ -217,8 +217,8 @@ async function undoLastSavePoint(
     () => undefined,
   );
   const confirmed = await services.prompter.confirm({
-    message: `Undo the save point "${last.name}"?`,
-    detail: `Your project goes back to how it was at "${previous.name}"${delta ? ` (${delta})` : ''}. Everything written since stays in the history: you can restore it.`,
+    message: `Undo the save point '${last.name}'?`,
+    detail: `Your project goes back to how it was at '${previous.name}'${delta ? ` (${delta})` : ''}. Everything written since stays in the history: you can restore it.`,
     action: 'Undo Save Point',
   });
   if (!confirmed) {
@@ -234,7 +234,7 @@ async function undoLastSavePoint(
     () => git.write((core) => core.undoLastSavePoint(), { files: true }),
   );
   showStatus(
-    `Undid "${result.undone}": the project is back at "${result.restoredTo}"`,
+    `Undid '${result.undone}': the project is back at '${result.restoredTo}'`,
   );
   afterSavePoint(services, project, git);
 }
@@ -277,7 +277,7 @@ async function restoreSavePoint(
   const title =
     entry.kind === 'autosave'
       ? `Restored the autosave of ${formatDate(entry.time * 1000, 'en')}`
-      : `Restored "${entry.name}"`;
+      : `Restored '${entry.name}'`;
   const result = await withGitErrors(
     services.log,
     {
@@ -334,7 +334,7 @@ async function createSavePoint(
     return;
   }
   const description = await services.prompter.input({
-    title: `Create Save Point "${cleanName(name)}"`,
+    title: `Create Save Point '${cleanName(name)}'`,
     prompt: 'Description (optional): what changed, in a sentence or two',
     placeHolder: 'Press Enter to leave it out',
     value: '',
@@ -357,6 +357,6 @@ async function createSavePoint(
       'The save point was made, but git could not update its index for the project; `git status` may show the project as changed.',
     );
   }
-  showStatus(`Saved "${cleanName(name)}"`);
+  showStatus(`Saved '${cleanName(name)}'`);
   afterSavePoint(services, project, git);
 }

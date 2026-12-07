@@ -16,7 +16,7 @@ import {
 
 const CALM = '# Calm\n\nThe sea was flat.\n';
 
-/** A copy of the basic fixture with a history that starts at "Start". */
+/** A copy of the basic fixture with a history that starts at 'Start'. */
 async function trackedCopy(api: TestApi): Promise<string> {
   const dir = copyFixture('basic');
   await addFolder(dir);
@@ -86,18 +86,18 @@ suite('Save points: restore and undo', () => {
 
   test('restores the project to a save point as a new save point', async () => {
     await restore(start, true);
-    assert.equal(api.prompter.asked.at(-1), 'Restore the project to "Start"?');
+    assert.equal(api.prompter.asked.at(-1), "Restore the project to 'Start'?");
     assert.equal(read(file('draft', 'calm.md')), CALM);
     assert.equal(fs.existsSync(file('draft', 'extra.md')), false);
     assert.equal(fs.existsSync(file('notes', 'characters.md')), true);
-    assert.deepEqual(subjects(), ['Restored "Start"', 'Second', 'Start']);
+    assert.deepEqual(subjects(), ["Restored 'Start'", 'Second', 'Start']);
     assert.equal(git(dir, 'status', '--porcelain'), '');
     assert.deepEqual(lastMessage(), {
       level: 'status',
-      text: 'Restored the project to "Start"',
+      text: "Restored the project to 'Start'",
     });
     await waitFor(
-      () => api.git.state(dir)?.lastSavePoint === 'Restored "Start"',
+      () => api.git.state(dir)?.lastSavePoint === "Restored 'Start'",
     );
   });
 
@@ -114,7 +114,7 @@ suite('Save points: restore and undo', () => {
     assert.ok(fs.existsSync(file('draft', 'harbour.md')));
     await closeAllEditors();
 
-    await restore(sha('Restored "Start"'), true);
+    await restore(sha("Restored 'Start'"), true);
     assert.equal(fs.existsSync(file('draft', 'harbour.md')), false);
     const opening = read(file('draft', 'opening.md'));
     const manifest = read(file('scribbles.yaml'));
@@ -144,7 +144,7 @@ suite('Save points: restore and undo', () => {
     );
     await restore(sha('Second'), true);
     assert.equal(editor.document.isDirty, false);
-    assert.deepEqual(subjects().slice(0, 2), ['Restored "Second"', 'Autosave']);
+    assert.deepEqual(subjects().slice(0, 2), ["Restored 'Second'", 'Autosave']);
     assert.match(git(dir, 'show', 'HEAD^:draft/calm.md'), /Typed, not saved\./);
     assert.equal(
       read(file('draft', 'calm.md')),
@@ -176,16 +176,16 @@ suite('Save points: restore and undo', () => {
     await api.idle();
     assert.equal(
       api.prompter.asked.at(-1),
-      'Undo the save point "Restored "Second""?',
+      "Undo the save point 'Restored 'Second''?",
     );
     assert.equal(
       api.prompter.details.at(-1),
-      'Your project goes back to how it was at "Restored "Restored "Start""" (+4 words). Everything written since stays in the history: you can restore it.',
+      "Your project goes back to how it was at 'Restored 'Restored 'Start''' (+4 words). Everything written since stays in the history: you can restore it.",
     );
-    assert.equal(subjects()[0], 'Undo "Restored "Second""');
+    assert.equal(subjects()[0], "Undo 'Restored 'Second''");
     assert.equal(read(file('draft', 'calm.md')), CALM);
     assert.equal(fs.existsSync(file('draft', 'extra.md')), false);
-    assert.match(lastMessage()?.text ?? '', /^Undid "Restored "Second""/);
+    assert.match(lastMessage()?.text ?? '', /^Undid 'Restored 'Second''/);
   });
 });
 
@@ -238,7 +238,7 @@ suite('Save points: earlier versions of a scribble', () => {
     );
     assert.equal(api.prompter.pending(), 0);
     const pick = api.prompter.picks.at(-1);
-    assert.equal(pick?.title, 'Earlier Versions of "Calm"');
+    assert.equal(pick?.title, "Earlier Versions of 'Calm'");
     assert.deepEqual(
       pick?.choices.map((choice) => [choice.label, choice.description]),
       [
@@ -263,7 +263,7 @@ suite('Save points: earlier versions of a scribble', () => {
     );
     assert.equal(
       lastMessage()?.text,
-      'Restored "Calm" as it was in "Start"; save it to keep it',
+      "Restored 'Calm' as it was in 'Start'; save it to keep it",
     );
     await vscode.commands.executeCommand('workbench.action.files.revert');
     await waitFor(() => document?.isDirty === false);
@@ -276,7 +276,7 @@ suite('Save points: earlier versions of a scribble', () => {
     );
     assert.equal(
       lastMessage()?.text,
-      '"Opening" is the same in every save point as it is now.',
+      "'Opening' is the same in every save point as it is now.",
     );
   });
 });

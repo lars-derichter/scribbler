@@ -126,11 +126,11 @@ async function showEarlierVersions(
   }
   if (choices.length === 0) {
     throw new UserError(
-      `"${scribble.title}" is the same in every save point as it is now.`,
+      `'${scribble.title}' is the same in every save point as it is now.`,
     );
   }
   const picked = await services.prompter.pick(choices, {
-    title: `Earlier Versions of "${scribble.title}"`,
+    title: `Earlier Versions of '${scribble.title}'`,
     placeHolder: 'Pick a save point to compare with the current text',
   });
   const version = picked && versions.get(picked.id);
@@ -146,7 +146,7 @@ async function showEarlierVersions(
       label: picked.label,
     }),
     scribble.uri,
-    `${scribble.title}: "${picked.label}" ↔ Now`,
+    `${scribble.title}: '${picked.label}' ↔ Now`,
   );
 }
 
@@ -211,6 +211,6 @@ async function restoreThisVersion(services: Services): Promise<void> {
     await writeTextAtomic(modified, bom + text, project.folder.uri);
   }
   showStatus(
-    `Restored "${scribble.title}" as it was in "${ref.label ?? 'the save point'}"${document ? '; save it to keep it' : ''}`,
+    `Restored '${scribble.title}' as it was in '${ref.label ?? 'the save point'}'${document ? '; save it to keep it' : ''}`,
   );
 }

@@ -14,7 +14,7 @@ Tracking History**. Click it, and Scribbles:
 - starts a history (a git repository) in the project folder,
 - writes a `.gitignore` that leaves out `build/` (where exports go) and
   `.DS_Store`, unless the folder has a `.gitignore` already,
-- makes a first save point called "Start" with the project as it is now.
+- makes a first save point called 'Start' with the project as it is now.
 
 The command is also in the Command Palette: **Scribbles: Start Tracking
 History**.
@@ -64,7 +64,7 @@ out.
 **Moving or renaming the project folder** inside such a repository hides its
 earlier save points: Scribbles finds them by the folder they were made in, and
 can't follow a moved project. The Save Points view then says so: "Earlier save
-points were made when this project was in "book"; Scribbles can't follow a moved
+points were made when this project was in 'book'; Scribbles can't follow a moved
 project". They are still in the repository: move the folder back to see them, or
 reach them with git. Scribbles never saves the old folder's removal, because
 that folder is outside the project now.
@@ -134,7 +134,7 @@ shows how long ago you made it and how many words the project gained or lost
 since the save point before it, for example `2 hours ago · +345 words`. Hover
 over one to see its full date, its description and the files it changed.
 
-- **Changes since "<last save point>"** sits on top when there are autosaves or
+- **Changes since '<last save point>'** sits on top when there are autosaves or
   changes that no save point holds yet. It shows how many words the project
   gained since the last save point. Expand it to see the autosaves.
 - A save point with autosaves before it can be expanded to show them, when they
@@ -180,7 +180,7 @@ This Save Point…**. After you confirm, every scribble and the outline go back 
 how they were at that save point: files added since are removed, deleted files
 come back. Scribbles first saves your open editors and keeps your current text
 in the history as an autosave, and the restore itself becomes a new save point
-called `Restored "<name>"`. Changing your mind is one more restore away.
+called `Restored '<name>'`. Changing your mind is one more restore away.
 
 Files that git ignores, such as your exports in `build/`, are in no save point,
 so a restore leaves them alone. If the save point you go back to has a file
@@ -196,7 +196,7 @@ since…**, to see them.
 view's **…** menu, takes the project back to the save point before the last one,
 after asking. That also takes out everything you wrote since that earlier save
 point, and the question says so, with how many words that is. Like a restore, it
-keeps everything in the history and is itself a save point (`Undo "<name>"`), so
+keeps everything in the history and is itself a save point (`Undo '<name>'`), so
 you can restore the undone text, or undo again to get the undone save point
 back. It needs at least two save points.
 

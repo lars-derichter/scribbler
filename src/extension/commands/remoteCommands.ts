@@ -223,7 +223,7 @@ async function getLatestChanges(
         `${project.title}: this computer and ${remote} both have changes the other lacks; nothing changed.`,
       );
       throw new UserError(
-        `This computer and ${remote} both have save points that the other doesn't have, so Scribbles changed nothing. Combining them takes git itself: see "Working on two computers" in the Scribbles documentation.`,
+        `This computer and ${remote} both have save points that the other doesn't have, so Scribbles changed nothing. Combining them takes git itself: see 'Working on two computers' in the Scribbles documentation.`,
         output,
       );
     case 'blocked':

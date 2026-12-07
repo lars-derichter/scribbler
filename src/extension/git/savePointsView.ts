@@ -63,7 +63,7 @@ function notice(
 
 /** The line for a project whose earlier save points were made elsewhere. */
 export function movedText(path: string): string {
-  return `Earlier save points were made when this project was in "${path}"; Scribbles can't follow a moved project`;
+  return `Earlier save points were made when this project was in '${path}'; Scribbles can't follow a moved project`;
 }
 
 /**
@@ -345,7 +345,7 @@ export class SavePointsProvider
     const last = history?.lastSavePoint;
     const pending = history?.pending ?? [];
     const item = new vscode.TreeItem(
-      last ? `Changes since "${last.name}"` : 'Changes',
+      last ? `Changes since '${last.name}'` : 'Changes',
       pending.length > 0
         ? vscode.TreeItemCollapsibleState.Collapsed
         : vscode.TreeItemCollapsibleState.None,
@@ -374,7 +374,7 @@ export class SavePointsProvider
     item.tooltip = new vscode.MarkdownString(
       [
         last
-          ? `What changed since the save point "${escapeMarkdown(last.name)}".`
+          ? `What changed since the save point '${escapeMarkdown(last.name)}'.`
           : 'What changed so far.',
         changes > 0
           ? `${changes} changed ${changes === 1 ? 'file is' : 'files are'} not in the history yet.`

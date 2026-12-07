@@ -62,7 +62,7 @@ suite('Save points: starting a history', () => {
     ]);
     assert.match(
       lastMessage()?.text ?? '',
-      /starting with the save point "Start"/,
+      /starting with the save point 'Start'/,
     );
   });
 
@@ -301,7 +301,7 @@ suite('Save points: project files that git ignores', () => {
     assert.equal(message?.level, 'warning');
     assert.match(
       message?.text ?? '',
-      /^"scribbles\.yaml" and 4 more of the project's files are ignored by git/,
+      /^'scribbles\.yaml' and 4 more of the project's files are ignored by git/,
     );
     assert.equal(git(repo, 'log', '--format=%s'), 'Dotfiles');
   });

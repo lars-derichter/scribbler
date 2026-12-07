@@ -182,9 +182,9 @@ export const REFUSALS = {
     "Scribbles can't keep a history for this project: its folder name has a line break in it.",
   busy: "Another program is using the project's history right now. Try again in a moment.",
   ignoredFiles: (path: string, more: number) =>
-    `"${path}"${more > 0 ? ` and ${more} more of the project's files are` : ' is'} ignored by git (a .gitignore file says so), so a save point would leave ${more > 0 ? 'them' : 'it'} out. Change the .gitignore so it keeps the project's files; Scribbles saved nothing.`,
+    `'${path}'${more > 0 ? ` and ${more} more of the project's files are` : ' is'} ignored by git (a .gitignore file says so), so a save point would leave ${more > 0 ? 'them' : 'it'} out. Change the .gitignore so it keeps the project's files; Scribbles saved nothing.`,
   ignoredInTheWay: (path: string, more: number) =>
-    `"${path}"${more > 0 ? ` (and ${more} more)` : ''} would be overwritten: ${more > 0 ? 'these files are' : 'it is a file that is'} not in the history, because git ignores ${more > 0 ? 'them' : 'it'}, and the version you are going to has a file there. Move or rename it first; Scribbles changed nothing.`,
+    `'${path}'${more > 0 ? ` (and ${more} more)` : ''} would be overwritten: ${more > 0 ? 'these files are' : 'it is a file that is'} not in the history, because git ignores ${more > 0 ? 'them' : 'it'}, and the version you are going to has a file there. Move or rename it first; Scribbles changed nothing.`,
 } as const;
 
 /**
@@ -928,7 +928,7 @@ export class GitProject {
 
   /**
    * Restores the project to the save point before the last one, as a new
-   * commit `Undo "<name>"`. Refused when there is no earlier save point.
+   * commit `Undo '<name>'`. Refused when there is no earlier save point.
    */
   async undoLastSavePoint(): Promise<{
     undone: string;
@@ -940,7 +940,7 @@ export class GitProject {
     if (!last || !previous) {
       throw new GitRefusal('noEarlierSavePoint', REFUSALS.noEarlierSavePoint);
     }
-    const result = await this.restoreTo(previous.sha, `Undo "${last.name}"`, {
+    const result = await this.restoreTo(previous.sha, `Undo '${last.name}'`, {
       allowEmpty: true,
     });
     return { undone: last.name, restoredTo: previous.name, result };

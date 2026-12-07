@@ -142,7 +142,7 @@ function metaTargets(
 
 function subject(project: Project, ids: readonly string[]): string {
   return ids.length === 1
-    ? `"${project.scribbles.get(ids[0] ?? '')?.title ?? ids[0]}"`
+    ? `'${project.scribbles.get(ids[0] ?? '')?.title ?? ids[0]}'`
     : `${ids.length} scribbles`;
 }
 
@@ -333,7 +333,7 @@ async function newLabel(
   }));
   const color = await services.prompter.pick(colors, {
     title: 'New Label',
-    placeHolder: `Colour of "${name.trim()}"`,
+    placeHolder: `Colour of '${name.trim()}'`,
   });
   if (!color) {
     return undefined;
@@ -343,7 +343,7 @@ async function newLabel(
     label: name.trim(),
     color: color.id,
   });
-  showStatus(`Added label "${name.trim()}"`);
+  showStatus(`Added label '${name.trim()}'`);
   return id;
 }
 

@@ -171,6 +171,6 @@ async function startTracking(
       }),
   );
   showInfo(
-    `Scribbles now keeps the history of ${project.title}, starting with the save point "Start".`,
+    `Scribbles now keeps the history of ${project.title}, starting with the save point 'Start'.`,
   );
 }

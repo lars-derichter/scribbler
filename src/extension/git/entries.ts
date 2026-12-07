@@ -2,11 +2,11 @@ import * as vscode from 'vscode';
 import { formatDate, type HistoryEntry } from '../../core/git/history';
 import type { ProjectGit } from './projectGit';
 
-/** How a history entry is named in messages: `"Chapter 3"`, or an autosave. */
+/** How a history entry is named in messages: `'Chapter 3'`, or an autosave. */
 export function entryLabel(entry: HistoryEntry): string {
   return entry.kind === 'autosave'
     ? `the autosave of ${formatDate(entry.time * 1000, vscode.env.language)}`
-    : `"${entry.name}"`;
+    : `'${entry.name}'`;
 }
 
 /** The entry with `sha` in a project's history, if it is shown there. */

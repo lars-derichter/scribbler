@@ -86,7 +86,7 @@ export class GitStatusBar implements vscode.Disposable {
     const last = history?.lastSavePoint;
     if (last) {
       lines.push(
-        `Last save point: "${escapeMarkdown(last.name)}", ${relativeTime(last.time * 1000, now, locale)} (${formatDate(last.time * 1000, locale)})`,
+        `Last save point: '${escapeMarkdown(last.name)}', ${relativeTime(last.time * 1000, now, locale)} (${formatDate(last.time * 1000, locale)})`,
       );
     } else {
       lines.push('No save points yet.');
@@ -103,7 +103,7 @@ export class GitStatusBar implements vscode.Disposable {
     );
     for (const nested of git.state.nested ?? []) {
       lines.push(
-        `"${escapeMarkdown(nested)}" has a history of its own, which Scribbles doesn't keep.`,
+        `'${escapeMarkdown(nested)}' has a history of its own, which Scribbles doesn't keep.`,
       );
     }
     const folder = project.folder.uri.toString();

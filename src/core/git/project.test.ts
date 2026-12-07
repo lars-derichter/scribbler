@@ -484,7 +484,7 @@ describe('ignored project files', () => {
     expect(refused.reason).toBe('ignoredFiles');
     // one.md is tracked, so its ignore line does not apply.
     expect(refused.message).toMatch(
-      /^"draft\/new\.md" and 1 more of the project's files are ignored/,
+      /^'draft\/new\.md' and 1 more of the project's files are ignored/,
     );
     writeFileSync(book('draft/one.md'), 'changed\n');
     expect((await refusal(project.autosave())).reason).toBe('ignoredFiles');
@@ -683,14 +683,14 @@ describe('restore and undo', () => {
       paths: { 'book/notes.txt': 'tracked\n' },
       ignore: 'book/notes.txt\n',
       ignored: { 'book/notes.txt': 'PRIVATE\n' },
-      named: '"notes.txt"',
+      named: "'notes.txt'",
     },
     {
       what: 'a file where the save point has a folder',
       paths: { 'book/notes/a.md': 'tracked\n' },
       ignore: 'book/notes\n',
       ignored: { 'book/notes': 'PRIVATE\n' },
-      named: '"notes"',
+      named: "'notes'",
     },
     {
       what: 'a file inside an ignored folder where the save point has one',
@@ -700,14 +700,14 @@ describe('restore and undo', () => {
         'book/build/keep.md': 'PRIVATE\n',
         'book/build/other.md': 'other\n',
       },
-      named: '"build/keep.md"',
+      named: "'build/keep.md'",
     },
     {
       what: 'a folder of ignored files where the save point has a file',
       paths: { 'book/cache': 'tracked\n' },
       ignore: 'book/cache\n',
       ignored: { 'book/cache/a.txt': 'PRIVATE\n' },
-      named: '"cache/a.txt"',
+      named: "'cache/a.txt'",
     },
   ])(
     'refuses, changing nothing, when an ignored file is in the way: $what',
@@ -776,7 +776,7 @@ describe('restore and undo', () => {
     expect(result.undone).toBe('Second');
     expect(result.restoredTo).toBe('Start');
     expect(subjects().slice(0, 3)).toEqual([
-      'Undo "Second"',
+      "Undo 'Second'",
       'Autosave',
       'Second',
     ]);
@@ -784,7 +784,7 @@ describe('restore and undo', () => {
     expect(existsSync(book('draft/new.md'))).toBe(false);
     // Undo again brings the undone save point back.
     const again = await project.undoLastSavePoint();
-    expect(again.undone).toBe('Undo "Second"');
+    expect(again.undone).toBe("Undo 'Second'");
     expect(read(book('draft/one.md'))).toBe('# One\n\nChanged.\n');
   });
 
@@ -1221,7 +1221,7 @@ describe('the remote', () => {
     const refused = await refusal(project.pull());
 
     expect(refused.reason).toBe('ignoredInTheWay');
-    expect(refused.message).toContain('"draft/private.md"');
+    expect(refused.message).toContain("'draft/private.md'");
     expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
     expect(read(join(root, 'draft/private.md'))).toBe('MY PRIVATE NOTES\n');
   });

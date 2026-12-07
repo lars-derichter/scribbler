@@ -65,7 +65,7 @@ suite('Save points: the Save Points view', () => {
     assert.deepEqual(
       items.map((item) => [item.label, item.description]),
       [
-        ['Changes since "More calm"', '1 autosave · +5 words'],
+        ["Changes since 'More calm'", '1 autosave · +5 words'],
         ['Tidy notes', 'changed outside Scribbles · just now · +2 words'],
         ['More calm', 'just now · +3 words'],
         ['Start', items[3]?.description],
@@ -94,7 +94,7 @@ suite('Save points: the Save Points view', () => {
       sha: sha('More calm'),
     });
     const shown = lastShown();
-    assert.equal(shown?.title, '"More calm" since "Start"');
+    assert.equal(shown?.title, "'More calm' since 'Start'");
     assert.deepEqual(
       shown?.files.map((entry) => entry.label),
       ['draft/calm.md'],
@@ -110,13 +110,13 @@ suite('Save points: the Save Points view', () => {
     );
   });
 
-  test('"Changes since" compares the last save point with the files now', async () => {
+  test("'Changes since' compares the last save point with the files now", async () => {
     await vscode.commands.executeCommand('scribbles.showSavePointChanges', {
       projectKey: key(),
       kind: 'changes',
     });
     const shown = lastShown();
-    assert.equal(shown?.title, 'Changes since "More calm"');
+    assert.equal(shown?.title, "Changes since 'More calm'");
     assert.deepEqual(
       shown?.files.map((entry) => [entry.label, entry.modified]),
       [
@@ -136,7 +136,7 @@ suite('Save points: the Save Points view', () => {
       sha: sha('Start'),
     });
     const shown = lastShown();
-    assert.equal(shown?.title, '"Start" ↔ Now');
+    assert.equal(shown?.title, "'Start' ↔ Now");
     assert.deepEqual(
       shown?.files.map((entry) => entry.label),
       ['draft/calm.md', 'notes/characters.md'],
@@ -185,7 +185,7 @@ suite('Save points: a project that moved inside its repository', () => {
       )?.children ?? all;
     assert.equal(
       items.at(-1)?.label,
-      'Earlier save points were made when this project was in "book"; Scribbles can\'t follow a moved project',
+      "Earlier save points were made when this project was in 'book'; Scribbles can't follow a moved project",
     );
   });
 });

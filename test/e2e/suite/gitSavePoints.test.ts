@@ -78,7 +78,7 @@ suite('Save points: named save points', () => {
     assert.deepEqual(state?.pending, []);
     assert.deepEqual(api.messages.at(-1), {
       level: 'status',
-      text: 'Saved "Chapter one"',
+      text: "Saved 'Chapter one'",
     });
   });
 

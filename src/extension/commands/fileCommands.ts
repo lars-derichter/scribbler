@@ -102,7 +102,7 @@ async function locateFile(services: Services, arg: unknown): Promise<void> {
     );
   }
   const picked = await services.prompter.pickFile({
-    title: `Locate the file of "${scribble.title}"`,
+    title: `Locate the file of '${scribble.title}'`,
     openLabel: 'Use This File',
     canSelectMany: false,
     defaultUri: project.sectionUri(section),
@@ -114,7 +114,7 @@ async function locateFile(services: Services, arg: unknown): Promise<void> {
   const other = project.findByUri(picked);
   if (other && other.id !== element.nodeId) {
     throw new UserError(
-      `${baseName(picked)} already belongs to another scribble, "${other.title}".`,
+      `${baseName(picked)} already belongs to another scribble, '${other.title}'.`,
     );
   }
   // Files from outside the project are copied in, so read them up front.
