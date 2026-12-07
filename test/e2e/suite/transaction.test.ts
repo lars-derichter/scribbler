@@ -100,4 +100,30 @@ suite('Outline edits and changes on disk meanwhile', () => {
       'Scribbler could not finish this change (Could not write scribbler.yaml) and could not undo all of it: draft/long.md changed after Scribbler wrote it, so Scribbler left it as it is; the new file draft/first-part.md stays, so no text is lost: it holds the rest of the text. Check these files before you go on; the outline was not changed.',
     );
   });
+
+  test('a new file another program creates at the same moment is not overwritten', async () => {
+    // The test before leaves its new file behind, as it should.
+    fs.rmSync(file('draft', 'first-part.md'), { force: true });
+    await api.idle();
+    const theirs = '# Theirs\n\nWritten by another program.\n';
+    // Right before the split creates first-part.md, another program does.
+    api.failWrites((written) => {
+      if (written.endsWith('first-part.md')) {
+        fs.writeFileSync(file('draft', 'first-part.md'), theirs);
+      }
+      return false;
+    });
+    try {
+      await split();
+    } finally {
+      api.failWrites(undefined);
+    }
+    assert.equal(read(file('draft', 'first-part.md')), theirs);
+    assert.equal(read(file('draft', 'long.md')), long);
+    assert.match(
+      lastMessage()?.text ?? '',
+      /first-part\.md appeared on disk while Scribbler was creating it, so Scribbler left it as it is\. Try again\.$/,
+    );
+    fs.rmSync(file('draft', 'first-part.md'));
+  });
 });

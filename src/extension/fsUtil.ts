@@ -67,6 +67,9 @@ export async function writeNewFile(
   root: vscode.Uri | null,
 ): Promise<void> {
   await assertInsideProject(uri, root);
+  if (writeFaults.check?.(uri)) {
+    throw new Error(`Could not write ${baseName(uri)}`);
+  }
   const bytes = typeof content === 'string' ? encoder.encode(content) : content;
   if (uri.scheme === 'file') {
     // workspace.fs.writeFile makes missing folders; node does not.
@@ -75,16 +78,23 @@ export async function writeNewFile(
       await fs.writeFile(uri.fsPath, bytes, { flag: 'wx' });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-        throw new Error(`${uri.fsPath} already exists`, { cause: error });
+        throw appeared(uri);
       }
       throw error;
     }
     return;
   }
   if (await exists(uri)) {
-    throw new Error(`${uri.fsPath} already exists`);
+    throw appeared(uri);
   }
   await vscode.workspace.fs.writeFile(uri, bytes);
+}
+
+/** A file that another program created where Scribbler meant to. */
+function appeared(uri: vscode.Uri): UserError {
+  return new UserError(
+    `${vscode.workspace.asRelativePath(uri, false)} appeared on disk while Scribbler was creating it, so Scribbler left it as it is. Try again.`,
+  );
 }
 
 /**
@@ -113,7 +123,8 @@ export function isTempFile(name: string): boolean {
 
 /**
  * Test hook (e2e only): `check` returns true for a write that should fail,
- * to test how an edit recovers from a full or locked disk.
+ * to test how an edit recovers from a full or locked disk. It sees every
+ * `writeTextAtomic` and `writeNewFile` just before the write.
  */
 export const writeFaults: { check?: (uri: vscode.Uri) => boolean } = {};
 
