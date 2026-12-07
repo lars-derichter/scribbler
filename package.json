@@ -51,7 +51,7 @@
       },
       {
         "command": "scribbles.openManifest",
-        "title": "Open Manifest",
+        "title": "Open Project File (scribbles.yaml)",
         "category": "Scribbles",
         "icon": "$(go-to-file)"
       },

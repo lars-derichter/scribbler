@@ -30,8 +30,8 @@ nested.
   tooltip and the Problems panel warn about it, and the quick fix (Cmd+. or
   Ctrl+. on the line) adds it to the project or removes it from the file.
 - **Errors in `scribbles.yaml`** appear as the first item of the outline. Click
-  it to open the manifest at the problem. Until you fix it, the outline shows
-  the last valid version.
+  it to open `scribbles.yaml` at the problem. Until you fix it, the outline
+  shows the last valid version.
 
 In a multi-root workspace with more than one project, each project gets its own
 top-level node.

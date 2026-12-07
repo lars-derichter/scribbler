@@ -80,7 +80,7 @@ export async function runExport(
       `Fix the errors in ${MANIFEST_FILE} first, then export again.`,
       [
         {
-          title: 'Open Manifest',
+          title: 'Open scribbles.yaml',
           run: () => openManifest(project, project.errors[0]?.line),
         },
       ],
@@ -265,7 +265,7 @@ async function checkPandocOutputs(
   }
   const problem = pandocOutputProblem(request.pandoc.args, manifest);
   const actions = [
-    { title: 'Open Manifest', run: () => openManifest(project) },
+    { title: 'Open scribbles.yaml', run: () => openManifest(project) },
   ];
   if (problem) {
     throw new UserError(

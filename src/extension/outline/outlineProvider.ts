@@ -454,7 +454,7 @@ export class OutlineProvider
       );
     item.command = {
       command: 'scribbles.openManifest',
-      title: 'Open Manifest',
+      title: 'Open scribbles.yaml',
       arguments: [element],
     };
     item.contextValue = 'manifestError';

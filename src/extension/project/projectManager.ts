@@ -436,7 +436,7 @@ export class ProjectManager implements vscode.Disposable {
       `${MANIFEST_FILE} in ${project.folder.name} has an error${where}: ${(first?.message ?? '').replace(/\.+$/, '')}${more}.${keeps}`,
       [
         {
-          title: 'Open Manifest',
+          title: 'Open scribbles.yaml',
           run: () => openManifest(project, first?.line),
         },
       ],

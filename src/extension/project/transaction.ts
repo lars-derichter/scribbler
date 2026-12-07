@@ -94,7 +94,7 @@ export async function readManifestForEdit(
   if (dirty) {
     throw new UserError(
       `Save or revert your changes to ${MANIFEST_FILE} first: Scribbles changes the outline in that file.`,
-      [{ title: 'Open Manifest', run: () => openManifest(project) }],
+      [{ title: 'Open scribbles.yaml', run: () => openManifest(project) }],
     );
   }
 
@@ -106,7 +106,7 @@ export async function readManifestForEdit(
       `Fix the errors in ${MANIFEST_FILE} first: Scribbles changes the outline in that file.`,
       [
         {
-          title: 'Open Manifest',
+          title: 'Open scribbles.yaml',
           run: () => openManifest(project, parsed.errors[0]?.line),
         },
       ],

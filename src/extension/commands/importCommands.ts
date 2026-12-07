@@ -196,7 +196,7 @@ function loaded(project: Project | undefined): LoadedProject {
       `Fix the errors in ${MANIFEST_FILE} first: an import adds to the outline in that file.`,
       [
         {
-          title: 'Open Manifest',
+          title: 'Open scribbles.yaml',
           run: () => openManifest(project, project.errors[0]?.line),
         },
       ],

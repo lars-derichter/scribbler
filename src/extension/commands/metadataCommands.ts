@@ -23,7 +23,7 @@ import {
   toggleIncludeFor,
 } from '../metadata/metaActions';
 import { MetaCodeActions, MetaDiagnostics } from '../metadata/metaDiagnostics';
-import { MANIFEST_FILE, type Project } from '../project/project';
+import type { Project } from '../project/project';
 import { openManifest } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
 import { pickProject, registerCommand, type Services } from '../services';
@@ -405,6 +405,6 @@ async function addMetaId(
     ),
   );
   if (added) {
-    showStatus(`Added status '${id}' to ${MANIFEST_FILE}`);
+    showStatus(`Added status '${id}' to the project`);
   }
 }
