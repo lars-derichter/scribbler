@@ -75,3 +75,12 @@ screenreader voorleest, hoe het voelt om er een hoofdstuk in te schrijven.
   brief.
 - Houd een backlog bij. Een goed idee halverwege is geen reden om de planning
   open te breken.
+
+## Naschrift: Scribbler
+
+Dezelfde dag gaf Lars de extensie haar definitieve naam, Scribbler, en werd
+Scrivenings de Scroll. De hernoeming werd een eigen mijlpaal (M11) met dezelfde
+werkwijze: plan, implementatie-agent, review, fixronde. De release van v0.1.0
+werd vervangen door die van Scribbler. Dat dat zonder schade kon, kwam door een
+beslissing van een paar uur eerder: de repository bleef privé, er waren nog geen
+gebruikers.

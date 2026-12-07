@@ -1,9 +1,13 @@
 # Procesverslag: een VS Code-extensie bouwen met AI
 
-Dit is het verslag van hoe de extensie _Scribbles_ tot stand kwam. Lars De
-Richter (docent aan Thomas More) gaf de opdracht en nam de beslissingen. Claude
-(in Claude Code) trad op als projectmanager en liet het eigenlijke
-programmeerwerk en een eerste kwaliteitscontrole over aan Opus-subagents.
+Dit is het verslag van hoe de extensie _Scribbler_ tot stand kwam. Tijdens de
+bouw heette ze _Scribbles_ en de samengevoegde weergave _Scrivenings_; na de
+eerste release kregen ze hun definitieve naam (zie
+[mijlpalen/M11-scribbler.md](mijlpalen/M11-scribbler.md)). Het verslag gebruikt
+de namen van het moment. Lars De Richter (docent aan Thomas More) gaf de
+opdracht en nam de beslissingen. Claude (in Claude Code) trad op als
+projectmanager en liet het eigenlijke programmeerwerk en een eerste
+kwaliteitscontrole over aan Opus-subagents.
 
 Het verslag is bedoeld voor collega's en studenten die willen zien hoe zo'n
 samenwerking er in de praktijk uitziet: wat de mens beslist, wat de AI doet, en

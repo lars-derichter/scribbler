@@ -135,3 +135,20 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   release-workflow testte alles opnieuw en maakte de GitHub-release met de VSIX.
   Geen Marketplace. Zie [mijlpalen/M10-release.md](mijlpalen/M10-release.md) en
   de [slotreflectie](slotreflectie.md).
+- **Nieuwe naam.** Op de vraag of de outline "Binder" moest heten, kwam Lars met
+  een andere oplossing:
+
+  > I would like to rename the extension to scribbler (did some research). Maybe
+  > then the outline view could be renamed to scribbler? And scribble would mean
+  > one note. Then I am only missing a word for a composite scribble.
+
+  De manager stelde "Scroll" voor in plaats van Scrivenings. Lars:
+
+  > No fallback needed. The project is still private and there are no users. So
+  > do the renames now and rerelease as 0.1.0 or create a first release. Scroll
+  > is okay as word choice for composite scribbles.
+
+- **M11 afgerond:** de hernoeming in zeven commits, een QC-review met acht
+  kleine bevindingen en zes fix-commits. De repository heet nu
+  `vscode-scribbler`; de release van Scribbles 0.1.0 werd vervangen door
+  Scribbler 0.1.0. Zie [mijlpalen/M11-scribbler.md](mijlpalen/M11-scribbler.md).
