@@ -1367,7 +1367,7 @@
     "fsevents": false
   },
   "dependencies": {
-    "markdown-it": "^14.3.3",
+    "markdown-it": "^15.0.3",
     "yaml": "~2.9.1"
   },
   "overrides": {
