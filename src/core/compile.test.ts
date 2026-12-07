@@ -6,6 +6,7 @@ import {
   type CompileFile,
   type CompileOptions,
   compile,
+  emptyExport,
   exportSummary,
   yamlHeader,
 } from './compile';
@@ -488,6 +489,38 @@ describe('the YAML header', () => {
     expect(run('essays', [], {}).markdown).toBe(
       `${yamlHeader(project('essays').manifest)}\n`,
     );
+  });
+});
+
+describe('emptyExport', () => {
+  const why = (selection: string[], files?: Map<string, CompileFile>) => {
+    const fixture = project('novel');
+    const result = compile({
+      manifest: fixture.manifest,
+      files: files ?? fixture.files,
+      selection,
+    });
+    return emptyExport(fixture.manifest.sections, selection, result.stats);
+  };
+
+  it('lets an export with a scribble in it go ahead', () => {
+    expect(why(['ch2'])).toBeUndefined();
+    expect(why(['nope', 'ch2'])).toBeUndefined();
+  });
+
+  it('stops when every root is unknown', () => {
+    expect(why(['nope', 'gone too'])).toBe('unknown');
+  });
+
+  it('stops when no scribble could be read', () => {
+    expect(why(['ch3'], new Map())).toBe('unreadable');
+    expect(why(['nope', 'ch3'], new Map())).toBe('unreadable');
+  });
+
+  it('stops when everything is excluded, or nothing is selected', () => {
+    expect(why(['notes'])).toBe('excluded');
+    expect(why(['trash'])).toBe('empty');
+    expect(why([])).toBe('empty');
   });
 });
 

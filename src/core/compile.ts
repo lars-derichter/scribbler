@@ -286,6 +286,33 @@ export function selectionRoots(
   return roots;
 }
 
+/**
+ * Why a compiled export holds none of its scribbles, or undefined when it
+ * holds one: every root it names is gone from the outline (`unknown`), no
+ * scribble could be read (`unreadable`), every scribble is excluded from
+ * export (`excluded`), or the selection holds no scribble (`empty`).
+ * Writing such an export would replace a usable output with nothing.
+ */
+export type EmptyExport = 'unknown' | 'unreadable' | 'excluded' | 'empty';
+
+export function emptyExport(
+  sections: Manifest['sections'],
+  selection: readonly string[],
+  stats: CompileResult['stats'],
+): EmptyExport | undefined {
+  if (stats.scribbles > 0) {
+    return undefined;
+  }
+  const roots = selectionRoots(sections, selection);
+  if (roots.length > 0 && roots.every((root) => root.kind === 'unknown')) {
+    return 'unknown';
+  }
+  if (stats.skipped.some((skip) => skip.reason === 'missing')) {
+    return 'unreadable';
+  }
+  return stats.skipped.length > 0 ? 'excluded' : 'empty';
+}
+
 function skipSubtree(node: ScribbleNode, result: CompileResult): void {
   result.stats.skipped.push({ id: node.id, reason: 'excluded' });
   for (const child of node.children ?? []) {

@@ -285,6 +285,49 @@ suite('Export', () => {
     );
   });
 
+  test('a preset that would export none of its scribbles writes nothing', async () => {
+    clearBuild();
+    await exportWith('preset:Manuscript');
+    const output = file('build', 'manuscript.md');
+    const before = fs.readFileSync(output);
+    const manifest = file('scribbler.yaml');
+    const original = read(manifest);
+    try {
+      fs.writeFileSync(
+        manifest,
+        `${original}  - name: Stale
+    select: [gone, also-gone]
+    output: build/manuscript.md
+  - name: Only notes
+    select: [notes]
+    output: build/manuscript.md
+`,
+      );
+      await api.idle();
+
+      await exportWith('preset:Stale');
+      assert.deepEqual(fs.readFileSync(output), before);
+      assert.equal(
+        lastMessage()?.text,
+        'None of the scribbles or sections this export names is in the outline anymore, so Scribbler wrote nothing and left build/manuscript.md as it was.',
+      );
+      assert.deepEqual(lastMessage()?.actions, [
+        'Edit Export Presets',
+        'Show Details',
+      ]);
+
+      await exportWith('preset:Only notes');
+      assert.deepEqual(fs.readFileSync(output), before);
+      assert.equal(
+        lastMessage()?.text,
+        'Every scribble in this export is excluded from export (include: false), so Scribbler wrote nothing and left build/manuscript.md as it was.',
+      );
+    } finally {
+      fs.writeFileSync(manifest, original);
+      await api.idle();
+    }
+  });
+
   test('Edit Export Presets opens the manifest at exports', async () => {
     await run('editExportPresets', element('draft'));
     const editor = vscode.window.activeTextEditor;

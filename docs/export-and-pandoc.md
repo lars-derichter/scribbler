@@ -38,6 +38,13 @@ The output file is generated: an export overwrites the previous one. It can't go
 into a section folder (it would show up there as an unlisted scribble), and it
 never overwrites a scribble or `scribbler.yaml`.
 
+An export that would hold none of its scribbles writes nothing, and leaves the
+previous output (and what pandoc made from it) as it was: when every scribble or
+section a preset names is gone from the outline, when none of its scribbles'
+files could be read, or when every scribble in it is excluded from export. The
+message says which, with **Edit Export Presets** for a preset and **Show
+Details** for the warnings.
+
 ## What goes in
 
 - A selected section brings all its scribbles; a selected scribble brings itself

@@ -5,6 +5,8 @@ import {
   type CompileOptions,
   type CompileResult,
   compile,
+  type EmptyExport,
+  emptyExport,
   exportSummary,
 } from '../../core/compile';
 import { decodeUtf8 } from '../../core/encoding';
@@ -121,6 +123,15 @@ export async function runExport(
         },
       });
       result.warnings.unshift(...warnings);
+      const shownPath = request.relative ?? request.output.fsPath;
+      const empty = emptyExport(
+        manifest.sections,
+        request.select,
+        result.stats,
+      );
+      if (empty) {
+        refuseEmpty(services, request, shownPath, empty, result);
+      }
       await vscode.workspace.fs.createDirectory(
         vscode.Uri.joinPath(request.output, '..'),
       );
@@ -134,7 +145,6 @@ export async function runExport(
       );
       const outcome = { output: request.output.fsPath, result };
       exportOutcomes.last = outcome;
-      const shownPath = request.relative ?? request.output.fsPath;
       const summary = exportSummary(
         result.stats,
         shownPath,
@@ -433,6 +443,46 @@ async function readScribble(
  * Writes the outcome to the output channel. Returns true when there are
  * warnings or skipped scribbles worth a look.
  */
+const EMPTY_REASONS: Record<EmptyExport, string> = {
+  unknown:
+    'None of the scribbles or sections this export names is in the outline anymore',
+  unreadable:
+    'None of the scribbles in this export could be read: their files are missing',
+  excluded:
+    'Every scribble in this export is excluded from export (include: false)',
+  empty: 'This export holds no scribbles',
+};
+
+/**
+ * Refuses an export that would hold none of its scribbles, before anything
+ * is written: it would replace a usable output (and pandoc's) with nothing.
+ */
+function refuseEmpty(
+  services: Services,
+  request: ExportRequest,
+  shownPath: string,
+  why: EmptyExport,
+  result: CompileResult,
+): never {
+  const message = `${EMPTY_REASONS[why]}, so Scribbler wrote nothing and left ${shownPath} as it was.`;
+  services.log.warn(`${request.label}: ${message}`);
+  for (const warning of result.warnings) {
+    services.log.warn(warning);
+  }
+  throw new UserError(message, [
+    ...(request.presetName === undefined
+      ? []
+      : [
+          {
+            title: 'Edit Export Presets',
+            run: () =>
+              vscode.commands.executeCommand('scribbler.editExportPresets'),
+          },
+        ]),
+    { title: 'Show Details', run: () => services.log.show(true) },
+  ]);
+}
+
 function logOutcome(
   services: Services,
   project: Project,
