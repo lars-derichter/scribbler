@@ -320,7 +320,7 @@
       },
       {
         "command": "scribbles.undoLastSavePoint",
-        "title": "Undo Last Save Point",
+        "title": "Go Back to Previous Save Point",
         "category": "Scribbles",
         "icon": "$(discard)"
       },

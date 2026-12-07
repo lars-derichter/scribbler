@@ -166,7 +166,7 @@ suite('Save points: restore and undo', () => {
     );
   });
 
-  test('Undo Last Save Point goes back to the save point before', async () => {
+  test('Go Back to Previous Save Point goes back to the save point before', async () => {
     api.prompter.queue(true);
     await vscode.commands.executeCommand(
       'scribbles.undoLastSavePoint',
@@ -176,16 +176,19 @@ suite('Save points: restore and undo', () => {
     await api.idle();
     assert.equal(
       api.prompter.asked.at(-1),
-      "Undo the save point 'Restored 'Second''?",
+      "Go back to 'Restored 'Restored 'Start'''?",
     );
     assert.equal(
       api.prompter.details.at(-1),
-      "Your project goes back to how it was at 'Restored 'Restored 'Start''' (+4 words). Everything written since stays in the history: you can restore it.",
+      "This takes out everything written since 'Restored 'Restored 'Start''' (+4 words), including the save point 'Restored 'Second''. It all stays in the history: you can restore it.",
     );
-    assert.equal(subjects()[0], "Undo 'Restored 'Second''");
+    assert.equal(subjects()[0], "Back to 'Restored 'Restored 'Start'''");
     assert.equal(read(file('draft', 'calm.md')), CALM);
     assert.equal(fs.existsSync(file('draft', 'extra.md')), false);
-    assert.match(lastMessage()?.text ?? '', /^Undid 'Restored 'Second''/);
+    assert.equal(
+      lastMessage()?.text,
+      "The project is back at 'Restored 'Restored 'Start'''",
+    );
   });
 });
 
@@ -205,14 +208,14 @@ suite('Save points: earlier versions of a scribble', () => {
     await removeFolder(dir);
   });
 
-  test('undo needs two save points', async () => {
+  test('going back needs two save points', async () => {
     await vscode.commands.executeCommand(
       'scribbles.undoLastSavePoint',
       vscode.Uri.file(dir).toString(),
     );
     assert.equal(
       lastMessage()?.text,
-      'There is no earlier save point to go back to: undo needs at least two save points.',
+      'There is no earlier save point to go back to: that needs at least two save points.',
     );
   });
 

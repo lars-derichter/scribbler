@@ -776,15 +776,16 @@ describe('restore and undo', () => {
     expect(result.undone).toBe('Second');
     expect(result.restoredTo).toBe('Start');
     expect(subjects().slice(0, 3)).toEqual([
-      "Undo 'Second'",
+      "Back to 'Start'",
       'Autosave',
       'Second',
     ]);
     expect(read(book('draft/one.md'))).toBe('# One\n\nFirst words here.\n');
     expect(existsSync(book('draft/new.md'))).toBe(false);
-    // Undo again brings the undone save point back.
+    // Going back again brings the last save point back.
     const again = await project.undoLastSavePoint();
-    expect(again.undone).toBe("Undo 'Second'");
+    expect(again.undone).toBe("Back to 'Start'");
+    expect(again.restoredTo).toBe('Second');
     expect(read(book('draft/one.md'))).toBe('# One\n\nChanged.\n');
   });
 

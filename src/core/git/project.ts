@@ -176,7 +176,7 @@ export const REFUSALS = {
     "The project's history changed while Scribbles was saving, so nothing was changed. Try again.",
   unbornHead: 'This project has no save points yet.',
   noEarlierSavePoint:
-    'There is no earlier save point to go back to: undo needs at least two save points.',
+    'There is no earlier save point to go back to: that needs at least two save points.',
   notInSavePoint: 'That save point does not hold this project.',
   unsafePath:
     "Scribbles can't keep a history for this project: its folder name has a line break in it.",
@@ -928,7 +928,7 @@ export class GitProject {
 
   /**
    * Restores the project to the save point before the last one, as a new
-   * commit `Undo '<name>'`. Refused when there is no earlier save point.
+   * commit `Back to '<previous name>'`. Refused when there is no earlier save point.
    */
   async undoLastSavePoint(): Promise<{
     undone: string;
@@ -940,9 +940,13 @@ export class GitProject {
     if (!last || !previous) {
       throw new GitRefusal('noEarlierSavePoint', REFUSALS.noEarlierSavePoint);
     }
-    const result = await this.restoreTo(previous.sha, `Undo '${last.name}'`, {
-      allowEmpty: true,
-    });
+    const result = await this.restoreTo(
+      previous.sha,
+      `Back to '${previous.name}'`,
+      {
+        allowEmpty: true,
+      },
+    );
     return { undone: last.name, restoredTo: previous.name, result };
   }
 

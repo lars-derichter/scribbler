@@ -193,9 +193,9 @@ function capitalize(text: string): string {
 }
 
 /**
- * Undo Last Save Point: the project goes back to the save point before the
- * last one, as a new save point; the undone one and the current text stay
- * in the history.
+ * Go Back to Previous Save Point: the project goes back to the save point
+ * before the last one, as a new save point; the last one and the current
+ * text stay in the history.
  */
 async function undoLastSavePoint(
   services: Services,
@@ -217,9 +217,9 @@ async function undoLastSavePoint(
     () => undefined,
   );
   const confirmed = await services.prompter.confirm({
-    message: `Undo the save point '${last.name}'?`,
-    detail: `Your project goes back to how it was at '${previous.name}'${delta ? ` (${delta})` : ''}. Everything written since stays in the history: you can restore it.`,
-    action: 'Undo Save Point',
+    message: `Go back to '${previous.name}'?`,
+    detail: `This takes out everything written since '${previous.name}'${delta ? ` (${delta})` : ''}, including the save point '${last.name}'. It all stays in the history: you can restore it.`,
+    action: 'Go Back',
   });
   if (!confirmed) {
     return;
@@ -229,13 +229,11 @@ async function undoLastSavePoint(
     services.log,
     {
       projectKey: project.key,
-      failed: 'Scribbles could not undo the save point.',
+      failed: 'Scribbles could not go back to the previous save point.',
     },
     () => git.write((core) => core.undoLastSavePoint(), { files: true }),
   );
-  showStatus(
-    `Undid '${result.undone}': the project is back at '${result.restoredTo}'`,
-  );
+  showStatus(`The project is back at '${result.restoredTo}'`);
   afterSavePoint(services, project, git);
 }
 

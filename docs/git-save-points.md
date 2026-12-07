@@ -189,15 +189,17 @@ names the file: move or rename it, then restore again.
 Autosaves can be restored the same way: expand a save point, or **Changes
 since…**, to see them.
 
-### Undo the last save point
+### Go back to the previous save point
 
-**Scribbles: Undo Last Save Point**, in the Command Palette or the Save Points
-view's **…** menu, takes the project back to the save point before the last one,
-after asking. That also takes out everything you wrote since that earlier save
-point, and the question says so, with how many words that is. Like a restore, it
-keeps everything in the history and is itself a save point (`Undo '<name>'`), so
-you can restore the undone text, or undo again to get the undone save point
-back. It needs at least two save points.
+**Scribbles: Go Back to Previous Save Point**, in the Command Palette or the
+Save Points view's **…** menu, takes the project back to the save point before
+the last one, after asking. That takes out everything you wrote since that
+earlier save point, the last save point included, and the question says so, with
+how many words that is. This is not VS Code's Undo Last Commit, which keeps your
+changes: here the files go back. Like a restore, it keeps everything in the
+history and is itself a save point (`Back to '<name>'`), so you can restore what
+it took out, or go back once more to return to where you were. It needs at least
+two save points.
 
 ## Working on two computers
 
@@ -216,9 +218,9 @@ git:
   pullOnOpen: true # get the latest changes when the project opens
 ```
 
-- With `pushOnSavePoint`, every save point you make (and every restore or undo,
-  which are save points too) goes to the server right after. Autosaves stay on
-  your computer until the next save point takes them along.
+- With `pushOnSavePoint`, every save point you make (and every restore or going
+  back, which are save points too) goes to the server right after. Autosaves
+  stay on your computer until the next save point takes them along.
 - With `pullOnOpen`, opening the project gets what the other computer sent and
   brings your files up to date, as long as this computer has nothing the server
   doesn't have. If you have unsaved editors when the project opens, it waits.
@@ -286,7 +288,7 @@ wrote yourself with the trailer is never replaced.
 | Turn On Save Points            | `git init`, a `.gitignore`, the first commit                                                                                 |
 | Autosave                       | a commit of the project folder only, when it changed                                                                         |
 | Create Save Point…             | a commit; the run of unpushed autosaves right below it, if any, is replaced by it (one `update-ref`, no rebase)              |
-| Restore Project / Undo         | an autosave of the current state, then a commit whose project tree is the old one; files updated with `read-tree -m -u`      |
+| Restore Project / Go Back      | an autosave of the current state, then a commit whose project tree is the old one; files updated with `read-tree -m -u`      |
 | Show Earlier Versions…         | `git show <commit>:<file>`, found through the scribble's id in each commit's `scribbles.yaml`                                |
 | Click a save point             | `git diff <previous> <commit> -- <project>`                                                                                  |
 | Send (pushOnSavePoint)         | `git push <remote> HEAD:<upstream>`, never forced                                                                            |
