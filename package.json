@@ -471,7 +471,7 @@
       {
         "view": "scribbles.savePoints",
         "when": "scribbles.git.state == empty",
-        "contents": "No save points yet. A save point keeps the whole project as it is now, under a name you choose.\n[Create Save Point](command:scribbles.createSavePoint)"
+        "contents": "No save points yet. A save point keeps the whole project as it is now, under a name you choose.\n[Create Save Point…](command:scribbles.createSavePoint)"
       }
     ],
     "walkthroughs": [
