@@ -623,7 +623,7 @@
         },
         {
           "command": "scribbles.openScrivenings",
-          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.selection.section)"
+          "when": "scribbles.hasProject"
         },
         {
           "command": "scribbles.revertScrivenings",

@@ -209,6 +209,39 @@ suite('Scrivenings', () => {
     assert.match(lastMessage()?.text ?? '', /leaves out the Trash/);
   });
 
+  test('from the palette: the active scribble, else the Draft section', async () => {
+    const markers = () =>
+      [
+        ...(vscode.window.activeTextEditor?.document.getText() ?? '').matchAll(
+          /<!-- scribble:(\w+) -->/g,
+        ),
+      ].map((match) => match[1]);
+    await vscode.commands.executeCommand('workbench.action.closeSidebar');
+    try {
+      await vscode.window.showTextDocument(
+        vscode.Uri.file(file('draft', 'chapter-two.md')),
+      );
+      let uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
+        'scribbles.openScrivenings',
+      );
+      assert.ok(uri, 'no Scrivenings view opened');
+      assert.deepEqual(markers(), ['ch02']);
+
+      await vscode.window.showTextDocument(
+        vscode.Uri.file(file('scribbles.yaml')),
+      );
+      uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
+        'scribbles.openScrivenings',
+      );
+      assert.ok(uri, 'no Scrivenings view opened');
+      assert.equal(path.posix.basename(uri.path), 'Draft.md');
+      assert.deepEqual(markers(), ['ch01', 'harb', 'stor', 'cut1', 'ch02']);
+    } finally {
+      await closeAllEditors();
+      await vscode.commands.executeCommand('scribbles.outline.focus');
+    }
+  });
+
   test('an unedited save writes nothing', async () => {
     const editor = await open('ch01');
     const before = snapshot();

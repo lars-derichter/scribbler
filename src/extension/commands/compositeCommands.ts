@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { defaultSection } from '../../core/project';
 import {
   compositeMembers,
   isMarkerLike,
@@ -25,7 +26,7 @@ import { openFile } from '../editors';
 import { showInfo, showWarning, UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
 import { type Project, unsavedText } from '../project/project';
-import { registerCommand, type Services } from '../services';
+import { pickProject, registerCommand, type Services } from '../services';
 import type { ScribbleActions } from './scribbleCommands';
 
 /** What the Scrivenings feature is made of, for the test API. */
@@ -218,16 +219,24 @@ async function openScrivenings(
   args: unknown,
 ): Promise<vscode.Uri | undefined> {
   const { outline } = services;
-  const elements =
-    arg === undefined
-      ? [...outline.visibleSelection]
-      : outline.targets(arg, args);
-  const usable = elements.filter(
-    (
-      element,
-    ): element is Extract<OutlineElement, { kind: 'section' | 'scribble' }> =>
-      element.kind === 'section' || element.kind === 'scribble',
-  );
+  // Without an argument: the visible selection, else the active editor's
+  // scribble (see `targets`), else the Draft section.
+  let usable = outline
+    .targets(arg, args)
+    .filter(
+      (
+        element,
+      ): element is Extract<OutlineElement, { kind: 'section' | 'scribble' }> =>
+        element.kind === 'section' || element.kind === 'scribble',
+    );
+  if (usable.length === 0 && arg === undefined) {
+    const project = await pickProject(services);
+    const draft =
+      project?.manifest && defaultSection(project.manifest.sections);
+    if (project && draft) {
+      usable = [outline.provider.sectionElement(project, draft.id)];
+    }
+  }
   const [first] = usable;
   const project = first && outline.provider.project(first);
   const manifest = project?.manifest;

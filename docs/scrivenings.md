@@ -8,7 +8,10 @@ back into the scribble it belongs to. Each scribble stays its own file.
 ## Open a chapter as one text
 
 Right-click a scribble or a section in the outline and choose **Open as
-Scrivenings**, or select them and run **Scribbles: Open as Scrivenings**.
+Scrivenings**, or select them and run **Scribbles: Open as Scrivenings**. Run
+from the Command Palette with nothing selected in the outline (or the outline
+hidden), it opens the scribble in the active editor, and without one the Draft
+section.
 
 - A scribble brings itself and everything nested under it: a chapter opens with
   all its scenes.
