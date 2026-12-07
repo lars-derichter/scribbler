@@ -7,6 +7,7 @@ import {
   identityEmailProblem,
   identityNameProblem,
   REFUSALS,
+  repositoryScope,
 } from './project';
 import { type GitRunner, GitRefusal, GitSpawnError } from './runner';
 import {
@@ -1061,6 +1062,36 @@ describe('starting a history', () => {
 });
 
 describe('the name and email for save points', () => {
+  it('offers the repository scope as the larger repository when the project is inside one', async () => {
+    const project = await novelInCode();
+    const location = await project.locate();
+    const name = root.split('/').filter(Boolean).pop() ?? '';
+    expect(repositoryScope(location)).toEqual({
+      label: `Only the repository in '${name}'`,
+      detail: `Covers everything in that repository, not only this project: git keeps them in the settings of the repository in ${location?.top}.`,
+    });
+    // That is where the repository scope writes: the larger repository.
+    await project.setIdentity(
+      { name: 'Anna', email: 'anna@example.com' },
+      'repository',
+    );
+    expect(git(root, 'config', '--local', 'user.email')).toBe(
+      'anna@example.com',
+    );
+  });
+
+  it('offers the repository scope as this project when the project is the repository', async () => {
+    const project = await repoWith(
+      root,
+      { 'scribbles.yaml': manifest([]) },
+      '.',
+    );
+    expect(repositoryScope(await project.locate()).label).toBe(
+      'Only this project',
+    );
+    expect(repositoryScope(undefined).label).toBe('Only this project');
+  });
+
   it('writes them to the global config or to the repository', async () => {
     const globalConfig = join(root, 'global.gitconfig');
     writeFileSync(globalConfig, '');

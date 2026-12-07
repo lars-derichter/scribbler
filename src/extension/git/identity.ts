@@ -6,6 +6,8 @@ import {
   identityEmailProblem,
   identityNameProblem,
   REFUSALS,
+  type RepoLocation,
+  repositoryScope,
 } from '../../core/git/project';
 import { UserError } from '../notify';
 import type { Services } from '../services';
@@ -24,11 +26,13 @@ const REPOSITORY = 'repository';
 /**
  * Asks for the name and email that go on save points, and where git keeps
  * them: for every project on this computer (the writer's global git
- * config) or for this project only. Writes nothing; undefined when the
- * writer cancels.
+ * config) or in the config of the repository at `location` only, which
+ * for a project inside a larger repository is that repository's. Writes
+ * nothing; undefined when the writer cancels.
  */
 export async function askIdentity(
   services: Services,
+  location?: RepoLocation,
 ): Promise<ChosenIdentity | undefined> {
   const name = await services.prompter.input({
     title: 'Name and Email for Save Points (1/3)',
@@ -59,11 +63,7 @@ export async function askIdentity(
         description: 'Recommended',
         detail: 'Git keeps them in your own git settings.',
       },
-      {
-        id: REPOSITORY,
-        label: 'Only this project',
-        detail: "Git keeps them in this project's history settings.",
-      },
+      { id: REPOSITORY, ...repositoryScope(location) },
     ],
     {
       title: 'Name and Email for Save Points (3/3)',
@@ -88,12 +88,13 @@ export async function askIdentity(
 export function noIdentityError(
   services: Services,
   retry: (identity: ChosenIdentity) => Promise<unknown>,
+  location?: RepoLocation,
 ): UserError {
   return new UserError(REFUSALS.noIdentity, [
     {
       title: 'Enter Name and Email…',
       run: async () => {
-        const identity = await askIdentity(services);
+        const identity = await askIdentity(services, location);
         return identity ? retry(identity) : undefined;
       },
     },
@@ -117,10 +118,15 @@ export async function requireIdentity(
   if (await git.core.hasIdentity().catch(() => true)) {
     return;
   }
-  throw noIdentityError(services, async (identity) => {
-    await git.core.setIdentity(identity, identity.scope);
-    return retry();
-  });
+  const location = await git.core.locate().catch(() => undefined);
+  throw noIdentityError(
+    services,
+    async (identity) => {
+      await git.core.setIdentity(identity, identity.scope);
+      return retry();
+    },
+    location,
+  );
 }
 
 /** The account name of the person logged in, as a first guess. */

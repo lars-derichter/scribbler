@@ -33,6 +33,10 @@ email, and choose where git keeps them:
   never have to enter them again.
 - **Only this project** writes them to this project's history settings, so each
   new project asks again.
+- For a project that keeps its history in a
+  [larger repository](#a-project-inside-a-larger-repository), that choice reads
+  **Only the repository in '<folder>'**: the settings are that repository's, so
+  they go on every commit made there, not only on this project's save points.
 
 Scribbles never changes your git settings without that choice. Your email stays
 on this computer unless you send save points to a server (see

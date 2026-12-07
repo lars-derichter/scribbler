@@ -101,6 +101,30 @@ export interface RepoLocation {
   gitDir: string;
 }
 
+/**
+ * How the choice to keep the name and email in the repository's own config
+ * is offered. For a project inside a larger repository that config is the
+ * larger repository's, and covers every commit made there, so the choice
+ * says so.
+ */
+export function repositoryScope(location: RepoLocation | undefined): {
+  label: string;
+  detail: string;
+} {
+  if (location && location.prefix !== '') {
+    const name =
+      location.top.split(/[\\/]/).filter(Boolean).pop() ?? location.top;
+    return {
+      label: `Only the repository in '${name}'`,
+      detail: `Covers everything in that repository, not only this project: git keeps them in the settings of the repository in ${location.top}.`,
+    };
+  }
+  return {
+    label: 'Only this project',
+    detail: "Git keeps them in this project's history settings.",
+  };
+}
+
 /** The state a write starts from, once its preconditions hold. */
 interface WriteContext {
   location: RepoLocation;
