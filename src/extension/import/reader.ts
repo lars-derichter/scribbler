@@ -13,9 +13,8 @@ import {
   IMPORT_LIMITS,
   type ImportEntry,
   isIgnoredName,
-  isMarkdownName,
 } from '../../core/import';
-import { displaySafe } from '../../core/util';
+import { displaySafe, isMarkdownName } from '../../core/util';
 import { exists, realPathOf } from '../fsUtil';
 import { MANIFEST_FILE } from '../project/project';
 import { UserError } from '../notify';

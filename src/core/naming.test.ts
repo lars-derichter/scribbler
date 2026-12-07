@@ -54,6 +54,18 @@ describe('fileNameFitsSlug', () => {
     expect(fileNameFitsSlug('chapter.md', 'chapter', new Set())).toBe(true);
   });
 
+  it('accepts a .markdown file the same way', () => {
+    expect(fileNameFitsSlug('the-storm.markdown', 'the-storm')).toBe(true);
+    expect(fileNameFitsSlug('The-Storm-3.Markdown', 'the-storm')).toBe(true);
+    expect(
+      fileNameFitsSlug(
+        'chapter-2.markdown',
+        'chapter',
+        new Set(['chapter.markdown']),
+      ),
+    ).toBe(true);
+  });
+
   it('rejects other names', () => {
     expect(fileNameFitsSlug('the-storm-a.md', 'the-storm')).toBe(false);
     expect(fileNameFitsSlug('storm.md', 'the-storm')).toBe(false);
@@ -97,6 +109,31 @@ describe('renameTarget', () => {
         taken: new Set(['untitled.md', 'The-Storm.md']),
       }),
     ).toBe('the-storm-2.md');
+  });
+
+  it('keeps the .markdown extension of a .markdown scribble', () => {
+    expect(
+      renameTarget({
+        fileName: 'storm.markdown',
+        title: 'Storm',
+        taken: new Set(['storm.markdown']),
+      }),
+    ).toBeUndefined();
+    expect(
+      renameTarget({
+        fileName: 'storm.markdown',
+        title: 'Calm',
+        taken: new Set(['storm.markdown']),
+      }),
+    ).toBe('calm.markdown');
+    expect(
+      autoRenameTarget({
+        previousTitle: 'Storm',
+        title: 'Calm Sea',
+        fileName: 'Storm.MARKDOWN',
+        taken: new Set(['Storm.MARKDOWN']),
+      }),
+    ).toBe('calm-sea.markdown');
   });
 
   it('ignores case when the name fits', () => {

@@ -6,6 +6,7 @@ import {
   removeSection,
   renameSection,
 } from '../../core/sections';
+import { isMarkdownName } from '../../core/util';
 import { listFiles } from '../fsUtil';
 import { UserError } from '../notify';
 import type { SectionElement } from '../outline/outlineProvider';
@@ -144,7 +145,7 @@ async function deleteSectionCommand(
         throw new UserError(result.error);
       }
       const files = await listFiles(folder);
-      if (files.some((name) => /\.md$/i.test(name))) {
+      if (files.some(isMarkdownName)) {
         throw new UserError(
           `The folder ${section.folder}/ still holds markdown files that are not in the outline. Add them to the outline or move them away first.`,
         );

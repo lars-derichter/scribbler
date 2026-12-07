@@ -77,3 +77,22 @@ export function displaySafe(text: string): string {
     .replace(/[\\[\]]/g, '\\$&')
     .replace(/\\\]\(/g, '\\]\\(');
 }
+
+/**
+ * Whether a file name is a markdown file: `.md` or `.markdown`, any case.
+ * The one test for every way in (import, drag and drop, Unlisted files,
+ * Delete Section's check), so they all agree.
+ */
+export function isMarkdownName(name: string): boolean {
+  return markdownExtension(name) !== undefined;
+}
+
+/** The markdown extension of a file name, lowercase (`.md`, `.markdown`). */
+export function markdownExtension(
+  name: string,
+): '.md' | '.markdown' | undefined {
+  const match = /\.(md|markdown)$/i.exec(name);
+  return match
+    ? (`.${match[1]?.toLowerCase()}` as '.md' | '.markdown')
+    : undefined;
+}

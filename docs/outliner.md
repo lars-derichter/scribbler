@@ -95,10 +95,10 @@ drop it before the scribble that should follow it and press Alt+Right.
 Moving a scribble to another section moves its file to that section's folder. If
 the name is taken there, the file gets a `-2` suffix.
 
-**From the Explorer or the desktop**, drop markdown files on a scribble or a
-section to add them to the outline. Files inside the project folder are moved
-into the section's folder; files from elsewhere are copied. Other file types are
-skipped.
+**From the Explorer or the desktop**, drop markdown files (`.md` or `.markdown`)
+on a scribble or a section to add them to the outline. Files inside the project
+folder are moved into the section's folder; files from elsewhere are copied.
+Other file types are skipped.
 
 ## Manage sections
 
@@ -115,8 +115,9 @@ cut scenes or anything else:
 - **Move Section Up / Down** (or Alt+Up and Alt+Down on a section) changes the
   order of the sections.
 - **Delete Section** removes an empty section from the outline, and its folder
-  when that is empty too. A section with scribbles, or with markdown files that
-  are not in the outline, cannot be deleted: move them first.
+  when that is empty too. A section with scribbles, or with markdown files
+  (`.md` or `.markdown`) that are not in the outline, cannot be deleted: move
+  them first.
 
 The Trash cannot be renamed, moved or deleted, and the last section besides the
 Trash cannot be deleted either.
@@ -195,9 +196,10 @@ updates by itself.
   take it out of the project. Its children stay in the outline, one level up.
   Remove from Project deletes no file: if the file turns up again, it stays on
   disk and shows under Unlisted files. A notification says so after the remove.
-- **Unlisted files**: markdown files in a section's folder that the outline does
-  not list appear under **Unlisted files** at the end of the section. Click the
-  `+` button (**Add to Project**) to add one at the end of the section.
+- **Unlisted files**: markdown files (`.md` or `.markdown`) in a section's
+  folder that the outline does not list appear under **Unlisted files** at the
+  end of the section. Click the `+` button (**Add to Project**) to add one at
+  the end of the section.
 - **Changes while Scribbler edits**: when `scribbler.yaml` changes on disk while
   Scribbler is changing the outline (another window, an editor, git), Scribbler
   undoes its own change and asks you to try again, so the newer file is never

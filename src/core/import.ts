@@ -23,7 +23,7 @@ import type { ScribbleNode, TitleMode } from './manifest/types';
 import { getTitleHeading, withTitleHeading } from './markdown';
 import { newScribbleText } from './project';
 import { FileNameSet, slugify, uniqueFileName } from './slug';
-import { deepEqual, detectEol, displaySafe } from './util';
+import { deepEqual, detectEol, displaySafe, isMarkdownName } from './util';
 import { stringifyYaml } from './yamlText';
 
 /**
@@ -232,11 +232,6 @@ export interface ImportPlan {
   warnings: string[];
   /** Markdown files imported (index files included). */
   files: number;
-}
-
-/** `.md` and `.markdown`, any case. */
-export function isMarkdownName(name: string): boolean {
-  return /\.(?:md|markdown)$/i.test(name);
 }
 
 /** Hidden files and folders (`.git`, `.obsidian`, `.DS_Store`) and `node_modules`. */

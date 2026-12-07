@@ -6,6 +6,7 @@ import { readScribbleMeta } from './frontmatter';
 import type { TitleMode } from './manifest/types';
 import { getTitleHeading } from './markdown';
 import { slugify, uniqueFileName } from './slug';
+import { markdownExtension } from './util';
 
 /**
  * The title the file itself sets (title heading or front matter `title`), or
@@ -25,8 +26,8 @@ export function explicitTitle(input: {
 }
 
 /**
- * True when `fileName` already belongs to `slug`: `slug.md`, or a collision
- * variant such as `slug-2.md`. Case is ignored. With `taken` (the other names
+ * True when `fileName` already belongs to `slug`: `slug.md` (or
+ * `slug.markdown`), or a collision variant such as `slug-2.md`. Case is ignored. With `taken` (the other names
  * in the folder), a variant only counts while `slug.md` is taken: otherwise
  * the plain name is free and the file should have it.
  */
@@ -36,10 +37,11 @@ export function fileNameFitsSlug(
   taken?: ReadonlySet<string>,
 ): boolean {
   const lower = fileName.toLowerCase();
-  if (!lower.endsWith('.md')) {
+  const extension = markdownExtension(lower);
+  if (!extension) {
     return false;
   }
-  const base = lower.slice(0, -3);
+  const base = lower.slice(0, -extension.length);
   if (base === slug) {
     return true;
   }
@@ -49,7 +51,7 @@ export function fileNameFitsSlug(
   if (!taken) {
     return true;
   }
-  const plain = `${slug}.md`;
+  const plain = `${slug}${extension}`;
   return [...taken].some(
     (name) => name.toLowerCase() === plain && name.toLowerCase() !== lower,
   );
@@ -73,7 +75,8 @@ export function renameTarget(input: {
   const taken = new Set(
     [...input.taken].filter((name) => name.toLowerCase() !== own),
   );
-  return uniqueFileName(slug, taken);
+  // A `.markdown` scribble keeps its extension.
+  return uniqueFileName(slug, taken, markdownExtension(input.fileName));
 }
 
 /**

@@ -106,7 +106,7 @@ async function locateFile(services: Services, arg: unknown): Promise<void> {
     openLabel: 'Use This File',
     canSelectMany: false,
     defaultUri: project.sectionUri(section),
-    filters: { Markdown: ['md'] },
+    filters: { Markdown: ['md', 'markdown'] },
   });
   if (!picked) {
     return;

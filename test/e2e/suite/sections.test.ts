@@ -5,11 +5,13 @@ import * as vscode from 'vscode';
 import {
   addFolder,
   copyFixture,
+  type OutlineNode,
   getApi,
   type PlainProject,
   projectAt,
   removeFolder,
   type TestApi,
+  waitFor,
 } from '../helpers';
 
 suite('Sections', () => {
@@ -89,6 +91,23 @@ suite('Sections', () => {
     );
     await run('moveSectionUp', element('trash'));
     assert.match(lastMessage(), /The Trash stays/);
+  });
+
+  test('an unlisted .markdown file shows and keeps its section', async () => {
+    fs.writeFileSync(file('ideas-2', 'stray.markdown'), '# Stray\n');
+    // Under Unlisted files of the section, as an unlisted file.
+    const key = `${vscode.Uri.file(dir).toString()}|unlisted|ideas|stray.markdown`;
+    const found = (nodes: OutlineNode[]): OutlineNode | undefined =>
+      nodes.find((node) => node.id === key) ??
+      nodes.map((node) => found(node.children)).find(Boolean);
+    await waitFor(
+      async () => found(await api.outline())?.kind === 'unlistedFile',
+    );
+    await run('deleteSection', element('ideas'));
+    assert.match(lastMessage(), /still holds markdown files/);
+    assert.ok(sections().includes('ideas:Ideas:ideas-2'));
+    fs.rmSync(file('ideas-2', 'stray.markdown'));
+    await api.idle();
   });
 
   test('Delete Section only deletes empty sections', async () => {

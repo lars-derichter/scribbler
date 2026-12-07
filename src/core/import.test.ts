@@ -7,7 +7,6 @@ import {
   importNodes,
   importQuestion,
   isIgnoredName,
-  isMarkdownName,
   MANY_FILES,
   newImportScan,
   naturalCompare,
@@ -20,6 +19,7 @@ import {
   titleFromName,
 } from './import';
 import { getTitleHeading } from './markdown';
+import { isMarkdownName } from './util';
 
 const ROOT = '/home/writer/notes';
 const TARGET = {

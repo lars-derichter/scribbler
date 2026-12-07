@@ -4,6 +4,7 @@ import { newId } from '../../core/ids';
 import type { ScribbleNode, Section } from '../../core/manifest';
 import { defaultSection } from '../../core/project';
 import { freeFileName } from '../../core/slug';
+import { isMarkdownName } from '../../core/util';
 import {
   collectIds,
   findSection,
@@ -160,10 +161,12 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
     target: DropTarget,
     uris: readonly vscode.Uri[],
   ): Promise<void> {
-    const markdown = dedupe(uris.filter((uri) => /\.md$/i.test(uri.path)));
+    const markdown = dedupe(
+      uris.filter((uri) => isMarkdownName(uri.path.split('/').pop() ?? '')),
+    );
     if (markdown.length === 0) {
       throw new UserError(
-        'Only markdown (.md) files can be added to the outline.',
+        'Only markdown (.md or .markdown) files can be added to the outline.',
       );
     }
     // Read files from outside the project before touching anything.

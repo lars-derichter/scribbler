@@ -28,8 +28,10 @@ describe('unlistedFiles', () => {
         'd.md',
         'notes.txt',
         'Alpha.MD',
+        'beta.markdown',
+        'gamma.mdx',
       ]),
-    ).toEqual(['Alpha.MD', 'zeta.md']);
+    ).toEqual(['Alpha.MD', 'beta.markdown', 'zeta.md']);
   });
 
   it('is empty when everything is listed', () => {

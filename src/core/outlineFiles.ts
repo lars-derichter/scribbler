@@ -4,6 +4,7 @@
  */
 import type { Section } from './manifest/types';
 import { findNode, insertNodes, removeNodes, sectionFiles } from './tree';
+import { isMarkdownName } from './util';
 
 /**
  * Markdown files in a section's folder that the section does not list,
@@ -17,7 +18,7 @@ export function unlistedFiles(
     [...sectionFiles(section)].map((name) => name.toLowerCase()),
   );
   return fileNames
-    .filter((name) => /\.md$/i.test(name) && !listed.has(name.toLowerCase()))
+    .filter((name) => isMarkdownName(name) && !listed.has(name.toLowerCase()))
     .sort((a, b) => a.localeCompare(b));
 }
 
