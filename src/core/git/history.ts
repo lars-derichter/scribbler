@@ -44,6 +44,11 @@ export interface History {
    */
   lastSaved: HistoryEntry | undefined;
   /**
+   * Older commits exist beyond the ones read. `lastSavePoint` and
+   * `lastSaved` are looked up beyond them all the same.
+   */
+  truncated?: boolean;
+  /**
    * Where the project's earlier save points were made, when it has none
    * of its own here: a project path in Scribbler's trailers whose
    * `scribbler.yaml` is gone. A moved project can't be followed.
@@ -89,16 +94,7 @@ export function buildHistory(
     if (!kind) {
       continue;
     }
-    const entry: HistoryEntry = {
-      sha: commit.sha,
-      parent: commit.parents[0],
-      time: commit.time,
-      kind,
-      name: kind === 'autosave' ? 'Autosave' : commit.subject,
-      description:
-        kind === 'outside' ? commit.body.trim() : description(commit.body),
-      autosaves: [],
-    };
+    const entry = toEntry(commit, kind);
     if (kind === 'savePoint' || kind === 'autosave') {
       lastSaved ??= entry;
     }
@@ -113,6 +109,20 @@ export function buildHistory(
     }
   }
   return { pending, entries, lastSavePoint, lastSaved };
+}
+
+/** A commit as the history shows it, without autosaves below it yet. */
+export function toEntry(commit: CommitInfo, kind: EntryKind): HistoryEntry {
+  return {
+    sha: commit.sha,
+    parent: commit.parents[0],
+    time: commit.time,
+    kind,
+    name: kind === 'autosave' ? 'Autosave' : commit.subject,
+    description:
+      kind === 'outside' ? commit.body.trim() : description(commit.body),
+    autosaves: [],
+  };
 }
 
 /** The save points of a history, newest first. */

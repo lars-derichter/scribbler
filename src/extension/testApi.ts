@@ -157,6 +157,8 @@ export interface TestApi {
     idle(): Promise<void>;
     /** Runs one tick of the project's autosave timer, now. */
     autosave(folder: string): Promise<AutosaveOutcome>;
+    /** Sets how many commits the history reads, and reads it again. */
+    historyLimit(folder: string, limit: number): Promise<void>;
     /** The save point status bar item, and the command a click runs. */
     statusBar(): {
       visible: boolean;
@@ -370,6 +372,11 @@ export function createTestApi(
         })),
       idle,
       autosave: (folder) => projectGit(folder).autosaveNow(),
+      historyLimit: async (folder, limit) => {
+        const found = projectGit(folder);
+        found.core.historyLimit = limit;
+        await git.refresh(found);
+      },
       statusBar: () => {
         gitStatusBar.update();
         const { tooltip } = gitStatusBar.item;

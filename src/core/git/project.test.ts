@@ -1614,3 +1614,63 @@ describe('the remote', () => {
     expect((await project.push(sha, upstream!)).kind).toBe('failed');
   });
 });
+
+describe('beyond the history window', () => {
+  /** `count` commits that change only the code next to the novel. */
+  function codeCommits(count: number): void {
+    for (let i = 0; i < count; i++) {
+      writeFileSync(join(root, 'code/main.c'), `int main${i};\n`);
+      git(root, 'commit', '-q', '-am', `Code ${i}`);
+    }
+  }
+
+  it('finds the last save point behind more commits than it reads', async () => {
+    const project = await novelInCode();
+    project.historyLimit = 5;
+    await project.savePoint('Draft one', '');
+    writeFileSync(book('draft/one.md'), '# One\n\nMore words.\n');
+    const second = await project.savePoint('Draft two', '');
+    // A save point that names another project folder is not this one's.
+    git(
+      root,
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'Elsewhere\n\nScribbler-Save-Point: book/old',
+    );
+    codeCommits(8);
+
+    const history = await project.history();
+    expect(history.entries.map((entry) => entry.name)).toEqual([]);
+    expect(history.lastSavePoint).toMatchObject({
+      sha: second.sha,
+      name: 'Draft two',
+      kind: 'savePoint',
+    });
+    expect(history.truncated).toBe(true);
+    expect(history.lastSaved?.sha).toBe(second.sha);
+    expect(
+      (await project.newestSavePoints(2)).map((entry) => entry.name),
+    ).toEqual(['Draft two', 'Draft one']);
+
+    // Go Back reaches them too.
+    const undone = await project.undoLastSavePoint();
+    expect(undone).toMatchObject({
+      undone: 'Draft two',
+      restoredTo: 'Draft one',
+    });
+    expect(read(book('draft/one.md'))).toBe('# One\n\nFirst words here.\n');
+
+    // A larger window shows them in the list.
+    project.historyLimit = 20;
+    const more = await project.history();
+    expect(more.truncated).toBe(false);
+    expect(more.entries.map((entry) => entry.name)).toEqual([
+      "Back to 'Draft one'",
+      'Draft two',
+      'Draft one',
+      'First',
+    ]);
+  });
+});

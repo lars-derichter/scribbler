@@ -356,6 +356,11 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.showOlderSavePoints",
+        "title": "Show Older Save Points",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.compareWithCurrent",
         "title": "Compare with Current",
         "category": "Scribbler"
@@ -790,6 +795,10 @@
         },
         {
           "command": "scribbler.showSavePointChanges",
+          "when": "false"
+        },
+        {
+          "command": "scribbler.showOlderSavePoints",
           "when": "false"
         },
         {

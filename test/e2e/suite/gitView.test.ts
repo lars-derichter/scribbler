@@ -159,6 +159,73 @@ suite('Save points: the Save Points view', () => {
   });
 });
 
+suite('Save points: a history longer than the view reads', () => {
+  let api: TestApi;
+  let dir: string;
+  const key = () => vscode.Uri.file(dir).toString();
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    await addFolder(dir);
+    await vscode.commands.executeCommand(
+      'scribbler.startTrackingHistory',
+      key(),
+    );
+    await api.idle();
+    fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), 'Long ago.\n');
+    await api.idle();
+    api.prompter.queue('Long ago', '');
+    await vscode.commands.executeCommand('scribbler.createSavePoint', key());
+    await api.idle();
+    // Commits with git itself that change nothing in the project.
+    for (const subject of ['One', 'Two', 'Three']) {
+      git(dir, 'commit', '-q', '--allow-empty', '-m', subject);
+    }
+    await api.git.historyLimit(dir, 2);
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('still knows the last save point, and shows older entries on request', async () => {
+    assert.equal(api.git.state(dir)?.lastSavePoint, 'Long ago');
+    // The status bar follows the active editor's project.
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(path.join(dir, 'draft', 'calm.md')),
+    );
+    assert.match(api.git.statusBar().text, /Save point: just now/);
+    // Other suites' projects may be open too: take this project's items.
+    const items = async () => {
+      const all = await api.git.savePoints();
+      return (
+        all.find((item) => item.id === `${key()}|project`)?.children ?? all
+      );
+    };
+    let all = await items();
+    assert.deepEqual(
+      all.map((node) => node.kind),
+      ['older'],
+    );
+    const older = all[0];
+    assert.equal(older?.label, 'Show Older…');
+    assert.equal(older?.command, 'scribbler.showOlderSavePoints');
+
+    await vscode.commands.executeCommand(
+      'scribbler.showOlderSavePoints',
+      key(),
+    );
+    await api.idle();
+    all = await items();
+    assert.deepEqual(
+      all.map((node) => node.label),
+      ['Long ago', 'Start'],
+    );
+  });
+});
+
 suite('Save points: a project that moved inside its repository', () => {
   let api: TestApi;
   let dir: string;

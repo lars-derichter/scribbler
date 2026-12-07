@@ -148,6 +148,7 @@ export interface TestApi {
     autosave(
       folder: string,
     ): Promise<{ kind: string; sha?: string; reason?: string }>;
+    historyLimit(folder: string, limit: number): Promise<void>;
     statusBar(): {
       visible: boolean;
       text: string;

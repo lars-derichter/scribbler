@@ -161,6 +161,11 @@ over one to see its full date, its description and the files it changed.
   replaces it. Compare it with now or restore it like a save point.
 - Changes made with git itself, or by another program, show muted as
   `changed outside Scribbler`.
+- **Show Older…** is the last item when the history goes back further than the
+  view reads at once (the newest 1000 commits of the repository, which in a
+  repository shared with code can hold few of the project's own). Click it to
+  show the next 1000. The status bar, autosave and Go Back always find your last
+  save points, however far back they are.
 
 Click a save point to see what it changed: one editor opens with a diff for each
 changed file, the save point before it on the left and this one on the right.

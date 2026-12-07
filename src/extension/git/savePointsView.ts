@@ -27,7 +27,8 @@ export type SavePointElement =
   | (Base & { kind: 'project' })
   | (Base & { kind: 'notice'; text: string; command?: string })
   | (Base & { kind: 'changes' })
-  | (Base & { kind: 'entry'; sha: string });
+  | (Base & { kind: 'entry'; sha: string })
+  | (Base & { kind: 'older' });
 
 /** What a project without a readable history shows under its name. */
 function notice(
@@ -54,6 +55,7 @@ function notice(
         history.entries.length === 0 &&
         history.pending.length === 0 &&
         history.movedFrom === undefined &&
+        !history.truncated &&
         git.state.changes === 0
         ? { text: 'No save points yet', command: 'scribbler.createSavePoint' }
         : undefined;
@@ -280,6 +282,15 @@ export class SavePointsProvider
     for (const entry of history.entries) {
       items.push(this.entryElement(git, entry));
     }
+    if (history.truncated) {
+      items.push(
+        this.cached({
+          kind: 'older',
+          key: `${git.project.key}|older`,
+          projectKey: git.project.key,
+        }),
+      );
+    }
     if (history.movedFrom !== undefined) {
       items.push(
         this.cached({
@@ -333,6 +344,19 @@ export class SavePointsProvider
         return this.changesItem(element, git);
       case 'entry':
         return this.entryItem(element, git);
+      case 'older': {
+        const item = new vscode.TreeItem('Show Older…');
+        item.id = element.key;
+        item.iconPath = new vscode.ThemeIcon('history');
+        item.tooltip =
+          'The history shows the newest entries. Click to show older ones.';
+        item.command = {
+          command: 'scribbler.showOlderSavePoints',
+          title: 'Show Older',
+          arguments: [element.projectKey],
+        };
+        return item;
+      }
     }
   }
 

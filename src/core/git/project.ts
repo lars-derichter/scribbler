@@ -8,7 +8,14 @@
 import { type Manifest, parseManifest, type Section } from '../manifest';
 import { walk } from '../tree';
 import { countWords } from '../wordcount';
-import { buildHistory, type History, savePoints } from './history';
+import {
+  buildHistory,
+  type EntryKind,
+  entryKind,
+  type History,
+  type HistoryEntry,
+  toEntry,
+} from './history';
 import {
   autosaveMessage,
   beforeDeleteMessage,
@@ -20,6 +27,8 @@ import {
   type FileChange,
   isIndexLocked,
   isRefRace,
+  AUTOSAVE_TRAILER,
+  BEFORE_DELETE_TRAILER,
   LOG_FORMAT,
   MIN_GIT_VERSION,
   parseBatch,
@@ -29,6 +38,7 @@ import {
   parseVersion,
   remoteProblem,
   type RemoteProblem,
+  SAVE_POINT_TRAILER,
   savePointMessage,
   type StatusEntry,
   versionAtLeast,
@@ -244,6 +254,13 @@ export class GitProject {
    * read, written, or gets to run its hooks.
    */
   useOuterRepository = false;
+
+  /**
+   * How many commits along the first parents `history()` reads. The Save
+   * Points view raises it to show older entries; the last save point is
+   * found beyond it.
+   */
+  historyLimit = HISTORY_LIMIT;
 
   /**
    * The files every save point and autosave must hold, relative to the
@@ -1086,8 +1103,7 @@ export class GitProject {
     restoredTo: string;
     result: RestoreResult;
   }> {
-    const points = savePoints(await this.history());
-    const [last, previous] = points;
+    const [last, previous] = await this.newestSavePoints(2);
     if (!last || !previous) {
       throw new GitRefusal('noEarlierSavePoint', REFUSALS.noEarlierSavePoint);
     }
@@ -1101,13 +1117,21 @@ export class GitProject {
     return { undone: last.name, restoredTo: previous.name, result };
   }
 
-  /** The commits along the first-parent chain and which touch the project. */
-  async log(): Promise<{ commits: CommitInfo[]; touched: Set<string> }> {
+  /**
+   * The newest `historyLimit` commits along the first-parent chain, which
+   * of them touch the project, and whether there are older ones.
+   */
+  async log(): Promise<{
+    commits: CommitInfo[];
+    touched: Set<string>;
+    truncated: boolean;
+  }> {
     const head = await this.head();
     if (!head) {
-      return { commits: [], touched: new Set() };
+      return { commits: [], touched: new Set(), truncated: false };
     }
-    const limit = String(HISTORY_LIMIT);
+    // One more than shown tells whether there are older commits.
+    const limit = String(this.historyLimit + 1);
     const [all, touching] = await Promise.all([
       this.git([
         'log',
@@ -1129,10 +1153,80 @@ export class GitProject {
         '.',
       ]),
     ]);
+    const commits = parseLog(all.stdout);
     return {
-      commits: parseLog(all.stdout),
+      commits: commits.slice(0, this.historyLimit),
       touched: new Set(touching.stdout.split('\n').filter(Boolean)),
+      truncated: commits.length > this.historyLimit,
     };
+  }
+
+  /**
+   * The project's newest `count` save points along the first parents,
+   * however far back: Go Back and the status bar need them even when
+   * `history()` reads fewer commits.
+   */
+  async newestSavePoints(count: number): Promise<HistoryEntry[]> {
+    return this.newestEntries(['savePoint'], count);
+  }
+
+  /**
+   * The newest `count` commits of the given Scribbler kinds for this
+   * project, searched by their trailers through the whole first-parent
+   * chain. The search matches text, so each hit is confirmed by parsing its
+   * trailers (`book` must not match a trailer for `book/old`).
+   */
+  private async newestEntries(
+    kinds: readonly EntryKind[],
+    count: number,
+  ): Promise<HistoryEntry[]> {
+    const location = await this.locate();
+    const head = await this.head();
+    if (!location || !head) {
+      return [];
+    }
+    const trailers: Partial<Record<EntryKind, string>> = {
+      savePoint: SAVE_POINT_TRAILER,
+      autosave: AUTOSAVE_TRAILER,
+      beforeDelete: BEFORE_DELETE_TRAILER,
+    };
+    const greps = kinds.flatMap((kind) => {
+      const trailer = trailers[kind];
+      return trailer ? [`--grep=${trailer}: ${location.projectPath}`] : [];
+    });
+    const found: HistoryEntry[] = [];
+    const page = 50;
+    for (let skip = 0; greps.length > 0; skip += page) {
+      const commits = parseLog(
+        (
+          await this.git([
+            'log',
+            '-z',
+            '--first-parent',
+            '-F',
+            ...greps,
+            `--format=format:${LOG_FORMAT}`,
+            '-n',
+            String(page),
+            `--skip=${skip}`,
+            head,
+          ])
+        ).stdout,
+      );
+      for (const commit of commits) {
+        const kind = entryKind(commit, location.projectPath, false);
+        if (kind && kinds.includes(kind)) {
+          found.push(toEntry(commit, kind));
+          if (found.length === count) {
+            return found;
+          }
+        }
+      }
+      if (commits.length < page) {
+        break;
+      }
+    }
+    return found;
   }
 
   /** The project's history; empty when there is no repository. */
@@ -1141,8 +1235,15 @@ export class GitProject {
     if (!location) {
       return buildHistory([], '.', new Set());
     }
-    const { commits, touched } = await this.log();
+    const { commits, touched, truncated } = await this.log();
     const history = buildHistory(commits, location.projectPath, touched);
+    history.truncated = truncated;
+    if (truncated) {
+      history.lastSavePoint ??= (await this.newestSavePoints(1))[0];
+      history.lastSaved ??= (
+        await this.newestEntries(['savePoint', 'autosave'], 1)
+      )[0];
+    }
     if (!history.lastSaved) {
       const movedFrom = await this.movedFrom(commits, location);
       if (movedFrom !== undefined) {

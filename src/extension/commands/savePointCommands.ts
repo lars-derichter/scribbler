@@ -6,7 +6,7 @@ import {
   savePoints,
 } from '../../core/git/history';
 import { cleanName } from '../../core/git/parse';
-import { REFUSALS } from '../../core/git/project';
+import { HISTORY_LIMIT, REFUSALS } from '../../core/git/project';
 import { changedFiles, showChanges } from '../git/changesEditor';
 import {
   entryLabel,
@@ -56,6 +56,13 @@ export function registerSavePointCommands(services: Services): void {
       placeHolder: 'Pick the save point to compare with the files now',
     });
     return element && compareWithCurrent(services, element);
+  });
+  // The Save Points view's last item when the history goes further back.
+  registerCommand(services, 'scribbler.showOlderSavePoints', async (arg) => {
+    const project = await gitProject(services, arg);
+    const git = await readyGit(services, project);
+    git.core.historyLimit += HISTORY_LIMIT;
+    await services.git.refresh(git);
   });
   registerCommand(services, 'scribbler.refreshSavePoints', () => {
     services.git.refreshAll();
@@ -267,9 +274,15 @@ async function undoLastSavePoint(
   const project = await gitProject(services, arg);
   const git = await readyGit(services, project);
   await requireIdentity(services, git, () => undoLastSavePoint(services, arg));
-  const [last, previous] = git.state.history
-    ? savePoints(git.state.history)
-    : [];
+  // The view may read fewer commits than lie between them.
+  const [last, previous] = await withGitErrors(
+    services.log,
+    {
+      projectKey: project.key,
+      failed: 'Scribbler could not read the save points.',
+    },
+    () => git.core.newestSavePoints(2),
+  );
   if (!last || !previous) {
     throw new UserError(REFUSALS.noEarlierSavePoint);
   }
