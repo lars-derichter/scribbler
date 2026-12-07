@@ -43,8 +43,9 @@ from …" note, and both status bar items (word count and save points).
 3. Open the project. Give _Arrival_ the label POV Anna and status Draft; give
    _The Boat_ a word target of 1000 and write until it has about 350 words. Give
    _The Storm_ the label POV Ben and status Revised.
-4. Turn on save points and make one, so the status bar shows
-   `Save point: Start`.
+4. Turn on save points and make one named `Start`. Take the shot within a
+   minute, while the status bar shows `Save point: just now` (the name `Start`
+   is only in its tooltip).
 5. Expand every node, select _The Keeper_ (it inherits POV Anna from _Arrival_),
    and open it in the editor.
 

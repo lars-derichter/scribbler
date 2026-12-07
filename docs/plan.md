@@ -120,14 +120,15 @@ markers and trash restore info refer to ids.
   applies.
 - **Git safety rules:** autosaves (timer, only when project files changed;
   optional save-all of dirty project editors first) carry a
-  `Scribbler-Autosave: true` trailer. A named save point squashes the autosaves
-  since the previous save point _only if_ every one of those commits is ours and
-  unpushed; otherwise it is a normal commit. Autosaves are never pushed. Push
-  happens only after save points and never forces. Pull on open is `--ff-only`;
-  if branches diverged, stop and explain instead of resolving automatically. All
-  commits/restores use a pathspec limited to the project folder. Undo = revert
-  commit; restore = checkout of project paths from a save point committed as a
-  new commit. History is never rewritten except the unpushed-autosave squash.
+  `Scribbler-Autosave: <project path>` trailer. A named save point squashes the
+  autosaves since the previous save point _only if_ every one of those commits
+  is ours and unpushed; otherwise it is a normal commit. Autosaves are never
+  pushed. Push happens only after save points and never forces. Pull on open is
+  `--ff-only`; if branches diverged, stop and explain instead of resolving
+  automatically. All commits/restores use a pathspec limited to the project
+  folder. Undo = revert commit; restore = checkout of project paths from a save
+  point committed as a new commit. History is never rewritten except the
+  unpushed-autosave squash.
 
 ### UX outline
 
