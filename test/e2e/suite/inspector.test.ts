@@ -67,7 +67,7 @@ suite('Inspector', () => {
     assert.equal(shown.label?.color, 'charts.red');
     assert.deepEqual(
       shown.label?.options.map((option) => option.value),
-      ['', 'none', 'anna', 'ben', '$new'],
+      ['', 'none', 'anna', 'ben'],
     );
     assert.equal(shown.include?.options[0]?.label, 'Inherit (included)');
     assert.equal(shown.target, undefined);
@@ -88,9 +88,9 @@ suite('Inspector', () => {
     assert.match(scene(1), /label: none/);
     assert.equal(state().label?.color, undefined);
 
-    // New Label… adds a label to the project and applies it.
+    // The New Label button adds a label to the project and applies it.
     api.prompter.queue('POV Cleo', 'charts.green');
-    await post({ type: 'setMeta', field: 'label', value: '$new' });
+    await post({ type: 'newLabel' });
     assert.equal(api.prompter.pending(), 0);
     assert.match(read(file('scribbles.yaml')), /POV Cleo/);
     const cleo = state().label?.value ?? '';

@@ -63,7 +63,8 @@ describe('parseWebviewMessage', () => {
     });
     expect(meta('label', 'anna').ok).toBe(true);
     expect(meta('label', 'none').ok).toBe(true);
-    expect(meta('label', '$new').ok).toBe(true);
+    // New Label is a message of its own, not a label value.
+    expect(meta('label', '$new').ok).toBe(false);
     expect(meta('status', '$new').ok).toBe(false);
     expect(meta('status', null)).toMatchObject({ message: { value: null } });
     expect(meta('label', '')).toMatchObject({ message: { value: null } });
@@ -83,6 +84,22 @@ describe('parseWebviewMessage', () => {
       ok: false,
       reason: 'setMeta: unknown field "title"',
     });
+  });
+
+  it('accepts New Label for a list of scribbles', () => {
+    expect(
+      parse({ type: 'newLabel', projectKey: 'p', ids: ['a', 'b'], x: 1 }),
+    ).toEqual({
+      ok: true,
+      message: { type: 'newLabel', projectKey: 'p', ids: ['a', 'b'] },
+    });
+    expect(parse({ type: 'newLabel', projectKey: 'p', ids: [] })).toEqual({
+      ok: false,
+      reason: 'newLabel: ids must be a list of scribble ids',
+    });
+    expect(parse({ type: 'newLabel', projectKey: 'q', ids: ['a'] }).ok).toBe(
+      false,
+    );
   });
 
   it('accepts synopsis text and positive whole targets only', () => {

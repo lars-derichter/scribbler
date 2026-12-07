@@ -7,7 +7,6 @@
 import {
   INHERIT_VALUE,
   type MetaField,
-  NEW_LABEL_VALUE,
   type WebviewMessage,
 } from './inspectorProtocol';
 import { NO_LABEL } from './manifest/types';
@@ -51,6 +50,7 @@ export function parseWebviewMessage(
     type !== 'setTitle' &&
     type !== 'setMeta' &&
     type !== 'draftSynopsis' &&
+    type !== 'newLabel' &&
     type !== 'setProjectTarget'
   ) {
     return refuse(`unknown type ${describe(type)}`);
@@ -84,6 +84,13 @@ export function parseWebviewMessage(
         ok: true,
         message: { type, projectKey, ids: [...targets], value },
       };
+    }
+    case 'newLabel': {
+      const { ids: targets } = raw;
+      if (!isIdList(targets)) {
+        return refuse('newLabel: ids must be a list of scribble ids');
+      }
+      return { ok: true, message: { type, projectKey, ids: [...targets] } };
     }
     case 'setMeta': {
       const { ids: targets, field, value } = raw;
@@ -143,7 +150,7 @@ function metaValue(
     field === 'status'
       ? known.statuses
       : field === 'label'
-        ? [NO_LABEL, NEW_LABEL_VALUE, ...known.labels]
+        ? [NO_LABEL, ...known.labels]
         : ['include', 'exclude'];
   return allowed.includes(value) ? value : undefined;
 }

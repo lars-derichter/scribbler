@@ -11,7 +11,6 @@ import { formatNumber, formatPercent, progress } from '../../core/words';
 import { MANIFEST_FILE, type Project } from '../project/project';
 import {
   INHERIT_VALUE,
-  NEW_LABEL_VALUE,
   type ProgressInfo,
   type ProjectState,
   type ScribblesState,
@@ -142,7 +141,6 @@ export function scribblesState(
       },
       { value: NO_LABEL, label: 'No label' },
       ...manifest.labels.map((def) => ({ value: def.id, label: def.label })),
-      { value: NEW_LABEL_VALUE, label: 'New Label…' },
     ],
   };
   if (label.value === INHERIT_VALUE) {

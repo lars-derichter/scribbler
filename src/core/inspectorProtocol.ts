@@ -30,13 +30,6 @@ export interface SelectField {
 /** The value of the inherit option in every select. */
 export const INHERIT_VALUE = '';
 
-/**
- * The value of the label select's last option, New Label…: the extension
- * asks for a name and colour, adds the label and applies it. Ids starting
- * with `$` are reserved in the manifest, so no label has it.
- */
-export const NEW_LABEL_VALUE = '$new';
-
 export interface ProgressInfo {
   /** "350 / 1,000 words (35%)". */
   text: string;
@@ -103,6 +96,11 @@ export type WebviewMessage =
    */
   | { type: 'draftSynopsis'; projectKey: string; ids: string[]; value: string }
   | { type: 'setTitle'; projectKey: string; id: string; title: string }
+  /**
+   * The New Label button next to the label select: the extension asks for a
+   * name and colour, adds the label to the project and applies it to `ids`.
+   */
+  | { type: 'newLabel'; projectKey: string; ids: string[] }
   | {
       type: 'setMeta';
       projectKey: string;

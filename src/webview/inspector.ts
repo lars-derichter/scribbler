@@ -51,6 +51,7 @@ root.innerHTML = `
     <div class="control">
       <span id="label-swatch" class="swatch" aria-hidden="true"></span>
       <select id="label" aria-describedby="label-note"></select>
+      <button id="new-label" type="button" class="icon-button" title="New Label…" aria-label="New label"><span class="codicon codicon-add" aria-hidden="true"></span></button>
     </div>
     <div id="label-note" class="note"></div>
   </div>
@@ -120,6 +121,7 @@ const fields = {
   statusNote: byId<HTMLDivElement>('status-note'),
   label: byId<HTMLSelectElement>('label'),
   labelSwatch: byId<HTMLSpanElement>('label-swatch'),
+  newLabel: byId<HTMLButtonElement>('new-label'),
   labelNote: byId<HTMLDivElement>('label-note'),
   include: byId<HTMLSelectElement>('include'),
   includeNote: byId<HTMLDivElement>('include-note'),
@@ -468,6 +470,12 @@ for (const [select, field] of [
     }
   });
 }
+
+fields.newLabel.addEventListener('click', () => {
+  if (state.kind === 'scribbles') {
+    post({ type: 'newLabel', projectKey: state.projectKey, ids: state.ids });
+  }
+});
 
 onTargetCommit(
   fields.target,

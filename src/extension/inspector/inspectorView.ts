@@ -13,7 +13,6 @@ import {
   type ExtensionMessage,
   type InspectorState,
   type MetaField,
-  NEW_LABEL_VALUE,
   type WebviewMessage,
 } from '../../core/inspectorProtocol';
 
@@ -285,22 +284,21 @@ export class InspectorView
         await this.scribbles.rename(element, message.title);
         return;
       }
+      case 'newLabel': {
+        // The same questions as New Label… in the Set Label… pick.
+        const ids = message.ids.filter((id) => project.scribbles.has(id));
+        const [first] = ids;
+        const label = await vscode.commands.executeCommand<string | undefined>(
+          'scribbles.newLabel',
+          first && this.outline.provider.scribbleElement(project, first),
+        );
+        if (label !== undefined) {
+          await setMetaKey(this.manager, project, ids, 'label', label);
+        }
+        return;
+      }
       case 'setMeta': {
         const ids = message.ids.filter((id) => project.scribbles.has(id));
-        if (message.field === 'label' && message.value === NEW_LABEL_VALUE) {
-          // New Label…: the same questions as in the Set Label… pick.
-          const [first] = ids;
-          const label = await vscode.commands.executeCommand<
-            string | undefined
-          >(
-            'scribbles.newLabel',
-            first && this.outline.provider.scribbleElement(project, first),
-          );
-          if (label !== undefined) {
-            await setMetaKey(this.manager, project, ids, 'label', label);
-          }
-          return;
-        }
         await setMetaKey(
           this.manager,
           project,
