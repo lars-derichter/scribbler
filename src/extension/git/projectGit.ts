@@ -13,7 +13,7 @@ import { MANIFEST_FILE, type Project } from '../project/project';
 export type GitStateKind =
   'disabled' | 'untrusted' | 'loading' | 'noGit' | 'noRepo' | 'error' | 'ready';
 
-/** What Scribbles knows about a project's history, as of the last refresh. */
+/** What Scribbler knows about a project's history, as of the last refresh. */
 export interface GitState {
   kind: GitStateKind;
   /** For `noGit` and `error`: what to tell the writer. */
@@ -180,7 +180,7 @@ export class ProjectGit implements vscode.Disposable {
       );
       return {
         kind: 'error',
-        message: "Scribbles can't read this project's history.",
+        message: "Scribbler can't read this project's history.",
         changes: 0,
       };
     }

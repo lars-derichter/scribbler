@@ -42,7 +42,7 @@ suite('Status bar word count', () => {
 
   test('shows the progress toward a target', async () => {
     api.prompter.queue('1000');
-    await vscode.commands.executeCommand('scribbles.setTarget');
+    await vscode.commands.executeCommand('scribbler.setTarget');
     await waitFor(() => bar().text === '$(pencil) 6 / 1,000');
     assert.match(bar().tooltip, /6 words, 0% of 1,000 words/);
   });
@@ -56,7 +56,7 @@ suite('Status bar word count', () => {
 
     // Showing the outline follows the active editor; select the section
     // only after that.
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
     await waitFor(() => api.selection().some((key) => key.endsWith('|sc1')));
     await api.select(dir, 'draft');
     await waitFor(() => api.inspector.state().kind === 'project');
@@ -92,7 +92,7 @@ suite('Status bar word count', () => {
 
     await vscode.window.showTextDocument(editor.document);
     await waitFor(() => bar().visible);
-    const config = vscode.workspace.getConfiguration('scribbles.statusBar');
+    const config = vscode.workspace.getConfiguration('scribbler.statusBar');
     await config.update('enabled', false, vscode.ConfigurationTarget.Global);
     try {
       await waitFor(() => !bar().visible);

@@ -18,7 +18,7 @@ const TICK_MS = 30_000;
  */
 export class GitStatusBar implements vscode.Disposable {
   readonly item = vscode.window.createStatusBarItem(
-    'scribbles.savePoint',
+    'scribbler.savePoint',
     vscode.StatusBarAlignment.Right,
     99,
   );
@@ -33,7 +33,7 @@ export class GitStatusBar implements vscode.Disposable {
     /** The clock, replaceable in tests. */
     private readonly now: () => number = Date.now,
   ) {
-    this.item.name = 'Scribbles Save Points';
+    this.item.name = 'Scribbler Save Points';
     this.disposables.push(
       this.item,
       git.onDidChange(() => this.update()),
@@ -76,7 +76,7 @@ export class GitStatusBar implements vscode.Disposable {
         `**${escapeMarkdown(project.title)}**  \nThis project keeps no history yet. Click to turn on save points.`,
       );
       this.item.command = {
-        command: 'scribbles.startTrackingHistory',
+        command: 'scribbler.startTrackingHistory',
         title: 'Turn On Save Points',
         arguments: [project.key],
       };
@@ -118,7 +118,7 @@ export class GitStatusBar implements vscode.Disposable {
     );
     for (const nested of git.state.nested ?? []) {
       lines.push(
-        `'${escapeMarkdown(nested)}' has a history of its own, which Scribbles doesn't keep.`,
+        `'${escapeMarkdown(nested)}' has a history of its own, which Scribbler doesn't keep.`,
       );
     }
     const folder = project.folder.uri.toString();
@@ -139,7 +139,7 @@ export class GitStatusBar implements vscode.Disposable {
     );
     lines.push('', 'Click to create a save point.');
     this.item.command = {
-      command: 'scribbles.createSavePoint',
+      command: 'scribbler.createSavePoint',
       title: 'Create Save Point',
       arguments: [project.key],
     };

@@ -4,7 +4,7 @@
  * (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`,
  * `GIT_CONFIG_*`, `GIT_CEILING_DIRECTORIES`, ...). VS Code started from a
  * terminal inside some repository, or from a git hook, can pass them on,
- * so none of them are inherited: Scribbles sets the ones it needs itself.
+ * so none of them are inherited: Scribbler sets the ones it needs itself.
  */
 
 /** `GIT_*` variables that only say how to reach a remote over ssh. */

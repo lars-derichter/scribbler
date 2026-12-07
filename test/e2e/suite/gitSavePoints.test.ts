@@ -20,7 +20,7 @@ suite('Save points: named save points', () => {
   const key = () => vscode.Uri.file(dir).toString();
   const create = async (...answers: unknown[]) => {
     api.prompter.queue(...answers);
-    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    await vscode.commands.executeCommand('scribbler.createSavePoint', key());
     assert.equal(api.prompter.pending(), 0, 'unused answers');
   };
 
@@ -29,7 +29,7 @@ suite('Save points: named save points', () => {
     dir = copyFixture('basic');
     await addFolder(dir);
     await vscode.commands.executeCommand(
-      'scribbles.startTrackingHistory',
+      'scribbler.startTrackingHistory',
       key(),
     );
     await api.idle();
@@ -97,7 +97,7 @@ suite('Save points: named save points', () => {
     api.prompter.queue('   ');
     await assert.rejects(
       Promise.resolve(
-        vscode.commands.executeCommand('scribbles.createSavePoint', key()),
+        vscode.commands.executeCommand('scribbler.createSavePoint', key()),
       ),
       /Give the save point a name/,
     );
@@ -110,7 +110,7 @@ suite('Save points: named save points', () => {
     );
     const bar = api.git.statusBar();
     assert.match(bar.tooltip, /Click to create a save point/);
-    assert.equal(bar.command, 'scribbles.createSavePoint');
+    assert.equal(bar.command, 'scribbler.createSavePoint');
     assert.match(bar.text, /^\$\(history\) Save point: /);
   });
 });
@@ -126,7 +126,7 @@ suite('Save points: a permanent delete', () => {
     dir = copyFixture('basic');
     await addFolder(dir);
     await vscode.commands.executeCommand(
-      'scribbles.startTrackingHistory',
+      'scribbler.startTrackingHistory',
       vscode.Uri.file(dir).toString(),
     );
     await api.idle();
@@ -139,7 +139,7 @@ suite('Save points: a permanent delete', () => {
 
   test('keeps the text written since the last save point in the history first', async () => {
     await vscode.commands.executeCommand(
-      'scribbles.moveToTrash',
+      'scribbler.moveToTrash',
       api.element(dir, 'calm'),
     );
     await api.idle();
@@ -151,7 +151,7 @@ suite('Save points: a permanent delete', () => {
 
     api.prompter.queue(true);
     await vscode.commands.executeCommand(
-      'scribbles.deletePermanently',
+      'scribbler.deletePermanently',
       api.element(dir, 'calm'),
     );
     assert.equal(api.prompter.pending(), 0);

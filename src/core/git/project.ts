@@ -1,5 +1,5 @@
 /**
- * Git for one Scribbles project: finding its repository, the preconditions
+ * Git for one Scribbler project: finding its repository, the preconditions
  * of every write, autosaves, save points (with the autosave squash), undo,
  * restore, history, old versions and the remote. Commits are built with
  * plumbing in a temporary index, so the user's own index and files outside
@@ -46,7 +46,7 @@ export const MANIFEST_NAME = 'scribbles.yaml';
 /** Retries while the index is locked: 100 ms, 200 ms, ... 800 ms, 4.4 s in all. */
 const INDEX_RETRIES = 9;
 
-/** How many commits along the history Scribbles reads at most. */
+/** How many commits along the history Scribbler reads at most. */
 export const HISTORY_LIMIT = 1000;
 
 /** Where to read about setting user.name and user.email. */
@@ -184,31 +184,31 @@ export interface FileVersion {
 /** Messages for refusals, in the writer's words. */
 export const REFUSALS = {
   notInstalled:
-    'Save points need git, which Scribbles could not find. Install git, then reload the window.',
+    'Save points need git, which Scribbler could not find. Install git, then reload the window.',
   tooOld: (version: string) =>
     `Save points need git ${MIN_GIT_VERSION.join('.')} or newer; this computer has git ${version}.`,
   notRepo: 'This project keeps no history yet. Turn on save points first.',
   alreadyRepo:
-    'This project already has a history, so Scribbles did not start a new one.',
+    'This project already has a history, so Scribbler did not start a new one.',
   detached:
-    "The project's history is showing an earlier version right now, so Scribbles won't make or restore save points. Go back to the latest version with your git tool first; Scribbles changed nothing.",
+    "The project's history is showing an earlier version right now, so Scribbler won't make or restore save points. Go back to the latest version with your git tool first; Scribbler changed nothing.",
   inProgress:
-    'Another git tool is in the middle of combining changes in this project. Finish or cancel that first; Scribbles changed nothing.',
+    'Another git tool is in the middle of combining changes in this project. Finish or cancel that first; Scribbler changed nothing.',
   noIdentity:
     "Save points carry your name and email, and git on this computer doesn't know them yet.",
   moved:
-    "The project's history changed while Scribbles was saving, so nothing was changed. Try again.",
+    "The project's history changed while Scribbler was saving, so nothing was changed. Try again.",
   unbornHead: 'This project has no save points yet.',
   noEarlierSavePoint:
     'There is no earlier save point to go back to: that needs at least two save points.',
   notInSavePoint: 'That save point does not hold this project.',
   unsafePath:
-    "Scribbles can't keep a history for this project: its folder name has a line break in it.",
+    "Scribbler can't keep a history for this project: its folder name has a line break in it.",
   busy: "Another program is using the project's history right now. Try again in a moment.",
   ignoredFiles: (path: string, more: number) =>
-    `'${path}'${more > 0 ? ` and ${more} more of the project's files are` : ' is'} ignored by git (a .gitignore file says so), so a save point would leave ${more > 0 ? 'them' : 'it'} out. Change the .gitignore so it keeps the project's files; Scribbles saved nothing.`,
+    `'${path}'${more > 0 ? ` and ${more} more of the project's files are` : ' is'} ignored by git (a .gitignore file says so), so a save point would leave ${more > 0 ? 'them' : 'it'} out. Change the .gitignore so it keeps the project's files; Scribbler saved nothing.`,
   ignoredInTheWay: (path: string, more: number) =>
-    `'${path}'${more > 0 ? ` (and ${more} more)` : ''} would be overwritten: ${more > 0 ? 'these files are' : 'it is a file that is'} not in the history, because git ignores ${more > 0 ? 'them' : 'it'}, and the version you are going to has a file there. Move or rename it first; Scribbles changed nothing.`,
+    `'${path}'${more > 0 ? ` (and ${more} more)` : ''} would be overwritten: ${more > 0 ? 'these files are' : 'it is a file that is'} not in the history, because git ignores ${more > 0 ? 'them' : 'it'}, and the version you are going to has a file there. Move or rename it first; Scribbler changed nothing.`,
 } as const;
 
 /**
@@ -355,7 +355,7 @@ export class GitProject {
       }
       throw new GitRefusal(
         'error',
-        "Scribbles can't read this project's history.",
+        "Scribbler can't read this project's history.",
         result.stderr.trim(),
       );
     }
@@ -775,7 +775,7 @@ export class GitProject {
    * The autosaves a save point may replace: the longest run of commits
    * directly below `head` (first parents) that are this project's
    * autosaves, are no merges, and are on no remote. An autosave is a
-   * commit whose message is exactly the one Scribbles writes and that
+   * commit whose message is exactly the one Scribbler writes and that
    * changes nothing outside the project folder: a commit amended or
    * written by hand with the trailer is never replaced.
    */
@@ -1043,7 +1043,7 @@ export class GitProject {
 
   /**
    * For a project without save points or autosaves of its own: the newest
-   * other project path in Scribbles' trailers whose folder no longer has a
+   * other project path in Scribbler's trailers whose folder no longer has a
    * `scribbles.yaml` on disk, where the project probably was before its
    * folder was renamed or moved.
    */
@@ -1397,7 +1397,7 @@ export class GitProject {
       }
     }
     if (context.location.prefix !== '') {
-      // Moving forward changes the whole working tree; Scribbles changes
+      // Moving forward changes the whole working tree; Scribbler changes
       // only the project folder, so it stops when more would change.
       const base =
         head ??

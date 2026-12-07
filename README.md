@@ -87,7 +87,7 @@ Files from outside the project are copied, never changed.
 Scribbles is not on the Visual Studio Marketplace. Install it from a VSIX file:
 
 1. Download `scribbles-<version>.vsix` from the
-   [latest GitHub release](https://github.com/lars-derichter/vscode-scribbles/releases/latest).
+   [latest GitHub release](https://github.com/lars-derichter/vscode-scribbler/releases/latest).
 2. In VS Code, open the Extensions view, click its `…` menu and choose **Install
    from VSIX…**, or run **Extensions: Install from VSIX…** from the Command
    Palette, and pick the file.
@@ -134,11 +134,11 @@ in **Preferences: Open Keyboard Shortcuts**.
 
 | Setting                                | Default  | What it does                                                                                                        |
 | -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `scribbles.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbles outline.                                                       |
-| `scribbles.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
-| `scribbles.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
-| `scribbles.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |
-| `scribbles.git.enabled`                | `true`   | Turn on save points. When off, Scribbles runs no git command.                                                       |
+| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbles outline.                                                       |
+| `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
+| `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
+| `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |
+| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbles runs no git command.                                                       |
 
 Project-wide options, such as statuses, labels, targets and export presets, live
 in `scribbles.yaml`: see the

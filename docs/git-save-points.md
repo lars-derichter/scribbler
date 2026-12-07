@@ -312,7 +312,7 @@ in progress, on a detached HEAD, or without `user.name` and `user.email`.
 
 ## Turning it off
 
-Set `scribbles.git.enabled` to `false` in your settings to turn off every
+Set `scribbler.git.enabled` to `false` in your settings to turn off every
 history feature: Scribbles then runs no git command at all.
 
 In a workspace you have not trusted, save points are always off. Running git in

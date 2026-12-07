@@ -223,7 +223,7 @@ class Reader {
     if (value > MANIFEST_VERSION) {
       this.fail(
         ['version'],
-        `This manifest uses version ${value}, but this version of Scribbles ` +
+        `This manifest uses version ${value}, but this version of Scribbler ` +
           `reads version ${MANIFEST_VERSION}. Update the extension.`,
       );
     }
@@ -347,7 +347,7 @@ class Reader {
     if (isReservedId(id)) {
       this.fail(
         [...path, 'id'],
-        `The ${what} id '${id}' starts with ${RESERVED_ID_PREFIX}, which is reserved for Scribbles. Use another id`,
+        `The ${what} id '${id}' starts with ${RESERVED_ID_PREFIX}, which is reserved for Scribbler. Use another id`,
       );
       return undefined;
     }
@@ -577,7 +577,7 @@ class Reader {
     if (segments.some((segment) => segment.startsWith('.'))) {
       this.fail(
         [...path, 'folder'],
-        `Section '${id}' has an invalid folder '${value}'; a folder whose name starts with a dot is hidden, and Scribbles won't write there`,
+        `Section '${id}' has an invalid folder '${value}'; a folder whose name starts with a dot is hidden, and Scribbler won't write there`,
       );
       return undefined;
     }

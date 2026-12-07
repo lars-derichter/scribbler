@@ -22,7 +22,7 @@ suite('Metadata commands', () => {
   const scene = (n: number) => read(file('draft', `scene-${n}.md`));
   const element = (id: string) => api.element(dir, id);
   const run = (command: string, ...args: unknown[]) =>
-    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
   /** Runs a command on `ids` as a context menu on a multi-selection does. */
   const runOn = (command: string, ...ids: string[]) => {
     const elements = ids.map(element);
@@ -278,7 +278,7 @@ suite('Metadata commands', () => {
     assert.deepEqual(fs.readFileSync(path1), latin1);
     assert.equal(
       lastMessage(),
-      "scene-1.md is not UTF-8; Scribbles won't rewrite it. Convert it to UTF-8 first.",
+      "scene-1.md is not UTF-8; Scribbler won't rewrite it. Convert it to UTF-8 first.",
     );
 
     // Opened in an editor as UTF-8 (lossy), it is still refused.

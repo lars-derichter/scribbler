@@ -122,18 +122,18 @@ A command run from a menu gets its target as an argument. Run from the palette
 or a key without one, `OutlineView.targets()` uses the outline's selection only
 while the outline is visible, and otherwise the scribble in the active editor,
 so a command never acts on a selection the writer cannot see. The
-`scribbles.selection.*` context keys come from the visible selection too.
+`scribbler.selection.*` context keys come from the visible selection too.
 
 Context keys the extension sets, for `when` clauses in `package.json`:
-`scribbles.ready` (activated), `scribbles.hasProject`,
-`scribbles.activeEditorIsScribble`, `scribbles.activeEditorInTrash`,
-`scribbles.scribbleFiles` (every scribble's uri, for
-`resource in scribbles.scribbleFiles` in editor tab menus),
-`scribbles.selection.*` (what the visible outline selection holds;
-`scribbles.selection.any` when anything is selected), `scribbles.git.state` and
-`scribbles.git.ready` (save points), `scribbles.versionDiff` (an earlier version
+`scribbler.ready` (activated), `scribbler.hasProject`,
+`scribbler.activeEditorIsScribble`, `scribbler.activeEditorInTrash`,
+`scribbler.scribbleFiles` (every scribble's uri, for
+`resource in scribbler.scribbleFiles` in editor tab menus),
+`scribbler.selection.*` (what the visible outline selection holds;
+`scribbler.selection.any` when anything is selected), `scribbler.git.state` and
+`scribbler.git.ready` (save points), `scribbler.versionDiff` (an earlier version
 is open in a diff). A palette clause counts the active editor only when nothing
-is selected (`!scribbles.selection.any && scribbles.activeEditorIsScribble`), as
+is selected (`!scribbler.selection.any && scribbler.activeEditorIsScribble`), as
 `targets()` does. The palette shows a command only where it can work; see
 [agents/ux-conventions.md](agents/ux-conventions.md).
 
@@ -232,13 +232,13 @@ Save points live in `src/extension/git/`. `GitFeature` keeps a `ProjectGit` per
 project, refreshes its `GitState` (the history from `GitProject.history`, the
 number of changed files, why autosave is paused) after saves, file changes,
 window focus and settings changes, and runs no git at all when
-`scribbles.git.enabled` is off or the workspace is untrusted (`gitGate` in
+`scribbler.git.enabled` is off or the workspace is untrusted (`gitGate` in
 `src/core/git/history.ts`). Every write goes through `ProjectGit.write`, inside
 `project.run`, so it serializes with outline edits and reloads the project after
 a restore. The autosave timer is a `setInterval` per project. The Save Points
 view (`savePointsView.ts`) and the status bar item (`gitStatusBar.ts`) redraw on
 `GitFeature.onDidChange`; old versions are served read-only from git by a
-`TextDocumentContentProvider` for the `scribbles-git` scheme (`versions.ts`),
+`TextDocumentContentProvider` for the `scribbler-git` scheme (`versions.ts`),
 which the diff and multi-file changes editors use. Push and pull
 (`src/extension/commands/remoteCommands.ts`) run in the background with progress
 in the status bar, never block activation, and turn git's errors into plain

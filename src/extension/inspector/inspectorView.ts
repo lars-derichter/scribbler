@@ -16,7 +16,7 @@ import {
   type WebviewMessage,
 } from '../../core/inspectorProtocol';
 
-export const INSPECTOR_VIEW = 'scribbles.inspector';
+export const INSPECTOR_VIEW = 'scribbler.inspector';
 const SYNOPSIS_DELAY_MS = 600;
 
 /**
@@ -59,7 +59,7 @@ export class InspectorView
     private readonly outline: OutlineView,
     private readonly scribbles: ScribbleActions,
     private readonly testMode: boolean,
-    /** The Scribbles output channel, for refused messages. */
+    /** The Scribbler output channel, for refused messages. */
     private readonly log: vscode.LogOutputChannel,
   ) {
     this.disposables.push(
@@ -156,7 +156,7 @@ export class InspectorView
     if (!project?.manifest) {
       return {
         kind: 'empty',
-        message: 'Open a Scribbles project to see its metadata here.',
+        message: 'Open a Scribbler project to see its metadata here.',
       };
     }
     const live = ids.filter((id) => project.scribbles.get(id)?.exists);
@@ -273,7 +273,7 @@ export class InspectorView
     }
     const project = this.manager.get(message.projectKey);
     if (!project?.manifest) {
-      throw new UserError('This Scribbles project is no longer open.');
+      throw new UserError('This Scribbler project is no longer open.');
     }
     switch (message.type) {
       case 'setTitle': {
@@ -289,7 +289,7 @@ export class InspectorView
         const ids = message.ids.filter((id) => project.scribbles.has(id));
         const [first] = ids;
         const label = await vscode.commands.executeCommand<string | undefined>(
-          'scribbles.newLabel',
+          'scribbler.newLabel',
           first && this.outline.provider.scribbleElement(project, first),
         );
         if (label !== undefined) {

@@ -1,7 +1,7 @@
 /**
  * The history a writer sees: save points newest first, each with the
  * autosaves that led up to it, the autosaves since the last save point,
- * and commits made outside Scribbles that touched the project.
+ * and commits made outside Scribbler that touched the project.
  */
 import { formatNumber } from '../words';
 import { type CommitInfo, description } from './parse';
@@ -34,7 +34,7 @@ export interface History {
   lastSaved: HistoryEntry | undefined;
   /**
    * Where the project's earlier save points were made, when it has none
-   * of its own here: a project path in Scribbles' trailers whose
+   * of its own here: a project path in Scribbler's trailers whose
    * `scribbles.yaml` is gone. A moved project can't be followed.
    */
   movedFrom?: string;
@@ -58,7 +58,7 @@ export function entryKind(
 /**
  * Builds the history from the commits along the first-parent chain,
  * newest first. `touched` holds the commits that changed the project
- * folder; Scribbles' own commits show even when they changed nothing.
+ * folder; Scribbler's own commits show even when they changed nothing.
  * Autosaves group under the nearest newer save point or outside commit.
  */
 export function buildHistory(

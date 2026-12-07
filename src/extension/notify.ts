@@ -121,7 +121,7 @@ export async function guard<T>(
       return undefined;
     }
     const message = error instanceof Error ? error.message : String(error);
-    showError(`Scribbles: ${message}`);
+    showError(`Scribbler: ${message}`);
     if (rethrow) {
       throw error;
     }

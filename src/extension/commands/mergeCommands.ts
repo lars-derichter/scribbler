@@ -14,7 +14,7 @@ import { registerCommand, type Services } from '../services';
 import { offerUndo, plural, saveFirst, selectQuietly } from './structure';
 
 export function registerMergeCommands(services: Services): void {
-  registerCommand(services, 'scribbles.mergeScribbles', (arg, args) =>
+  registerCommand(services, 'scribbler.mergeScribbles', (arg, args) =>
     mergeScribbles(services, arg, args),
   );
 }
@@ -137,7 +137,7 @@ async function mergeScribbles(
         const section = location && findSection(sections, location.sectionId);
         if (!location || !section || section.kind === 'trash') {
           throw new UserError(
-            'The outline changed in the meantime. Select the scribbles to merge again; Scribbles changed nothing.',
+            'The outline changed in the meantime. Select the scribbles to merge again; Scribbler changed nothing.',
           );
         }
         return {
@@ -158,7 +158,7 @@ async function mergeScribbles(
         if (dirty) {
           const title = project.scribbles.get(id)?.title ?? other.file;
           throw new UserError(
-            `'${title}' has unsaved changes. Save it, then merge again; Scribbles changed nothing.`,
+            `'${title}' has unsaved changes. Save it, then merge again; Scribbler changed nothing.`,
             [saveAction([other.uri])],
           );
         }

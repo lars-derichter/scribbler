@@ -40,7 +40,7 @@ out, with a message.
 - The outline follows the cursor: move into another scribble and the outline
   selects it, a moment later. Typing never moves the selection, even when an
   edit leaves the cursor in another scribble. Turn this off with
-  `scribbles.outline.followActiveEditor`, as for the editors of scribbles.
+  `scribbler.outline.followActiveEditor`, as for the editors of scribbles.
 - The word count in the status bar shows the words of the whole view, and
   changes as you type.
 
@@ -120,7 +120,7 @@ A scribble you did not change is never written, even if its file changed on disk
 in the meantime. A written file keeps its front matter, its line endings (CRLF
 stays CRLF) and a byte order mark. Its text ends as the scribble ends in the
 view: a line break you type at the end of a scribble is saved, and one you
-delete is gone. Saving a new title follows `scribbles.autoRenameFiles`, as
+delete is gone. Saving a new title follows `scribbler.autoRenameFiles`, as
 saving the scribble itself would: the file is renamed to match the title. With
 `files.autoSave` set to `afterDelay`, a pause in typing saves a title that may
 be half typed, so the rename waits for the next save of the view that you make

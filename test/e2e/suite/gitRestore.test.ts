@@ -21,7 +21,7 @@ async function trackedCopy(api: TestApi): Promise<string> {
   const dir = copyFixture('basic');
   await addFolder(dir);
   await vscode.commands.executeCommand(
-    'scribbles.startTrackingHistory',
+    'scribbler.startTrackingHistory',
     vscode.Uri.file(dir).toString(),
   );
   await api.idle();
@@ -32,7 +32,7 @@ async function trackedCopy(api: TestApi): Promise<string> {
 async function savePoint(api: TestApi, dir: string, name: string) {
   api.prompter.queue(name, '');
   await vscode.commands.executeCommand(
-    'scribbles.createSavePoint',
+    'scribbler.createSavePoint',
     vscode.Uri.file(dir).toString(),
   );
   assert.equal(api.prompter.pending(), 0);
@@ -53,7 +53,7 @@ suite('Save points: restore and undo', () => {
       ?.slice(0, 40) ?? '';
   const restore = async (target: string, ...answers: unknown[]) => {
     api.prompter.queue(...answers);
-    await vscode.commands.executeCommand('scribbles.restoreSavePoint', {
+    await vscode.commands.executeCommand('scribbler.restoreSavePoint', {
       projectKey: vscode.Uri.file(dir).toString(),
       sha: target,
     });
@@ -109,7 +109,7 @@ suite('Save points: restore and undo', () => {
     const at = editor.document.positionAt(offset);
     editor.selection = new vscode.Selection(at, at);
     api.prompter.queue('Harbour');
-    await vscode.commands.executeCommand('scribbles.splitAtCursor');
+    await vscode.commands.executeCommand('scribbler.splitAtCursor');
     await api.idle();
     assert.ok(fs.existsSync(file('draft', 'harbour.md')));
     await closeAllEditors();
@@ -120,7 +120,7 @@ suite('Save points: restore and undo', () => {
     const manifest = read(file('scribbles.yaml'));
 
     await vscode.commands.executeCommand(
-      'scribbles.undoSplitOrMerge',
+      'scribbler.undoSplitOrMerge',
       vscode.Uri.file(dir).toString(),
     );
     assert.match(
@@ -170,7 +170,7 @@ suite('Save points: restore and undo', () => {
     const head = git(dir, 'rev-parse', 'HEAD');
     api.prompter.queue(start, false);
     await vscode.commands.executeCommand(
-      'scribbles.restoreToSavePoint',
+      'scribbler.restoreToSavePoint',
       vscode.Uri.file(dir).toString(),
     );
     assert.equal(api.prompter.pending(), 0);
@@ -184,7 +184,7 @@ suite('Save points: restore and undo', () => {
   test('Go Back to Previous Save Point goes back to the save point before', async () => {
     api.prompter.queue(true);
     await vscode.commands.executeCommand(
-      'scribbles.undoLastSavePoint',
+      'scribbler.undoLastSavePoint',
       vscode.Uri.file(dir).toString(),
     );
     assert.equal(api.prompter.pending(), 0);
@@ -225,7 +225,7 @@ suite('Save points: earlier versions of a scribble', () => {
 
   test('going back needs two save points', async () => {
     await vscode.commands.executeCommand(
-      'scribbles.undoLastSavePoint',
+      'scribbler.undoLastSavePoint',
       vscode.Uri.file(dir).toString(),
     );
     assert.equal(
@@ -251,7 +251,7 @@ suite('Save points: earlier versions of a scribble', () => {
     const startSha = git(dir, 'rev-list', '--max-parents=0', 'HEAD');
     api.prompter.queue(startSha);
     await vscode.commands.executeCommand(
-      'scribbles.showEarlierVersions',
+      'scribbler.showEarlierVersions',
       api.element(dir, 'calm'),
     );
     assert.equal(api.prompter.pending(), 0);
@@ -269,7 +269,7 @@ suite('Save points: earlier versions of a scribble', () => {
       return input instanceof vscode.TabInputTextDiff;
     });
 
-    await vscode.commands.executeCommand('scribbles.restoreThisVersion');
+    await vscode.commands.executeCommand('scribbler.restoreThisVersion');
     const document = vscode.workspace.textDocuments.find(
       (candidate) => candidate.uri.fsPath === file('draft', 'calm.md'),
     );
@@ -291,7 +291,7 @@ suite('Save points: earlier versions of a scribble', () => {
 
   test('says when a scribble never changed', async () => {
     await vscode.commands.executeCommand(
-      'scribbles.showEarlierVersions',
+      'scribbler.showEarlierVersions',
       vscode.Uri.file(file('draft', 'opening.md')),
     );
     assert.equal(

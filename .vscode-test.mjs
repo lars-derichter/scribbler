@@ -25,7 +25,7 @@ const version = pkg.engines.vscode.replace(/^\^/, '');
 // rerun the tests in them) from an earlier run that was interrupted.
 rmSync('.vscode-test/user-data', { recursive: true, force: true });
 
-const root = mkdtempSync(join(tmpdir(), 'scribbles-e2e-'));
+const root = mkdtempSync(join(tmpdir(), 'scribbler-e2e-'));
 cpSync('test/e2e/fixtures/basic', join(root, 'basic'), { recursive: true });
 const workspace = join(root, 'e2e.code-workspace');
 writeFileSync(workspace, JSON.stringify({ folders: [{ path: 'basic' }] }));
@@ -36,7 +36,7 @@ writeFileSync(workspace, JSON.stringify({ folders: [{ path: 'basic' }] }));
 const gitConfig = join(root, 'gitconfig');
 writeFileSync(
   gitConfig,
-  '[user]\n\tname = Scribbles Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n',
+  '[user]\n\tname = Scribbler Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n',
 );
 const ceiling = [...new Set([tmpdir(), realpathSync(tmpdir())])].join(':');
 

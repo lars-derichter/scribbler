@@ -53,7 +53,7 @@ suite('Save points: sending save points to a remote', () => {
     setting(dir, 'pushOnSavePoint: true');
     await addFolder(dir);
     await vscode.commands.executeCommand(
-      'scribbles.startTrackingHistory',
+      'scribbler.startTrackingHistory',
       key(),
     );
     await api.idle();
@@ -69,7 +69,7 @@ suite('Save points: sending save points to a remote', () => {
     fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), 'More.\n');
     await api.idle();
     api.prompter.queue('Sent', '');
-    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    await vscode.commands.executeCommand('scribbler.createSavePoint', key());
     await api.idle();
     assert.equal(remoteSubject(), 'Sent');
     assert.equal(
@@ -96,7 +96,7 @@ suite('Save points: sending save points to a remote', () => {
     api.git.fault('push', 'timeout');
     try {
       api.prompter.queue('Slow', '');
-      await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+      await vscode.commands.executeCommand('scribbler.createSavePoint', key());
       await api.idle();
     } finally {
       api.git.fault('push', undefined);
@@ -111,7 +111,7 @@ suite('Save points: sending save points to a remote', () => {
     changeElsewhere(other, '# Calm\n\nThe laptop.\n', 'From the laptop');
     const head = () => git(dir, 'rev-parse', 'HEAD');
     api.prompter.queue('Local', '');
-    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    await vscode.commands.executeCommand('scribbler.createSavePoint', key());
     await api.idle();
     assert.equal(remoteSubject(), 'From the laptop');
     const message = api.messages.at(-1);
@@ -215,7 +215,7 @@ suite('Save points: sending from a project inside a larger repository', () => {
     fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), `${name}.\n`);
     await api.idle();
     api.prompter.queue(name, '', ...answers);
-    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    await vscode.commands.executeCommand('scribbler.createSavePoint', key());
     await api.idle();
     assert.equal(api.prompter.pending(), 0, 'unused answers');
   };

@@ -14,19 +14,19 @@ import { applyEdit } from '../project/transaction';
 import { pickProject, registerCommand, type Services } from '../services';
 
 export function registerSectionCommands(services: Services): void {
-  registerCommand(services, 'scribbles.addSection', (arg) =>
+  registerCommand(services, 'scribbler.addSection', (arg) =>
     addSectionCommand(services, arg),
   );
-  registerCommand(services, 'scribbles.renameSection', (arg) =>
+  registerCommand(services, 'scribbler.renameSection', (arg) =>
     renameSectionCommand(services, arg),
   );
-  registerCommand(services, 'scribbles.deleteSection', (arg) =>
+  registerCommand(services, 'scribbler.deleteSection', (arg) =>
     deleteSectionCommand(services, arg),
   );
-  registerCommand(services, 'scribbles.moveSectionUp', (arg) =>
+  registerCommand(services, 'scribbler.moveSectionUp', (arg) =>
     moveSectionCommand(services, arg, -1),
   );
-  registerCommand(services, 'scribbles.moveSectionDown', (arg) =>
+  registerCommand(services, 'scribbler.moveSectionDown', (arg) =>
     moveSectionCommand(services, arg, 1),
   );
 }
@@ -71,7 +71,7 @@ async function addSectionCommand(
   const [element] = services.outline.targets(arg);
   const project = await pickProject(services, element);
   if (!project?.manifest) {
-    throw new UserError('There is no Scribbles project in this workspace.');
+    throw new UserError('There is no Scribbler project in this workspace.');
   }
   const title = await services.prompter.input({
     title: 'Add Section',

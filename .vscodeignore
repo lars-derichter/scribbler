@@ -9,5 +9,5 @@
 !LICENSE
 # Not media/icon.svg: the icon's source, rendered to icon.png by npm run icon.
 !media/icon.png
-!media/scribbles.svg
+!media/scribbler.svg
 !media/walkthrough/**

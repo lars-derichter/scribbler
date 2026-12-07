@@ -39,7 +39,7 @@ suite('Undo split and merge', () => {
   const file = (...parts: string[]) => path.join(dir, ...parts);
   const element = (id: string) => api.element(dir, id);
   const run = (command: string, ...args: unknown[]) =>
-    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
   const undo = () => run('undoSplitOrMerge', key);
   const lastMessage = () => api.messages[api.messages.length - 1];
 
@@ -92,7 +92,7 @@ suite('Undo split and merge', () => {
       '﻿' + fs.readFileSync(calm, 'utf8').replace(/\n/g, '\r\n'),
     );
     await addFolder(dir);
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
   });
 
   suiteTeardown(async () => {
@@ -184,7 +184,7 @@ suite('Undo split and merge', () => {
     await undo();
     assert.equal(
       lastMessage()?.text,
-      "Cannot undo the split of 'The Storm': draft/morning.md changed since. Scribbles changed nothing; undo those changes by hand if you need the old text back.",
+      "Cannot undo the split of 'The Storm': draft/morning.md changed since. Scribbler changed nothing; undo those changes by hand if you need the old text back.",
     );
     assert.deepEqual(snapshot(), changed);
   });
@@ -199,7 +199,7 @@ suite('Undo split and merge', () => {
     await undo();
     assert.match(
       lastMessage()?.text ?? '',
-      /'The Storm' has unsaved changes\. Save or revert it, then undo again; Scribbles changed nothing\./,
+      /'The Storm' has unsaved changes\. Save or revert it, then undo again; Scribbler changed nothing\./,
     );
     assert.deepEqual(lastMessage()?.actions, ['Save']);
     await vscode.commands.executeCommand('workbench.action.files.revert');

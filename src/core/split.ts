@@ -42,7 +42,7 @@ const MESSAGES: Record<SplitRefusal, string> = {
 };
 
 const UNCLOSED =
-  'The front matter has no closing --- line, so Scribbles cannot tell where the text starts. Add the closing --- line first.';
+  'The front matter has no closing --- line, so Scribbler cannot tell where the text starts. Add the closing --- line first.';
 
 function refuse(reason: SplitRefusal, message = MESSAGES[reason]): SplitResult {
   return { ok: false, reason, message };

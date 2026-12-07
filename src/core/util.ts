@@ -62,7 +62,7 @@ const UNSAFE_CHARS =
   /[\p{Cc}\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
 
 /**
- * `text` from outside Scribbles (a file name, a title, a link in an
+ * `text` from outside Scribbler (a file name, a title, a link in an
  * imported file) made safe to put in a notification, the output channel
  * or a markdown document. Control characters, line breaks and
  * bidirectional controls become U+FFFD, so the text can't start a line of

@@ -37,7 +37,7 @@ suite('Split', () => {
       .join(' ');
   const file = (...parts: string[]) => path.join(dir, ...parts);
   const run = (command: string, ...args: unknown[]) =>
-    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
   const lastMessage = () => api.messages[api.messages.length - 1];
 
   /** Opens a file with the cursor in front of the first `marker`. */
@@ -77,7 +77,7 @@ suite('Split', () => {
     api = await getApi();
     dir = copyFixture('split');
     await addFolder(dir);
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
   });
 
   suiteTeardown(async () => {
@@ -354,7 +354,7 @@ suite('Split', () => {
     assert.equal(read(file('scribbles.yaml')), before['scribbles.yaml']);
     assert.equal(
       lastMessage()?.text,
-      'Scribbles could not finish this change (Could not write scribbles.yaml) and could not undo all of it: draft/calm.md keeps its new text; the new file draft/nobody.md stays, so no text is lost: it holds the rest of the text. Check these files before you go on; the outline was not changed.',
+      'Scribbler could not finish this change (Could not write scribbles.yaml) and could not undo all of it: draft/calm.md keeps its new text; the new file draft/nobody.md stays, so no text is lost: it holds the rest of the text. Check these files before you go on; the outline was not changed.',
     );
     assert.equal(lastMessage()?.level, 'error');
   });
@@ -454,7 +454,7 @@ suite('Split', () => {
     await run('splitByHeadings', api.element(dir, id));
     assert.equal(
       lastMessage()?.text,
-      'more.md changed on disk in the meantime. Try again; Scribbles changed nothing.',
+      'more.md changed on disk in the meantime. Try again; Scribbler changed nothing.',
     );
     assert.deepEqual(snapshot(), before);
   });

@@ -47,7 +47,7 @@ suite('Word counts and targets', () => {
   test('a target shows the progress toward it', async () => {
     api.prompter.queue('1000');
     await vscode.commands.executeCommand(
-      'scribbles.setTarget',
+      'scribbler.setTarget',
       api.element(dir, 'sc1'),
     );
     await api.idle();

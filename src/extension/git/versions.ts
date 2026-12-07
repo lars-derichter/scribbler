@@ -3,7 +3,7 @@ import type { ProjectManager } from '../project/projectManager';
 import type { GitFeature } from './gitFeature';
 
 /** The scheme of read-only earlier versions of a project's files. */
-export const VERSION_SCHEME = 'scribbles-git';
+export const VERSION_SCHEME = 'scribbler-git';
 
 /** Which file in which commit a version uri stands for. */
 export interface VersionRef {
@@ -90,7 +90,7 @@ export function activeVersionDiff():
 }
 
 /**
- * Keeps `scribbles.versionDiff` true while the active editor compares an
+ * Keeps `scribbler.versionDiff` true while the active editor compares an
  * earlier version with a file, for the Restore This Version button.
  */
 export class VersionDiffContext implements vscode.Disposable {
@@ -116,7 +116,7 @@ export class VersionDiffContext implements vscode.Disposable {
       this.value = value;
       void vscode.commands.executeCommand(
         'setContext',
-        'scribbles.versionDiff',
+        'scribbler.versionDiff',
         value,
       );
     }

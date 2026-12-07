@@ -59,25 +59,25 @@ export function registerScribbleCommands(services: Services): ScribbleActions {
   const { context, manager } = services;
   const titles = new TitleTracker(services);
 
-  registerCommand(services, 'scribbles.newScribble', (arg, args) =>
+  registerCommand(services, 'scribbler.newScribble', (arg, args) =>
     newScribble(services, arg, args, false),
   );
-  registerCommand(services, 'scribbles.newChildScribble', (arg, args) =>
+  registerCommand(services, 'scribbler.newChildScribble', (arg, args) =>
     newScribble(services, arg, args, true),
   );
-  registerCommand(services, 'scribbles.renameScribble', (arg, args) =>
+  registerCommand(services, 'scribbler.renameScribble', (arg, args) =>
     renameScribble(services, titles, arg, args),
   );
-  registerCommand(services, 'scribbles.moveToTrash', (arg, args) =>
+  registerCommand(services, 'scribbler.moveToTrash', (arg, args) =>
     moveToTrash(services, arg, args),
   );
-  registerCommand(services, 'scribbles.restoreFromTrash', (arg, args) =>
+  registerCommand(services, 'scribbler.restoreFromTrash', (arg, args) =>
     restoreFromTrash(services, arg, args),
   );
-  registerCommand(services, 'scribbles.deletePermanently', (arg, args) =>
+  registerCommand(services, 'scribbler.deletePermanently', (arg, args) =>
     deletePermanently(services, arg, args),
   );
-  registerCommand(services, 'scribbles.emptyTrash', (arg) =>
+  registerCommand(services, 'scribbler.emptyTrash', (arg) =>
     emptyTrash(services, arg),
   );
 
@@ -149,10 +149,10 @@ async function requireProject(
 ): Promise<Project & { manifest: Manifest }> {
   const project = await pickProject(services, element);
   if (!project?.manifest) {
-    throw new UserError('There is no Scribbles project in this workspace.', [
+    throw new UserError('There is no Scribbler project in this workspace.', [
       {
         title: 'Create Project…',
-        run: () => vscode.commands.executeCommand('scribbles.createProject'),
+        run: () => vscode.commands.executeCommand('scribbler.createProject'),
       },
     ]);
   }
@@ -272,7 +272,7 @@ async function renameScribble(
   // F2 renames whatever is selected: a section has its own command.
   const [target] = services.outline.targets(arg, args);
   if (target?.kind === 'section') {
-    await vscode.commands.executeCommand('scribbles.renameSection', target);
+    await vscode.commands.executeCommand('scribbler.renameSection', target);
     return;
   }
   const [element] = services.outline.scribbleTargets(arg, args);
@@ -484,7 +484,7 @@ class TitleTracker {
     }
     this.problems.set(key, message);
     showWarning(
-      `Scribbles could not rename ${vscode.workspace.asRelativePath(document.uri)} to match its title: ${message.replace(/\.$/, '')}. It tries again on the next save.`,
+      `Scribbler could not rename ${vscode.workspace.asRelativePath(document.uri)} to match its title: ${message.replace(/\.$/, '')}. It tries again on the next save.`,
       error instanceof UserError ? error.actions : [],
     );
   }
@@ -505,7 +505,7 @@ class TitleTracker {
       : scribble.explicitTitle;
     const title = titleOf(manifest, document.getText());
     const enabled = vscode.workspace
-      .getConfiguration('scribbles')
+      .getConfiguration('scribbler')
       .get<boolean>('autoRenameFiles', true);
     // The outline shows the saved title and word count either way.
     const reload = () =>
@@ -767,7 +767,7 @@ async function deleteNodes(
     );
   if (dirty.length > 0) {
     throw new UserError(
-      `${dirty.map((scribble) => `'${scribble?.title ?? ''}'`).join(', ')} ${dirty.length === 1 ? 'has' : 'have'} unsaved changes. Save or revert ${dirty.length === 1 ? 'it' : 'them'}, then delete again; Scribbles changed nothing.`,
+      `${dirty.map((scribble) => `'${scribble?.title ?? ''}'`).join(', ')} ${dirty.length === 1 ? 'has' : 'have'} unsaved changes. Save or revert ${dirty.length === 1 ? 'it' : 'them'}, then delete again; Scribbler changed nothing.`,
       [
         saveAction(
           dirty.flatMap((scribble) => (scribble ? [scribble.uri] : [])),

@@ -23,7 +23,7 @@ suite('Export', () => {
   const element = (id: string) => api.element(dir, id);
   const lastMessage = () => api.messages[api.messages.length - 1];
   const run = (command: string, ...args: unknown[]) =>
-    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
   /** Export… with these answers queued; checks that all were used. */
   const exportWith = async (...answers: unknown[]) => {
     api.prompter.queue(...answers);
@@ -137,7 +137,7 @@ suite('Export', () => {
       this.skip();
     }
     const outside = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'scribbles-outside-'),
+      path.join(os.tmpdir(), 'scribbler-outside-'),
     );
     fs.symlinkSync(outside, file('linked'), 'dir');
     try {
@@ -302,7 +302,7 @@ suite('Export', () => {
   suite('pandoc step', () => {
     const setPandoc = (value: string | undefined) =>
       vscode.workspace
-        .getConfiguration('scribbles')
+        .getConfiguration('scribbler')
         .update('pandoc.path', value, vscode.ConfigurationTarget.Global);
 
     teardown(() => setPandoc(undefined));
@@ -350,7 +350,7 @@ suite('Export', () => {
       assert.equal(message?.level, 'error');
       assert.equal(
         message?.text,
-        'Pandoc was not found. Install it or set scribbles.pandoc.path.',
+        'Pandoc was not found. Install it or set scribbler.pandoc.path.',
       );
       assert.deepEqual(message?.actions, ['Open pandoc.org', 'Open Settings']);
       assert.ok(fs.existsSync(file('build', 'manuscript-docx.md')));

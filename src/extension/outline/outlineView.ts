@@ -13,7 +13,7 @@ import {
   type ScribbleElement,
 } from './outlineProvider';
 
-export const OUTLINE_VIEW = 'scribbles.outline';
+export const OUTLINE_VIEW = 'scribbler.outline';
 
 /** The Outline tree view and helpers to read its selection. */
 /**
@@ -87,7 +87,7 @@ export class OutlineView implements vscode.Disposable {
   }
 
   /**
-   * What the visible selection is, as `scribbles.selection.*` context keys:
+   * What the visible selection is, as `scribbler.selection.*` context keys:
    * a palette command offered for a selection nobody can see would act on
    * something else than the writer expects.
    */
@@ -125,7 +125,7 @@ export class OutlineView implements vscode.Disposable {
     for (const [name, value] of Object.entries(flags)) {
       void vscode.commands.executeCommand(
         'setContext',
-        `scribbles.selection.${name}`,
+        `scribbler.selection.${name}`,
         value,
       );
     }

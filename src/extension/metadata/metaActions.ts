@@ -83,7 +83,7 @@ export async function addLabel(
 ): Promise<string> {
   if (label.id === NO_LABEL || isReservedId(label.id)) {
     throw new UserError(
-      `The label id '${label.id}' is reserved for Scribbles. Use another id.`,
+      `The label id '${label.id}' is reserved for Scribbler. Use another id.`,
     );
   }
   await project.run(() =>

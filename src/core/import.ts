@@ -338,7 +338,7 @@ export function planImport(
   const warnings = [...context.linkWarnings];
   for (const name of context.unreadableFrontMatter) {
     warnings.push(
-      `${name} has front matter Scribbles can't read, so its title was not written to it: fix the front matter, then set the title`,
+      `${name} has front matter Scribbler can't read, so its title was not written to it: fix the front matter, then set the title`,
     );
   }
   if (context.wiki.length > 0) {

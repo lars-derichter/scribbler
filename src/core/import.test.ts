@@ -253,7 +253,7 @@ describe('planImport', () => {
         name: 'linked',
         path: `${ROOT}/linked`,
         kind: 'folder',
-        skipped: 'a link to a folder; Scribbles does not follow links',
+        skipped: 'a link to a folder; Scribbler does not follow links',
       },
       file('.DS_Store'),
       folder('.git', (dir) => [file('HEAD', undefined, dir)]),
@@ -265,7 +265,7 @@ describe('planImport', () => {
       'bad.md: not UTF-8',
       'huge.md: larger than 10 MB',
       'latin1.md: could not be read',
-      'linked/: a link to a folder; Scribbles does not follow links',
+      'linked/: a link to a folder; Scribbler does not follow links',
       'notes.txt: not markdown',
     ]);
     expect(result.hidden).toBe(3);
@@ -478,8 +478,8 @@ describe('planImport', () => {
         false,
       ]);
       expect(result.warnings).toEqual([
-        "broken.md has front matter Scribbles can't read, so its title was not written to it: fix the front matter, then set the title",
-        "open.md has front matter Scribbles can't read, so its title was not written to it: fix the front matter, then set the title",
+        "broken.md has front matter Scribbler can't read, so its title was not written to it: fix the front matter, then set the title",
+        "open.md has front matter Scribbler can't read, so its title was not written to it: fix the front matter, then set the title",
       ]);
     });
   });

@@ -481,7 +481,7 @@ function needsRestyle(
 export function createManifest({ title }: { title: string }): string {
   const clean = title.replace(/\s+/g, ' ').trim() || 'Untitled';
   const titleYaml = stringify(clean, { lineWidth: 0 }).trimEnd();
-  return `# Scribbles project manifest. Scribbles updates this file when you change
+  return `# Scribbler project manifest. Scribbler updates this file when you change
 # the outline. Comments outside \`sections\` are kept; comments inside
 # \`sections\` may be lost.
 version: 1

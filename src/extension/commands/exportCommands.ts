@@ -27,15 +27,15 @@ const SECTIONS = '$sections';
 const PRESET = 'preset:';
 
 export function registerExportCommands(services: Services): void {
-  registerCommand(services, 'scribbles.export', () => exportPick(services));
-  registerCommand(services, 'scribbles.exportSelection', (arg, args) => {
+  registerCommand(services, 'scribbler.export', () => exportPick(services));
+  registerCommand(services, 'scribbler.exportSelection', (arg, args) => {
     const elements =
       arg === undefined
         ? [...services.outline.visibleSelection]
         : services.outline.targets(arg, args);
     return exportSelection(services, elements);
   });
-  registerCommand(services, 'scribbles.editExportPresets', async (arg) => {
+  registerCommand(services, 'scribbler.editExportPresets', async (arg) => {
     const [element] = services.outline.targets(arg);
     const project = await pickProject(services, element);
     if (project) {
@@ -50,7 +50,7 @@ async function exportPick(services: Services): Promise<void> {
   const project = await pickProject(services, visible[0]);
   if (!project) {
     if (services.manager.list().length === 0) {
-      throw new UserError('Open a Scribbles project to export it.');
+      throw new UserError('Open a Scribbler project to export it.');
     }
     return;
   }
@@ -248,7 +248,7 @@ async function exportPreset(
         {
           title: 'Edit Export Presets',
           run: () =>
-            vscode.commands.executeCommand('scribbles.editExportPresets'),
+            vscode.commands.executeCommand('scribbler.editExportPresets'),
         },
       ],
     );

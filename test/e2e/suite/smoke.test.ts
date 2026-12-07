@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { waitFor } from '../helpers';
 
-const EXTENSION_ID = 'lars-derichter.scribbles';
+const EXTENSION_ID = 'lars-derichter.scribbler';
 
 function getExtension(): vscode.Extension<unknown> {
   const extension = vscode.extensions.getExtension(EXTENSION_ID);
@@ -25,10 +25,10 @@ suite('Smoke', () => {
     await waitFor(() => extension.isActive, 10_000);
   });
 
-  test('scribbles.hello returns the extension version', async () => {
+  test('scribbler.hello returns the extension version', async () => {
     const { version } = getExtension().packageJSON as { version: string };
     const result =
-      await vscode.commands.executeCommand<string>('scribbles.hello');
+      await vscode.commands.executeCommand<string>('scribbler.hello');
     assert.equal(result, version);
   });
 });

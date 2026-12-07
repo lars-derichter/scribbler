@@ -91,7 +91,7 @@ suite('Import markdown', () => {
     fs.writeFileSync(path.join(elsewhere, 'secret.md'), '# Secret\n');
     fs.symlinkSync(elsewhere, path.join(notes, 'linked'), 'dir');
     // The new scribbles are selected only while the outline is visible.
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
     await waitFor(() => api.outlineVisible());
   });
 
@@ -118,7 +118,7 @@ suite('Import markdown', () => {
       'Show Plan',
       'Import',
     );
-    await vscode.commands.executeCommand('scribbles.importMarkdown');
+    await vscode.commands.executeCommand('scribbler.importMarkdown');
     await api.idle();
     assert.equal(api.prompter.pending(), 0);
 
@@ -132,7 +132,7 @@ suite('Import markdown', () => {
       'Import 7 files into Draft?',
     ]);
     const plan = vscode.workspace.textDocuments.find(
-      (document) => document.uri.scheme === 'scribbles-import',
+      (document) => document.uri.scheme === 'scribbler-import',
     );
     assert.ok(plan, 'Show Plan opened no document');
     assert.equal(plan.getText(), golden('import-plan.txt'));
@@ -190,7 +190,7 @@ suite('Import markdown', () => {
       'Import',
     );
     await vscode.commands.executeCommand(
-      'scribbles.importMarkdownHere',
+      'scribbler.importMarkdownHere',
       api.element(dir, 'calm'),
     );
     await api.idle();
@@ -223,7 +223,7 @@ suite('Import markdown', () => {
 
     api.prompter.queue([vscode.Uri.file(inbox)], 'move', 'Import');
     await vscode.commands.executeCommand(
-      'scribbles.importMarkdownHere',
+      'scribbler.importMarkdownHere',
       api.element(dir, 'draft'),
     );
     await api.idle();
@@ -261,7 +261,7 @@ suite('Import markdown', () => {
     await closeAllEditors();
   });
 
-  test('leaves other Scribbles projects alone', async () => {
+  test('leaves other Scribbler projects alone', async () => {
     const inbox = file('inbox2');
     const nested = path.join(inbox, 'nested');
     fs.mkdirSync(path.join(nested, 'draft'), { recursive: true });
@@ -277,16 +277,16 @@ suite('Import markdown', () => {
         'Import',
       );
       await vscode.commands.executeCommand(
-        'scribbles.importMarkdownHere',
+        'scribbler.importMarkdownHere',
         api.element(dir, 'draft'),
       );
       await api.idle();
       const plan = vscode.workspace.textDocuments.find(
-        (document) => document.uri.scheme === 'scribbles-import',
+        (document) => document.uri.scheme === 'scribbler-import',
       );
       assert.match(
         plan?.getText() ?? '',
-        /^- inbox2\/nested\/: another Scribbles project \(it has its own scribbles\.yaml\)$/m,
+        /^- inbox2\/nested\/: another Scribbler project \(it has its own scribbles\.yaml\)$/m,
       );
       assert.equal(read(file('draft', 'note.md')), '# Note\n\nNote.\n');
       assert.deepEqual(snapshot(nested), untouched);
@@ -296,16 +296,16 @@ suite('Import markdown', () => {
       for (const [pick, message] of [
         [
           nested,
-          /^nested is another Scribbles project \(it has its own scribbles\.yaml\)\. Scribbles doesn't import one project into another; Scribbles changed nothing\.$/,
+          /^nested is another Scribbler project \(it has its own scribbles\.yaml\)\. Scribbler doesn't import one project into another; Scribbler changed nothing\.$/,
         ],
         [
           path.join(nested, 'draft'),
-          /^draft is inside another Scribbles project \(.*nested has its own scribbles\.yaml\)\./,
+          /^draft is inside another Scribbler project \(.*nested has its own scribbles\.yaml\)\./,
         ],
       ] as const) {
         api.prompter.queue([vscode.Uri.file(pick)]);
         await vscode.commands.executeCommand(
-          'scribbles.importMarkdownHere',
+          'scribbler.importMarkdownHere',
           api.element(dir, 'draft'),
         );
         assert.match(lastMessage()?.text ?? '', message);
@@ -319,12 +319,12 @@ suite('Import markdown', () => {
   test('says so when there is nothing to import', async () => {
     api.prompter.queue([vscode.Uri.file(path.join(notes, 'ideas'))]);
     await vscode.commands.executeCommand(
-      'scribbles.importMarkdownHere',
+      'scribbler.importMarkdownHere',
       api.element(dir, 'draft'),
     );
     assert.deepEqual(lastMessage(), {
       level: 'warning',
-      text: 'There is nothing to import: what you picked holds no markdown files that Scribbles can read.',
+      text: 'There is nothing to import: what you picked holds no markdown files that Scribbler can read.',
       actions: ['Show Details'],
     });
   });
@@ -336,12 +336,12 @@ suite('Import markdown', () => {
     try {
       api.prompter.queue([wiki]);
       await vscode.commands.executeCommand(
-        'scribbles.importMarkdownHere',
+        'scribbler.importMarkdownHere',
         api.element(dir, 'draft'),
       );
       assert.match(
         lastMessage()?.text ?? '',
-        /wiki\.md has unsaved changes\. Save it, then import again; Scribbles changed nothing\.$/,
+        /wiki\.md has unsaved changes\. Save it, then import again; Scribbler changed nothing\.$/,
       );
       assert.equal(section('draft').length, 2);
     } finally {
@@ -365,12 +365,12 @@ suite('Import markdown', () => {
         vscode.Uri.file(path.join(fs.realpathSync(notes), 'wiki.md')),
       ]);
       await vscode.commands.executeCommand(
-        'scribbles.importMarkdownHere',
+        'scribbler.importMarkdownHere',
         api.element(dir, 'draft'),
       );
       assert.match(
         lastMessage()?.text ?? '',
-        /wiki\.md has unsaved changes\. Save it, then import again; Scribbles changed nothing\.$/,
+        /wiki\.md has unsaved changes\. Save it, then import again; Scribbler changed nothing\.$/,
       );
       assert.equal(section('draft').length, 2);
     } finally {
@@ -390,12 +390,12 @@ suite('Import markdown', () => {
       return 'Import';
     });
     await vscode.commands.executeCommand(
-      'scribbles.importMarkdownHere',
+      'scribbler.importMarkdownHere',
       api.element(dir, 'draft'),
     );
     assert.match(
       lastMessage()?.text ?? '',
-      /note\.md changed since Scribbles read it\. Import again; Scribbles changed nothing\.$/,
+      /note\.md changed since Scribbler read it\. Import again; Scribbler changed nothing\.$/,
     );
     assert.equal(section('draft').length, 2);
     assert.equal(fs.existsSync(file('draft', 'note.md')), false);
@@ -409,7 +409,7 @@ suite('Import markdown', () => {
     // Closing the notification cancels.
     api.prompter.queue([pick], 'Show Plan', undefined);
     await vscode.commands.executeCommand(
-      'scribbles.importMarkdownHere',
+      'scribbler.importMarkdownHere',
       api.element(dir, 'draft'),
     );
     assert.equal(section('draft').length, 2);
@@ -423,12 +423,12 @@ suite('Import markdown', () => {
       return 'Import';
     });
     await vscode.commands.executeCommand(
-      'scribbles.importMarkdownHere',
+      'scribbler.importMarkdownHere',
       api.element(dir, 'draft'),
     );
     assert.match(
       lastMessage()?.text ?? '',
-      /note\.md changed since Scribbles read it\. Import again; Scribbles changed nothing\.$/,
+      /note\.md changed since Scribbler read it\. Import again; Scribbler changed nothing\.$/,
     );
     assert.equal(section('draft').length, 2);
     await closeAllEditors();
@@ -441,7 +441,7 @@ suite('Import markdown', () => {
     fs.writeFileSync(path.join(hidden, '.obsidian', 'x.md'), '# X\n');
     api.prompter.queue([vscode.Uri.file(hidden)], 'Import');
     await vscode.commands.executeCommand(
-      'scribbles.importMarkdownHere',
+      'scribbler.importMarkdownHere',
       api.element(dir, 'draft'),
     );
     await api.idle();
@@ -460,7 +460,7 @@ suite('Import markdown', () => {
     try {
       api.prompter.queue([vscode.Uri.file(notes)]);
       await vscode.commands.executeCommand(
-        'scribbles.importMarkdownHere',
+        'scribbler.importMarkdownHere',
         api.element(dir, 'draft'),
       );
     } finally {
@@ -468,7 +468,7 @@ suite('Import markdown', () => {
     }
     assert.deepEqual(lastMessage(), {
       level: 'warning',
-      text: 'What you picked holds more than 2 markdown files. Import fewer at a time; Scribbles changed nothing.',
+      text: 'What you picked holds more than 2 markdown files. Import fewer at a time; Scribbler changed nothing.',
     });
     assert.equal(section('draft').length, 2);
   });
@@ -477,7 +477,7 @@ suite('Import markdown', () => {
     const before = snapshot(dir);
     api.prompter.queue([vscode.Uri.file(notes)], undefined);
     await vscode.commands.executeCommand(
-      'scribbles.importMarkdownHere',
+      'scribbler.importMarkdownHere',
       api.element(dir, 'draft'),
     );
     await api.idle();
@@ -518,7 +518,7 @@ suite('Import a markdown folder as a new project', () => {
 
   suiteSetup(async () => {
     api = await getApi();
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
   });
 
   suiteTeardown(async () => {
@@ -538,7 +538,7 @@ suite('Import a markdown folder as a new project', () => {
     });
     const asked = api.prompter.asked.length;
     api.prompter.queue([vscode.Uri.file(dir)], 'My Notes', 'move', 'Import');
-    await vscode.commands.executeCommand('scribbles.importMarkdownFolder');
+    await vscode.commands.executeCommand('scribbler.importMarkdownFolder');
     await api.idle();
     assert.equal(api.prompter.pending(), 0);
     assert.deepEqual(api.prompter.asked.slice(asked), [
@@ -580,12 +580,12 @@ suite('Import a markdown folder as a new project', () => {
     const sources = snapshot(notes);
 
     api.prompter.queue([vscode.Uri.file(notes)], 'Fresh', undefined);
-    await vscode.commands.executeCommand('scribbles.importMarkdownFolder');
+    await vscode.commands.executeCommand('scribbler.importMarkdownFolder');
     assert.deepEqual(fs.readdirSync(dir), []);
     assert.equal(projectAt(api, dir), undefined);
 
     api.prompter.queue([vscode.Uri.file(notes)], 'Fresh', 'Import');
-    await vscode.commands.executeCommand('scribbles.importMarkdownFolder');
+    await vscode.commands.executeCommand('scribbler.importMarkdownFolder');
     await api.idle();
     assert.equal(api.prompter.pending(), 0);
     assert.equal(

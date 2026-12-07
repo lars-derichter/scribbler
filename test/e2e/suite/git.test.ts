@@ -42,12 +42,12 @@ suite('Save points: starting a history', () => {
     assert.equal(bar.visible, true);
     assert.equal(bar.text, '$(history) No save points');
     assert.match(bar.tooltip, /Click to turn on save points\./);
-    assert.equal(bar.command, 'scribbles.startTrackingHistory');
+    assert.equal(bar.command, 'scribbler.startTrackingHistory');
   });
 
   test('Turn On Save Points makes a repository and a first save point', async () => {
     await vscode.commands.executeCommand(
-      'scribbles.startTrackingHistory',
+      'scribbler.startTrackingHistory',
       key(),
     );
     await api.idle();
@@ -76,7 +76,7 @@ suite('Save points: starting a history', () => {
 
   test('a second start changes nothing', async () => {
     await vscode.commands.executeCommand(
-      'scribbles.startTrackingHistory',
+      'scribbler.startTrackingHistory',
       key(),
     );
     assert.equal(lastMessage()?.text, 'Basic already keeps its history.');
@@ -118,7 +118,7 @@ suite('Save points: a name and email for git', () => {
     forgetIdentity();
     await waitFor(() => api.git.state(dir)?.kind === 'noRepo');
     await vscode.commands.executeCommand(
-      'scribbles.startTrackingHistory',
+      'scribbler.startTrackingHistory',
       key(),
     );
     assert.equal(
@@ -147,7 +147,7 @@ suite('Save points: a name and email for git', () => {
     git(dir, 'config', '--local', '--unset', 'user.name');
     git(dir, 'config', '--local', '--unset', 'user.email');
     forgetIdentity();
-    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    await vscode.commands.executeCommand('scribbler.createSavePoint', key());
     assert.equal(lastMessage()?.actions?.[0], 'Enter Name and Email…');
 
     api.prompter.queue('Bo Writer', 'bo@example.com', 'global', 'Second', '');
@@ -199,7 +199,7 @@ suite('Save points: a project inside a larger repository', () => {
       { name: 'Code and book', kind: 'outside', autosaves: 0 },
     ]);
     await vscode.commands.executeCommand(
-      'scribbles.startTrackingHistory',
+      'scribbler.startTrackingHistory',
       vscode.Uri.file(dir).toString(),
     );
     assert.equal(fs.existsSync(path.join(dir, '.git')), false);
@@ -222,7 +222,7 @@ suite('Save points: a project inside a larger repository', () => {
     fs.writeFileSync(path.join(repo, 'code.txt'), 'changed, not ours\n');
     api.prompter.queue('Book only', '');
     await vscode.commands.executeCommand(
-      'scribbles.createSavePoint',
+      'scribbler.createSavePoint',
       vscode.Uri.file(dir).toString(),
     );
     assert.equal(api.prompter.pending(), 0);
@@ -265,7 +265,7 @@ suite('Save points: declining the repository around the project', () => {
     assert.equal(api.prompter.pending(), 0);
     assert.equal(api.git.state(dir)?.kind, 'noRepo');
     await vscode.commands.executeCommand(
-      'scribbles.startTrackingHistory',
+      'scribbler.startTrackingHistory',
       vscode.Uri.file(dir).toString(),
     );
     await api.idle();
@@ -302,7 +302,7 @@ suite('Save points: project files that git ignores', () => {
     assert.equal(api.git.state(dir)?.kind, 'ready');
     api.prompter.queue('Start', '');
     await vscode.commands.executeCommand(
-      'scribbles.createSavePoint',
+      'scribbler.createSavePoint',
       vscode.Uri.file(dir).toString(),
     );
     const message = api.messages.at(-1);

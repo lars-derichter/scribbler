@@ -16,7 +16,7 @@ export interface Services {
   readonly outline: OutlineView;
   /** Undo for split, merge and import. */
   readonly undo: UndoStore;
-  /** The Scribbles output channel. */
+  /** The Scribbler output channel. */
   readonly log: vscode.LogOutputChannel;
   /** Save points: git for every project. */
   readonly git: GitFeature;
@@ -60,7 +60,7 @@ export async function pickProject(
   }
   const folder = await services.prompter.pickFolder(
     projects.map((project) => project.folder),
-    'Pick a Scribbles project',
+    'Pick a Scribbler project',
   );
   return folder && manager.get(folder.uri.toString());
 }

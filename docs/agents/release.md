@@ -14,13 +14,13 @@ for real; see "Public repository and Marketplace" in
   `vscode:prepublish`) and writes `scribbles-<version>.vsix`. It must finish
   without warnings.
 - `.vscodeignore` is an allowlist: `dist/` (no source maps), the codicons,
-  `media/icon.png`, `media/scribbles.svg`, `media/walkthrough/`, README,
+  `media/icon.png`, `media/scribbler.svg`, `media/walkthrough/`, README,
   CHANGELOG, LICENSE and package.json. Check with `npx vsce ls` after adding
   files that must ship.
 - `npm run icon` renders `media/icon.png` (128×128) from `media/icon.svg` with
   `rsvg-convert` (MacPorts `librsvg`). Commit both.
 - vsce rewrites relative links in README.md to
-  `https://github.com/lars-derichter/vscode-scribbles/blob/HEAD/…` (images to
+  `https://github.com/lars-derichter/vscode-scribbler/blob/HEAD/…` (images to
   `raw/HEAD`). They resolve only while the repository is public or the reader is
   signed in to GitHub with access.
 - CI packages on every push to main and uploads the VSIX as the workflow

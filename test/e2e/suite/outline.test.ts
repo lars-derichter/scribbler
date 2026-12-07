@@ -94,7 +94,7 @@ suite('Outline', () => {
       const words = Array.from({ length: 1234 }, () => 'word').join(' ');
       fs.writeFileSync(path.join(dir, 'draft', 'calm.md'), `${words}\n`);
       fs.writeFileSync(path.join(dir, 'draft', 'the-storm.md'), '');
-      await vscode.commands.executeCommand('scribbles.refreshOutline');
+      await vscode.commands.executeCommand('scribbler.refreshOutline');
 
       const draft = byLabel((await api.outline())[1]?.children ?? [], 'Draft');
       // Without a heading the title comes from the file name.

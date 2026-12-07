@@ -20,13 +20,13 @@ import { applyEdit, type EditPlan } from '../project/transaction';
 import { registerCommand, type Services } from '../services';
 
 export function registerFileCommands(services: Services): void {
-  registerCommand(services, 'scribbles.addToOutline', (arg, args) =>
+  registerCommand(services, 'scribbler.addToOutline', (arg, args) =>
     addToOutline(services, arg, args),
   );
-  registerCommand(services, 'scribbles.locateFile', (arg) =>
+  registerCommand(services, 'scribbler.locateFile', (arg) =>
     locateFile(services, arg),
   );
-  registerCommand(services, 'scribbles.removeFromOutline', (arg, args) =>
+  registerCommand(services, 'scribbler.removeFromOutline', (arg, args) =>
     removeFromOutline(services, arg, args),
   );
 }

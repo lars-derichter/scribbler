@@ -406,10 +406,10 @@ export class OutlineProvider
         ),
       };
       item.tooltip = new vscode.MarkdownString(
-        `**${escapeMarkdown(scribble.title)}**\n\nThe file ${escapeMarkdown(path)} is missing. It may have been renamed, moved or deleted outside Scribbles. Use **Locate File…** to point the scribble to it, or **Remove from Outline**.`,
+        `**${escapeMarkdown(scribble.title)}**\n\nThe file ${escapeMarkdown(path)} is missing. It may have been renamed, moved or deleted outside Scribbler. Use **Locate File…** to point the scribble to it, or **Remove from Outline**.`,
       );
       item.command = {
-        command: 'scribbles.openScribble',
+        command: 'scribbler.openScribble',
         title: 'Open Scribble',
         arguments: [element],
       };
@@ -417,7 +417,7 @@ export class OutlineProvider
     }
     item.resourceUri = scribble.uri;
     item.command = {
-      command: 'scribbles.openScribble',
+      command: 'scribbler.openScribble',
       title: 'Open Scribble',
       arguments: [element],
     };
@@ -466,7 +466,7 @@ export class OutlineProvider
           : '',
       );
     item.command = {
-      command: 'scribbles.openManifest',
+      command: 'scribbler.openManifest',
       title: 'Open scribbles.yaml',
       arguments: [element],
     };

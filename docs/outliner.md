@@ -50,7 +50,7 @@ open. A scribble whose file is missing shows a warning instead.
 The outline follows the editor: when you switch to a scribble's editor, the
 outline selects that scribble without taking the focus. In a
 [Scrivenings](scrivenings.md) view it selects the scribble under the cursor.
-Turn this off with the setting `scribbles.outline.followActiveEditor`. To jump
+Turn this off with the setting `scribbler.outline.followActiveEditor`. To jump
 to the current file in the outline yourself, right-click in the editor and
 choose **Reveal in Outline**, or run **Scribbles: Reveal in Outline**.
 
@@ -132,7 +132,7 @@ file, even with unsaved changes; those stay unsaved.
 
 You can also just edit the title in the file. When you save, Scribbles renames
 the file to match the new title. Turn this off with the setting
-`scribbles.autoRenameFiles`; **Rename Scribble…** still renames the file.
+`scribbler.autoRenameFiles`; **Rename Scribble…** still renames the file.
 
 Renaming on save only touches files that Scribbles named: files whose name still
 matches their old title, such as `the-storm.md` or `the-storm-2.md` for "The

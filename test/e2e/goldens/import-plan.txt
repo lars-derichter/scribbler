@@ -22,7 +22,7 @@ New files go into draft/; the originals are not changed.
 - import-notes/ideas/list.txt: not markdown
 - import-notes/ideas/: no markdown files inside
 - import-notes/latin1.md: not UTF-8
-- import-notes/linked/: a link; Scribbles does not follow links
+- import-notes/linked/: a link; Scribbler does not follow links
 
 Left out without a mention: 1 hidden file or folder (names that start with a dot, and node_modules).
 

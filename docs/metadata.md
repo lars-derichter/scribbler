@@ -153,7 +153,7 @@ The session counts net words: deleting text counts down, so it can be negative
 restart of VS Code on the same day. Words added by other means, such as a
 `git pull`, count too.
 
-Turn the status bar item off with the setting `scribbles.statusBar.enabled`.
+Turn the status bar item off with the setting `scribbler.statusBar.enabled`.
 
 ## Statuses or labels the project does not know
 

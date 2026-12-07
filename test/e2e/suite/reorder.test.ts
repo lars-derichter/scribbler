@@ -42,7 +42,7 @@ suite('Reordering', () => {
   const element = (id: string) => api.element(dir, id);
   const file = (...parts: string[]) => path.join(dir, ...parts);
   const run = (command: string, ...args: unknown[]) =>
-    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
 
   suiteSetup(async () => {
     api = await getApi();
@@ -108,7 +108,7 @@ suite('Reordering', () => {
 
   test('dropping files from the Explorer adds them', async () => {
     fs.writeFileSync(file('loose.md'), '# Loose\n');
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbles-drop-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-drop-'));
     fs.writeFileSync(path.join(elsewhere, 'calm.md'), '# Another Calm\n');
     fs.writeFileSync(path.join(elsewhere, 'list.txt'), 'not markdown\n');
 

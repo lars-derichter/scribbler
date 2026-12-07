@@ -25,7 +25,7 @@ import {
 } from '../project/transaction';
 import type { OutlineElement, ScribbleElement } from './outlineProvider';
 
-export const OUTLINE_MIME = 'application/vnd.code.tree.scribbles.outline';
+export const OUTLINE_MIME = 'application/vnd.code.tree.scribbler.outline';
 const URI_LIST = 'text/uri-list';
 
 /**
@@ -119,7 +119,7 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
   ): Promise<void> {
     if (elements.some((element) => element.projectKey !== project.key)) {
       throw new UserError(
-        'Scribbles can only be moved within their own project. Copy the files in the Explorer instead.',
+        'Scribbler can only be moved within their own project. Copy the files in the Explorer instead.',
       );
     }
     const ids = elements.map((element) => element.nodeId);

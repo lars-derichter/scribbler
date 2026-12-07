@@ -11,7 +11,7 @@ export function registerUndoCommands(services: Services): void {
         ? services.manager.get(key)
         : await pickProject(services);
     if (!project) {
-      throw new UserError('There is no Scribbles project in this workspace.');
+      throw new UserError('There is no Scribbler project in this workspace.');
     }
     const snapshot = await services.undo.undo(
       services.manager,

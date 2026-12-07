@@ -15,10 +15,10 @@ import { pickProject, registerCommand, type Services } from '../services';
 export const GITIGNORE = 'build/\n.DS_Store\n';
 
 export function registerGitCommands(services: Services): void {
-  registerCommand(services, 'scribbles.startTrackingHistory', (arg) =>
+  registerCommand(services, 'scribbler.startTrackingHistory', (arg) =>
     startTracking(services, arg),
   );
-  registerCommand(services, 'scribbles.showOutput', () =>
+  registerCommand(services, 'scribbler.showOutput', () =>
     services.log.show(true),
   );
 }
@@ -40,7 +40,7 @@ export async function gitProject(
         : undefined;
   const project = key ? services.manager.get(key) : await pickProject(services);
   if (!project) {
-    throw new UserError('Open a Scribbles project first.');
+    throw new UserError('Open a Scribbler project first.');
   }
   return project;
 }
@@ -55,7 +55,7 @@ export async function readyGit(
 ): Promise<ProjectGit> {
   const git = services.git.get(project);
   if (!git) {
-    throw new UserError('Open a Scribbles project first.');
+    throw new UserError('Open a Scribbler project first.');
   }
   await services.git.refresh(git);
   const { state } = git;
@@ -68,7 +68,7 @@ export async function readyGit(
           title: 'Turn On Save Points',
           run: () =>
             vscode.commands.executeCommand(
-              'scribbles.startTrackingHistory',
+              'scribbler.startTrackingHistory',
               project.key,
             ),
         },
@@ -88,7 +88,7 @@ function notReady(services: Services, git: ProjectGit): UserError {
           run: () =>
             vscode.commands.executeCommand(
               'workbench.action.openSettings',
-              'scribbles.git.enabled',
+              'scribbler.git.enabled',
             ),
         },
       ]);
@@ -112,7 +112,7 @@ function notReady(services: Services, git: ProjectGit): UserError {
       ]);
     default:
       return new UserError(
-        git.state.message ?? "Scribbles can't read this project's history.",
+        git.state.message ?? "Scribbler can't read this project's history.",
         [showOutputAction(services.log)],
       );
   }
@@ -134,7 +134,7 @@ async function startTracking(
   const project = await gitProject(services, arg);
   const git = services.git.get(project);
   if (!git) {
-    throw new UserError('Open a Scribbles project first.');
+    throw new UserError('Open a Scribbler project first.');
   }
   await services.git.refresh(git);
   if (git.state.kind === 'ready') {
@@ -158,7 +158,7 @@ async function startTracking(
     services.log,
     {
       projectKey: project.key,
-      failed: 'Scribbles could not start the history.',
+      failed: 'Scribbler could not start the history.',
     },
     () =>
       git.write(async (core) => {
@@ -171,6 +171,6 @@ async function startTracking(
       }),
   );
   showInfo(
-    `Scribbles now keeps the history of ${project.title}, starting with the save point 'Start'.`,
+    `Scribbler now keeps the history of ${project.title}, starting with the save point 'Start'.`,
   );
 }

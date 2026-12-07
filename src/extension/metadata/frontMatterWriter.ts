@@ -81,8 +81,8 @@ export function writeFrontMatter(
           error instanceof FrontMatterError && error.reason === 'unclosed';
         throw new UserError(
           unclosed
-            ? `The front matter of ${scribble.fileName} has no closing --- line, so Scribbles did not change it. Add the closing --- line first.`
-            : `The front matter of ${scribble.fileName} is not valid YAML, so Scribbles did not change it. Fix the lines between the --- fences first.`,
+            ? `The front matter of ${scribble.fileName} has no closing --- line, so Scribbler did not change it. Add the closing --- line first.`
+            : `The front matter of ${scribble.fileName} is not valid YAML, so Scribbler did not change it. Fix the lines between the --- fences first.`,
           [{ title: 'Open File', run: () => openFile(uri, { cursorLine: 0 }) }],
         );
       }

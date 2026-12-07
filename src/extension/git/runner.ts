@@ -149,7 +149,7 @@ export function gitHost(
       }
     },
     tempDir: async () => {
-      const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'scribbles-index-'));
+      const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'scribbler-index-'));
       return {
         path: dir,
         release: () => fs.rm(dir, { recursive: true, force: true }),

@@ -1,5 +1,5 @@
 /**
- * Parsers for git output and builders for Scribbles' commit messages.
+ * Parsers for git output and builders for Scribbler's commit messages.
  * Everything here is pure.
  */
 
@@ -8,7 +8,7 @@ export const SAVE_POINT_TRAILER = 'Scribbles-Save-Point';
 /** The trailer on a timer commit; its value is the project path. */
 export const AUTOSAVE_TRAILER = 'Scribbles-Autosave';
 
-/** The oldest git Scribbles works with (`git restore`, trailer formats). */
+/** The oldest git Scribbler works with (`git restore`, trailer formats). */
 export const MIN_GIT_VERSION: readonly [number, number, number] = [2, 25, 0];
 
 /** `git version 2.39.3 (Apple Git-145)` → `[2, 39, 3]`. */
@@ -116,7 +116,7 @@ export function trailerValues(output: string): string[] {
 }
 
 /**
- * The body without Scribbles' trailer paragraph: what the writer typed as
+ * The body without Scribbler's trailer paragraph: what the writer typed as
  * the description.
  */
 export function description(body: string): string {
@@ -307,7 +307,7 @@ export function autosaveMessage(projectPath: string): string {
 
 /**
  * Whether `commit` is an autosave of the project at `projectPath` exactly
- * as Scribbles writes it: the trailer alone is not enough, because an
+ * as Scribbler writes it: the trailer alone is not enough, because an
  * amended commit or a hand-written message can carry it too.
  */
 export function isAutosave(commit: CommitInfo, projectPath: string): boolean {

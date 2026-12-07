@@ -38,13 +38,13 @@ suite('Open scribbles', () => {
     api.setClock(() => time);
     try {
       const calm = api.element(dir, 'calm');
-      await vscode.commands.executeCommand('scribbles.openScribble', calm);
+      await vscode.commands.executeCommand('scribbler.openScribble', calm);
       assert.equal(activeFile(), path.join(dir, 'draft', 'calm.md'));
       assert.equal(activeTabIsPreview(), true);
 
       time = 2000;
       const storm = api.element(dir, 'stor');
-      await vscode.commands.executeCommand('scribbles.openScribble', storm);
+      await vscode.commands.executeCommand('scribbler.openScribble', storm);
       assert.equal(activeFile(), path.join(dir, 'draft', 'the-storm.md'));
       assert.equal(
         activeTabIsPreview(),
@@ -53,7 +53,7 @@ suite('Open scribbles', () => {
       );
 
       time = 2300;
-      await vscode.commands.executeCommand('scribbles.openScribble', storm);
+      await vscode.commands.executeCommand('scribbler.openScribble', storm);
       assert.equal(activeTabIsPreview(), false);
     } finally {
       api.setClock(undefined);
@@ -61,13 +61,13 @@ suite('Open scribbles', () => {
   });
 
   test('the outline follows the active editor', async () => {
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
     const storm = vscode.Uri.file(path.join(dir, 'draft', 'the-storm.md'));
     await vscode.window.showTextDocument(storm);
     await waitFor(() => api.selection().some((key) => key.endsWith('|stor')));
 
     await vscode.workspace
-      .getConfiguration('scribbles.outline')
+      .getConfiguration('scribbler.outline')
       .update('followActiveEditor', false, vscode.ConfigurationTarget.Global);
     try {
       const notes = vscode.Uri.file(path.join(dir, 'notes', 'characters.md'));
@@ -75,7 +75,7 @@ suite('Open scribbles', () => {
       assert.ok(api.selection().every((key) => !key.endsWith('|char')));
     } finally {
       await vscode.workspace
-        .getConfiguration('scribbles.outline')
+        .getConfiguration('scribbler.outline')
         .update(
           'followActiveEditor',
           undefined,
@@ -85,7 +85,7 @@ suite('Open scribbles', () => {
   });
 
   test('typing does not move the outline selection', async () => {
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
     const storm = vscode.Uri.file(path.join(dir, 'draft', 'the-storm.md'));
     const editor = await vscode.window.showTextDocument(storm);
     await waitFor(() => api.selection().some((key) => key.endsWith('|stor')));
@@ -111,7 +111,7 @@ suite('Open scribbles', () => {
     );
     await vscode.commands.executeCommand('workbench.action.closeSidebar');
     await vscode.commands.executeCommand(
-      'scribbles.revealInOutline',
+      'scribbler.revealInOutline',
       characters,
     );
     await waitFor(() => api.selection().some((key) => key.endsWith('|char')));
@@ -120,7 +120,7 @@ suite('Open scribbles', () => {
   test('Reveal in Outline explains files outside the outline', async () => {
     const before = api.messages.length;
     const manifest = vscode.Uri.file(path.join(dir, 'scribbles.yaml'));
-    await vscode.commands.executeCommand('scribbles.revealInOutline', manifest);
+    await vscode.commands.executeCommand('scribbler.revealInOutline', manifest);
     assert.match(api.messages[before]?.text ?? '', /not a scribble/);
   });
 });

@@ -44,7 +44,7 @@ suite('Inspector', () => {
     api = await getApi();
     dir = copyFixture('metadata');
     await addFolder(dir);
-    await vscode.commands.executeCommand('scribbles.inspector.focus');
+    await vscode.commands.executeCommand('scribbler.inspector.focus');
     await waitFor(() => api.inspector.resolved());
   });
 
@@ -203,7 +203,7 @@ suite('Inspector', () => {
     await api.select(dir, 'ch2');
     await showing('ch2');
     api.prompter.queue('final');
-    await vscode.commands.executeCommand('scribbles.setStatus');
+    await vscode.commands.executeCommand('scribbler.setStatus');
     await waitFor(() => state().status?.value === 'final');
 
     fs.writeFileSync(
@@ -215,7 +215,7 @@ suite('Inspector', () => {
   });
 
   test('synopsis typing is written after a pause, or when the view closes', async () => {
-    await vscode.commands.executeCommand('scribbles.inspector.focus');
+    await vscode.commands.executeCommand('scribbler.inspector.focus');
     await api.select(dir, 'sc2');
     const shown = await showing('sc2');
     const draft = (value: string) =>
@@ -286,7 +286,7 @@ suite('Inspector', () => {
     await showing('sc2');
 
     api.prompter.queue('revised');
-    await vscode.commands.executeCommand('scribbles.setStatus');
+    await vscode.commands.executeCommand('scribbler.setStatus');
     assert.match(scene(2), /^status: revised$/m);
     assert.equal(scene(1), before);
     await closeAllEditors();

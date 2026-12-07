@@ -45,7 +45,7 @@ Windows and Linux. VS Code's default shortcuts do not use these keys in a text
 editor. The shortcut works only while a scribble's editor has the focus. Some
 extensions (Bookmarks, for one) use the same keys, and on some Windows keyboard
 layouts Ctrl+Alt+K types a character (Ctrl+Alt is AltGr there). To change it,
-open **Keyboard Shortcuts** and search for `scribbles.splitAtCursor`.
+open **Keyboard Shortcuts** and search for `scribbler.splitAtCursor`.
 
 ## Split with a selection as the title
 

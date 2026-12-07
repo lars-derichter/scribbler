@@ -213,7 +213,7 @@ instead of `:` on Windows) to the arguments; set `--resource-path` in `args` to
 choose your own.
 
 When pandoc is not on your `PATH`, or you want another one, set
-`scribbles.pandoc.path` to the executable, for example `/opt/local/bin/pandoc`.
+`scribbler.pandoc.path` to the executable, for example `/opt/local/bin/pandoc`.
 
 Paths in the arguments are relative to the project folder, like `output`. Some
 recipes for the `pandoc` key of a preset:
@@ -258,5 +258,5 @@ folder, not in a folder or file whose name starts with a dot (`.git`,
 `.vscode`), not through a link that leads out of the project, and never over a
 scribble or `scribbles.yaml`. Scribbles checks this for every preset, trusted or
 not. In restricted mode the export writes that file, says that the pandoc step
-did not run, and offers to manage workspace trust; `scribbles.pandoc.path` from
+did not run, and offers to manage workspace trust; `scribbler.pandoc.path` from
 the workspace's settings is ignored there too.

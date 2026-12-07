@@ -81,7 +81,7 @@ export interface PlainGitState {
   lastSavePoint?: string;
 }
 
-/** A changes editor Scribbles opened: each file's two versions. */
+/** A changes editor Scribbler opened: each file's two versions. */
 export interface PlainChanges {
   title: string;
   files: { label: string; original: string; modified: string }[];
@@ -121,9 +121,9 @@ export interface TestApi {
   selectQuietly(folder: string, id: string): Promise<boolean>;
   /** Whether the Outline view is visible. */
   outlineVisible(): boolean;
-  /** The selection facts behind the `scribbles.selection.*` context keys. */
+  /** The selection facts behind the `scribbler.selection.*` context keys. */
   selectionFlags(): Record<string, boolean>;
-  /** The facts behind the `scribbles.activeEditor*` context keys. */
+  /** The facts behind the `scribbler.activeEditor*` context keys. */
   editorFlags(): { isScribble: boolean; inTrash: boolean };
   /** Replaces the clock of click detection; undefined restores it. */
   setClock(now: (() => number) | undefined): void;
@@ -145,7 +145,7 @@ export interface TestApi {
   /** The word count status bar item. */
   statusBar(): { visible: boolean; text: string; tooltip: string };
   readonly git: {
-    /** What Scribbles knows about the history of the project in `folder`. */
+    /** What Scribbler knows about the history of the project in `folder`. */
     state(folder: string): PlainGitState | undefined;
     /** The Save Points view, as `getChildren` and `getTreeItem` return it. */
     savePoints(): Promise<OutlineNode[]>;

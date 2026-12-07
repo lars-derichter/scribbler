@@ -300,7 +300,7 @@ async function pandoc(
   token: vscode.CancellationToken,
 ): Promise<boolean> {
   const configured = vscode.workspace
-    .getConfiguration('scribbles', project.folder.uri)
+    .getConfiguration('scribbler', project.folder.uri)
     .get<string>('pandoc.path', 'pandoc')
     .trim();
   const executable = configured === '' ? 'pandoc' : configured;
@@ -324,7 +324,7 @@ async function pandoc(
     case 'notFound':
       services.log.error(`Pandoc was not found at '${executable}'`);
       showError(
-        'Pandoc was not found. Install it or set scribbles.pandoc.path.',
+        'Pandoc was not found. Install it or set scribbler.pandoc.path.',
         [
           {
             title: 'Open pandoc.org',
@@ -338,7 +338,7 @@ async function pandoc(
             run: () =>
               vscode.commands.executeCommand(
                 'workbench.action.openSettings',
-                'scribbles.pandoc.path',
+                'scribbler.pandoc.path',
               ),
           },
         ],

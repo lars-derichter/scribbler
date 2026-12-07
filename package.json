@@ -1,6 +1,6 @@
 {
-  "name": "scribbles",
-  "displayName": "Scribbles",
+  "name": "scribbler",
+  "displayName": "Scribbler",
   "description": "Write a book in plain markdown files: a Scrivener-style outline to reorder, split and merge them, and one manuscript for pandoc when you export.",
   "version": "0.1.0",
   "publisher": "lars-derichter",
@@ -8,12 +8,12 @@
   "author": "Lars De Richter",
   "repository": {
     "type": "git",
-    "url": "https://github.com/lars-derichter/vscode-scribbles"
+    "url": "https://github.com/lars-derichter/vscode-scribbler"
   },
   "bugs": {
-    "url": "https://github.com/lars-derichter/vscode-scribbles/issues"
+    "url": "https://github.com/lars-derichter/vscode-scribbler/issues"
   },
-  "homepage": "https://github.com/lars-derichter/vscode-scribbles#readme",
+  "homepage": "https://github.com/lars-derichter/vscode-scribbler#readme",
   "icon": "media/icon.png",
   "galleryBanner": {
     "color": "#1D3F66",
@@ -44,9 +44,9 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In an untrusted workspace, export presets still write their markdown file, but only a .md or .markdown file inside the project folder: not in a folder whose name starts with a dot (such as .git), not through a link that leads outside the project, and never over a scribble or scribbles.yaml. Their pandoc step does not run, because pandoc runs with whatever arguments a preset gives it and pandoc filters can run code. Save points are off entirely: running git in a folder can run programs that the folder's own git settings name (hooks, core.fsmonitor), so Scribbles runs no git command until you trust the workspace.",
+      "description": "In an untrusted workspace, export presets still write their markdown file, but only a .md or .markdown file inside the project folder: not in a folder whose name starts with a dot (such as .git), not through a link that leads outside the project, and never over a scribble or scribbles.yaml. Their pandoc step does not run, because pandoc runs with whatever arguments a preset gives it and pandoc filters can run code. Save points are off entirely: running git in a folder can run programs that the folder's own git settings name (hooks, core.fsmonitor), so Scribbler runs no git command until you trust the workspace.",
       "restrictedConfigurations": [
-        "scribbles.pandoc.path"
+        "scribbler.pandoc.path"
       ]
     }
   },
@@ -54,517 +54,517 @@
   "contributes": {
     "commands": [
       {
-        "command": "scribbles.hello",
+        "command": "scribbler.hello",
         "title": "Show Version",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.createProject",
+        "command": "scribbler.createProject",
         "title": "Create Project…",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(add)"
       },
       {
-        "command": "scribbles.refreshOutline",
+        "command": "scribbler.refreshOutline",
         "title": "Refresh Outline",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(refresh)"
       },
       {
-        "command": "scribbles.openManifest",
+        "command": "scribbler.openManifest",
         "title": "Open Project File (scribbles.yaml)",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(go-to-file)"
       },
       {
-        "command": "scribbles.openScribble",
+        "command": "scribbler.openScribble",
         "title": "Open Scribble",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.revealInOutline",
+        "command": "scribbler.revealInOutline",
         "title": "Reveal in Outline",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.newScribble",
+        "command": "scribbler.newScribble",
         "title": "New Scribble…",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(add)"
       },
       {
-        "command": "scribbles.newChildScribble",
+        "command": "scribbler.newChildScribble",
         "title": "New Child Scribble…",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(list-tree)"
       },
       {
-        "command": "scribbles.renameScribble",
+        "command": "scribbler.renameScribble",
         "title": "Rename Scribble…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.moveToTrash",
+        "command": "scribbler.moveToTrash",
         "title": "Move to Trash",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(trash)"
       },
       {
-        "command": "scribbles.restoreFromTrash",
+        "command": "scribbler.restoreFromTrash",
         "title": "Restore from Trash",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(reply)"
       },
       {
-        "command": "scribbles.deletePermanently",
+        "command": "scribbler.deletePermanently",
         "title": "Delete Permanently",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.emptyTrash",
+        "command": "scribbler.emptyTrash",
         "title": "Empty Trash",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(clear-all)"
       },
       {
-        "command": "scribbles.moveUp",
+        "command": "scribbler.moveUp",
         "title": "Move Up",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(arrow-up)"
       },
       {
-        "command": "scribbles.moveDown",
+        "command": "scribbler.moveDown",
         "title": "Move Down",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(arrow-down)"
       },
       {
-        "command": "scribbles.indent",
+        "command": "scribbler.indent",
         "title": "Indent",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(arrow-right)"
       },
       {
-        "command": "scribbles.outdent",
+        "command": "scribbler.outdent",
         "title": "Outdent",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(arrow-left)"
       },
       {
-        "command": "scribbles.addSection",
+        "command": "scribbler.addSection",
         "title": "Add Section…",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(new-folder)"
       },
       {
-        "command": "scribbles.renameSection",
+        "command": "scribbler.renameSection",
         "title": "Rename Section…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.deleteSection",
+        "command": "scribbler.deleteSection",
         "title": "Delete Section",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.moveSectionUp",
+        "command": "scribbler.moveSectionUp",
         "title": "Move Section Up",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(arrow-up)"
       },
       {
-        "command": "scribbles.moveSectionDown",
+        "command": "scribbler.moveSectionDown",
         "title": "Move Section Down",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(arrow-down)"
       },
       {
-        "command": "scribbles.addToOutline",
+        "command": "scribbler.addToOutline",
         "title": "Add to Outline",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(add)"
       },
       {
-        "command": "scribbles.locateFile",
+        "command": "scribbler.locateFile",
         "title": "Locate File…",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(search)"
       },
       {
-        "command": "scribbles.removeFromOutline",
+        "command": "scribbler.removeFromOutline",
         "title": "Remove from Outline",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.setStatus",
+        "command": "scribbler.setStatus",
         "title": "Set Status…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.setLabel",
+        "command": "scribbler.setLabel",
         "title": "Set Label…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.toggleInclude",
+        "command": "scribbler.toggleInclude",
         "title": "Toggle Include in Export",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.editSynopsis",
+        "command": "scribbler.editSynopsis",
         "title": "Edit Synopsis…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.setTarget",
+        "command": "scribbler.setTarget",
         "title": "Set Word Target…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.newLabel",
+        "command": "scribbler.newLabel",
         "title": "New Label…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.editStatusesAndLabels",
+        "command": "scribbler.editStatusesAndLabels",
         "title": "Edit Statuses and Labels",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.splitAtCursor",
+        "command": "scribbler.splitAtCursor",
         "title": "Split at Cursor",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.splitWithSelectionAsTitle",
+        "command": "scribbler.splitWithSelectionAsTitle",
         "title": "Split with Selection as Title",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.splitByHeadings",
+        "command": "scribbler.splitByHeadings",
         "title": "Split by Headings…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.mergeScribbles",
+        "command": "scribbler.mergeScribbles",
         "title": "Merge Scribbles…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.undoSplitOrMerge",
+        "command": "scribbler.undoSplitOrMerge",
         "title": "Undo Last Split, Merge or Import",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.importMarkdown",
+        "command": "scribbler.importMarkdown",
         "title": "Import Markdown…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.importMarkdownHere",
+        "command": "scribbler.importMarkdownHere",
         "title": "Import Markdown Here…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.importMarkdownFolder",
+        "command": "scribbler.importMarkdownFolder",
         "title": "Import Markdown Folder…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.addMetaId",
+        "command": "scribbler.addMetaId",
         "title": "Add Status or Label to Project",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.removeMetaKey",
+        "command": "scribbler.removeMetaKey",
         "title": "Remove Status or Label from Scribble",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.export",
+        "command": "scribbler.export",
         "title": "Export…",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(export)"
       },
       {
-        "command": "scribbles.exportSelection",
+        "command": "scribbler.exportSelection",
         "title": "Export Selection…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.editExportPresets",
+        "command": "scribbler.editExportPresets",
         "title": "Edit Export Presets",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.openScrivenings",
+        "command": "scribbler.openScrivenings",
         "title": "Open as Scrivenings",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(files)"
       },
       {
-        "command": "scribbles.revertScrivenings",
+        "command": "scribbler.revertScrivenings",
         "title": "Revert Scrivenings",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.compareScrivenings",
+        "command": "scribbler.compareScrivenings",
         "title": "Compare Scrivenings with Saved",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.openScribbleAtCursor",
+        "command": "scribbler.openScribbleAtCursor",
         "title": "Open Scribble at Cursor",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.openScribbleAt",
+        "command": "scribbler.openScribbleAt",
         "title": "Open Scribble by Id",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.startTrackingHistory",
+        "command": "scribbler.startTrackingHistory",
         "title": "Turn On Save Points",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(history)"
       },
       {
-        "command": "scribbles.showOutput",
+        "command": "scribbler.showOutput",
         "title": "Show Output",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.createSavePoint",
+        "command": "scribbler.createSavePoint",
         "title": "Create Save Point…",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(add)"
       },
       {
-        "command": "scribbles.undoLastSavePoint",
+        "command": "scribbler.undoLastSavePoint",
         "title": "Go Back to Previous Save Point",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(discard)"
       },
       {
-        "command": "scribbles.restoreSavePoint",
+        "command": "scribbler.restoreSavePoint",
         "title": "Restore Project to This Save Point",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.showSavePointChanges",
+        "command": "scribbler.showSavePointChanges",
         "title": "Show Changes",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.compareWithCurrent",
+        "command": "scribbler.compareWithCurrent",
         "title": "Compare with Current",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.restoreToSavePoint",
+        "command": "scribbler.restoreToSavePoint",
         "title": "Restore Project to Save Point…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.compareSavePoint",
+        "command": "scribbler.compareSavePoint",
         "title": "Compare Save Point with Current…",
-        "category": "Scribbles"
+        "category": "Scribbler"
       },
       {
-        "command": "scribbles.getLatestChanges",
+        "command": "scribbler.getLatestChanges",
         "title": "Get Latest Changes",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(cloud-download)"
       },
       {
-        "command": "scribbles.refreshSavePoints",
+        "command": "scribbler.refreshSavePoints",
         "title": "Refresh Save Points",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(refresh)"
       },
       {
-        "command": "scribbles.showEarlierVersions",
+        "command": "scribbler.showEarlierVersions",
         "title": "Show Earlier Versions…",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(history)"
       },
       {
-        "command": "scribbles.restoreThisVersion",
+        "command": "scribbler.restoreThisVersion",
         "title": "Restore This Version",
-        "category": "Scribbles",
+        "category": "Scribbler",
         "icon": "$(discard)"
       }
     ],
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "scribbles",
+          "id": "scribbler",
           "title": "Scribbles",
-          "icon": "media/scribbles.svg"
+          "icon": "media/scribbler.svg"
         }
       ]
     },
     "views": {
-      "scribbles": [
+      "scribbler": [
         {
-          "id": "scribbles.outline",
+          "id": "scribbler.outline",
           "name": "Outline",
           "contextualTitle": "Scribbles"
         },
         {
           "type": "webview",
-          "id": "scribbles.inspector",
+          "id": "scribbler.inspector",
           "name": "Inspector",
           "contextualTitle": "Scribbles",
-          "when": "scribbles.hasProject"
+          "when": "scribbler.hasProject"
         },
         {
-          "id": "scribbles.savePoints",
+          "id": "scribbler.savePoints",
           "name": "Save Points",
           "contextualTitle": "Scribbles",
-          "when": "scribbles.hasProject",
+          "when": "scribbler.hasProject",
           "visibility": "collapsed"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "scribbles.outline",
+        "view": "scribbler.outline",
         "when": "workbenchState == empty",
-        "contents": "Scribbles turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Open Folder](command:vscode.openFolder)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/getting-started.md)"
+        "contents": "Scribbler turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Open Folder](command:vscode.openFolder)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbler/blob/main/docs/getting-started.md)"
       },
       {
-        "view": "scribbles.outline",
-        "when": "workbenchState != empty && scribbles.ready && !scribbles.hasProject",
-        "contents": "Scribbles turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Create Scribbles Project](command:scribbles.createProject)\nAlready have notes? Turn a folder of markdown files into a project.\n[Import Markdown Folder…](command:scribbles.importMarkdownFolder)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/getting-started.md)"
+        "view": "scribbler.outline",
+        "when": "workbenchState != empty && scribbler.ready && !scribbler.hasProject",
+        "contents": "Scribbler turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Create Scribbler Project](command:scribbler.createProject)\nAlready have notes? Turn a folder of markdown files into a project.\n[Import Markdown Folder…](command:scribbler.importMarkdownFolder)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbler/blob/main/docs/getting-started.md)"
       },
       {
-        "view": "scribbles.savePoints",
-        "when": "scribbles.git.state == noRepo",
-        "contents": "This project has no history yet. Scribbles can keep save points of the whole project, so you can see what changed and go back to any earlier version.\n[Turn On Save Points](command:scribbles.startTrackingHistory)\n[Read about save points](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/git-save-points.md)"
+        "view": "scribbler.savePoints",
+        "when": "scribbler.git.state == noRepo",
+        "contents": "This project has no history yet. Scribbler can keep save points of the whole project, so you can see what changed and go back to any earlier version.\n[Turn On Save Points](command:scribbler.startTrackingHistory)\n[Read about save points](https://github.com/lars-derichter/vscode-scribbler/blob/main/docs/git-save-points.md)"
       },
       {
-        "view": "scribbles.savePoints",
-        "when": "scribbles.git.state == untrusted",
+        "view": "scribbler.savePoints",
+        "when": "scribbler.git.state == untrusted",
         "contents": "Save points are off because you have not trusted this workspace: git can run programs that a project's own settings name.\n[Manage Workspace Trust](command:workbench.trust.manage)"
       },
       {
-        "view": "scribbles.savePoints",
-        "when": "scribbles.git.state == disabled",
-        "contents": "Save points are turned off in your settings.\n[Open Settings](command:workbench.action.openSettings?%22scribbles.git.enabled%22)"
+        "view": "scribbler.savePoints",
+        "when": "scribbler.git.state == disabled",
+        "contents": "Save points are turned off in your settings.\n[Open Settings](command:workbench.action.openSettings?%22scribbler.git.enabled%22)"
       },
       {
-        "view": "scribbles.savePoints",
-        "when": "scribbles.git.state == noGit",
-        "contents": "Save points need git, which Scribbles could not find on this computer.\n[Download Git](https://git-scm.com/downloads)"
+        "view": "scribbler.savePoints",
+        "when": "scribbler.git.state == noGit",
+        "contents": "Save points need git, which Scribbler could not find on this computer.\n[Download Git](https://git-scm.com/downloads)"
       },
       {
-        "view": "scribbles.savePoints",
-        "when": "scribbles.git.state == error",
-        "contents": "Scribbles can't read this project's history.\n[Show Output](command:scribbles.showOutput)"
+        "view": "scribbler.savePoints",
+        "when": "scribbler.git.state == error",
+        "contents": "Scribbler can't read this project's history.\n[Show Output](command:scribbler.showOutput)"
       },
       {
-        "view": "scribbles.savePoints",
-        "when": "scribbles.git.state == loading",
+        "view": "scribbler.savePoints",
+        "when": "scribbler.git.state == loading",
         "contents": "Reading the history…"
       },
       {
-        "view": "scribbles.savePoints",
-        "when": "scribbles.git.state == empty",
-        "contents": "No save points yet. A save point keeps the whole project as it is now, under a name you choose.\n[Create Save Point…](command:scribbles.createSavePoint)"
+        "view": "scribbler.savePoints",
+        "when": "scribbler.git.state == empty",
+        "contents": "No save points yet. A save point keeps the whole project as it is now, under a name you choose.\n[Create Save Point…](command:scribbler.createSavePoint)"
       }
     ],
     "walkthroughs": [
       {
         "id": "gettingStarted",
-        "title": "Get Started with Scribbles",
+        "title": "Get Started with Scribbler",
         "description": "Set up a writing project and find your way around the outline, the Inspector, Scrivenings, save points and export.",
         "steps": [
           {
             "id": "createProject",
             "title": "Create a project",
-            "description": "Turn the open folder into a writing project with Draft, Notes and Trash, and start in a first scribble.\n[Create Project…](command:scribbles.createProject)\nNo folder open yet? [Open a folder](command:vscode.openFolder) first.",
+            "description": "Turn the open folder into a writing project with Draft, Notes and Trash, and start in a first scribble.\n[Create Project…](command:scribbler.createProject)\nNo folder open yet? [Open a folder](command:vscode.openFolder) first.",
             "media": {
               "markdown": "media/walkthrough/create-project.md"
             },
             "completionEvents": [
-              "onContext:scribbles.hasProject"
+              "onContext:scribbler.hasProject"
             ]
           },
           {
             "id": "import",
             "title": "Bring in the notes you have",
-            "description": "Import markdown files or a folder of them as scribbles. Files from outside the project stay as they are.\n[Import Markdown…](command:scribbles.importMarkdown)\nNo project yet? [Import Markdown Folder…](command:scribbles.importMarkdownFolder) makes one from your notes.",
+            "description": "Import markdown files or a folder of them as scribbles. Files from outside the project stay as they are.\n[Import Markdown…](command:scribbler.importMarkdown)\nNo project yet? [Import Markdown Folder…](command:scribbler.importMarkdownFolder) makes one from your notes.",
             "media": {
               "markdown": "media/walkthrough/import.md"
             },
             "completionEvents": [
-              "onCommand:scribbles.importMarkdown",
-              "onCommand:scribbles.importMarkdownHere",
-              "onCommand:scribbles.importMarkdownFolder"
+              "onCommand:scribbler.importMarkdown",
+              "onCommand:scribbler.importMarkdownHere",
+              "onCommand:scribbler.importMarkdownFolder"
             ]
           },
           {
             "id": "outline",
             "title": "Add, arrange and split scribbles",
-            "description": "Add with +, nest with Alt+Right and Alt+Left, reorder with Alt+Up and Alt+Down or by dragging, and split a long scribble at the cursor.\n[New Scribble…](command:scribbles.newScribble)",
+            "description": "Add with +, nest with Alt+Right and Alt+Left, reorder with Alt+Up and Alt+Down or by dragging, and split a long scribble at the cursor.\n[New Scribble…](command:scribbler.newScribble)",
             "media": {
               "markdown": "media/walkthrough/outline.md"
             },
             "completionEvents": [
-              "onCommand:scribbles.newScribble",
-              "onCommand:scribbles.newChildScribble"
+              "onCommand:scribbler.newScribble",
+              "onCommand:scribbler.newChildScribble"
             ]
           },
           {
             "id": "inspector",
             "title": "Track status, labels and word targets",
-            "description": "Set them in the Inspector. A chapter passes its status and label on to its scenes.\n[Show the Inspector](command:scribbles.inspector.focus)",
+            "description": "Set them in the Inspector. A chapter passes its status and label on to its scenes.\n[Show the Inspector](command:scribbler.inspector.focus)",
             "media": {
               "markdown": "media/walkthrough/inspector.md"
             },
             "completionEvents": [
-              "onCommand:scribbles.inspector.focus",
-              "onCommand:scribbles.setStatus",
-              "onCommand:scribbles.setLabel",
-              "onCommand:scribbles.toggleInclude",
-              "onCommand:scribbles.editSynopsis",
-              "onCommand:scribbles.setTarget",
-              "onCommand:scribbles.newLabel"
+              "onCommand:scribbler.inspector.focus",
+              "onCommand:scribbler.setStatus",
+              "onCommand:scribbler.setLabel",
+              "onCommand:scribbler.toggleInclude",
+              "onCommand:scribbler.editSynopsis",
+              "onCommand:scribbler.setTarget",
+              "onCommand:scribbler.newLabel"
             ]
           },
           {
             "id": "scrivenings",
             "title": "Read a chapter as one text",
-            "description": "Open a chapter or a section as Scrivenings, edit across scenes and save each change back to its own file.\n[Open as Scrivenings](command:scribbles.openScrivenings)",
+            "description": "Open a chapter or a section as Scrivenings, edit across scenes and save each change back to its own file.\n[Open as Scrivenings](command:scribbler.openScrivenings)",
             "media": {
               "markdown": "media/walkthrough/scrivenings.md"
             },
             "completionEvents": [
-              "onCommand:scribbles.openScrivenings"
+              "onCommand:scribbler.openScrivenings"
             ]
           },
           {
             "id": "savePoints",
             "title": "Keep save points",
-            "description": "Keep every version of the project and go back to any of them. No git knowledge needed.\n[Turn On Save Points](command:scribbles.startTrackingHistory)",
+            "description": "Keep every version of the project and go back to any of them. No git knowledge needed.\n[Turn On Save Points](command:scribbler.startTrackingHistory)",
             "media": {
               "markdown": "media/walkthrough/save-points.md"
             },
             "completionEvents": [
-              "onContext:scribbles.git.ready"
+              "onContext:scribbler.git.ready"
             ]
           },
           {
             "id": "export",
             "title": "Export your manuscript",
-            "description": "Export the Draft to one markdown file with headings that follow the outline, ready for pandoc to make a Word document, EPUB or PDF.\n[Export…](command:scribbles.export)",
+            "description": "Export the Draft to one markdown file with headings that follow the outline, ready for pandoc to make a Word document, EPUB or PDF.\n[Export…](command:scribbler.export)",
             "media": {
               "markdown": "media/walkthrough/export.md"
             },
             "completionEvents": [
-              "onCommand:scribbles.export",
-              "onCommand:scribbles.exportSelection"
+              "onCommand:scribbler.export",
+              "onCommand:scribbler.exportSelection"
             ]
           }
         ]
@@ -573,731 +573,731 @@
     "menus": {
       "commandPalette": [
         {
-          "command": "scribbles.createProject",
-          "when": "workbenchState != empty && (!scribbles.hasProject || workspaceFolderCount > 1)"
+          "command": "scribbler.createProject",
+          "when": "workbenchState != empty && (!scribbler.hasProject || workspaceFolderCount > 1)"
         },
         {
-          "command": "scribbles.refreshOutline",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.refreshOutline",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.openManifest",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.openManifest",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.openScribble",
+          "command": "scribbler.openScribble",
           "when": "false"
         },
         {
-          "command": "scribbles.revealInOutline",
-          "when": "scribbles.activeEditorIsScribble"
+          "command": "scribbler.revealInOutline",
+          "when": "scribbler.activeEditorIsScribble"
         },
         {
-          "command": "scribbles.newScribble",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.newScribble",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.newChildScribble",
-          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble && !scribbles.activeEditorInTrash))"
+          "command": "scribbler.newChildScribble",
+          "when": "scribbler.hasProject && (scribbler.selection.liveScribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble && !scribbler.activeEditorInTrash))"
         },
         {
-          "command": "scribbles.renameScribble",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
+          "command": "scribbler.renameScribble",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
         },
         {
-          "command": "scribbles.moveToTrash",
-          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble && !scribbles.activeEditorInTrash))"
+          "command": "scribbler.moveToTrash",
+          "when": "scribbler.hasProject && (scribbler.selection.liveScribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble && !scribbler.activeEditorInTrash))"
         },
         {
-          "command": "scribbles.restoreFromTrash",
-          "when": "scribbles.hasProject && (scribbles.selection.trashed || (!scribbles.selection.any && scribbles.activeEditorInTrash))"
+          "command": "scribbler.restoreFromTrash",
+          "when": "scribbler.hasProject && (scribbler.selection.trashed || (!scribbler.selection.any && scribbler.activeEditorInTrash))"
         },
         {
-          "command": "scribbles.deletePermanently",
-          "when": "scribbles.hasProject && (scribbles.selection.trashed || (!scribbles.selection.any && scribbles.activeEditorInTrash))"
+          "command": "scribbler.deletePermanently",
+          "when": "scribbler.hasProject && (scribbler.selection.trashed || (!scribbler.selection.any && scribbler.activeEditorInTrash))"
         },
         {
-          "command": "scribbles.emptyTrash",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.emptyTrash",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.moveUp",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
+          "command": "scribbler.moveUp",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
         },
         {
-          "command": "scribbles.moveDown",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
+          "command": "scribbler.moveDown",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
         },
         {
-          "command": "scribbles.indent",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
+          "command": "scribbler.indent",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
         },
         {
-          "command": "scribbles.outdent",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
+          "command": "scribbler.outdent",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
         },
         {
-          "command": "scribbles.addSection",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.addSection",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.renameSection",
-          "when": "scribbles.hasProject && scribbles.selection.section"
+          "command": "scribbler.renameSection",
+          "when": "scribbler.hasProject && scribbler.selection.section"
         },
         {
-          "command": "scribbles.deleteSection",
-          "when": "scribbles.hasProject && scribbles.selection.section"
+          "command": "scribbler.deleteSection",
+          "when": "scribbler.hasProject && scribbler.selection.section"
         },
         {
-          "command": "scribbles.moveSectionUp",
-          "when": "scribbles.hasProject && scribbles.selection.section"
+          "command": "scribbler.moveSectionUp",
+          "when": "scribbler.hasProject && scribbler.selection.section"
         },
         {
-          "command": "scribbles.moveSectionDown",
-          "when": "scribbles.hasProject && scribbles.selection.section"
+          "command": "scribbler.moveSectionDown",
+          "when": "scribbler.hasProject && scribbler.selection.section"
         },
         {
-          "command": "scribbles.addToOutline",
-          "when": "scribbles.hasProject && scribbles.selection.unlisted"
+          "command": "scribbler.addToOutline",
+          "when": "scribbler.hasProject && scribbler.selection.unlisted"
         },
         {
-          "command": "scribbles.locateFile",
-          "when": "scribbles.hasProject && scribbles.selection.missing"
+          "command": "scribbler.locateFile",
+          "when": "scribbler.hasProject && scribbler.selection.missing"
         },
         {
-          "command": "scribbles.removeFromOutline",
-          "when": "scribbles.hasProject && scribbles.selection.missing"
+          "command": "scribbler.removeFromOutline",
+          "when": "scribbler.hasProject && scribbler.selection.missing"
         },
         {
-          "command": "scribbles.setStatus",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
+          "command": "scribbler.setStatus",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
         },
         {
-          "command": "scribbles.setLabel",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
+          "command": "scribbler.setLabel",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
         },
         {
-          "command": "scribbles.toggleInclude",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
+          "command": "scribbler.toggleInclude",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
         },
         {
-          "command": "scribbles.editSynopsis",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
+          "command": "scribbler.editSynopsis",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
         },
         {
-          "command": "scribbles.setTarget",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
+          "command": "scribbler.setTarget",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
         },
         {
-          "command": "scribbles.newLabel",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.newLabel",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.editStatusesAndLabels",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.editStatusesAndLabels",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.splitAtCursor",
-          "when": "scribbles.activeEditorIsScribble || resourceScheme == scribbles-composite"
+          "command": "scribbler.splitAtCursor",
+          "when": "scribbler.activeEditorIsScribble || resourceScheme == scribbles-composite"
         },
         {
-          "command": "scribbles.splitWithSelectionAsTitle",
-          "when": "(scribbles.activeEditorIsScribble || resourceScheme == scribbles-composite) && editorHasSelection && !editorHasMultipleSelections"
+          "command": "scribbler.splitWithSelectionAsTitle",
+          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbles-composite) && editorHasSelection && !editorHasMultipleSelections"
         },
         {
-          "command": "scribbles.splitByHeadings",
-          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.activeEditorIsScribble || resourceScheme == scribbles-composite)"
+          "command": "scribbler.splitByHeadings",
+          "when": "scribbler.hasProject && (scribbler.selection.liveScribble || scribbler.activeEditorIsScribble || resourceScheme == scribbles-composite)"
         },
         {
-          "command": "scribbles.mergeScribbles",
-          "when": "scribbles.hasProject && scribbles.selection.multipleScribbles"
+          "command": "scribbler.mergeScribbles",
+          "when": "scribbler.hasProject && scribbler.selection.multipleScribbles"
         },
         {
-          "command": "scribbles.undoSplitOrMerge",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.undoSplitOrMerge",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.importMarkdown",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.importMarkdown",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.importMarkdownHere",
+          "command": "scribbler.importMarkdownHere",
           "when": "false"
         },
         {
-          "command": "scribbles.importMarkdownFolder",
+          "command": "scribbler.importMarkdownFolder",
           "when": "workbenchState != empty"
         },
         {
-          "command": "scribbles.addMetaId",
+          "command": "scribbler.addMetaId",
           "when": "false"
         },
         {
-          "command": "scribbles.removeMetaKey",
+          "command": "scribbler.removeMetaKey",
           "when": "false"
         },
         {
-          "command": "scribbles.export",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.export",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.exportSelection",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section)"
+          "command": "scribbler.exportSelection",
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section)"
         },
         {
-          "command": "scribbles.editExportPresets",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.editExportPresets",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.openScrivenings",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.openScrivenings",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.revertScrivenings",
+          "command": "scribbler.revertScrivenings",
           "when": "resourceScheme == scribbles-composite"
         },
         {
-          "command": "scribbles.compareScrivenings",
+          "command": "scribbler.compareScrivenings",
           "when": "resourceScheme == scribbles-composite"
         },
         {
-          "command": "scribbles.openScribbleAtCursor",
+          "command": "scribbler.openScribbleAtCursor",
           "when": "resourceScheme == scribbles-composite"
         },
         {
-          "command": "scribbles.openScribbleAt",
+          "command": "scribbler.openScribbleAt",
           "when": "false"
         },
         {
-          "command": "scribbles.startTrackingHistory",
-          "when": "scribbles.hasProject && (scribbles.git.state == noRepo || scribbles.git.state == multi)"
+          "command": "scribbler.startTrackingHistory",
+          "when": "scribbler.hasProject && (scribbler.git.state == noRepo || scribbler.git.state == multi)"
         },
         {
-          "command": "scribbles.showOutput",
-          "when": "scribbles.hasProject"
+          "command": "scribbler.showOutput",
+          "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbles.createSavePoint",
-          "when": "scribbles.hasProject && scribbles.git.ready"
+          "command": "scribbler.createSavePoint",
+          "when": "scribbler.hasProject && scribbler.git.ready"
         },
         {
-          "command": "scribbles.undoLastSavePoint",
-          "when": "scribbles.hasProject && scribbles.git.ready"
+          "command": "scribbler.undoLastSavePoint",
+          "when": "scribbler.hasProject && scribbler.git.ready"
         },
         {
-          "command": "scribbles.restoreSavePoint",
+          "command": "scribbler.restoreSavePoint",
           "when": "false"
         },
         {
-          "command": "scribbles.showSavePointChanges",
+          "command": "scribbler.showSavePointChanges",
           "when": "false"
         },
         {
-          "command": "scribbles.compareWithCurrent",
+          "command": "scribbler.compareWithCurrent",
           "when": "false"
         },
         {
-          "command": "scribbles.restoreToSavePoint",
-          "when": "scribbles.hasProject && scribbles.git.ready"
+          "command": "scribbler.restoreToSavePoint",
+          "when": "scribbler.hasProject && scribbler.git.ready"
         },
         {
-          "command": "scribbles.compareSavePoint",
-          "when": "scribbles.hasProject && scribbles.git.ready"
+          "command": "scribbler.compareSavePoint",
+          "when": "scribbler.hasProject && scribbler.git.ready"
         },
         {
-          "command": "scribbles.refreshSavePoints",
-          "when": "scribbles.hasProject && scribbles.git.ready"
+          "command": "scribbler.refreshSavePoints",
+          "when": "scribbler.hasProject && scribbler.git.ready"
         },
         {
-          "command": "scribbles.getLatestChanges",
-          "when": "scribbles.hasProject && scribbles.git.ready"
+          "command": "scribbler.getLatestChanges",
+          "when": "scribbler.hasProject && scribbler.git.ready"
         },
         {
-          "command": "scribbles.showEarlierVersions",
-          "when": "scribbles.activeEditorIsScribble"
+          "command": "scribbler.showEarlierVersions",
+          "when": "scribbler.activeEditorIsScribble"
         },
         {
-          "command": "scribbles.restoreThisVersion",
-          "when": "scribbles.versionDiff"
+          "command": "scribbler.restoreThisVersion",
+          "when": "scribbler.versionDiff"
         },
         {
-          "command": "scribbles.hello",
+          "command": "scribbler.hello",
           "when": "false"
         }
       ],
       "view/title": [
         {
-          "command": "scribbles.newScribble",
-          "when": "view == scribbles.outline && scribbles.hasProject",
+          "command": "scribbler.newScribble",
+          "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "navigation@1"
         },
         {
-          "command": "scribbles.addSection",
-          "when": "view == scribbles.outline && scribbles.hasProject",
+          "command": "scribbler.addSection",
+          "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "navigation@2"
         },
         {
-          "command": "scribbles.export",
-          "when": "view == scribbles.outline && scribbles.hasProject",
+          "command": "scribbler.export",
+          "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "navigation@3"
         },
         {
-          "command": "scribbles.refreshOutline",
-          "when": "view == scribbles.outline && scribbles.hasProject",
+          "command": "scribbler.refreshOutline",
+          "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "navigation@9"
         },
         {
-          "command": "scribbles.importMarkdown",
-          "when": "view == scribbles.outline && scribbles.hasProject",
+          "command": "scribbler.importMarkdown",
+          "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "1_import"
         },
         {
-          "command": "scribbles.openManifest",
-          "when": "view == scribbles.outline && scribbles.hasProject",
+          "command": "scribbler.openManifest",
+          "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "2_manifest"
         },
         {
-          "command": "scribbles.editExportPresets",
-          "when": "view == scribbles.outline && scribbles.hasProject",
+          "command": "scribbler.editExportPresets",
+          "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "2_manifest"
         },
         {
-          "command": "scribbles.createSavePoint",
-          "when": "view == scribbles.savePoints && scribbles.git.ready",
+          "command": "scribbler.createSavePoint",
+          "when": "view == scribbler.savePoints && scribbler.git.ready",
           "group": "navigation@1"
         },
         {
-          "command": "scribbles.refreshSavePoints",
-          "when": "view == scribbles.savePoints && scribbles.hasProject",
+          "command": "scribbler.refreshSavePoints",
+          "when": "view == scribbler.savePoints && scribbler.hasProject",
           "group": "navigation@9"
         },
         {
-          "command": "scribbles.undoLastSavePoint",
-          "when": "view == scribbles.savePoints && scribbles.git.ready",
+          "command": "scribbler.undoLastSavePoint",
+          "when": "view == scribbler.savePoints && scribbler.git.ready",
           "group": "2_undo@1"
         },
         {
-          "command": "scribbles.getLatestChanges",
-          "when": "view == scribbles.savePoints && scribbles.git.ready",
+          "command": "scribbler.getLatestChanges",
+          "when": "view == scribbler.savePoints && scribbler.git.ready",
           "group": "3_remote@1"
         }
       ],
       "view/item/context": [
         {
-          "command": "scribbles.openManifest",
-          "when": "view == scribbles.outline && viewItem == project",
+          "command": "scribbler.openManifest",
+          "when": "view == scribbler.outline && viewItem == project",
           "group": "9_manifest"
         },
         {
-          "command": "scribbles.newScribble",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "command": "scribbler.newScribble",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
           "group": "inline@1"
         },
         {
-          "command": "scribbles.newScribble",
-          "when": "view == scribbles.outline && viewItem == section",
+          "command": "scribbler.newScribble",
+          "when": "view == scribbler.outline && viewItem == section",
           "group": "inline@1"
         },
         {
-          "command": "scribbles.emptyTrash",
-          "when": "view == scribbles.outline && viewItem == 'section trash'",
+          "command": "scribbler.emptyTrash",
+          "when": "view == scribbler.outline && viewItem == 'section trash'",
           "group": "inline@1"
         },
         {
-          "command": "scribbles.restoreFromTrash",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\btrashed\\b/",
+          "command": "scribbler.restoreFromTrash",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble.*\\btrashed\\b/",
           "group": "inline@1"
         },
         {
-          "command": "scribbles.newScribble",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "command": "scribbler.newScribble",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
           "group": "2_new@1"
         },
         {
-          "command": "scribbles.newChildScribble",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "command": "scribbler.newChildScribble",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
           "group": "2_new@2"
         },
         {
-          "command": "scribbles.newScribble",
-          "when": "view == scribbles.outline && viewItem == section",
+          "command": "scribbler.newScribble",
+          "when": "view == scribbler.outline && viewItem == section",
           "group": "2_new@1"
         },
         {
-          "command": "scribbles.renameScribble",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
+          "command": "scribbler.renameScribble",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
           "group": "3_edit@1"
         },
         {
-          "command": "scribbles.moveToTrash",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "command": "scribbler.moveToTrash",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
           "group": "9_trash@1"
         },
         {
-          "command": "scribbles.restoreFromTrash",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\btrashed\\b/",
+          "command": "scribbler.restoreFromTrash",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble.*\\btrashed\\b/",
           "group": "1_trash@1"
         },
         {
-          "command": "scribbles.deletePermanently",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\btrashed\\b/",
+          "command": "scribbler.deletePermanently",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble.*\\btrashed\\b/",
           "group": "9_delete@1"
         },
         {
-          "command": "scribbles.emptyTrash",
-          "when": "view == scribbles.outline && viewItem == 'section trash'",
+          "command": "scribbler.emptyTrash",
+          "when": "view == scribbler.outline && viewItem == 'section trash'",
           "group": "9_delete@1"
         },
         {
-          "command": "scribbles.splitByHeadings",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
+          "command": "scribbler.splitByHeadings",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
           "group": "4_structure@1"
         },
         {
-          "command": "scribbles.mergeScribbles",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble/ && scribbles.selection.multipleScribbles",
+          "command": "scribbler.mergeScribbles",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble/ && scribbler.selection.multipleScribbles",
           "group": "4_structure@2"
         },
         {
-          "submenu": "scribbles.move",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "submenu": "scribbler.move",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
           "group": "3_edit@2"
         },
         {
-          "submenu": "scribbles.metadata",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\bmissing\\b)/",
+          "submenu": "scribbler.metadata",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\bmissing\\b)/",
           "group": "3_edit@3"
         },
         {
-          "command": "scribbles.importMarkdownHere",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "command": "scribbler.importMarkdownHere",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
           "group": "4_structure@3"
         },
         {
-          "command": "scribbles.importMarkdownHere",
-          "when": "view == scribbles.outline && viewItem == section",
+          "command": "scribbler.importMarkdownHere",
+          "when": "view == scribbler.outline && viewItem == section",
           "group": "4_structure@3"
         },
         {
-          "command": "scribbles.addSection",
-          "when": "view == scribbles.outline && viewItem =~ /^section/",
+          "command": "scribbler.addSection",
+          "when": "view == scribbler.outline && viewItem =~ /^section/",
           "group": "2_new@3"
         },
         {
-          "command": "scribbles.addSection",
-          "when": "view == scribbles.outline && viewItem == project",
+          "command": "scribbler.addSection",
+          "when": "view == scribbler.outline && viewItem == project",
           "group": "1_new@3"
         },
         {
-          "command": "scribbles.renameSection",
-          "when": "view == scribbles.outline && viewItem == section",
+          "command": "scribbler.renameSection",
+          "when": "view == scribbler.outline && viewItem == section",
           "group": "3_edit@1"
         },
         {
-          "submenu": "scribbles.moveSection",
-          "when": "view == scribbles.outline && viewItem == section",
+          "submenu": "scribbler.moveSection",
+          "when": "view == scribbler.outline && viewItem == section",
           "group": "3_edit@2"
         },
         {
-          "command": "scribbles.deleteSection",
-          "when": "view == scribbles.outline && viewItem == section",
+          "command": "scribbler.deleteSection",
+          "when": "view == scribbler.outline && viewItem == section",
           "group": "9_delete@1"
         },
         {
-          "command": "scribbles.addToOutline",
-          "when": "view == scribbles.outline && viewItem == unlistedFile",
+          "command": "scribbler.addToOutline",
+          "when": "view == scribbler.outline && viewItem == unlistedFile",
           "group": "inline@1"
         },
         {
-          "command": "scribbles.addToOutline",
-          "when": "view == scribbles.outline && viewItem == unlistedFile",
+          "command": "scribbler.addToOutline",
+          "when": "view == scribbler.outline && viewItem == unlistedFile",
           "group": "1_add@1"
         },
         {
-          "command": "scribbles.locateFile",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
+          "command": "scribbler.locateFile",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
           "group": "inline@2"
         },
         {
-          "command": "scribbles.locateFile",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
+          "command": "scribbler.locateFile",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
           "group": "0_missing@1"
         },
         {
-          "command": "scribbles.removeFromOutline",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
+          "command": "scribbler.removeFromOutline",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble.*\\bmissing\\b/",
           "group": "0_missing@2"
         },
         {
-          "command": "scribbles.openScrivenings",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
+          "command": "scribbler.openScrivenings",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
           "group": "1_open@1"
         },
         {
-          "command": "scribbles.openScrivenings",
-          "when": "view == scribbles.outline && viewItem == section",
+          "command": "scribbler.openScrivenings",
+          "when": "view == scribbler.outline && viewItem == section",
           "group": "1_open@1"
         },
         {
-          "command": "scribbles.exportSelection",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
+          "command": "scribbler.exportSelection",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
           "group": "5_output@1"
         },
         {
-          "command": "scribbles.exportSelection",
-          "when": "view == scribbles.outline && viewItem == section",
+          "command": "scribbler.exportSelection",
+          "when": "view == scribbler.outline && viewItem == section",
           "group": "5_output@1"
         },
         {
-          "command": "scribbles.showEarlierVersions",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\bmissing\\b)/",
+          "command": "scribbler.showEarlierVersions",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\bmissing\\b)/",
           "group": "5_output@2"
         },
         {
-          "command": "scribbles.showSavePointChanges",
-          "when": "view == scribbles.savePoints && viewItem =~ /^(savePoint|autosave|outside|changes)$/",
+          "command": "scribbler.showSavePointChanges",
+          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|autosave|outside|changes)$/",
           "group": "1_compare@1"
         },
         {
-          "command": "scribbles.compareWithCurrent",
-          "when": "view == scribbles.savePoints && viewItem =~ /^(savePoint|autosave|outside)$/",
+          "command": "scribbler.compareWithCurrent",
+          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|autosave|outside)$/",
           "group": "1_compare@2"
         },
         {
-          "command": "scribbles.restoreSavePoint",
-          "when": "view == scribbles.savePoints && viewItem =~ /^(savePoint|autosave)$/",
+          "command": "scribbler.restoreSavePoint",
+          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|autosave)$/",
           "group": "2_restore@1"
         }
       ],
       "editor/context": [
         {
-          "command": "scribbles.revealInOutline",
-          "when": "scribbles.activeEditorIsScribble",
+          "command": "scribbler.revealInOutline",
+          "when": "scribbler.activeEditorIsScribble",
           "group": "navigation@90"
         },
         {
-          "command": "scribbles.openScribbleAtCursor",
+          "command": "scribbler.openScribbleAtCursor",
           "when": "resourceScheme == scribbles-composite",
           "group": "navigation@90"
         },
         {
-          "command": "scribbles.splitAtCursor",
-          "when": "scribbles.activeEditorIsScribble",
+          "command": "scribbler.splitAtCursor",
+          "when": "scribbler.activeEditorIsScribble",
           "group": "scribbles@1"
         },
         {
-          "command": "scribbles.splitWithSelectionAsTitle",
-          "when": "scribbles.activeEditorIsScribble && editorHasSelection && !editorHasMultipleSelections",
+          "command": "scribbler.splitWithSelectionAsTitle",
+          "when": "scribbler.activeEditorIsScribble && editorHasSelection && !editorHasMultipleSelections",
           "group": "scribbles@2"
         },
         {
-          "command": "scribbles.splitByHeadings",
-          "when": "scribbles.activeEditorIsScribble",
+          "command": "scribbler.splitByHeadings",
+          "when": "scribbler.activeEditorIsScribble",
           "group": "scribbles@3"
         },
         {
-          "command": "scribbles.showEarlierVersions",
-          "when": "scribbles.activeEditorIsScribble && !isInDiffEditor",
+          "command": "scribbler.showEarlierVersions",
+          "when": "scribbler.activeEditorIsScribble && !isInDiffEditor",
           "group": "scribbles@9"
         }
       ],
       "editor/title/context": [
         {
-          "command": "scribbles.revealInOutline",
-          "when": "resourceScheme == file && resource in scribbles.scribbleFiles",
+          "command": "scribbler.revealInOutline",
+          "when": "resourceScheme == file && resource in scribbler.scribbleFiles",
           "group": "2_files@90"
         },
         {
-          "command": "scribbles.showEarlierVersions",
-          "when": "resourceScheme == file && resource in scribbles.scribbleFiles",
+          "command": "scribbler.showEarlierVersions",
+          "when": "resourceScheme == file && resource in scribbler.scribbleFiles",
           "group": "2_files@91"
         }
       ],
-      "scribbles.move": [
+      "scribbler.move": [
         {
-          "command": "scribbles.moveUp",
+          "command": "scribbler.moveUp",
           "group": "1_order@1"
         },
         {
-          "command": "scribbles.moveDown",
+          "command": "scribbler.moveDown",
           "group": "1_order@2"
         },
         {
-          "command": "scribbles.indent",
+          "command": "scribbler.indent",
           "group": "2_level@1"
         },
         {
-          "command": "scribbles.outdent",
+          "command": "scribbler.outdent",
           "group": "2_level@2"
         }
       ],
-      "scribbles.moveSection": [
+      "scribbler.moveSection": [
         {
-          "command": "scribbles.moveSectionUp",
+          "command": "scribbler.moveSectionUp",
           "group": "1_order@1"
         },
         {
-          "command": "scribbles.moveSectionDown",
+          "command": "scribbler.moveSectionDown",
           "group": "1_order@2"
         }
       ],
-      "scribbles.metadata": [
+      "scribbler.metadata": [
         {
-          "command": "scribbles.setStatus",
+          "command": "scribbler.setStatus",
           "group": "1_set@1"
         },
         {
-          "command": "scribbles.setLabel",
+          "command": "scribbler.setLabel",
           "group": "1_set@2"
         },
         {
-          "command": "scribbles.toggleInclude",
+          "command": "scribbler.toggleInclude",
           "group": "1_set@3"
         },
         {
-          "command": "scribbles.editSynopsis",
+          "command": "scribbler.editSynopsis",
           "group": "2_edit@1"
         },
         {
-          "command": "scribbles.setTarget",
+          "command": "scribbler.setTarget",
           "group": "2_edit@2"
         },
         {
-          "command": "scribbles.newLabel",
+          "command": "scribbler.newLabel",
           "group": "3_lists@1"
         },
         {
-          "command": "scribbles.editStatusesAndLabels",
+          "command": "scribbler.editStatusesAndLabels",
           "group": "3_lists@2"
         }
       ],
       "editor/title": [
         {
-          "command": "scribbles.restoreThisVersion",
-          "when": "scribbles.versionDiff",
+          "command": "scribbler.restoreThisVersion",
+          "when": "scribbler.versionDiff",
           "group": "navigation@1"
         }
       ]
     },
     "configuration": {
-      "title": "Scribbles",
+      "title": "Scribbler",
       "properties": {
-        "scribbles.outline.followActiveEditor": {
+        "scribbler.outline.followActiveEditor": {
           "type": "boolean",
           "default": true,
           "markdownDescription": "Select the active editor's scribble in the Scribbles outline."
         },
-        "scribbles.autoRenameFiles": {
+        "scribbler.autoRenameFiles": {
           "type": "boolean",
           "default": true,
           "markdownDescription": "When you save a scribble whose title changed, rename its file to match the new title (for example `the-storm.md`). Open editors follow the file."
         },
-        "scribbles.statusBar.enabled": {
+        "scribbler.statusBar.enabled": {
           "type": "boolean",
           "default": true,
           "markdownDescription": "Show the word count of the active scribble in the status bar, with the project total and today's session words in its tooltip."
         },
-        "scribbles.pandoc.path": {
+        "scribbler.pandoc.path": {
           "type": "string",
           "default": "pandoc",
           "markdownDescription": "The pandoc executable that export presets with a `pandoc` step run, for example `/opt/local/bin/pandoc`. The default finds `pandoc` on your `PATH`."
         },
-        "scribbles.git.enabled": {
+        "scribbler.git.enabled": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Turn on save points: autosaves, named save points, undo and restore, kept in the project's git history. When off, Scribbles runs no git command. In an untrusted workspace save points are always off."
+          "markdownDescription": "Turn on save points: autosaves, named save points, undo and restore, kept in the project's git history. When off, Scribbler runs no git command. In an untrusted workspace save points are always off."
         }
       }
     },
     "keybindings": [
       {
-        "command": "scribbles.newScribble",
+        "command": "scribbler.newScribble",
         "key": "ctrl+n",
         "mac": "cmd+n",
-        "when": "focusedView == scribbles.outline && !inputFocus",
+        "when": "focusedView == scribbler.outline && !inputFocus",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.newChildScribble",
+        "command": "scribbler.newChildScribble",
         "key": "ctrl+alt+n",
         "mac": "cmd+alt+n",
-        "when": "focusedView == scribbles.outline && !inputFocus",
+        "when": "focusedView == scribbler.outline && !inputFocus",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.renameScribble",
+        "command": "scribbler.renameScribble",
         "key": "f2",
-        "when": "focusedView == scribbles.outline && !inputFocus",
+        "when": "focusedView == scribbler.outline && !inputFocus",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.moveToTrash",
+        "command": "scribbler.moveToTrash",
         "key": "delete",
-        "when": "focusedView == scribbles.outline && !inputFocus && !scribbles.selection.inTrash",
+        "when": "focusedView == scribbler.outline && !inputFocus && !scribbler.selection.inTrash",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.deletePermanently",
+        "command": "scribbler.deletePermanently",
         "key": "delete",
-        "when": "focusedView == scribbles.outline && !inputFocus && scribbles.selection.inTrash",
+        "when": "focusedView == scribbler.outline && !inputFocus && scribbler.selection.inTrash",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.moveToTrash",
+        "command": "scribbler.moveToTrash",
         "key": "ctrl+backspace",
         "mac": "cmd+backspace",
-        "when": "focusedView == scribbles.outline && !inputFocus && !scribbles.selection.inTrash",
+        "when": "focusedView == scribbler.outline && !inputFocus && !scribbler.selection.inTrash",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.deletePermanently",
+        "command": "scribbler.deletePermanently",
         "key": "ctrl+backspace",
         "mac": "cmd+backspace",
-        "when": "focusedView == scribbles.outline && !inputFocus && scribbles.selection.inTrash",
+        "when": "focusedView == scribbler.outline && !inputFocus && scribbler.selection.inTrash",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.moveUp",
+        "command": "scribbler.moveUp",
         "key": "alt+up",
-        "when": "focusedView == scribbles.outline && !inputFocus",
+        "when": "focusedView == scribbler.outline && !inputFocus",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.moveDown",
+        "command": "scribbler.moveDown",
         "key": "alt+down",
-        "when": "focusedView == scribbles.outline && !inputFocus",
+        "when": "focusedView == scribbler.outline && !inputFocus",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.indent",
+        "command": "scribbler.indent",
         "key": "alt+right",
-        "when": "focusedView == scribbles.outline && !inputFocus",
+        "when": "focusedView == scribbler.outline && !inputFocus",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.outdent",
+        "command": "scribbler.outdent",
         "key": "alt+left",
-        "when": "focusedView == scribbles.outline && !inputFocus",
+        "when": "focusedView == scribbler.outline && !inputFocus",
         "args": "outlineKey"
       },
       {
-        "command": "scribbles.splitAtCursor",
+        "command": "scribbler.splitAtCursor",
         "key": "ctrl+alt+k",
         "mac": "cmd+alt+k",
-        "when": "editorTextFocus && (scribbles.activeEditorIsScribble || resourceScheme == scribbles-composite) && !editorReadonly"
+        "when": "editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbles-composite) && !editorReadonly"
       }
     ],
     "submenus": [
       {
-        "id": "scribbles.move",
+        "id": "scribbler.move",
         "label": "Move"
       },
       {
-        "id": "scribbles.moveSection",
+        "id": "scribbler.moveSection",
         "label": "Move"
       },
       {
-        "id": "scribbles.metadata",
+        "id": "scribbler.metadata",
         "label": "Metadata"
       }
     ]

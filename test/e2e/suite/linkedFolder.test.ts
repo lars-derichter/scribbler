@@ -24,14 +24,14 @@ suite('A section folder linked out of the project', () => {
   const file = (...parts: string[]) => path.join(dir, ...parts);
   const element = (id: string) => api.element(dir, id);
   const run = (command: string, ...args: unknown[]) =>
-    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
   const lastMessage = () => api.messages[api.messages.length - 1];
   const refused = () => {
     const message = lastMessage();
     assert.equal(message?.level, 'error');
     assert.match(
       message?.text ?? '',
-      /^Scribbles won't write notes(\/.*)?: it leads outside the project folder through a link\.$/,
+      /^Scribbler won't write notes(\/.*)?: it leads outside the project folder through a link\.$/,
     );
   };
 
@@ -41,7 +41,7 @@ suite('A section folder linked out of the project', () => {
     }
     api = await getApi();
     dir = copyFixture('metadata');
-    outside = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbles-outside-'));
+    outside = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-outside-'));
     fs.cpSync(file('notes'), outside, { recursive: true });
     fs.rmSync(file('notes'), { recursive: true, force: true });
     fs.symlinkSync(outside, file('notes'), 'dir');

@@ -29,7 +29,7 @@ suite('Scrivenings', () => {
   async function open(...ids: string[]): Promise<vscode.TextEditor> {
     const elements = ids.map(element);
     const uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
-      'scribbles.openScrivenings',
+      'scribbler.openScrivenings',
       elements[0],
       elements,
     );
@@ -90,7 +90,7 @@ suite('Scrivenings', () => {
 
   async function revert(editor: vscode.TextEditor): Promise<void> {
     await vscode.commands.executeCommand(
-      'scribbles.revertScrivenings',
+      'scribbler.revertScrivenings',
       editor.document.uri,
     );
     await waitFor(() => !editor.document.isDirty);
@@ -102,7 +102,7 @@ suite('Scrivenings', () => {
     // A byte order mark and CRLF line endings, which a save must keep.
     fs.writeFileSync(file('draft', 'the-harbour.md'), HARBOUR_DISK);
     await addFolder(dir);
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
   });
 
   suiteTeardown(async () => {
@@ -171,7 +171,7 @@ suite('Scrivenings', () => {
     assert.match(hover, /draft\/the-storm\.md/);
     assert.match(
       hover,
-      /\[Open scribble\]\(command:scribbles\.openScribbleAt\?/,
+      /\[Open scribble\]\(command:scribbler\.openScribbleAt\?/,
     );
 
     assert.deepEqual(
@@ -182,7 +182,7 @@ suite('Scrivenings', () => {
 
     // The hover's link.
     await vscode.commands.executeCommand(
-      'scribbles.openScribbleAt',
+      'scribbler.openScribbleAt',
       vscode.Uri.file(dir).toString(),
       'stor',
     );
@@ -203,7 +203,7 @@ suite('Scrivenings', () => {
       '3 scribbles.md',
     );
     await vscode.commands.executeCommand(
-      'scribbles.openScrivenings',
+      'scribbler.openScrivenings',
       element('trash'),
     );
     assert.match(lastMessage()?.text ?? '', /leaves out the Trash/);
@@ -222,7 +222,7 @@ suite('Scrivenings', () => {
         vscode.Uri.file(file('draft', 'chapter-two.md')),
       );
       let uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
-        'scribbles.openScrivenings',
+        'scribbler.openScrivenings',
       );
       assert.ok(uri, 'no Scrivenings view opened');
       assert.deepEqual(markers(), ['ch02']);
@@ -231,14 +231,14 @@ suite('Scrivenings', () => {
         vscode.Uri.file(file('scribbles.yaml')),
       );
       uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
-        'scribbles.openScrivenings',
+        'scribbler.openScrivenings',
       );
       assert.ok(uri, 'no Scrivenings view opened');
       assert.equal(path.posix.basename(uri.path), 'Draft.md');
       assert.deepEqual(markers(), ['ch01', 'harb', 'stor', 'cut1', 'ch02']);
     } finally {
       await closeAllEditors();
-      await vscode.commands.executeCommand('scribbles.outline.focus');
+      await vscode.commands.executeCommand('scribbler.outline.focus');
     }
   });
 
@@ -296,7 +296,7 @@ suite('Scrivenings', () => {
     assert.equal(await editor.document.save(), false);
     assert.match(
       lastMessage()?.text ?? '',
-      /^Scribbles saved nothing\. Line \d+: The marker for 'The Storm' was removed\./,
+      /^Scribbler saved nothing\. Line \d+: The marker for 'The Storm' was removed\./,
     );
     assert.deepEqual(lastMessage()?.actions, [
       'Show Problem',
@@ -308,7 +308,7 @@ suite('Scrivenings', () => {
     assert.match(editor.document.getText(), /<!-- scribble:stor -->/);
   });
 
-  /** The Scribbles diagnostics of a view, once they say `messages`. */
+  /** The Scribbler diagnostics of a view, once they say `messages`. */
   async function diagnostics(
     uri: vscode.Uri,
     ...messages: string[]
@@ -316,7 +316,7 @@ suite('Scrivenings', () => {
     const ours = () =>
       vscode.languages
         .getDiagnostics(uri)
-        .filter((diagnostic) => diagnostic.source === 'Scribbles');
+        .filter((diagnostic) => diagnostic.source === 'Scribbler');
     await waitFor(
       () =>
         JSON.stringify(ours().map((diagnostic) => diagnostic.message)) ===
@@ -413,7 +413,7 @@ suite('Scrivenings', () => {
       ['Revert Scrivenings'],
     );
     const command = fixes[0]?.command;
-    assert.equal(command?.command, 'scribbles.revertScrivenings');
+    assert.equal(command?.command, 'scribbler.revertScrivenings');
     assert.equal(
       (command?.arguments?.[0] as vscode.Uri | undefined)?.toString(),
       uri.toString(),
@@ -477,11 +477,11 @@ suite('Scrivenings', () => {
     await api.idle();
     // VS Code sees the view changed on disk and refuses on its own.
     assert.equal(await editor.document.save(), false);
-    // Overwrite: Scribbles refuses the conflict.
+    // Overwrite: Scribbler refuses the conflict.
     await assert.rejects(overwrite(editor));
     assert.match(
       lastMessage()?.text ?? '',
-      /^'The Storm' changed on disk since Scrivenings showed it, and you changed it here too, so Scribbles saved nothing\./,
+      /^'The Storm' changed on disk since Scrivenings showed it, and you changed it here too, so Scribbler saved nothing\./,
     );
     assert.deepEqual(lastMessage()?.actions, [
       'Compare',
@@ -528,7 +528,7 @@ suite('Scrivenings', () => {
     assert.equal(await editor.document.save(), false);
     assert.equal(
       lastMessage()?.text,
-      "Save or revert 'The Storm' first: it has unsaved changes in another editor. Scribbles saved nothing.",
+      "Save or revert 'The Storm' first: it has unsaved changes in another editor. Scribbler saved nothing.",
     );
     assert.deepEqual(snapshot(), before);
     await revert(editor);
@@ -541,18 +541,18 @@ suite('Scrivenings', () => {
     await replace(editor, 'Boats rocked', 'Boats bobbed');
     const harbour = read(file('draft', 'the-harbour.md'));
     await vscode.commands.executeCommand(
-      'scribbles.moveToTrash',
+      'scribbler.moveToTrash',
       element('cut1'),
     );
     await api.idle();
     await assert.rejects(overwrite(editor));
     assert.match(
       lastMessage()?.text ?? '',
-      /^'Cut Scene' was moved to the Trash since Scrivenings showed it, so Scribbles saved nothing\./,
+      /^'Cut Scene' was moved to the Trash since Scrivenings showed it, so Scribbler saved nothing\./,
     );
     assert.equal(read(file('draft', 'the-harbour.md')), harbour);
     await vscode.commands.executeCommand(
-      'scribbles.restoreFromTrash',
+      'scribbler.restoreFromTrash',
       element('cut1'),
     );
     await api.idle();
@@ -570,7 +570,7 @@ suite('Scrivenings', () => {
     assert.match(read(file('scribbles.yaml')), /file: the-gale\.md/);
     assert.match(read(file('draft', 'the-gale.md')), /^# The Gale\n/);
 
-    const config = vscode.workspace.getConfiguration('scribbles');
+    const config = vscode.workspace.getConfiguration('scribbler');
     await config.update(
       'autoRenameFiles',
       false,
@@ -606,7 +606,7 @@ suite('Scrivenings', () => {
     const position = chapter.document.positionAt(offset);
     chapter.selection = new vscode.Selection(position, position);
     api.prompter.queue('Gulls');
-    await vscode.commands.executeCommand('scribbles.splitAtCursor');
+    await vscode.commands.executeCommand('scribbler.splitAtCursor');
     assert.equal(api.prompter.pending(), 0);
     await api.idle();
     assert.ok(fs.existsSync(file('draft', 'gulls.md')));
@@ -617,7 +617,7 @@ suite('Scrivenings', () => {
     await api.idle();
     const before = snapshot();
     await vscode.commands.executeCommand(
-      'scribbles.undoSplitOrMerge',
+      'scribbler.undoSplitOrMerge',
       vscode.Uri.file(dir).toString(),
     );
     assert.match(
@@ -664,7 +664,7 @@ suite('Scrivenings', () => {
     const at = async (text: string, character: number) => {
       const view = await vscode.window.showTextDocument(document);
       cursorAt(view, text, character);
-      await vscode.commands.executeCommand('scribbles.openScribbleAtCursor');
+      await vscode.commands.executeCommand('scribbler.openScribbleAtCursor');
       return landed();
     };
     // Below front matter.
@@ -695,7 +695,7 @@ suite('Scrivenings', () => {
       [...document.getText().matchAll(/^<!-- scribble:\S+ -->$/gm)].length;
     assert.equal(markers(), 4);
     cursorAt(editor, 'The mast held');
-    await vscode.commands.executeCommand('scribbles.splitAtCursor');
+    await vscode.commands.executeCommand('scribbler.splitAtCursor');
     assert.equal(
       lastMessage()?.text,
       'Split in the scribble itself; Scrivenings shows it again after the split.',
@@ -709,7 +709,7 @@ suite('Scrivenings', () => {
 
     // Split in the scribble: the view reloads with the new scribble.
     api.prompter.queue('The Mast');
-    await vscode.commands.executeCommand('scribbles.splitAtCursor');
+    await vscode.commands.executeCommand('scribbler.splitAtCursor');
     await api.idle();
     await waitFor(() => markers() === 5);
     assert.match(document.getText(), /# The Mast\n\nThe mast held/);
@@ -752,7 +752,7 @@ suite('Scrivenings', () => {
     await revert(editor);
 
     // Off: the outline stays.
-    const config = vscode.workspace.getConfiguration('scribbles.outline');
+    const config = vscode.workspace.getConfiguration('scribbler.outline');
     await config.update(
       'followActiveEditor',
       false,
@@ -826,7 +826,7 @@ suite('Scrivenings', () => {
       await replace(editor, '# The Harbour', '# The Port');
       await waitFor(() => !editor.document.isDirty);
       await api.idle();
-      // Half typed, as far as Scribbles knows: no rename yet.
+      // Half typed, as far as Scribbler knows: no rename yet.
       assert.match(read(file('draft', 'the-harbour.md')), /# The Port/);
       assert.ok(!fs.existsSync(file('draft', 'the-port.md')));
     } finally {

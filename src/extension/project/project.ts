@@ -58,7 +58,7 @@ export function unsavedText(uri: vscode.Uri): string | undefined {
 export type ManifestState = 'unchanged' | 'loaded' | 'error';
 
 /**
- * One Scribbles project: a workspace folder with a `scribbles.yaml`. Holds
+ * One Scribbler project: a workspace folder with a `scribbles.yaml`. Holds
  * the last valid manifest and what was read from each scribble's file.
  */
 export class Project implements vscode.Disposable {

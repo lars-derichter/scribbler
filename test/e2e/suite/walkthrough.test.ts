@@ -19,15 +19,15 @@ interface Manifest {
 }
 
 suite('Walkthrough', () => {
-  const extension = vscode.extensions.getExtension('lars-derichter.scribbles');
+  const extension = vscode.extensions.getExtension('lars-derichter.scribbler');
   const manifest = extension?.packageJSON as Manifest;
   const walkthrough = manifest.contributes.walkthroughs?.find(
     (candidate) => candidate.id === 'gettingStarted',
   );
   const steps = walkthrough?.steps ?? [];
 
-  test('Get Started with Scribbles is contributed with 5 to 7 steps', () => {
-    assert.equal(walkthrough?.title, 'Get Started with Scribbles');
+  test('Get Started with Scribbler is contributed with 5 to 7 steps', () => {
+    assert.equal(walkthrough?.title, 'Get Started with Scribbler');
     assert.ok(steps.length >= 5 && steps.length <= 7, `${steps.length} steps`);
   });
 
@@ -50,16 +50,16 @@ suite('Walkthrough', () => {
     const events = (id: string) =>
       steps.find((step) => step.id === id)?.completionEvents ?? [];
     for (const command of [
-      'scribbles.inspector.focus',
-      'scribbles.setStatus',
-      'scribbles.setLabel',
+      'scribbler.inspector.focus',
+      'scribbler.setStatus',
+      'scribbler.setLabel',
     ]) {
       assert.ok(events('inspector').includes(`onCommand:${command}`), command);
     }
     assert.ok(
-      events('import').includes('onCommand:scribbles.importMarkdownHere'),
+      events('import').includes('onCommand:scribbler.importMarkdownHere'),
     );
-    assert.ok(events('export').includes('onCommand:scribbles.exportSelection'));
+    assert.ok(events('export').includes('onCommand:scribbler.exportSelection'));
     // onView fires whenever a view becomes visible, such as the Inspector
     // appearing with a new project: the step would tick by itself.
     assert.deepEqual(

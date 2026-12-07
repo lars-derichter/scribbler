@@ -21,38 +21,38 @@ import { parseCompositeUri } from '../composite/compositeUri';
 import { saveFirst } from './structure';
 
 export function registerSavePointCommands(services: Services): void {
-  registerCommand(services, 'scribbles.createSavePoint', (arg) =>
+  registerCommand(services, 'scribbler.createSavePoint', (arg) =>
     createSavePoint(services, arg),
   );
-  registerCommand(services, 'scribbles.undoLastSavePoint', (arg) =>
+  registerCommand(services, 'scribbler.undoLastSavePoint', (arg) =>
     undoLastSavePoint(services, arg),
   );
-  registerCommand(services, 'scribbles.restoreSavePoint', (arg) =>
+  registerCommand(services, 'scribbler.restoreSavePoint', (arg) =>
     restoreSavePoint(services, arg),
   );
-  registerCommand(services, 'scribbles.showSavePointChanges', (arg) =>
+  registerCommand(services, 'scribbler.showSavePointChanges', (arg) =>
     showSavePointChanges(services, arg),
   );
-  registerCommand(services, 'scribbles.compareWithCurrent', (arg) =>
+  registerCommand(services, 'scribbler.compareWithCurrent', (arg) =>
     compareWithCurrent(services, arg),
   );
   // The palette's way to the two commands above, which need a save point
   // from the Save Points view: a quick pick of the save points first.
-  registerCommand(services, 'scribbles.restoreToSavePoint', async (arg) => {
+  registerCommand(services, 'scribbler.restoreToSavePoint', async (arg) => {
     const element = await pickSavePoint(services, arg, {
       title: 'Restore Project to Save Point',
       placeHolder: 'Pick the save point to restore the project to',
     });
     return element && restoreSavePoint(services, element);
   });
-  registerCommand(services, 'scribbles.compareSavePoint', async (arg) => {
+  registerCommand(services, 'scribbler.compareSavePoint', async (arg) => {
     const element = await pickSavePoint(services, arg, {
       title: 'Compare Save Point with Current',
       placeHolder: 'Pick the save point to compare with the files now',
     });
     return element && compareWithCurrent(services, element);
   });
-  registerCommand(services, 'scribbles.refreshSavePoints', () => {
+  registerCommand(services, 'scribbler.refreshSavePoints', () => {
     services.git.refreshAll();
     return services.git.idle();
   });
@@ -76,7 +76,7 @@ async function pickSavePoint(
         title: 'Create Save Point…',
         run: () =>
           vscode.commands.executeCommand(
-            'scribbles.createSavePoint',
+            'scribbler.createSavePoint',
             project.key,
           ),
       },
@@ -144,7 +144,7 @@ async function openChanges(
     services.log,
     {
       projectKey: git.project.key,
-      failed: 'Scribbles could not read what changed.',
+      failed: 'Scribbler could not read what changed.',
     },
     () => git.core.changedFiles(options.from, options.to),
   );
@@ -287,7 +287,7 @@ async function undoLastSavePoint(
     services.log,
     {
       projectKey: project.key,
-      failed: 'Scribbles could not go back to the previous save point.',
+      failed: 'Scribbler could not go back to the previous save point.',
     },
     () => git.write((core) => core.undoLastSavePoint(), { files: true }),
   );
@@ -338,7 +338,7 @@ async function restoreSavePoint(
     services.log,
     {
       projectKey: project.key,
-      failed: 'Scribbles could not restore the project.',
+      failed: 'Scribbler could not restore the project.',
     },
     () => git.write((core) => core.restoreTo(sha, title), { files: true }),
   );
@@ -404,7 +404,7 @@ async function createSavePoint(
     services.log,
     {
       projectKey: project.key,
-      failed: 'Scribbles could not make the save point.',
+      failed: 'Scribbler could not make the save point.',
     },
     () => git.write((core) => core.savePoint(name, description)),
   );

@@ -137,8 +137,8 @@ Change these in **Settings** (search for "Scribbles") or in `settings.json`.
 
 | Setting                                | Default  | What it does                                                                                                        |
 | -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `scribbles.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbles outline.                                                       |
-| `scribbles.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
-| `scribbles.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
-| `scribbles.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |
-| `scribbles.git.enabled`                | `true`   | Turn on save points. When off, Scribbles runs no git command.                                                       |
+| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbles outline.                                                       |
+| `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
+| `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
+| `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |
+| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbles runs no git command.                                                       |

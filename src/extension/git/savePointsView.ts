@@ -11,7 +11,7 @@ import { findEntry, previousOf } from './entries';
 import type { GitFeature } from './gitFeature';
 import type { ProjectGit } from './projectGit';
 
-export const SAVE_POINTS_VIEW = 'scribbles.savePoints';
+export const SAVE_POINTS_VIEW = 'scribbler.savePoints';
 
 /** Word counts are worked out for this many entries per project. */
 const COUNTED_ENTRIES = 60;
@@ -37,7 +37,7 @@ function notice(
     case 'noRepo':
       return {
         text: 'No save points yet: turn them on',
-        command: 'scribbles.startTrackingHistory',
+        command: 'scribbler.startTrackingHistory',
       };
     case 'disabled':
       return { text: 'Save points are turned off in your settings' };
@@ -55,7 +55,7 @@ function notice(
         history.pending.length === 0 &&
         history.movedFrom === undefined &&
         git.state.changes === 0
-        ? { text: 'No save points yet', command: 'scribbles.createSavePoint' }
+        ? { text: 'No save points yet', command: 'scribbler.createSavePoint' }
         : undefined;
     }
   }
@@ -63,14 +63,14 @@ function notice(
 
 /** The line for a project whose earlier save points were made elsewhere. */
 export function movedText(path: string): string {
-  return `Earlier save points were made when this project was in '${path}'; Scribbles can't follow a moved project`;
+  return `Earlier save points were made when this project was in '${path}'; Scribbler can't follow a moved project`;
 }
 
 /**
  * The Save Points view: each project's history, newest first. On top,
  * "Changes since …" when there are autosaves or changes that no save point
  * holds; then the save points, with their autosaves below them, and the
- * changes made outside Scribbles, muted.
+ * changes made outside Scribbler, muted.
  */
 export class SavePointsProvider
   implements vscode.TreeDataProvider<SavePointElement>, vscode.Disposable
@@ -383,7 +383,7 @@ export class SavePointsProvider
       ].join('\n\n'),
     );
     item.command = {
-      command: 'scribbles.showSavePointChanges',
+      command: 'scribbler.showSavePointChanges',
       title: 'Show Changes',
       arguments: [element],
     };
@@ -417,7 +417,7 @@ export class SavePointsProvider
         'circle-small',
         new vscode.ThemeColor('disabledForeground'),
       );
-      item.description = ['changed outside Scribbles', when, delta]
+      item.description = ['changed outside Scribbler', when, delta]
         .filter(Boolean)
         .join(' · ');
     } else {
@@ -428,7 +428,7 @@ export class SavePointsProvider
     }
     // The tooltip is left out here: resolveTreeItem fills it in on hover.
     item.command = {
-      command: 'scribbles.showSavePointChanges',
+      command: 'scribbler.showSavePointChanges',
       title: 'Show Changes',
       arguments: [element],
     };
@@ -453,7 +453,7 @@ export class SavePointsProvider
         .join(' · '),
     );
     if (entry.kind === 'outside') {
-      lines.push('Changed outside Scribbles.');
+      lines.push('Changed outside Scribbler.');
     }
     if (entry.description) {
       lines.push(escapeMarkdown(entry.description).replace(/\n/g, '  \n'));

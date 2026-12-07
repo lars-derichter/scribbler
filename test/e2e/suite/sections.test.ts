@@ -28,7 +28,7 @@ suite('Sections', () => {
   const element = (id: string) => api.element(dir, id);
   const file = (...parts: string[]) => path.join(dir, ...parts);
   const run = (command: string, ...args: unknown[]) =>
-    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
   const lastMessage = () => api.messages.at(-1)?.text ?? '';
 
   suiteSetup(async () => {

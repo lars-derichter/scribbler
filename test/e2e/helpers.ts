@@ -38,7 +38,7 @@ export async function waitFor(
 // Extension and workspace helpers. The workspace is a .code-workspace file
 // (see .vscode-test.mjs) whose first folder is a copy of fixtures/basic.
 
-export const EXTENSION_ID = 'lars-derichter.scribbles';
+export const EXTENSION_ID = 'lars-derichter.scribbler';
 
 /** A node of the outline as the test API returns it. */
 export interface OutlineNode {
@@ -236,7 +236,7 @@ export function golden(name: string): string {
 
 /** Copies a fixture to a new temp folder named after it; returns the path. */
 export function copyFixture(name: string): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbles-test-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-test-'));
   const target = path.join(root, name);
   fs.cpSync(path.join(FIXTURES, name), target, { recursive: true });
   return target;
@@ -244,7 +244,7 @@ export function copyFixture(name: string): string {
 
 /** A new, empty temp folder called `name`. */
 export function emptyFolder(name: string): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbles-test-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-test-'));
   const target = path.join(root, name);
   fs.mkdirSync(target);
   return target;

@@ -22,10 +22,10 @@ import { registerCommand, type Services } from '../services';
 import { readyGit } from './gitCommands';
 
 export function registerVersionCommands(services: Services): void {
-  registerCommand(services, 'scribbles.showEarlierVersions', (arg, args) =>
+  registerCommand(services, 'scribbler.showEarlierVersions', (arg, args) =>
     showEarlierVersions(services, arg, args),
   );
-  registerCommand(services, 'scribbles.restoreThisVersion', () =>
+  registerCommand(services, 'scribbler.restoreThisVersion', () =>
     restoreThisVersion(services),
   );
 }
@@ -87,7 +87,7 @@ async function showEarlierVersions(
   }
   const versions = await withGitErrors(
     services.log,
-    { failed: 'Scribbles could not read the earlier versions.' },
+    { failed: 'Scribbler could not read the earlier versions.' },
     () =>
       git.core.scribbleVersions(
         nodeId,
@@ -172,7 +172,7 @@ async function restoreThisVersion(services: Services): Promise<void> {
   const git = await readyGit(services, project);
   const version = await withGitErrors(
     services.log,
-    { failed: 'Scribbles could not read that version.' },
+    { failed: 'Scribbler could not read that version.' },
     () => git.core.fileAt(ref.sha, ref.path),
   );
   if (!version) {
@@ -180,7 +180,7 @@ async function restoreThisVersion(services: Services): Promise<void> {
   }
   if (!version.utf8) {
     throw new UserError(
-      "That version is not UTF-8 text, so Scribbles won't put it back.",
+      "That version is not UTF-8 text, so Scribbler won't put it back.",
     );
   }
   const text = version.text;

@@ -4,7 +4,7 @@ import { unknownIds } from '../../core/metadata';
 import { MANIFEST_FILE } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 
-const SOURCE = 'Scribbles';
+const SOURCE = 'Scribbler';
 const CODES = { status: 'unknown-status', label: 'unknown-label' } as const;
 
 /**
@@ -13,7 +13,7 @@ const CODES = { status: 'unknown-status', label: 'unknown-label' } as const;
  */
 export class MetaDiagnostics implements vscode.Disposable {
   private readonly collection =
-    vscode.languages.createDiagnosticCollection('scribbles-metadata');
+    vscode.languages.createDiagnosticCollection('scribbler-metadata');
   private readonly subscription: vscode.Disposable;
   /** What each file's warnings were made from, by uri. */
   private readonly inputs = new Map<string, string>();
@@ -123,7 +123,7 @@ export class MetaCodeActions implements vscode.CodeActionProvider {
         add.diagnostics = [diagnostic];
         add.isPreferred = true;
         add.command = {
-          command: 'scribbles.addMetaId',
+          command: 'scribbler.addMetaId',
           title: add.title,
           arguments: [project.key, key, id],
         };
@@ -135,7 +135,7 @@ export class MetaCodeActions implements vscode.CodeActionProvider {
       );
       remove.diagnostics = [diagnostic];
       remove.command = {
-        command: 'scribbles.removeMetaKey',
+        command: 'scribbler.removeMetaKey',
         title: remove.title,
         arguments: [document.uri, key],
       };

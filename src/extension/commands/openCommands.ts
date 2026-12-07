@@ -17,7 +17,7 @@ export function registerOpenCommands(
   // Run by a click on a scribble. A single click opens a preview editor (if
   // previews are on), a double click keeps the editor open, like the
   // Explorer.
-  registerCommand(services, 'scribbles.openScribble', async (arg) => {
+  registerCommand(services, 'scribbler.openScribble', async (arg) => {
     const [element] = outline.scribbleTargets(arg);
     if (!element) {
       return;
@@ -29,7 +29,7 @@ export function registerOpenCommands(
     }
   });
 
-  registerCommand(services, 'scribbles.revealInOutline', async (arg) => {
+  registerCommand(services, 'scribbler.revealInOutline', async (arg) => {
     const uri =
       arg instanceof vscode.Uri
         ? arg
@@ -38,7 +38,7 @@ export function registerOpenCommands(
     const scribble = uri && project?.findByUri(uri);
     if (!project || !scribble) {
       throw new UserError(
-        'This file is not a scribble in a Scribbles project.',
+        'This file is not a scribble in a Scribbler project.',
       );
     }
     await outline.select(project, scribble.id, { reveal: true });
@@ -52,18 +52,18 @@ export function registerOpenCommands(
     const { isScribble, inTrash } = activeEditorFlags(manager);
     void vscode.commands.executeCommand(
       'setContext',
-      'scribbles.activeEditorIsScribble',
+      'scribbler.activeEditorIsScribble',
       isScribble,
     );
     // For palette commands that work on trashed scribbles only (Restore,
     // Delete Permanently) or never on them (Move to Trash, New Child).
     void vscode.commands.executeCommand(
       'setContext',
-      'scribbles.activeEditorInTrash',
+      'scribbler.activeEditorInTrash',
       inTrash,
     );
   };
-  // Every scribble file, for `resource in scribbles.scribbleFiles`: menus
+  // Every scribble file, for `resource in scribbler.scribbleFiles`: menus
   // of an editor tab that may not be the active editor.
   let publishedFiles = '';
   const updateScribbleFiles = () => {
@@ -81,7 +81,7 @@ export function registerOpenCommands(
     publishedFiles = signature;
     void vscode.commands.executeCommand(
       'setContext',
-      'scribbles.scribbleFiles',
+      'scribbler.scribbleFiles',
       files,
     );
   };
@@ -114,8 +114,8 @@ export function registerOpenCommands(
 }
 
 /**
- * What the active editor holds, for the `scribbles.activeEditorIsScribble`
- * and `scribbles.activeEditorInTrash` context keys.
+ * What the active editor holds, for the `scribbler.activeEditorIsScribble`
+ * and `scribbler.activeEditorInTrash` context keys.
  */
 export function activeEditorFlags(manager: ProjectManager): {
   isScribble: boolean;
@@ -207,7 +207,7 @@ async function followEditor(
   pendingFollow = undefined;
   const { manager, outline } = services;
   const enabled = vscode.workspace
-    .getConfiguration('scribbles.outline')
+    .getConfiguration('scribbler.outline')
     .get<boolean>('followActiveEditor', true);
   if (!enabled || !editor || !outline.treeView.visible) {
     return;
@@ -261,18 +261,18 @@ export async function openScribble(
   }
   if (!scribble.exists) {
     throw new UserError(
-      `The file ${scribble.fileName} of this scribble is missing. It may have been renamed, moved or deleted outside Scribbles.`,
+      `The file ${scribble.fileName} of this scribble is missing. It may have been renamed, moved or deleted outside Scribbler.`,
       [
         {
           title: 'Locate File…',
           run: () =>
-            vscode.commands.executeCommand('scribbles.locateFile', element),
+            vscode.commands.executeCommand('scribbler.locateFile', element),
         },
         {
           title: 'Remove from Outline',
           run: () =>
             vscode.commands.executeCommand(
-              'scribbles.removeFromOutline',
+              'scribbler.removeFromOutline',
               element,
             ),
         },

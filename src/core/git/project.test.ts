@@ -351,7 +351,7 @@ describe('save points', () => {
     }
   });
 
-  it('does not replace autosaves across a commit made outside Scribbles', async () => {
+  it('does not replace autosaves across a commit made outside Scribbler', async () => {
     const project = await novelInCode();
     writeFileSync(book('draft/one.md'), 'a\n');
     await project.autosave();
@@ -455,7 +455,7 @@ describe('save points', () => {
     const racing: GitRunner = async (args, options) => {
       if (sneak && args[0] === 'update-ref') {
         sneak = false;
-        // Another program commits just before Scribbles swaps.
+        // Another program commits just before Scribbler swaps.
         const sneaky = git(
           root,
           'commit-tree',

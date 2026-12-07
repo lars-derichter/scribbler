@@ -17,13 +17,13 @@ import { MANIFEST_FILE } from '../project/project';
 import { registerCommand, type Services } from '../services';
 
 export function registerProjectCommands(services: Services): void {
-  registerCommand(services, 'scribbles.createProject', (arg) =>
+  registerCommand(services, 'scribbler.createProject', (arg) =>
     createProject(services, arg instanceof vscode.Uri ? arg : undefined),
   );
 }
 
 /**
- * Turns a workspace folder into a Scribbles project: writes the manifest,
+ * Turns a workspace folder into a Scribbler project: writes the manifest,
  * creates the section folders and a first scribble, and opens it.
  */
 async function createProject(
@@ -59,7 +59,7 @@ export async function folderForNewProject(
 ): Promise<vscode.WorkspaceFolder | undefined> {
   const folders = vscode.workspace.workspaceFolders ?? [];
   if (folders.length === 0) {
-    throw new UserError('Open a folder to create a Scribbles project in.', [
+    throw new UserError('Open a folder to create a Scribbler project in.', [
       {
         title: 'Open Folder',
         run: () => vscode.commands.executeCommand('vscode.openFolder'),
@@ -75,19 +75,19 @@ export async function folderForNewProject(
   } else if (free.length > 1) {
     folder = await services.prompter.pickFolder(
       free,
-      'Pick the folder for the new Scribbles project',
+      'Pick the folder for the new Scribbler project',
     );
     if (!folder) {
       return undefined;
     }
   }
   if (!folder) {
-    showInfo('Every workspace folder already has a Scribbles project.');
+    showInfo('Every workspace folder already has a Scribbler project.');
     return undefined;
   }
   if (await exists(vscode.Uri.joinPath(folder.uri, MANIFEST_FILE))) {
     throw new UserError(
-      `${folder.name} already has a Scribbles project (${MANIFEST_FILE}).`,
+      `${folder.name} already has a Scribbler project (${MANIFEST_FILE}).`,
     );
   }
   return folder;
@@ -106,7 +106,7 @@ export function askProjectTitle(
   folder: vscode.WorkspaceFolder,
 ): Promise<string | undefined> {
   return services.prompter.input({
-    title: 'Create Scribbles Project',
+    title: 'Create Scribbler Project',
     prompt: 'Title of the project',
     placeHolder: 'My Novel',
     value: folder.name,

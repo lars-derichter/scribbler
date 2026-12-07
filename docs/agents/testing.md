@@ -65,7 +65,7 @@ the e2e tsconfig does not include `src/`. Change both together.
 - `element(folder, id)` and `unlistedFile(folder, sectionId, file)`: tree
   elements to pass to commands, as a context menu would.
 - `selection()`, `select(folder, id)` and `selectionFlags()`: the view's
-  selection and the facts behind the `scribbles.selection.*` context keys.
+  selection and the facts behind the `scribbler.selection.*` context keys.
   `executeCommand` ignores `when` clauses, so test those flags directly.
 - `drop(target, sources)`: a drag and drop through the view's controller;
   sources are outline elements or file URIs (as from the Explorer).
@@ -75,7 +75,7 @@ the e2e tsconfig does not include `src/`. Change both together.
   `inspector.post(message)` handles a message as if the webview sent it (see
   `src/core/inspectorProtocol.ts`), checks included; `inspector.dropped()` lists
   why refused messages were dropped; `inspector.resolved()` says whether VS Code
-  created the webview (run `scribbles.inspector.focus` first).
+  created the webview (run `scribbler.inspector.focus` first).
 - `select(folder, id)` selects a section too; `list.expandSelectionDown` then
   extends the selection, for multi-select tests.
 - `idle()`: waits until queued loads, reloads and save handling have finished.

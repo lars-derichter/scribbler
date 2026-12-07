@@ -55,9 +55,9 @@ export const readLimits: { current: typeof IMPORT_LIMITS } = {
   current: IMPORT_LIMITS,
 };
 
-const NOT_FOLLOWED = 'a link; Scribbles does not follow links';
-const ANOTHER_PROJECT = `another Scribbles project (it has its own ${MANIFEST_FILE})`;
-const UNCHANGED = 'Scribbles changed nothing.';
+const NOT_FOLLOWED = 'a link; Scribbler does not follow links';
+const ANOTHER_PROJECT = `another Scribbler project (it has its own ${MANIFEST_FILE})`;
+const UNCHANGED = 'Scribbler changed nothing.';
 
 /**
  * Reads the picked files and folders. Folders in `exclude` (the project's
@@ -157,7 +157,7 @@ class Reader {
       folder = vscode.Uri.joinPath(folder, '..');
       if (await exists(vscode.Uri.joinPath(folder, MANIFEST_FILE))) {
         throw new UserError(
-          `${displaySafe(name)} is inside another Scribbles project (${displaySafe(vscode.workspace.asRelativePath(folder, false))} has its own ${MANIFEST_FILE}). Scribbles doesn't import from one project into another; ${UNCHANGED}`,
+          `${displaySafe(name)} is inside another Scribbler project (${displaySafe(vscode.workspace.asRelativePath(folder, false))} has its own ${MANIFEST_FILE}). Scribbler doesn't import from one project into another; ${UNCHANGED}`,
         );
       }
     }
@@ -229,14 +229,14 @@ class Reader {
         (await relate(uri, this.ownRoot)) === 'same';
       if (depth === 0 && !own) {
         throw new UserError(
-          `${displaySafe(entry.name)} is another Scribbles project (it has its own ${MANIFEST_FILE}). Scribbles doesn't import one project into another; ${UNCHANGED}`,
+          `${displaySafe(entry.name)} is another Scribbler project (it has its own ${MANIFEST_FILE}). Scribbler doesn't import one project into another; ${UNCHANGED}`,
         );
       }
       if (depth > 0) {
         return {
           ...entry,
           skipped: own
-            ? 'the folder of this Scribbles project'
+            ? 'the folder of this Scribbler project'
             : ANOTHER_PROJECT,
         };
       }

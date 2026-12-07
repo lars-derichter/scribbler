@@ -31,7 +31,7 @@ suite('Save points: the Save Points view', () => {
     dir = copyFixture('basic');
     await addFolder(dir);
     await vscode.commands.executeCommand(
-      'scribbles.startTrackingHistory',
+      'scribbler.startTrackingHistory',
       key(),
     );
     await api.idle();
@@ -39,7 +39,7 @@ suite('Save points: the Save Points view', () => {
     append('draft/calm.md', 'Alpha beta gamma.\n');
     await api.idle();
     api.prompter.queue('More calm', 'Three words more.');
-    await vscode.commands.executeCommand('scribbles.createSavePoint', key());
+    await vscode.commands.executeCommand('scribbler.createSavePoint', key());
     // A change made with git itself: two words in the notes.
     append('notes/characters.md', 'Delta epsilon.\n');
     git(dir, 'commit', '-q', '-am', 'Tidy notes');
@@ -66,7 +66,7 @@ suite('Save points: the Save Points view', () => {
       items.map((item) => [item.label, item.description]),
       [
         ["Changes since 'More calm'", '1 autosave · +5 words'],
-        ['Tidy notes', 'changed outside Scribbles · just now · +2 words'],
+        ['Tidy notes', 'changed outside Scribbler · just now · +2 words'],
         ['More calm', 'just now · +3 words'],
         ['Start', items[3]?.description],
       ],
@@ -88,7 +88,7 @@ suite('Save points: the Save Points view', () => {
   });
 
   test('a click shows what a save point changed since the one before', async () => {
-    await vscode.commands.executeCommand('scribbles.showSavePointChanges', {
+    await vscode.commands.executeCommand('scribbler.showSavePointChanges', {
       projectKey: key(),
       kind: 'entry',
       sha: sha('More calm'),
@@ -111,7 +111,7 @@ suite('Save points: the Save Points view', () => {
   });
 
   test("'Changes since' compares the last save point with the files now", async () => {
-    await vscode.commands.executeCommand('scribbles.showSavePointChanges', {
+    await vscode.commands.executeCommand('scribbler.showSavePointChanges', {
       projectKey: key(),
       kind: 'changes',
     });
@@ -130,7 +130,7 @@ suite('Save points: the Save Points view', () => {
   });
 
   test('Compare with Current shows every file that differs from a save point', async () => {
-    await vscode.commands.executeCommand('scribbles.compareWithCurrent', {
+    await vscode.commands.executeCommand('scribbler.compareWithCurrent', {
       projectKey: key(),
       kind: 'entry',
       sha: sha('Start'),
@@ -149,7 +149,7 @@ suite('Save points: the Save Points view', () => {
 
   test('from the palette, Compare Save Point with Current picks one first', async () => {
     api.prompter.queue(sha('Start'));
-    await vscode.commands.executeCommand('scribbles.compareSavePoint', key());
+    await vscode.commands.executeCommand('scribbler.compareSavePoint', key());
     assert.equal(api.prompter.pending(), 0);
     assert.deepEqual(
       api.prompter.picks.at(-1)?.choices.map((choice) => choice.label),
@@ -196,7 +196,7 @@ suite('Save points: a project that moved inside its repository', () => {
       )?.children ?? all;
     assert.equal(
       items.at(-1)?.label,
-      "Earlier save points were made when this project was in 'book'; Scribbles can't follow a moved project",
+      "Earlier save points were made when this project was in 'book'; Scribbler can't follow a moved project",
     );
   });
 });

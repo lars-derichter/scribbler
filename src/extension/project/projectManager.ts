@@ -8,7 +8,7 @@ import { MANIFEST_FILE, type ManifestState, Project } from './project';
 const TYPING_DELAY_MS = 300;
 
 /**
- * Finds the Scribbles projects in the workspace (one per workspace folder
+ * Finds the Scribbler projects in the workspace (one per workspace folder
  * with a `scribbles.yaml`), loads them and reports manifest problems.
  */
 export class ProjectManager implements vscode.Disposable {
@@ -27,7 +27,7 @@ export class ProjectManager implements vscode.Disposable {
    */
   readonly onDidChangeWords = this.wordsEmitter.event;
   private readonly diagnostics =
-    vscode.languages.createDiagnosticCollection('scribbles');
+    vscode.languages.createDiagnosticCollection('scribbler');
   private readonly disposables: vscode.Disposable[] = [];
   /** Last error signature reported per project, so each problem shows once. */
   private readonly reported = new Map<string, string>();
@@ -412,7 +412,7 @@ export class ProjectManager implements vscode.Disposable {
           error.message,
           vscode.DiagnosticSeverity.Error,
         );
-        diagnostic.source = 'Scribbles';
+        diagnostic.source = 'Scribbler';
         return diagnostic;
       }),
     );
@@ -446,7 +446,7 @@ export class ProjectManager implements vscode.Disposable {
   private updateContext(): void {
     void vscode.commands.executeCommand(
       'setContext',
-      'scribbles.hasProject',
+      'scribbler.hasProject',
       this.projects.size > 0,
     );
   }

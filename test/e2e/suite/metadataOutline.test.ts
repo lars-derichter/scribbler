@@ -27,13 +27,13 @@ suite('Metadata in the outline', () => {
   const warnings = (relative: string) =>
     vscode.languages
       .getDiagnostics(vscode.Uri.file(file(relative)))
-      .filter((diagnostic) => diagnostic.source === 'Scribbles');
+      .filter((diagnostic) => diagnostic.source === 'Scribbler');
   const runAction = async (action: vscode.CodeAction | undefined) => {
     assert.ok(action?.command);
     const args: unknown[] = action.command.arguments ?? [];
     await vscode.commands.executeCommand(action.command.command, ...args);
   };
-  /** The quick fixes offered for the first Scribbles warning in a file. */
+  /** The quick fixes offered for the first Scribbler warning in a file. */
   const quickFixes = async (relative: string) => {
     const uri = vscode.Uri.file(file(relative));
     const [warning] = warnings(relative);

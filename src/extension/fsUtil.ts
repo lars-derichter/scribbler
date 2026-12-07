@@ -17,7 +17,7 @@ export async function readText(uri: vscode.Uri): Promise<string> {
 }
 
 /**
- * The text of a file Scribbles is about to rewrite, with its byte order mark
+ * The text of a file Scribbler is about to rewrite, with its byte order mark
  * split off (write `bom + text` back). A file that is not UTF-8 is refused:
  * rewriting it would replace its non-UTF-8 bytes.
  */
@@ -25,7 +25,7 @@ export async function readTextToRewrite(uri: vscode.Uri): Promise<Utf8Text> {
   const result = decodeUtf8(await vscode.workspace.fs.readFile(uri));
   if (!result) {
     throw new UserError(
-      `${baseName(uri)} is not UTF-8; Scribbles won't rewrite it. Convert it to UTF-8 first.`,
+      `${baseName(uri)} is not UTF-8; Scribbler won't rewrite it. Convert it to UTF-8 first.`,
       [{ title: 'Open File', run: () => openFile(uri) }],
     );
   }
@@ -86,7 +86,7 @@ export async function readForCopy(uri: vscode.Uri): Promise<Uint8Array> {
   );
   if (dirty) {
     throw new UserError(
-      `${baseName(uri)} has unsaved changes. Save it, then try again; Scribbles changed nothing.`,
+      `${baseName(uri)} has unsaved changes. Save it, then try again; Scribbler changed nothing.`,
       [saveAction([uri])],
     );
   }
@@ -95,7 +95,7 @@ export async function readForCopy(uri: vscode.Uri): Promise<Uint8Array> {
 
 /** True for the temporary files `writeTextAtomic` leaves while it writes. */
 export function isTempFile(name: string): boolean {
-  return /^\..+\.scribbles-tmp$/.test(name);
+  return /^\..+\.scribbler-tmp$/.test(name);
 }
 
 /**
@@ -127,7 +127,7 @@ export async function writeTextAtomic(
   const temp = vscode.Uri.joinPath(
     uri,
     '..',
-    `.${name}.${random}.scribbles-tmp`,
+    `.${name}.${random}.scribbler-tmp`,
   );
   try {
     await vscode.workspace.fs.writeFile(temp, encoder.encode(text));
@@ -267,7 +267,7 @@ export async function assertInsideProject(
   const probe = itself ? vscode.Uri.joinPath(target, 'child') : target;
   if (!(await isInsideReally(probe, root))) {
     throw new UserError(
-      `Scribbles won't write ${vscode.workspace.asRelativePath(target, false)}: it leads outside the project folder through a link.`,
+      `Scribbler won't write ${vscode.workspace.asRelativePath(target, false)}: it leads outside the project folder through a link.`,
       [],
       'error',
     );

@@ -19,7 +19,7 @@ import type { InspectorView } from './inspector/inspectorView';
 import type { Project } from './project/project';
 import type { ProjectManager } from './project/projectManager';
 
-const SESSION_KEY = 'scribbles.sessions';
+const SESSION_KEY = 'scribbler.sessions';
 
 /**
  * Session words per project: the net words added today. The day's
@@ -72,7 +72,7 @@ const COMPOSITE_COUNT_DELAY_MS = 300;
  */
 export class WordCountStatusBar implements vscode.Disposable {
   readonly item = vscode.window.createStatusBarItem(
-    'scribbles.wordCount',
+    'scribbler.wordCount',
     vscode.StatusBarAlignment.Right,
     100,
   );
@@ -86,8 +86,8 @@ export class WordCountStatusBar implements vscode.Disposable {
     private readonly sessions: SessionTracker,
     inspector: InspectorView,
   ) {
-    this.item.name = 'Scribbles Word Count';
-    this.item.command = 'scribbles.inspector.focus';
+    this.item.name = 'Scribbler Word Count';
+    this.item.command = 'scribbler.inspector.focus';
     this.disposables.push(
       this.item,
       manager.onDidChange((project) => {
@@ -118,7 +118,7 @@ export class WordCountStatusBar implements vscode.Disposable {
         }
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
-        if (event.affectsConfiguration('scribbles.statusBar.enabled')) {
+        if (event.affectsConfiguration('scribbler.statusBar.enabled')) {
           this.update();
         }
       }),
@@ -194,7 +194,7 @@ export class WordCountStatusBar implements vscode.Disposable {
   update(): void {
     clearTimeout(this.timer);
     const enabled = vscode.workspace
-      .getConfiguration('scribbles.statusBar')
+      .getConfiguration('scribbler.statusBar')
       .get<boolean>('enabled', true);
     const counted = this.counted();
     const project = counted?.project;

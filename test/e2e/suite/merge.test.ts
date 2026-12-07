@@ -41,7 +41,7 @@ suite('Merge', () => {
   /** Runs Merge Scribbles as the context menu would, on these elements. */
   const merge = (...elements: unknown[]) =>
     vscode.commands.executeCommand(
-      'scribbles.mergeScribbles',
+      'scribbler.mergeScribbles',
       elements[0],
       elements,
     );
@@ -53,7 +53,7 @@ suite('Merge', () => {
     other = copyFixture('basic');
     await addFolder(dir);
     await addFolder(other);
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
   });
 
   suiteTeardown(async () => {
@@ -87,7 +87,7 @@ suite('Merge', () => {
     fs.rmSync(file('draft', 'loose.md'));
 
     await vscode.commands.executeCommand(
-      'scribbles.moveToTrash',
+      'scribbler.moveToTrash',
       element('char'),
     );
     await merge(element('calm'), element('char'));
@@ -96,7 +96,7 @@ suite('Merge', () => {
       "'Characters' is in the Trash. Scribbles in the Trash cannot be merged; restore it first.",
     );
     await vscode.commands.executeCommand(
-      'scribbles.restoreFromTrash',
+      'scribbler.restoreFromTrash',
       element('char'),
     );
     assert.equal(read(file('scribbles.yaml')), manifest);
@@ -186,14 +186,14 @@ suite('Merge', () => {
     await vscode.commands.executeCommand('workbench.action.closeSidebar');
     try {
       await waitFor(() => !api.selectionFlags().multipleScribbles);
-      await vscode.commands.executeCommand('scribbles.mergeScribbles');
+      await vscode.commands.executeCommand('scribbler.mergeScribbles');
       assert.equal(
         lastMessage()?.text,
         'The Outline view is closed. Open it and select the scribbles to merge there.',
       );
       assert.equal(shape(section('draft')), before);
     } finally {
-      await vscode.commands.executeCommand('scribbles.outline.focus');
+      await vscode.commands.executeCommand('scribbler.outline.focus');
     }
     await waitFor(() => api.outlineVisible());
     // VS Code may drop the selection while it renders the view again (it
@@ -209,7 +209,7 @@ suite('Merge', () => {
   });
 
   test('selecting a new scribble afterwards never reopens a hidden view', async () => {
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
     await waitFor(() => api.outlineVisible());
     // The view does not know the scribble yet, as right after a split: the
     // select retries until it shows up.
@@ -228,7 +228,7 @@ suite('Merge', () => {
     await waitFor(() => section('draft').some((node) => node.id === 'late'));
     await pending;
     assert.equal(api.outlineVisible(), false);
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
   });
 
   test('Merge Scribbles names the target by the title it just saved', async () => {

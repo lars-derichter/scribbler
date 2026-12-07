@@ -194,13 +194,13 @@ export class UndoStore {
         }
         if (unsaved.size > 0) {
           throw new UserError(
-            `Cannot undo ${what}: ${list([...unsaved])} ${unsaved.size === 1 ? 'has' : 'have'} unsaved changes. Save or revert ${unsaved.size === 1 ? 'it' : 'them'}, then undo again; Scribbles changed nothing.`,
+            `Cannot undo ${what}: ${list([...unsaved])} ${unsaved.size === 1 ? 'has' : 'have'} unsaved changes. Save or revert ${unsaved.size === 1 ? 'it' : 'them'}, then undo again; Scribbler changed nothing.`,
             [saveAction(unsavedUris)],
           );
         }
         if (changed.size > 0) {
           throw new UserError(
-            `Cannot undo ${what}: ${list([...changed])} changed since. Scribbles changed nothing; undo those changes by hand if you need the old text back.`,
+            `Cannot undo ${what}: ${list([...changed])} changed since. Scribbler changed nothing; undo those changes by hand if you need the old text back.`,
           );
         }
 

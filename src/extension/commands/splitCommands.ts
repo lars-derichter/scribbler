@@ -35,17 +35,17 @@ import { registerCommand, type Services } from '../services';
 import { offerUndo, plural, saveFirst, selectQuietly } from './structure';
 
 export function registerSplitCommands(services: Services): void {
-  registerCommand(services, 'scribbles.splitAtCursor', async () => {
+  registerCommand(services, 'scribbler.splitAtCursor', async () => {
     if (!(await splitInScrivenings())) {
       await splitAtCursor(services);
     }
   });
-  registerCommand(services, 'scribbles.splitWithSelectionAsTitle', async () => {
+  registerCommand(services, 'scribbler.splitWithSelectionAsTitle', async () => {
     if (!(await splitInScrivenings())) {
       await splitWithSelectionAsTitle(services);
     }
   });
-  registerCommand(services, 'scribbles.splitByHeadings', async (arg, args) => {
+  registerCommand(services, 'scribbler.splitByHeadings', async (arg, args) => {
     const inView =
       arg instanceof vscode.Uri ? isComposite(arg) : arg === undefined;
     if (!(inView && (await splitInScrivenings()))) {
@@ -66,7 +66,7 @@ async function splitInScrivenings(): Promise<boolean> {
   }
   const opened = await vscode.commands.executeCommand<
     vscode.TextEditor | undefined
-  >('scribbles.openScribbleAtCursor');
+  >('scribbler.openScribbleAtCursor');
   if (opened) {
     showInfo(
       'Split in the scribble itself; Scrivenings shows it again after the split.',
@@ -129,7 +129,7 @@ async function textOnDisk(
   }
   if (!sameIgnoringEol(text, shown)) {
     throw new UserError(
-      `The text of '${scribble.title}' in the editor differs from the file on disk. Save it, then split again; Scribbles changed nothing.`,
+      `The text of '${scribble.title}' in the editor differs from the file on disk. Save it, then split again; Scribbler changed nothing.`,
       [saveAction([scribble.uri])],
     );
   }
@@ -171,14 +171,14 @@ async function applySplit(
       const section = location && findSection(sections, location.sectionId);
       if (!location || !section || section.kind === 'trash') {
         throw new UserError(
-          `'${input.title}' is no longer in the outline, so Scribbles changed nothing.`,
+          `'${input.title}' is no longer in the outline, so Scribbler changed nothing.`,
         );
       }
       const uri = project.fileUri(section, location.node.file);
       const { text, bom } = await readTextToRewrite(uri);
       if (text !== input.expected) {
         throw new UserError(
-          `${location.node.file} changed on disk in the meantime. Try again; Scribbles changed nothing.`,
+          `${location.node.file} changed on disk in the meantime. Try again; Scribbler changed nothing.`,
         );
       }
       const taken = takenNames(state, section);

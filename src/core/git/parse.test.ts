@@ -211,7 +211,7 @@ describe('isAutosave', () => {
     autosave: ['book'],
   });
 
-  it('accepts exactly the message Scribbles writes', () => {
+  it('accepts exactly the message Scribbler writes', () => {
     expect(
       isAutosave(commit('Autosave', 'Scribbles-Autosave: book\n'), 'book'),
     ).toBe(true);

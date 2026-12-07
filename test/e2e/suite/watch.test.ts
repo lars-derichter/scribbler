@@ -38,7 +38,7 @@ suite('Watching files', () => {
   const element = (id: string) => api.element(dir, id);
   const file = (...parts: string[]) => path.join(dir, ...parts);
   const run = (command: string, ...args: unknown[]) =>
-    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
   /** The outline nodes of this project (the second top-level node). */
   const tree = async (): Promise<OutlineNode[]> => {
     const root = await api.outline();
@@ -108,7 +108,7 @@ suite('Watching files', () => {
     assert.match(missing?.tooltip ?? '', /is missing/);
 
     const elsewhere = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'scribbles-locate-'),
+      path.join(os.tmpdir(), 'scribbler-locate-'),
     );
     fs.writeFileSync(path.join(elsewhere, 'found.md'), '# Found\n');
     api.prompter.queue(vscode.Uri.file(path.join(elsewhere, 'found.md')));
@@ -160,7 +160,7 @@ suite('Watching files', () => {
     const diagnostics = vscode.languages.getDiagnostics(manifestUri);
     assert.ok(diagnostics.length > 0);
     assert.ok(
-      diagnostics.every((diagnostic) => diagnostic.source === 'Scribbles'),
+      diagnostics.every((diagnostic) => diagnostic.source === 'Scribbler'),
     );
     assert.match(
       api.messages.at(-1)?.text ?? '',
@@ -168,7 +168,7 @@ suite('Watching files', () => {
     );
     const [first] = await tree();
     assert.equal(first?.kind, 'error');
-    assert.equal(first?.command, 'scribbles.openManifest');
+    assert.equal(first?.command, 'scribbler.openManifest');
 
     await run('openManifest', element('draft'));
     const editor = vscode.window.activeTextEditor;

@@ -10,10 +10,10 @@ import { gitProject, readyGit } from './gitCommands';
 import { unsavedInProject } from './savePointCommands';
 
 /** Where the answer to "send the whole repository?" is kept. */
-const SEND_APPROVED = 'scribbles.git.sendWholeRepository';
+const SEND_APPROVED = 'scribbler.git.sendWholeRepository';
 
 export function registerRemoteCommands(services: Services): void {
-  registerCommand(services, 'scribbles.getLatestChanges', async (arg) => {
+  registerCommand(services, 'scribbler.getLatestChanges', async (arg) => {
     const project = await gitProject(services, arg);
     const git = await readyGit(services, project);
     await getLatestChanges(services, project, git, { onOpen: false });
@@ -85,7 +85,7 @@ async function network<T>(
     if (error instanceof GitSpawnError && error.reason === 'timeout') {
       services.log.warn(error.message);
       throw new UserError(
-        `${capitalize(remote)} took too long to answer, so Scribbles stopped waiting. Nothing changed.`,
+        `${capitalize(remote)} took too long to answer, so Scribbler stopped waiting. Nothing changed.`,
         [showOutputAction(services.log)],
       );
     }
@@ -99,7 +99,7 @@ async function sendSavePoints(
   project: Project,
   git: ProjectGit,
 ): Promise<void> {
-  const failed = 'Scribbles could not send the save point.';
+  const failed = 'Scribbler could not send the save point.';
   const upstream = await withGitErrors(
     services.log,
     { projectKey: project.key, failed },
@@ -117,7 +117,7 @@ async function sendSavePoints(
     if (!services.context.workspaceState.get<boolean>(key)) {
       const approved = await services.prompter.confirm({
         message: `Send the save points of ${project.title} to ${remote}?`,
-        detail: `${project.title} is part of a larger repository. Sending a save point sends that repository's whole history up to it, including changes outside the project folder that were made with git. Scribbles asks this once in this workspace.`,
+        detail: `${project.title} is part of a larger repository. Sending a save point sends that repository's whole history up to it, including changes outside the project folder that were made with git. Scribbler asks this once in this workspace.`,
         action: 'Send Save Points',
       });
       if (!approved) {
@@ -160,7 +160,7 @@ async function getLatestChanges(
   git: ProjectGit,
   { onOpen }: { onOpen: boolean },
 ): Promise<void> {
-  const failed = 'Scribbles could not get the latest changes.';
+  const failed = 'Scribbler could not get the latest changes.';
   const upstream = await withGitErrors(
     services.log,
     { projectKey: project.key, failed },
@@ -223,13 +223,13 @@ async function getLatestChanges(
         `${project.title}: this computer and ${remote} both have changes the other lacks; nothing changed.`,
       );
       throw new UserError(
-        `This computer and ${remote} both have save points that the other doesn't have, so Scribbles changed nothing. Combining them takes git itself: see 'Working on two computers' in the Scribbles documentation.`,
+        `This computer and ${remote} both have save points that the other doesn't have, so Scribbler changed nothing. Combining them takes git itself: see 'Working on two computers' in the Scribbler documentation.`,
         output,
       );
     case 'blocked':
       services.log.warn(result.detail);
       throw new UserError(
-        `Changes on this computer that are not in a save point yet are in the way of the latest changes from ${remote}, so Scribbles changed nothing.`,
+        `Changes on this computer that are not in a save point yet are in the way of the latest changes from ${remote}, so Scribbler changed nothing.`,
         output,
       );
     case 'outside':
@@ -237,7 +237,7 @@ async function getLatestChanges(
         `${project.title}: the latest changes from ${remote} also change ${result.paths.join(', ')}.`,
       );
       throw new UserError(
-        `The latest changes from ${remote} also change files outside the project folder, and Scribbles only changes the project folder, so it changed nothing. Get them with git itself.`,
+        `The latest changes from ${remote} also change files outside the project folder, and Scribbler only changes the project folder, so it changed nothing. Get them with git itself.`,
         output,
       );
     case 'failed':
@@ -264,7 +264,7 @@ function remoteError(
             title: 'Get Latest Changes',
             run: () =>
               vscode.commands.executeCommand(
-                'scribbles.getLatestChanges',
+                'scribbler.getLatestChanges',
                 project.key,
               ),
           },
@@ -273,14 +273,14 @@ function remoteError(
       );
     case 'auth':
       return new UserError(
-        `${capitalize(remote)} did not let git sign in, and Scribbles cannot ask for a password. Set up git to sign in without asking (a credential helper or an SSH key), then try again.`,
+        `${capitalize(remote)} did not let git sign in, and Scribbler cannot ask for a password. Set up git to sign in without asking (a credential helper or an SSH key), then try again.`,
         [output],
       );
     case 'network':
       return new UserError(
         action === 'send'
-          ? `Scribbles could not reach ${remote}, so the save point was not sent. It is safe on this computer and goes along with the next one.`
-          : `Scribbles could not reach ${remote} to get the latest changes. Nothing changed.`,
+          ? `Scribbler could not reach ${remote}, so the save point was not sent. It is safe on this computer and goes along with the next one.`
+          : `Scribbler could not reach ${remote} to get the latest changes. Nothing changed.`,
         [output],
       );
     default:

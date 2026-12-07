@@ -11,8 +11,8 @@ Follow the
 - Every action is reachable from the palette. Tree actions also appear in the
   context menu; the two or three most frequent ones as inline icons.
 - Hide commands where they make no sense with `when` clauses and
-  `commandPalette` menu entries (`scribbles.hasProject`, `scribbles.git.ready`,
-  `scribbles.activeEditorIsScribble`, ...). The context keys are listed in
+  `commandPalette` menu entries (`scribbler.hasProject`, `scribbler.git.ready`,
+  `scribbler.activeEditorIsScribble`, ...). The context keys are listed in
   [../architecture.md](../architecture.md#commands-selection-and-context-keys).
 - A title ends in `…` when the command asks for more before it acts
   (`New Scribble…`), not when it only confirms.
@@ -22,7 +22,7 @@ Follow the
 - New commands that a writer should find early belong in the walkthrough
   (`contributes.walkthroughs`, `media/walkthrough/`).
 - Keybindings only for frequent actions, scoped with `when` (e.g.
-  `focusedView == scribbles.outline`). Check for conflicts with defaults.
+  `focusedView == scribbler.outline`). Check for conflicts with defaults.
 
 ## Messages and dialogs
 

@@ -9,7 +9,7 @@ import { UserError } from '../notify';
 
 export const GIT_DOWNLOAD_URL = 'https://git-scm.com/downloads';
 
-/** A message button that shows the Scribbles output channel. */
+/** A message button that shows the Scribbler output channel. */
 export function showOutputAction(log: vscode.LogOutputChannel): {
   title: string;
   run: () => unknown;
@@ -49,7 +49,7 @@ export function gitUserError(
             title: 'Turn On Save Points',
             run: () =>
               vscode.commands.executeCommand(
-                'scribbles.startTrackingHistory',
+                'scribbler.startTrackingHistory',
                 options.projectKey,
               ),
           },

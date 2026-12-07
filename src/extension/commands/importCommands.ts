@@ -53,7 +53,7 @@ import {
 import { plural, selectQuietly, UNDO_COMMAND } from './structure';
 
 /** The scheme of the read-only Show Plan document. */
-export const IMPORT_PLAN_SCHEME = 'scribbles-import';
+export const IMPORT_PLAN_SCHEME = 'scribbler-import';
 
 const SECTION_FOLDER =
   'already in the project (a section folder); files there that the outline does not list show under Unlisted files';
@@ -76,13 +76,13 @@ export function registerImportCommands(services: Services): PlanDocuments {
       plans,
     ),
   );
-  registerCommand(services, 'scribbles.importMarkdown', () =>
+  registerCommand(services, 'scribbler.importMarkdown', () =>
     importFromPalette(services, plans),
   );
-  registerCommand(services, 'scribbles.importMarkdownHere', (arg) =>
+  registerCommand(services, 'scribbler.importMarkdownHere', (arg) =>
     importHere(services, plans, arg),
   );
-  registerCommand(services, 'scribbles.importMarkdownFolder', () =>
+  registerCommand(services, 'scribbler.importMarkdownFolder', () =>
     importFolderAsProject(services, plans),
   );
   return plans;
@@ -179,15 +179,15 @@ async function importHere(
 
 function loaded(project: Project | undefined): LoadedProject {
   if (!project) {
-    throw new UserError('There is no Scribbles project in this workspace.', [
+    throw new UserError('There is no Scribbler project in this workspace.', [
       {
         title: 'Import Markdown Folder…',
         run: () =>
-          vscode.commands.executeCommand('scribbles.importMarkdownFolder'),
+          vscode.commands.executeCommand('scribbler.importMarkdownFolder'),
       },
       {
         title: 'Create Project…',
-        run: () => vscode.commands.executeCommand('scribbles.createProject'),
+        run: () => vscode.commands.executeCommand('scribbler.createProject'),
       },
     ]);
   }
@@ -242,7 +242,7 @@ async function importInto(
   }
   if (section.kind === 'trash') {
     throw new UserError(
-      "Scribbles doesn't import into the Trash. Import into another section.",
+      "Scribbler doesn't import into the Trash. Import into another section.",
     );
   }
   const label = placeLabel(project, place);
@@ -375,11 +375,11 @@ async function importFolderAsProject(
   const free = freeFolders(services);
   if (free.length === 0) {
     showInfo(
-      'Every workspace folder already has a Scribbles project. Import into it instead.',
+      'Every workspace folder already has a Scribbler project. Import into it instead.',
       [
         {
           title: 'Import Markdown…',
-          run: () => vscode.commands.executeCommand('scribbles.importMarkdown'),
+          run: () => vscode.commands.executeCommand('scribbler.importMarkdown'),
         },
       ],
     );
@@ -426,7 +426,7 @@ async function importFolderAsProject(
     const [root] = read.entries;
     if (root?.skipped !== undefined) {
       throw new UserError(
-        `Scribbles can't import ${displaySafe(root.name)}: it is ${root.skipped}.`,
+        `Scribbler can't import ${displaySafe(root.name)}: it is ${root.skipped}.`,
       );
     }
     // The folder's contents, not the folder itself: it is the project now.
@@ -559,7 +559,7 @@ export function assertImportable(services: Services, plan: ImportPlan): void {
   if (plan.scribbles.length === 0) {
     logPlan(services, plan, 'Nothing to import');
     throw new UserError(
-      'There is nothing to import: what you picked holds no markdown files that Scribbles can read.',
+      'There is nothing to import: what you picked holds no markdown files that Scribbler can read.',
       plan.skipped.length > 0 ? [showDetails(services)] : [],
     );
   }
@@ -578,7 +578,7 @@ export async function confirmPlan(
   const detail =
     plan.mode === 'move'
       ? `The files move into ${plan.target.folderLabel} and are renamed after their titles; git keeps their history. You can undo the import afterwards.`
-      : `Scribbles writes new files into ${plan.target.folderLabel} and leaves the originals unchanged. You can undo the import afterwards.`;
+      : `Scribbler writes new files into ${plan.target.folderLabel} and leaves the originals unchanged. You can undo the import afterwards.`;
   const answer = await services.prompter.choose({
     message: describeImport(plan),
     detail,
@@ -623,7 +623,7 @@ export async function writeImport(
       const section = findSection(sections, place.sectionId);
       if (!section || section.kind === 'trash') {
         throw new UserError(
-          'The section to import into is no longer in the outline. Scribbles changed nothing.',
+          'The section to import into is no longer in the outline. Scribbler changed nothing.',
         );
       }
       let label = displaySafe(section.title);
@@ -631,7 +631,7 @@ export async function writeImport(
         const location = findNode(sections, place.parentId);
         if (location?.sectionId !== section.id) {
           throw new UserError(
-            'The scribble to import into is no longer in that place. Scribbles changed nothing.',
+            'The scribble to import into is no longer in that place. Scribbler changed nothing.',
           );
         }
         label = `'${displaySafe(project.scribbles.get(place.parentId)?.title ?? location.node.file)}'`;
@@ -676,7 +676,7 @@ export async function writeImport(
         // changed since would import other text than it promised.
         if ((await hashFile(from)) !== hashText(source.text)) {
           throw new UserError(
-            `${displaySafe(vscode.workspace.asRelativePath(from, false))} changed since Scribbles read it. Import again; Scribbles changed nothing.`,
+            `${displaySafe(vscode.workspace.asRelativePath(from, false))} changed since Scribbler read it. Import again; Scribbler changed nothing.`,
           );
         }
         if (mode === 'copy') {

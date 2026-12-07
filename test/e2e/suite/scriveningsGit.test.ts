@@ -31,7 +31,7 @@ suite('Scrivenings and save points', () => {
   async function open(id: string): Promise<vscode.TextEditor> {
     const element = api.element(dir, id);
     const uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
-      'scribbles.openScrivenings',
+      'scribbler.openScrivenings',
       element,
       [element],
     );
@@ -63,7 +63,7 @@ suite('Scrivenings and save points', () => {
 
   async function restore(target: string): Promise<void> {
     api.prompter.queue(true);
-    await vscode.commands.executeCommand('scribbles.restoreSavePoint', {
+    await vscode.commands.executeCommand('scribbler.restoreSavePoint', {
       projectKey: vscode.Uri.file(dir).toString(),
       sha: target,
     });
@@ -76,7 +76,7 @@ suite('Scrivenings and save points', () => {
     dir = copyFixture('composite');
     await addFolder(dir);
     await vscode.commands.executeCommand(
-      'scribbles.startTrackingHistory',
+      'scribbler.startTrackingHistory',
       vscode.Uri.file(dir).toString(),
     );
     await api.idle();
@@ -89,7 +89,7 @@ suite('Scrivenings and save points', () => {
     await api.idle();
     api.prompter.queue('Hail', '');
     await vscode.commands.executeCommand(
-      'scribbles.createSavePoint',
+      'scribbler.createSavePoint',
       vscode.Uri.file(dir).toString(),
     );
     await api.idle();
@@ -136,14 +136,14 @@ suite('Scrivenings and save points', () => {
     const editor = await open('ch01');
     await replace(editor, 'Hail hit the deck', 'Hail hammered the deck');
     await replace(editor, 'Boats rocked', 'Boats swayed');
-    // A restore from outside Scribbles: git in a terminal.
+    // A restore from outside Scribbler: git in a terminal.
     git(dir, 'checkout', start, '--', 'draft/the-storm.md');
     await api.idle();
     assert.equal(read(file('draft', 'the-storm.md')), STORM);
     const harbour = read(file('draft', 'the-harbour.md'));
 
     assert.equal(await editor.document.save(), false);
-    // Overwrite in VS Code's conflict message: Scribbles still refuses.
+    // Overwrite in VS Code's conflict message: Scribbler still refuses.
     await assert.rejects(
       Promise.resolve(
         vscode.workspace.fs.writeFile(
@@ -170,7 +170,7 @@ suite('Scrivenings and save points', () => {
     assert.equal(read(file('draft', 'the-storm.md')), STORM);
     assert.match(read(file('draft', 'the-harbour.md')), /Boats swayed/);
     await vscode.commands.executeCommand(
-      'scribbles.revertScrivenings',
+      'scribbler.revertScrivenings',
       editor.document.uri,
     );
     await waitFor(

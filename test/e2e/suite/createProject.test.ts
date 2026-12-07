@@ -31,14 +31,14 @@ suite('Create project', () => {
 
   test('cancelling the title writes nothing', async () => {
     api.prompter.queue(undefined);
-    await vscode.commands.executeCommand('scribbles.createProject');
+    await vscode.commands.executeCommand('scribbler.createProject');
     assert.equal(fs.existsSync(path.join(dir, 'scribbles.yaml')), false);
     assert.equal(projectAt(api, dir), undefined);
   });
 
   test('creates the manifest, the sections and a first scribble', async () => {
     api.prompter.queue('My Novel');
-    await vscode.commands.executeCommand('scribbles.createProject');
+    await vscode.commands.executeCommand('scribbler.createProject');
 
     const manifest = read(path.join(dir, 'scribbles.yaml'));
     assert.match(manifest, /^title: My Novel$/m);
@@ -71,10 +71,10 @@ suite('Create project', () => {
 
   test('does not create a second project', async () => {
     const before = api.messages.length;
-    await vscode.commands.executeCommand('scribbles.createProject');
+    await vscode.commands.executeCommand('scribbler.createProject');
     assert.match(
       api.messages[before]?.text ?? '',
-      /Every workspace folder already has a Scribbles project/,
+      /Every workspace folder already has a Scribbler project/,
     );
   });
 });

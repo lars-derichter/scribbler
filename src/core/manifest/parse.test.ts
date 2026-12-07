@@ -352,8 +352,8 @@ sections:
           `labels:\n  - { id: $new, label: New }\nstatuses:\n  - { id: $inherit, label: Inherit }\n${MINIMAL}`,
         ),
       ).toEqual([
-        "The status id '$inherit' starts with $, which is reserved for Scribbles. Use another id",
-        "The label id '$new' starts with $, which is reserved for Scribbles. Use another id",
+        "The status id '$inherit' starts with $, which is reserved for Scribbler. Use another id",
+        "The label id '$new' starts with $, which is reserved for Scribbler. Use another id",
       ]);
       // Plain new and inherit are ordinary ids.
       const parsed = parseManifest(
@@ -394,7 +394,7 @@ sections:
   - { id: draft, folder: other }
 `),
       ).toEqual([
-        'This manifest uses version 2, but this version of Scribbles reads version 1. Update the extension.',
+        'This manifest uses version 2, but this version of Scribbler reads version 1. Update the extension.',
         "Unknown titleMode 'chapters'; use heading or frontmatter",
         "Section 'draft' has no folder",
         "Duplicate section id 'draft'",
@@ -518,11 +518,11 @@ sections:
       ],
       [
         'sections: [{ id: a, folder: .git }]',
-        "Section 'a' has an invalid folder '.git'; a folder whose name starts with a dot is hidden, and Scribbles won't write there",
+        "Section 'a' has an invalid folder '.git'; a folder whose name starts with a dot is hidden, and Scribbler won't write there",
       ],
       [
         'sections: [{ id: a, folder: book/.vscode/x }]',
-        "Section 'a' has an invalid folder 'book/.vscode/x'; a folder whose name starts with a dot is hidden, and Scribbles won't write there",
+        "Section 'a' has an invalid folder 'book/.vscode/x'; a folder whose name starts with a dot is hidden, and Scribbler won't write there",
       ],
       [
         'sections: [{ id: a, folder: x }, { id: b, folder: X/ }]',

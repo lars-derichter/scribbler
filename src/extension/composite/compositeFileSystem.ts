@@ -498,12 +498,12 @@ export class CompositeFileSystem
         error instanceof UserError
           ? error
           : new UserError(
-              `Scribbles could not save ${compositeLabel(uri)}: ${(error instanceof Error ? error.message : String(error)).replace(/\.$/, '')}. Your files are as they were.`,
+              `Scribbler could not save ${compositeLabel(uri)}: ${(error instanceof Error ? error.message : String(error)).replace(/\.$/, '')}. Your files are as they were.`,
               [],
               'error',
             );
       // VS Code shows its own "failed to save" message too; it cannot be
-      // left out. Scribbles adds its message with buttons on a save the
+      // left out. Scribbler adds its message with buttons on a save the
       // writer asked for, and on an auto-save only when it says something
       // new, so auto-save does not repeat it on every pause.
       const explicit =
@@ -534,7 +534,7 @@ export class CompositeFileSystem
       // Never guess what the unsaved text was made on: offer to keep it.
       const unsaved = decodeUtf8(content)?.text ?? lossy.decode(content);
       throw new UserError(
-        'This Scrivenings view has unsaved changes from before VS Code restarted, and Scribbles cannot tell which text they were made on, so it saved nothing rather than guess. Copy to New Editor keeps your text; Compare shows the files now next to it. Then revert this view and bring your changes over.',
+        'This Scrivenings view has unsaved changes from before VS Code restarted, and Scribbler cannot tell which text they were made on, so it saved nothing rather than guess. Copy to New Editor keeps your text; Compare shows the files now next to it. Then revert this view and bring your changes over.',
         [
           {
             title: 'Copy to New Editor',
@@ -548,14 +548,14 @@ export class CompositeFileSystem
     const decoded = decodeUtf8(content);
     if (!decoded) {
       throw new UserError(
-        'Scrivenings saves as UTF-8 only, so Scribbles saved nothing. Set the encoding of this view to UTF-8 in the status bar, then save again.',
+        'Scrivenings saves as UTF-8 only, so Scribbler saved nothing. Set the encoding of this view to UTF-8 in the status bar, then save again.',
       );
     }
     const text = decoded.text;
     const project = await this.projectOf(state.key);
     if (!project?.manifest) {
       throw new UserError(
-        'The project of this Scrivenings view is no longer open, so Scribbles saved nothing.',
+        'The project of this Scrivenings view is no longer open, so Scribbler saved nothing.',
       );
     }
     const name = (id: string) => titleOf(project, id);
@@ -565,7 +565,7 @@ export class CompositeFileSystem
       const [first] = parsed.errors;
       const line = first?.line ?? 0;
       throw new UserError(
-        `Scribbles saved nothing. Line ${line + 1}: ${describeCompositeError(first ?? { kind: 'removed', line }, name)}`,
+        `Scribbler saved nothing. Line ${line + 1}: ${describeCompositeError(first ?? { kind: 'removed', line }, name)}`,
         [
           {
             title: 'Show Problem',
@@ -585,7 +585,7 @@ export class CompositeFileSystem
     const pending = new Map(state.pendingTitles);
     const delayed = reason === vscode.TextDocumentSaveReason.AfterDelay;
     const renaming = vscode.workspace
-      .getConfiguration('scribbles')
+      .getConfiguration('scribbler')
       .get<boolean>('autoRenameFiles', true);
     // A save the writer asked for also renames the files whose new title
     // an auto-save after a delay left waiting, changed now or not.
@@ -601,13 +601,13 @@ export class CompositeFileSystem
               location && findSection(sections, location.sectionId);
             if (!location || !section) {
               throw new UserError(
-                `'${name(id)}' is no longer in the outline, so Scribbles saved nothing. Copy your changes, then revert Scrivenings.`,
+                `'${name(id)}' is no longer in the outline, so Scribbler saved nothing. Copy your changes, then revert Scrivenings.`,
                 [compare, revert],
               );
             }
             if (section.kind === 'trash') {
               throw new UserError(
-                `'${name(id)}' was moved to the Trash since Scrivenings showed it, so Scribbles saved nothing. Copy your changes, then revert Scrivenings.`,
+                `'${name(id)}' was moved to the Trash since Scrivenings showed it, so Scribbler saved nothing. Copy your changes, then revert Scrivenings.`,
                 [compare, revert],
               );
             }
@@ -631,14 +631,14 @@ export class CompositeFileSystem
             };
             if (isDirty(fileUri)) {
               throw new UserError(
-                `Save or revert '${name(segment.id)}' first: it has unsaved changes in another editor. Scribbles saved nothing.`,
+                `Save or revert '${name(segment.id)}' first: it has unsaved changes in another editor. Scribbler saved nothing.`,
                 [open],
               );
             }
             const before = await readExact(fileUri);
             if (before === 'notUtf8') {
               throw new UserError(
-                `${location.node.file} ('${name(segment.id)}') is not UTF-8; Scribbles won't rewrite it, so it saved nothing. Convert it to UTF-8 first.`,
+                `${location.node.file} ('${name(segment.id)}') is not UTF-8; Scribbler won't rewrite it, so it saved nothing. Convert it to UTF-8 first.`,
                 [open],
               );
             }
@@ -943,13 +943,13 @@ function conflictError(
   const missing = conflicts.filter((c) => c.reason === 'missing');
   if (missing.length > 0) {
     return new UserError(
-      `The file of ${list(missing.map((c) => `'${name(c.id)}'`))} is missing, so Scribbles saved nothing. Copy your changes, then revert Scrivenings.`,
+      `The file of ${list(missing.map((c) => `'${name(c.id)}'`))} is missing, so Scribbler saved nothing. Copy your changes, then revert Scrivenings.`,
       more,
     );
   }
   const names = list(conflicts.map((c) => `'${name(c.id)}'`));
   return new UserError(
-    `${names} changed on disk since Scrivenings showed ${conflicts.length === 1 ? 'it' : 'them'}, and you changed ${conflicts.length === 1 ? 'it' : 'them'} here too, so Scribbles saved nothing. Compare to see both, keep your changes somewhere, then revert Scrivenings.`,
+    `${names} changed on disk since Scrivenings showed ${conflicts.length === 1 ? 'it' : 'them'}, and you changed ${conflicts.length === 1 ? 'it' : 'them'} here too, so Scribbler saved nothing. Compare to see both, keep your changes somewhere, then revert Scrivenings.`,
     [...more.slice(0, 1), ...(first ? open(first.id) : []), ...more.slice(1)],
   );
 }

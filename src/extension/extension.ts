@@ -54,7 +54,7 @@ export async function activate(
   const outline = new OutlineView(manager, testMode);
   // One output channel for the whole extension: export results, refused
   // Inspector messages.
-  const log = vscode.window.createOutputChannel('Scribbles', { log: true });
+  const log = vscode.window.createOutputChannel('Scribbler', { log: true });
   const git = new GitFeature(
     manager,
     gitHost(log, testMode ? TEST_GIT_ENV : []),
@@ -90,10 +90,10 @@ export async function activate(
   };
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('scribbles.hello', () => {
+    vscode.commands.registerCommand('scribbler.hello', () => {
       // Not awaited: the message promise only settles when the user dismisses
       // it, and the command should return right away.
-      void vscode.window.showInformationMessage(`Scribbles ${version}`);
+      void vscode.window.showInformationMessage(`Scribbler ${version}`);
       return version;
     }),
   );
@@ -137,7 +137,7 @@ export async function activate(
   context.subscriptions.push(inspector, statusBar, gitStatusBar);
 
   await manager.start();
-  await vscode.commands.executeCommand('setContext', 'scribbles.ready', true);
+  await vscode.commands.executeCommand('setContext', 'scribbler.ready', true);
 
   return prompter instanceof QueuedPrompter
     ? createTestApi(

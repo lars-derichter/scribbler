@@ -59,16 +59,16 @@ export function registerCompositeCommands(
       },
     ),
   );
-  registerCommand(services, 'scribbles.openScrivenings', (arg, args) =>
+  registerCommand(services, 'scribbler.openScrivenings', (arg, args) =>
     openScrivenings(services, files, arg, args),
   );
-  registerCommand(services, 'scribbles.revertScrivenings', (arg) =>
+  registerCommand(services, 'scribbler.revertScrivenings', (arg) =>
     files.revert(compositeArg(arg)),
   );
-  registerCommand(services, 'scribbles.compareScrivenings', (arg) =>
+  registerCommand(services, 'scribbler.compareScrivenings', (arg) =>
     files.compare(compositeArg(arg)),
   );
-  registerCommand(services, 'scribbles.openScribbleAtCursor', () =>
+  registerCommand(services, 'scribbler.openScribbleAtCursor', () =>
     openScribbleAtCursor(services, files),
   );
   registerCommand(

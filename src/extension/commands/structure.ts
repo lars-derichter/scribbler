@@ -7,7 +7,7 @@ import type { Project } from '../project/project';
 import type { Services } from '../services';
 
 /** The command that undoes the last split, merge or import. */
-export const UNDO_COMMAND = 'scribbles.undoSplitOrMerge';
+export const UNDO_COMMAND = 'scribbler.undoSplitOrMerge';
 
 /**
  * Saves every document of `uris` that has unsaved changes: split and merge
@@ -24,14 +24,14 @@ export async function saveFirst(uris: readonly vscode.Uri[]): Promise<void> {
     await readTextToRewrite(document.uri);
     if (document.encoding !== 'utf8' && document.encoding !== 'utf8bom') {
       throw new UserError(
-        `${displayName(document.uri).replace(/^the /, 'The ')} is set to save as ${document.encoding}, not UTF-8; Scribbles won't rewrite it. Save it with the encoding UTF-8 first.`,
+        `${displayName(document.uri).replace(/^the /, 'The ')} is set to save as ${document.encoding}, not UTF-8; Scribbler won't rewrite it. Save it with the encoding UTF-8 first.`,
       );
     }
   }
   for (const document of dirty) {
     if (!(await document.save())) {
       throw new UserError(
-        `Could not save ${displayName(document.uri)}, so Scribbles changed nothing. Save it, then try again.`,
+        `Could not save ${displayName(document.uri)}, so Scribbler changed nothing. Save it, then try again.`,
       );
     }
   }

@@ -38,7 +38,7 @@ suite('Scribble commands', () => {
   const element = (id: string) => api.element(dir, id);
   const file = (...parts: string[]) => path.join(dir, ...parts);
   const run = (command: string, ...args: unknown[]) =>
-    vscode.commands.executeCommand(`scribbles.${command}`, ...args);
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
   const lastMessage = () => api.messages[api.messages.length - 1]?.text;
 
   suiteSetup(async () => {
@@ -53,7 +53,7 @@ suite('Scribble commands', () => {
   });
 
   test('New Scribble inserts a sibling after the selected scribble', async () => {
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
     api.prompter.queue('Second Calm');
     await run('newScribble', element('calm'));
     assert.equal(
@@ -166,7 +166,7 @@ suite('Scribble commands', () => {
   });
 
   test('Saving does not rename when autoRenameFiles is off', async () => {
-    const config = vscode.workspace.getConfiguration('scribbles');
+    const config = vscode.workspace.getConfiguration('scribbler');
     await config.update(
       'autoRenameFiles',
       false,
@@ -360,7 +360,7 @@ suite('Scribble commands', () => {
   });
 
   test('a section selected in the outline keeps palette commands off the editor', async () => {
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
     await waitFor(() => api.outlineVisible());
     const [open] = section('draft');
     assert.ok(open);
@@ -401,18 +401,18 @@ suite('Scribble commands', () => {
     assert.ok(section('draft').some((node) => node.id === victim.id));
     await waitFor(() => api.editorFlags().inTrash === false);
     await closeAllEditors();
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
   });
 
   test('the outline keys act on nothing when nothing is selected, never on the editor', async () => {
-    const settings = vscode.workspace.getConfiguration('scribbles.outline');
+    const settings = vscode.workspace.getConfiguration('scribbler.outline');
     await settings.update(
       'followActiveEditor',
       false,
       vscode.ConfigurationTarget.Global,
     );
     try {
-      await vscode.commands.executeCommand('scribbles.outline.focus');
+      await vscode.commands.executeCommand('scribbler.outline.focus');
       await waitFor(() => api.outlineVisible());
       const [trashed] = section('notes');
       const [open] = section('draft');

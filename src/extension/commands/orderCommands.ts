@@ -12,10 +12,10 @@ type Reorder = (
 
 /** Command, tree operation, and the section command for a selected section. */
 const COMMANDS: [string, Reorder, string | undefined][] = [
-  ['scribbles.moveUp', moveUp, 'scribbles.moveSectionUp'],
-  ['scribbles.moveDown', moveDown, 'scribbles.moveSectionDown'],
-  ['scribbles.indent', indent, undefined],
-  ['scribbles.outdent', outdent, undefined],
+  ['scribbler.moveUp', moveUp, 'scribbler.moveSectionUp'],
+  ['scribbler.moveDown', moveDown, 'scribbler.moveSectionDown'],
+  ['scribbler.indent', indent, undefined],
+  ['scribbler.outdent', outdent, undefined],
 ];
 
 export function registerOrderCommands(services: Services): void {

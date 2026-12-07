@@ -71,7 +71,7 @@ suite('Auto-rename on save', () => {
   });
 
   test('the outline follows a scribble whose file was renamed', async () => {
-    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await vscode.commands.executeCommand('scribbler.outline.focus');
     await vscode.window.showTextDocument(
       vscode.Uri.file(file('notes', 'characters.md')),
     );

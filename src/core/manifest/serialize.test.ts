@@ -642,7 +642,7 @@ describe('createManifest', () => {
         children: [],
       },
     ]);
-    expect(text).toMatch(/^# Scribbles project manifest/);
+    expect(text).toMatch(/^# Scribbler project manifest/);
     expect(text).not.toMatch(/—/);
   });
 

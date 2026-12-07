@@ -118,7 +118,7 @@ export class CompositeGuard
           describeCompositeError(error, title),
           vscode.DiagnosticSeverity.Error,
         );
-        diagnostic.source = 'Scribbles';
+        diagnostic.source = 'Scribbler';
         diagnostic.code = error.kind;
         return diagnostic;
       }),
@@ -131,7 +131,7 @@ export class CompositeGuard
     context: vscode.CodeActionContext,
   ): vscode.CodeAction[] {
     const ours = context.diagnostics.filter(
-      (diagnostic) => diagnostic.source === 'Scribbles',
+      (diagnostic) => diagnostic.source === 'Scribbler',
     );
     if (ours.length === 0) {
       return [];
@@ -172,7 +172,7 @@ export class CompositeGuard
       vscode.CodeActionKind.QuickFix,
     );
     revert.command = {
-      command: 'scribbles.revertScrivenings',
+      command: 'scribbler.revertScrivenings',
       title: 'Revert Scrivenings',
       arguments: [document.uri],
     };

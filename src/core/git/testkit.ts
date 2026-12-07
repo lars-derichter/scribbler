@@ -73,7 +73,7 @@ export function nodeHost(run: GitRunner = nodeRunner()): GitHost {
     run,
     exists: (path) => Promise.resolve(existsSync(path)),
     tempDir: async () => {
-      const path = await fs.mkdtemp(join(tmpdir(), 'scribbles-index-'));
+      const path = await fs.mkdtemp(join(tmpdir(), 'scribbler-index-'));
       return {
         path,
         release: () => fs.rm(path, { recursive: true, force: true }),
@@ -93,7 +93,7 @@ export function git(cwd: string, ...args: string[]): string {
 
 /** A new temporary folder; remove it with `cleanup`. */
 export function tempFolder(): string {
-  return mkdtempSync(join(tmpdir(), 'scribbles-git-'));
+  return mkdtempSync(join(tmpdir(), 'scribbler-git-'));
 }
 
 export function cleanup(dir: string): void {

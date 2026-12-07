@@ -10,7 +10,7 @@ import {
 } from './compositeUri';
 
 /** The command a marker's hover runs: opens a scribble by id. */
-export const OPEN_AT_COMMAND = 'scribbles.openScribbleAt';
+export const OPEN_AT_COMMAND = 'scribbler.openScribbleAt';
 
 /** A marker's decoration as drawn, for tests. */
 export interface MarkerLook {

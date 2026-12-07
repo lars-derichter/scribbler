@@ -40,31 +40,31 @@ export function registerMetadataCommands(services: Services): void {
     ),
   );
 
-  registerCommand(services, 'scribbles.setStatus', (arg, args) =>
+  registerCommand(services, 'scribbler.setStatus', (arg, args) =>
     setStatus(services, arg, args),
   );
-  registerCommand(services, 'scribbles.setLabel', (arg, args) =>
+  registerCommand(services, 'scribbler.setLabel', (arg, args) =>
     setLabel(services, arg, args),
   );
-  registerCommand(services, 'scribbles.toggleInclude', async (arg, args) => {
+  registerCommand(services, 'scribbler.toggleInclude', async (arg, args) => {
     const { project, ids } = metaTargets(services, arg, args);
     await toggleIncludeFor(manager, project, ids);
   });
-  registerCommand(services, 'scribbles.editSynopsis', (arg, args) =>
+  registerCommand(services, 'scribbler.editSynopsis', (arg, args) =>
     editSynopsis(services, arg, args),
   );
-  registerCommand(services, 'scribbles.setTarget', (arg, args) =>
+  registerCommand(services, 'scribbler.setTarget', (arg, args) =>
     setTarget(services, arg, args),
   );
-  registerCommand(services, 'scribbles.newLabel', async (arg) => {
+  registerCommand(services, 'scribbler.newLabel', async (arg) => {
     const [element] = services.outline.targets(arg);
     const project = await pickProject(services, element);
     if (!project?.manifest) {
-      throw new UserError('There is no Scribbles project in this workspace.');
+      throw new UserError('There is no Scribbler project in this workspace.');
     }
     return newLabel(services, project as MetaTargets['project']);
   });
-  registerCommand(services, 'scribbles.editStatusesAndLabels', async (arg) => {
+  registerCommand(services, 'scribbler.editStatusesAndLabels', async (arg) => {
     const [element] = services.outline.targets(arg);
     const project = await pickProject(services, element);
     if (project) {
@@ -73,10 +73,10 @@ export function registerMetadataCommands(services: Services): void {
   });
 
   // Quick fixes for unknown ids in front matter (not in the palette).
-  registerCommand(services, 'scribbles.addMetaId', (projectKey, key, id) =>
+  registerCommand(services, 'scribbler.addMetaId', (projectKey, key, id) =>
     addMetaId(services, projectKey, key, id),
   );
-  registerCommand(services, 'scribbles.removeMetaKey', async (uri, key) => {
+  registerCommand(services, 'scribbler.removeMetaKey', async (uri, key) => {
     if (!(uri instanceof vscode.Uri) || (key !== 'status' && key !== 'label')) {
       return;
     }
@@ -84,7 +84,7 @@ export function registerMetadataCommands(services: Services): void {
     const scribble = project?.findByUri(uri);
     if (!project || !scribble) {
       throw new UserError(
-        'This file is not a scribble in a Scribbles project.',
+        'This file is not a scribble in a Scribbler project.',
       );
     }
     await writeFrontMatter(manager, project, [

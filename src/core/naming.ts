@@ -79,7 +79,7 @@ export function renameTarget(input: {
 /**
  * Auto-rename on save: a new file name when the explicit title changed since
  * the last save and the file name no longer fits it. Only files that
- * Scribbles named, whose name fits the previous title (`the-storm.md`,
+ * Scribbler named, whose name fits the previous title (`the-storm.md`,
  * `the-storm-2.md` for "The Storm"), are renamed: a name the writer chose,
  * such as `01-opening.md`, stays. A title that falls back to the file name
  * never triggers a rename.

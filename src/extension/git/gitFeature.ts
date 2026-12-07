@@ -14,7 +14,7 @@ const REFRESH_DELAY_MS = 300;
 
 /**
  * The git features of every project: one `ProjectGit` per project, kept in
- * step with the projects, the `scribbles.git.enabled` setting and
+ * step with the projects, the `scribbler.git.enabled` setting and
  * workspace trust. In an untrusted workspace no git command runs at all.
  */
 export class GitFeature implements vscode.Disposable {
@@ -53,7 +53,7 @@ export class GitFeature implements vscode.Disposable {
         }
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
-        if (event.affectsConfiguration('scribbles.git.enabled')) {
+        if (event.affectsConfiguration('scribbler.git.enabled')) {
           this.refreshAll();
         }
       }),
@@ -87,7 +87,7 @@ export class GitFeature implements vscode.Disposable {
   gate(): GitGate {
     return gitGate({
       enabled: vscode.workspace
-        .getConfiguration('scribbles.git')
+        .getConfiguration('scribbler.git')
         .get<boolean>('enabled', true),
       trusted: vscode.workspace.isTrusted,
     });
@@ -240,7 +240,7 @@ export class GitFeature implements vscode.Disposable {
   }
 
   /**
-   * `scribbles.git.state`, for the Save Points view's welcome content: the
+   * `scribbler.git.state`, for the Save Points view's welcome content: the
    * single project's state (`empty` for a history without entries), or
    * `multi` with several projects, `none` without any.
    */
@@ -268,12 +268,12 @@ export class GitFeature implements vscode.Disposable {
     this.context = signature;
     void vscode.commands.executeCommand(
       'setContext',
-      'scribbles.git.state',
+      'scribbler.git.state',
       value,
     );
     void vscode.commands.executeCommand(
       'setContext',
-      'scribbles.git.ready',
+      'scribbler.git.ready',
       ready,
     );
   }

@@ -46,7 +46,7 @@ export function autosavePause(input: AutosaveInput): string | undefined {
     case 'inProgress':
       return 'Autosave is paused: another git tool is in the middle of combining changes.';
     default:
-      return 'Autosave is paused: Scribbles cannot write to the history right now.';
+      return 'Autosave is paused: Scribbler cannot write to the history right now.';
   }
 }
 

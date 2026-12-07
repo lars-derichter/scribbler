@@ -93,7 +93,7 @@ export async function readManifestForEdit(
   );
   if (dirty) {
     throw new UserError(
-      `Save or revert your changes to ${MANIFEST_FILE} first: Scribbles changes the outline in that file.`,
+      `Save or revert your changes to ${MANIFEST_FILE} first: Scribbler changes the outline in that file.`,
       [{ title: 'Open scribbles.yaml', run: () => openManifest(project) }],
     );
   }
@@ -103,7 +103,7 @@ export async function readManifestForEdit(
   if (!parsed.ok) {
     await manager.reloadNow(project);
     throw new UserError(
-      `Fix the errors in ${MANIFEST_FILE} first: Scribbles changes the outline in that file.`,
+      `Fix the errors in ${MANIFEST_FILE} first: Scribbler changes the outline in that file.`,
       [
         {
           title: 'Open scribbles.yaml',
@@ -267,7 +267,7 @@ export async function applyEdit(
     if (problems.length > 0) {
       const message = error instanceof Error ? error.message : String(error);
       throw new UserError(
-        `Scribbles could not finish this change (${message.replace(/\.$/, '')}) and could not undo all of it: ${problems.join('; ')}. Check these files before you go on; the outline was not changed.`,
+        `Scribbler could not finish this change (${message.replace(/\.$/, '')}) and could not undo all of it: ${problems.join('; ')}. Check these files before you go on; the outline was not changed.`,
         [],
         'error',
       );
@@ -317,14 +317,14 @@ async function checkUnchanged(rewrite: FileRewrite): Promise<void> {
   );
   if (dirty) {
     throw new UserError(
-      `${name} has unsaved changes. Save it, then try again; Scribbles changed nothing.`,
+      `${name} has unsaved changes. Save it, then try again; Scribbler changed nothing.`,
       [saveAction([rewrite.uri])],
     );
   }
   const { text, bom } = await readTextToRewrite(rewrite.uri);
   if (bom + text !== rewrite.before) {
     throw new UserError(
-      `${name} changed on disk in the meantime. Try again; Scribbles changed nothing.`,
+      `${name} changed on disk in the meantime. Try again; Scribbler changed nothing.`,
     );
   }
 }
