@@ -11,10 +11,12 @@
  * markers), HTML tags and entities, link and image URLs, reference link
  * definitions, footnote references, code fence lines, list markers and task
  * checkboxes. Visible text is counted: link text, image alt text, and inline
- * and fenced code as written, comment and tag syntax included.
+ * and fenced code as written, comment and tag syntax included. A comment
+ * that is not closed hides nothing, as in pandoc's output.
  *
- * Block and inline structure come from markdown-it, so comments, tags and
- * link syntax are stripped only outside code.
+ * Block and inline structure come from markdown-it, so comments and tags are
+ * taken out of raw HTML only, never out of code or of text written with
+ * entities or escapes (`&lt;!--`).
  */
 import MarkdownIt from 'markdown-it';
 import type Token from 'markdown-it/lib/token.mjs';
@@ -106,40 +108,37 @@ function withoutFootnoteMarkers(text: string): string {
     .join('\n');
 }
 
-interface Piece {
-  text: string;
-  /** Code counts as written: no comments, tags or links taken out. */
-  code: boolean;
-}
-
 /** The text a reader sees, in document order, markdown syntax taken out. */
 function visibleText(tokens: Token[]): string {
-  const pieces: Piece[] = [];
-  const prose = (text: string) => pieces.push({ text, code: false });
+  const out: string[] = [];
   tokens.forEach((token, index) => {
     switch (token.type) {
       case 'fence':
       case 'code_block':
-        pieces.push({ text: `\n${token.content}\n`, code: true });
+        out.push(`\n${token.content}\n`);
         return;
       case 'html_block':
-        prose(`\n${token.content}\n`);
+        out.push(`\n${stripHtml(token.content)}\n`);
         return;
       case 'inline': {
         // A task checkbox opens the first paragraph of a list item.
         const task =
           tokens[index - 1]?.type === 'paragraph_open' &&
           tokens[index - 2]?.type === 'list_item_open';
-        inlinePieces(token.children ?? [], pieces, task);
-        prose('\n');
+        inlineText(token.children ?? [], out, task);
+        out.push('\n');
         return;
       }
     }
   });
-  return stripComments(pieces);
+  return out.join('');
 }
 
-function inlinePieces(children: Token[], pieces: Piece[], task: boolean): void {
+/**
+ * Text and code count as written (markdown-it has decoded their entities
+ * and escapes: `&lt;!--` is text, not a comment); raw HTML is taken out.
+ */
+function inlineText(children: Token[], out: string[], task: boolean): void {
   children.forEach((child, index) => {
     switch (child.type) {
       case 'text': {
@@ -147,71 +146,33 @@ function inlinePieces(children: Token[], pieces: Piece[], task: boolean): void {
         if (task && index === 0) {
           text = text.replace(/^\[[ xX]\](?=\s|$)/, '');
         }
-        pieces.push({ text, code: false });
+        out.push(text);
         return;
       }
       case 'code_inline':
-        pieces.push({ text: child.content, code: true });
+        out.push(child.content);
         return;
       case 'html_inline':
-        pieces.push({ text: child.content, code: false });
+        out.push(stripHtml(child.content));
         return;
       case 'image':
-        inlinePieces(child.children ?? [], pieces, false);
+        inlineText(child.children ?? [], out, false);
         return;
       case 'softbreak':
       case 'hardbreak':
-        pieces.push({ text: '\n', code: false });
+        out.push('\n');
         return;
     }
   });
 }
 
 /**
- * Joins the pieces, taking HTML comments, tags and entities out of the
- * text outside code. An unclosed comment runs to the end of the document.
+ * Raw HTML without its comments, tags and entities. A comment that is not
+ * closed hides nothing: pandoc shows it and what follows.
  */
-function stripComments(pieces: readonly Piece[]): string {
-  let open = false;
-  let out = '';
-  for (const piece of pieces) {
-    if (piece.code) {
-      out += open ? '' : piece.text;
-      continue;
-    }
-    let rest = piece.text;
-    let kept = '';
-    while (rest !== '') {
-      if (open) {
-        const end = rest.indexOf('-->');
-        if (end < 0) {
-          break;
-        }
-        rest = rest.slice(end + 3);
-        open = false;
-        kept += ' ';
-      } else {
-        const start = rest.indexOf('<!--');
-        if (start < 0) {
-          kept += rest;
-          break;
-        }
-        kept += `${rest.slice(0, start)} `;
-        rest = rest.slice(start + 4);
-        open = true;
-      }
-    }
-    out += stripTags(kept);
-  }
-  return out;
-}
-
-function stripTags(text: string): string {
-  return (
-    text
-      .replace(/<\/?[a-zA-Z][^>]*>/g, ' ')
-      // Entities in HTML blocks (&amp;, &#8212;) are punctuation, not words;
-      // markdown-it decodes those in the text already.
-      .replace(/&(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#x[0-9a-fA-F]+);/g, '')
-  );
+function stripHtml(html: string): string {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<\/?[a-zA-Z][^>]*>/g, ' ')
+    .replace(/&(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#x[0-9a-fA-F]+);/g, '');
 }

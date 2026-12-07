@@ -107,8 +107,19 @@ describe('countWords', () => {
       expect(countWords(md)).toBe(3);
     });
 
-    it('ignores an unclosed comment to the end', () => {
-      expect(countWords('visible <!-- never closed\nstill hidden')).toBe(1);
+    it('counts what follows a comment that is not closed, as pandoc shows it', () => {
+      expect(countWords('visible <!-- never closed\nstill shown')).toBe(5);
+      expect(countWords('<!-- never closed\nstill shown')).toBe(4);
+    });
+
+    it('reads escaped and entity-written markup as text', () => {
+      expect(
+        countWords(
+          'Write &lt;!-- to open a comment. Then many more words follow here.',
+        ),
+      ).toBe(11);
+      expect(countWords('Write \\<!-- to open a comment, then more.')).toBe(7);
+      expect(countWords('Word &lt;b&gt;bold&lt;/b&gt; here.')).toBe(3);
     });
 
     it('ignores tags but counts their content', () => {
@@ -177,8 +188,8 @@ describe('countWords', () => {
       ).toBe(3);
     });
 
-    it('lets an unclosed comment outside code hide code after it', () => {
-      expect(countWords('Note: <!-- open\n`code` hidden too')).toBe(1);
+    it('counts code after a comment that is not closed', () => {
+      expect(countWords('Note: <!-- open\n`code` shown too')).toBe(5);
     });
 
     it('ignores code fence lines but counts the code', () => {

@@ -92,9 +92,11 @@ and this project adheres to
 - **Pandoc defaults files** given without an extension (`-d book`) are checked
   in the file pandoc reads: `book` when it exists, else `book.yaml`.
 - **Word counts** count code as written: a `<!--` in a code span no longer hides
-  the rest of the scribble, and comments and tags in code count. Chinese,
-  Japanese and Thai text is split into words instead of counting as one word per
-  run.
+  the rest of the scribble, and comments and tags in code count. Markup written
+  with entities or a backslash (`&lt;!--`) counts as the text it is, and a
+  comment without its closing `-->` no longer hides the words after it, as
+  pandoc shows them. Chinese, Japanese and Thai text is split into words instead
+  of counting as one word per run.
 
 ## [0.1.0] - 2026-12-07
 
