@@ -94,23 +94,17 @@ async function expand(
         `Pandoc's defaults files pull in other defaults files more than ${MAX_DEFAULTS_DEPTH} deep, so Scribbler can't check what pandoc writes`,
       );
     }
-    // Pandoc adds .yaml to a name without an extension, looks in its
-    // working directory (the project folder) first, then in its user data
-    // folder, which Scribbler does not read.
-    const file = path.extname(arg.path) === '' ? `${arg.path}.yaml` : arg.path;
-    const uri = path.isAbsolute(file)
-      ? vscode.Uri.file(file)
-      : vscode.Uri.joinPath(project.folder.uri, ...file.split(/[\\/]/));
-    let text: string;
-    try {
-      text = new TextDecoder('utf-8').decode(
-        await vscode.workspace.fs.readFile(uri),
-      );
-    } catch {
+    // Pandoc reads the file by the name given and, when there is none,
+    // with .yaml added; it looks in its working directory (the project
+    // folder) first, then in its user data folder, which Scribbler does not
+    // read.
+    const found = await readDefaults(project, arg.path);
+    if (!found) {
       throw refuse(
-        `Scribbler can't read the pandoc defaults file ${file} in the project folder, so it can't check what pandoc writes. Keep defaults files in the project folder`,
+        `Scribbler can't read the pandoc defaults file ${arg.path} in the project folder, so it can't check what pandoc writes. Keep defaults files in the project folder`,
       );
     }
+    const { file, text } = found;
     const read = defaultsFileWrites(text, file);
     if (!read.ok) {
       throw refuse(
@@ -120,4 +114,27 @@ async function expand(
     writes.push(...(await expand(project, read.args, depth + 1, refuse)));
   }
   return writes;
+}
+
+/** The defaults file pandoc reads for `name`, and its text. */
+async function readDefaults(
+  project: Project,
+  name: string,
+): Promise<{ file: string; text: string } | undefined> {
+  for (const file of [name, `${name}.yaml`]) {
+    const uri = path.isAbsolute(file)
+      ? vscode.Uri.file(file)
+      : vscode.Uri.joinPath(project.folder.uri, ...file.split(/[\\/]/));
+    try {
+      const stat = await vscode.workspace.fs.stat(uri);
+      if (stat.type & vscode.FileType.Directory) {
+        continue;
+      }
+      const bytes = await vscode.workspace.fs.readFile(uri);
+      return { file, text: new TextDecoder('utf-8').decode(bytes) };
+    } catch {
+      // Not there: the next name.
+    }
+  }
+  return undefined;
 }

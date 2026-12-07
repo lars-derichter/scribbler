@@ -539,6 +539,46 @@ suite('Export', () => {
       assert.equal(fs.existsSync(file('build', 'defaults.md')), false);
     });
 
+    test('a defaults file is read by its name, else with .yaml added', async () => {
+      // Each file sends pandoc's output somewhere else in the draft, so the
+      // refusal says which one was read.
+      const bare = file('pandoc', 'bare');
+      const yaml = file('pandoc', 'bare.yaml');
+      const refusal = (output: string, defaults: string) =>
+        `Pandoc's output draft/${output} (defaults file ${defaults}): The export can't go into draft/`;
+      try {
+        fs.writeFileSync(bare, 'output-file: draft/by-name.docx\n');
+        fs.writeFileSync(yaml, 'output-file: draft/with-yaml.docx\n');
+        await exportWith('preset:Pandoc defaults by bare name');
+        assert.ok(
+          lastMessage()?.text.startsWith(
+            refusal('by-name.docx', 'pandoc/bare'),
+          ),
+          lastMessage()?.text,
+        );
+        fs.rmSync(bare);
+        await exportWith('preset:Pandoc defaults by bare name');
+        assert.ok(
+          lastMessage()?.text.startsWith(
+            refusal('with-yaml.docx', 'pandoc/bare.yaml'),
+          ),
+          lastMessage()?.text,
+        );
+        fs.rmSync(yaml);
+        fs.writeFileSync(bare, 'output-file: draft/by-name.docx\n');
+        await exportWith('preset:Pandoc defaults by bare name');
+        assert.ok(
+          lastMessage()?.text.startsWith(
+            refusal('by-name.docx', 'pandoc/bare'),
+          ),
+          lastMessage()?.text,
+        );
+      } finally {
+        fs.rmSync(bare, { force: true });
+        fs.rmSync(yaml, { force: true });
+      }
+    });
+
     test('a defaults file Scribbler cannot read is refused', async () => {
       await exportWith('preset:Pandoc defaults missing');
       assert.equal(

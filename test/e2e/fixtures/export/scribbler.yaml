@@ -60,6 +60,10 @@ exports:
     select: [draft]
     output: build/defaults.md
     pandoc: { args: [-d, pandoc/into-draft] }
+  - name: Pandoc defaults by bare name
+    select: [draft]
+    output: build/defaults.md
+    pandoc: { args: [-d, pandoc/bare] }
   - name: Pandoc defaults missing
     select: [draft]
     output: build/defaults.md

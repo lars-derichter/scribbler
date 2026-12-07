@@ -230,8 +230,9 @@ write:
 - the log file of `--log` and the media folder of `--extract-media`;
 - the `output-file`, `log-file` and `extract-media` of every defaults file (`-d`
   or `--defaults`), and of the defaults files those pull in. Scribbler reads
-  them from the project folder; a defaults file it can't read there (one that
-  pandoc would find in its user data folder, say) stops the export.
+  them from the project folder the way pandoc does: `-d book` reads `book` when
+  there is such a file, else `book.yaml`. A defaults file it can't read there
+  (one that pandoc would find in its user data folder, say) stops the export.
 
 Each follows the rules of a preset's output, except that any file type is fine:
 inside the project folder, not under a folder whose name starts with a dot, not
