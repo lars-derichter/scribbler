@@ -2,12 +2,47 @@
 
 Distribution is a VSIX attached to a GitHub release. No marketplace publishing.
 
-1. Update `CHANGELOG.md` (Keep a Changelog format) and bump `version` in
-   `package.json` (semver).
+## Packaging
+
+- `npm run package` runs `vsce package` (production build first, through
+  `vscode:prepublish`) and writes `scribbles-<version>.vsix`. It must finish
+  without warnings.
+- `.vscodeignore` is an allowlist: `dist/` (no source maps), the codicons,
+  `media/icon.png`, `media/scribbles.svg`, `media/walkthrough/`, README,
+  CHANGELOG, LICENSE and package.json. Check with `npx vsce ls` after adding
+  files that must ship.
+- `npm run icon` renders `media/icon.png` (128×128) from `media/icon.svg` with
+  `rsvg-convert` (MacPorts `librsvg`). Commit both.
+- vsce rewrites relative links in README.md to
+  `https://github.com/lars-derichter/vscode-scribbles/blob/HEAD/…` (images to
+  `raw/HEAD`). They resolve only while the repository is public or the reader is
+  signed in to GitHub with access.
+- CI packages on every push to main and uploads the VSIX as the workflow
+  artifact `scribbles-vsix`.
+
+## Cutting a release
+
+1. Move the `[Unreleased]` entries of `CHANGELOG.md` (Keep a Changelog) into a
+   `## [X.Y.Z] - YYYY-MM-DD` section, keep an empty `[Unreleased]` above it, and
+   bump `version` in `package.json` (semver).
 2. Commit: `Release vX.Y.Z`.
-3. Tag `vX.Y.Z` and push the tag. The release workflow builds, tests, runs
-   `vsce package` and creates the GitHub release with the VSIX attached.
-4. Verify locally: `code --install-extension scribbles-X.Y.Z.vsix`, open a
-   fixture project, check that the outline appears.
+3. Tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` then:
+   - fails unless the tag is `v` + the package.json version;
+   - takes the release notes from the `[X.Y.Z]` section of CHANGELOG.md
+     (`node scripts/changelog-section.mjs X.Y.Z`; fails when it is missing or
+     empty);
+   - runs lint, format check, typecheck, unit tests and the e2e suite (with
+     pandoc, under xvfb);
+   - runs `npm run package` and creates the GitHub release with `gh` and the
+     VSIX attached. A tag with a hyphen (`v1.0.0-beta.1`) makes a prerelease.
+4. Verify without touching your own VS Code setup:
+   `code --user-data-dir <tmp> --extensions-dir <tmp> --install-extension scribbles-X.Y.Z.vsix`,
+   then `--list-extensions --show-versions` with the same two options. Open a
+   fixture project with those options to check that the outline and the
+   walkthrough appear.
+
+A failed run creates no release. Fix the cause in a new commit, then release the
+next patch version, or, if nobody can have fetched the tag yet, delete it
+(`git push --delete origin vX.Y.Z`), tag the fix and push again.
 
 `@vscode/vsce` is a dev dependency; call it via `npx vsce`.
