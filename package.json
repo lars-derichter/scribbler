@@ -500,6 +500,7 @@
             },
             "completionEvents": [
               "onCommand:scribbles.importMarkdown",
+              "onCommand:scribbles.importMarkdownHere",
               "onCommand:scribbles.importMarkdownFolder"
             ]
           },
@@ -523,7 +524,13 @@
               "markdown": "media/walkthrough/inspector.md"
             },
             "completionEvents": [
-              "onView:scribbles.inspector"
+              "onCommand:scribbles.inspector.focus",
+              "onCommand:scribbles.setStatus",
+              "onCommand:scribbles.setLabel",
+              "onCommand:scribbles.toggleInclude",
+              "onCommand:scribbles.editSynopsis",
+              "onCommand:scribbles.setTarget",
+              "onCommand:scribbles.newLabel"
             ]
           },
           {
@@ -556,7 +563,8 @@
               "markdown": "media/walkthrough/export.md"
             },
             "completionEvents": [
-              "onCommand:scribbles.export"
+              "onCommand:scribbles.export",
+              "onCommand:scribbles.exportSelection"
             ]
           }
         ]

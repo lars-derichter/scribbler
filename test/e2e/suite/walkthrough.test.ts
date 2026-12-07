@@ -46,6 +46,32 @@ suite('Walkthrough', () => {
     assert.deepEqual(missing, []);
   });
 
+  test('steps tick on every common route, and never on their own', () => {
+    const events = (id: string) =>
+      steps.find((step) => step.id === id)?.completionEvents ?? [];
+    for (const command of [
+      'scribbles.inspector.focus',
+      'scribbles.setStatus',
+      'scribbles.setLabel',
+    ]) {
+      assert.ok(events('inspector').includes(`onCommand:${command}`), command);
+    }
+    assert.ok(
+      events('import').includes('onCommand:scribbles.importMarkdownHere'),
+    );
+    assert.ok(events('export').includes('onCommand:scribbles.exportSelection'));
+    // onView fires whenever a view becomes visible, such as the Inspector
+    // appearing with a new project: the step would tick by itself.
+    assert.deepEqual(
+      steps.flatMap((step) =>
+        (step.completionEvents ?? []).filter((event) =>
+          event.startsWith('onView:'),
+        ),
+      ),
+      [],
+    );
+  });
+
   test('every step has a button, its markdown and views that exist', () => {
     const root = extension?.extensionPath ?? '';
     const views = new Set(
