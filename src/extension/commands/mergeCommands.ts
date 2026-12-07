@@ -5,7 +5,7 @@ import { deriveTitle } from '../../core/markdown';
 import { mergeNodes, mergeTexts } from '../../core/merge';
 import { findNode, findSection, flatten, trashSection } from '../../core/tree';
 import { readTextToRewrite } from '../fsUtil';
-import { UserError } from '../notify';
+import { saveAction, UserError } from '../notify';
 import type { ScribbleElement } from '../outline/outlineProvider';
 import type { Project } from '../project/project';
 import { applyEdit, type FileMove, movesFor } from '../project/transaction';
@@ -156,8 +156,10 @@ async function mergeScribbles(
             document.uri.toString() === other.uri.toString(),
         );
         if (dirty) {
+          const title = project.scribbles.get(id)?.title ?? other.file;
           throw new UserError(
-            `${other.file} has unsaved changes. Save it and try again; Scribbles changed nothing.`,
+            `'${title}' has unsaved changes. Save it, then merge again; Scribbles changed nothing.`,
+            [saveAction([other.uri])],
           );
         }
         const read = await readTextToRewrite(other.uri);

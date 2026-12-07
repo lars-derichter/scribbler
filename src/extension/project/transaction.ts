@@ -15,7 +15,7 @@ import {
   writeTextAtomic,
 } from '../fsUtil';
 import { BOM } from '../../core/encoding';
-import { UserError } from '../notify';
+import { saveAction, UserError } from '../notify';
 import { MANIFEST_FILE, type Project } from './project';
 import { openManifest, type ProjectManager } from './projectManager';
 
@@ -317,7 +317,8 @@ async function checkUnchanged(rewrite: FileRewrite): Promise<void> {
   );
   if (dirty) {
     throw new UserError(
-      `${name} has unsaved changes. Save it and try again; Scribbles changed nothing.`,
+      `${name} has unsaved changes. Save it, then try again; Scribbles changed nothing.`,
+      [saveAction([rewrite.uri])],
     );
   }
   const { text, bom } = await readTextToRewrite(rewrite.uri);

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import * as vscode from 'vscode';
 import { exists, readTextToRewrite } from '../fsUtil';
-import { UserError } from '../notify';
+import { saveAction, UserError } from '../notify';
 import { MANIFEST_FILE, type Project } from './project';
 import type { ProjectManager } from './projectManager';
 import {
@@ -154,8 +154,14 @@ export class UndoStore {
         // A file both moved and rewritten is named once.
         const changed = new Set<string>();
         const unsaved = new Set<string>();
+        const unsavedUris: vscode.Uri[] = [];
+        const title = (uri: vscode.Uri) => {
+          const scribble = project.findByUri(uri);
+          return scribble ? `'${scribble.title}'` : name(uri);
+        };
         if (isDirty(project.manifestUri)) {
           unsaved.add(MANIFEST_FILE);
+          unsavedUris.push(project.manifestUri);
         } else if (
           hashText(state.manifestText) !== snapshot.manifest.afterHash
         ) {
@@ -163,7 +169,10 @@ export class UndoStore {
         }
         const check = async (uri: vscode.Uri, hash: string) => {
           if (isDirty(uri)) {
-            unsaved.add(name(uri));
+            if (!unsaved.has(title(uri))) {
+              unsavedUris.push(uri);
+            }
+            unsaved.add(title(uri));
           } else if ((await hashFile(uri)) !== hash) {
             changed.add(name(uri));
           }
@@ -185,7 +194,8 @@ export class UndoStore {
         }
         if (unsaved.size > 0) {
           throw new UserError(
-            `Cannot undo ${what}: ${list([...unsaved])} ${unsaved.size === 1 ? 'has' : 'have'} unsaved changes. Save or revert them first.`,
+            `Cannot undo ${what}: ${list([...unsaved])} ${unsaved.size === 1 ? 'has' : 'have'} unsaved changes. Save or revert ${unsaved.size === 1 ? 'it' : 'them'}, then undo again; Scribbles changed nothing.`,
+            [saveAction(unsavedUris)],
           );
         }
         if (changed.size > 0) {

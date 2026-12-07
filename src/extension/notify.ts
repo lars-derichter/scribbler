@@ -128,3 +128,24 @@ export async function guard<T>(
     return undefined;
   }
 }
+
+/**
+ * A Save button (Save All for several files) for a message that refuses
+ * to act while editors have unsaved changes. It saves those editors only;
+ * the writer runs the command again.
+ */
+export function saveAction(uris: readonly vscode.Uri[]): {
+  title: string;
+  run: () => Promise<void>;
+} {
+  return {
+    title: uris.length === 1 ? 'Save' : 'Save All',
+    run: async () => {
+      for (const uri of uris) {
+        await vscode.workspace.textDocuments
+          .find((document) => document.uri.toString() === uri.toString())
+          ?.save();
+      }
+    },
+  };
+}

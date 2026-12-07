@@ -29,7 +29,7 @@ import {
 } from '../../core/tree';
 import { openFile } from '../editors';
 import { assertInsideProject, assertSafeToSave } from '../fsUtil';
-import { showStatus, showWarning, UserError } from '../notify';
+import { saveAction, showStatus, showWarning, UserError } from '../notify';
 import type {
   OutlineElement,
   ScribbleElement,
@@ -743,7 +743,12 @@ async function deleteNodes(
     );
   if (dirty.length > 0) {
     throw new UserError(
-      `${dirty.map((scribble) => scribble?.fileName).join(', ')} ${dirty.length === 1 ? 'has' : 'have'} unsaved changes. Save or revert ${dirty.length === 1 ? 'it' : 'them'} before deleting.`,
+      `${dirty.map((scribble) => `'${scribble?.title ?? ''}'`).join(', ')} ${dirty.length === 1 ? 'has' : 'have'} unsaved changes. Save or revert ${dirty.length === 1 ? 'it' : 'them'}, then delete again; Scribbles changed nothing.`,
+      [
+        saveAction(
+          dirty.flatMap((scribble) => (scribble ? [scribble.uri] : [])),
+        ),
+      ],
     );
   }
 

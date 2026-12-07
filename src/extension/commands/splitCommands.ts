@@ -27,7 +27,7 @@ import { detectEol } from '../../core/util';
 import { openFile } from '../editors';
 import { isComposite } from '../composite/compositeUri';
 import { readTextToRewrite } from '../fsUtil';
-import { showInfo, UserError } from '../notify';
+import { saveAction, showInfo, UserError } from '../notify';
 import type { ScribbleElement } from '../outline/outlineProvider';
 import type { Project, ScribbleFile } from '../project/project';
 import { applyEdit, takenNames } from '../project/transaction';
@@ -129,7 +129,8 @@ async function textOnDisk(
   }
   if (!sameIgnoringEol(text, shown)) {
     throw new UserError(
-      `The text of ${scribble.fileName} in the editor differs from the file on disk. Save it and try again; Scribbles changed nothing.`,
+      `The text of '${scribble.title}' in the editor differs from the file on disk. Save it, then split again; Scribbles changed nothing.`,
+      [saveAction([scribble.uri])],
     );
   }
   return { text, at: (offset) => mapOffset(shown, text, offset) };

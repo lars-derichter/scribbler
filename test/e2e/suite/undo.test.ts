@@ -199,8 +199,9 @@ suite('Undo split and merge', () => {
     await undo();
     assert.match(
       lastMessage()?.text ?? '',
-      /draft\/the-storm\.md has unsaved changes\. Save or revert them first\./,
+      /'The Storm' has unsaved changes\. Save or revert it, then undo again; Scribbles changed nothing\./,
     );
+    assert.deepEqual(lastMessage()?.actions, ['Save']);
     await vscode.commands.executeCommand('workbench.action.files.revert');
     assert.equal(editor.document.isDirty, false);
   });

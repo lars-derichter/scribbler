@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { decodeUtf8, type Utf8Text } from '../core/encoding';
 import { openFile } from './editors';
-import { UserError } from './notify';
+import { saveAction, UserError } from './notify';
 
 const decoder = new TextDecoder('utf-8');
 const encoder = new TextEncoder();
@@ -86,7 +86,8 @@ export async function readForCopy(uri: vscode.Uri): Promise<Uint8Array> {
   );
   if (dirty) {
     throw new UserError(
-      `${baseName(uri)} has unsaved changes. Save it first, then try again.`,
+      `${baseName(uri)} has unsaved changes. Save it, then try again; Scribbles changed nothing.`,
+      [saveAction([uri])],
     );
   }
   return vscode.workspace.fs.readFile(uri);
