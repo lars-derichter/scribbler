@@ -50,7 +50,7 @@ outline selects that scribble without taking the focus. In the
 [Scroll](scroll.md) it selects the scribble under the cursor. Turn this off with
 the setting `scribbler.outline.followActiveEditor`. To jump to the current file
 in the outline yourself, right-click in the editor and choose **Reveal in
-Scribbler**, or run **Scribbler: Reveal in Scribbler**.
+Scribbler View**, or run **Scribbler: Reveal in Scribbler View**.
 
 ## Add scribbles
 
@@ -215,5 +215,5 @@ nothing selected in it, commands such as Move to Trash, Rename Scribble and
 Indent act on the scribble in the active editor. A scribble you selected in a
 hidden outline long ago is never their target.
 
-If the outline ever looks out of date, click **Refresh** in the view's title bar
-to read every file again.
+If the outline ever looks out of date, click **Refresh Scribbler View** in the
+view's title bar to read every file again.

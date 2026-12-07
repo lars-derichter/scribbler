@@ -105,7 +105,7 @@ suite('Open scribbles', () => {
     await api.idle();
   });
 
-  test('Reveal in Scribbler selects the file', async () => {
+  test('Reveal in Scribbler View selects the file', async () => {
     const characters = vscode.Uri.file(
       path.join(dir, 'notes', 'characters.md'),
     );
@@ -117,7 +117,7 @@ suite('Open scribbles', () => {
     await waitFor(() => api.selection().some((key) => key.endsWith('|char')));
   });
 
-  test('Reveal in Scribbler explains files outside the outline', async () => {
+  test('Reveal in Scribbler View explains files outside the outline', async () => {
     const before = api.messages.length;
     const manifest = vscode.Uri.file(path.join(dir, 'scribbler.yaml'));
     await vscode.commands.executeCommand('scribbler.revealInOutline', manifest);
