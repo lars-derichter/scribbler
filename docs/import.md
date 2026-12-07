@@ -38,7 +38,7 @@ offers **Import Markdown Folder…**. Pick the folder with your notes: Scribbles
 asks for the project's title, shows the same preview, then creates the project
 and imports the folder's files and subfolders into Draft. Nothing is written
 until you click **Import**. The project starts without the empty `Untitled`
-scribble that **Create Project** adds.
+scribble that **Create Project…** adds.
 
 ## What becomes a scribble
 

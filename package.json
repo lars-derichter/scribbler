@@ -39,7 +39,7 @@
       },
       {
         "command": "scribbles.createProject",
-        "title": "Create Project",
+        "title": "Create Project…",
         "category": "Scribbles",
         "icon": "$(add)"
       },
@@ -67,19 +67,19 @@
       },
       {
         "command": "scribbles.newScribble",
-        "title": "New Scribble",
+        "title": "New Scribble…",
         "category": "Scribbles",
         "icon": "$(add)"
       },
       {
         "command": "scribbles.newChildScribble",
-        "title": "New Child Scribble",
+        "title": "New Child Scribble…",
         "category": "Scribbles",
         "icon": "$(list-tree)"
       },
       {
         "command": "scribbles.renameScribble",
-        "title": "Rename Scribble",
+        "title": "Rename Scribble…",
         "category": "Scribbles"
       },
       {
@@ -131,13 +131,13 @@
       },
       {
         "command": "scribbles.addSection",
-        "title": "Add Section",
+        "title": "Add Section…",
         "category": "Scribbles",
         "icon": "$(new-folder)"
       },
       {
         "command": "scribbles.renameSection",
-        "title": "Rename Section",
+        "title": "Rename Section…",
         "category": "Scribbles"
       },
       {
@@ -226,7 +226,7 @@
       },
       {
         "command": "scribbles.mergeScribbles",
-        "title": "Merge Scribbles",
+        "title": "Merge Scribbles…",
         "category": "Scribbles"
       },
       {
@@ -326,7 +326,7 @@
       },
       {
         "command": "scribbles.restoreSavePoint",
-        "title": "Restore Project to This Save Point…",
+        "title": "Restore Project to This Save Point",
         "category": "Scribbles"
       },
       {

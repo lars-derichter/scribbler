@@ -178,7 +178,7 @@ since, because the outline gives each scribble a fixed id.
 ### The whole project
 
 Right-click a save point in the Save Points view and choose **Restore Project to
-This Save Point…**. After you confirm, every scribble and the outline go back to
+This Save Point**. After you confirm, every scribble and the outline go back to
 how they were at that save point: files added since are removed, deleted files
 come back. Scribbles first saves your open editors and keeps your current text
 in the history as an autosave, and the restore itself becomes a new save point

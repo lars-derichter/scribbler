@@ -186,7 +186,7 @@ function loaded(project: Project | undefined): LoadedProject {
           vscode.commands.executeCommand('scribbles.importMarkdownFolder'),
       },
       {
-        title: 'Create Project',
+        title: 'Create Project…',
         run: () => vscode.commands.executeCommand('scribbles.createProject'),
       },
     ]);

@@ -238,7 +238,7 @@ async function undoLastSavePoint(
 }
 
 /**
- * Restore Project to This Save Point…: every file of the project goes back
+ * Restore Project to This Save Point: every file of the project goes back
  * to how it was then, as a new save point; the current text stays in the
  * history. The argument is a Save Points view element.
  */

@@ -9,8 +9,8 @@ small manifest, `scribbles.yaml`, at the root of the folder.
 1. Open the folder that should hold the project (**File > Open Folder…**). It
    may be empty or already contain files.
 2. Click the Scribbles icon in the activity bar.
-3. Click **Create Scribbles Project**, or run **Scribbles: Create Project** from
-   the Command Palette.
+3. Click **Create Scribbles Project**, or run **Scribbles: Create Project…**
+   from the Command Palette.
 4. Enter a title for the project. The folder name is suggested.
 
 Scribbles then writes `scribbles.yaml`, creates the section folders `draft/`,
@@ -18,7 +18,7 @@ Scribbles then writes `scribbles.yaml`, creates the section folders `draft/`,
 can start writing right away.
 
 In a multi-root workspace every workspace folder can hold its own project.
-**Create Project** asks which folder to use when more than one is free.
+**Create Project…** asks which folder to use when more than one is free.
 
 ## Start from existing files
 

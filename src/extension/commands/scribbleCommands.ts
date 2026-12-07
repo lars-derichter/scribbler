@@ -151,7 +151,7 @@ async function requireProject(
   if (!project?.manifest) {
     throw new UserError('There is no Scribbles project in this workspace.', [
       {
-        title: 'Create Project',
+        title: 'Create Project…',
         run: () => vscode.commands.executeCommand('scribbles.createProject'),
       },
     ]);

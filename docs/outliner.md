@@ -54,11 +54,11 @@ choose **Reveal in Outline**, or run **Scribbles: Reveal in Outline**.
 
 ## Add scribbles
 
-- **New Scribble** (the `+` button on a scribble or section, or the context
+- **New Scribble…** (the `+` button on a scribble or section, or the context
   menu) asks for a title and adds the scribble right after the selected
   scribble, or at the end of the selected section. With nothing selected it goes
   after the scribble in the active editor, or else to the end of Draft.
-- **New Child Scribble** adds the scribble as the last child of the selected
+- **New Child Scribble…** adds the scribble as the last child of the selected
   scribble.
 
 The new file is named after the title (`The Storm` becomes `the-storm.md`, or
@@ -105,10 +105,10 @@ skipped.
 Every project has Draft, Notes and Trash. Add your own sections for research,
 cut scenes or anything else:
 
-- **Add Section** (the folder button in the view's title bar, or the context
+- **Add Section…** (the folder button in the view's title bar, or the context
   menu of a section) asks for a title and creates a folder named after it, for
   example `research/`. The new section goes right above the Trash.
-- **Rename Section** (or F2 on a section) changes the title shown in the
+- **Rename Section…** (or F2 on a section) changes the title shown in the
   outline. The folder keeps its name, so links between files, git history and
   anything else that points into the folder keep working. Rename the folder by
   hand in `scribbles.yaml` and on disk if you need to.
@@ -123,20 +123,20 @@ Trash cannot be deleted either.
 
 ## Rename a scribble
 
-Select a scribble and press F2, or choose **Rename Scribble** in the context
+Select a scribble and press F2, or choose **Rename Scribble…** in the context
 menu. Scribbles changes the title in the file (the first heading, or `title` in
 the front matter) and renames the file to match. An open editor follows the
 file, even with unsaved changes; those stay unsaved.
 
 You can also just edit the title in the file. When you save, Scribbles renames
 the file to match the new title. Turn this off with the setting
-`scribbles.autoRenameFiles`; **Rename Scribble** still renames the file.
+`scribbles.autoRenameFiles`; **Rename Scribble…** still renames the file.
 
 Renaming on save only touches files that Scribbles named: files whose name still
 matches their old title, such as `the-storm.md` or `the-storm-2.md` for "The
 Storm". A name you chose yourself, such as `01-opening.md`, stays, and so does a
 file without a title of its own (no heading, or no `title` in frontmatter mode).
-**Rename Scribble** renames any file.
+**Rename Scribble…** renames any file.
 
 With `files.autoSave` set to `afterDelay`, every pause in typing saves the file;
 Scribbles does not rename on those saves, so a half-typed title never becomes a
