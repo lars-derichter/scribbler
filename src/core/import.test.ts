@@ -573,7 +573,7 @@ describe('planImport', () => {
     ]);
   });
 
-  it('warns about lines that look like Scrivenings markers', () => {
+  it('warns about lines that look like Scroll markers', () => {
     const result = plan([
       file('a.md', '# A\n\nText.\n<!-- scribble:old -->\n'),
       file('b.md', '# B\n\nA scribble is a note.\n'),
@@ -583,8 +583,8 @@ describe('planImport', () => {
       '# A\n\nText.\n<!-- scribble:old -->\n',
     );
     expect(result.warnings).toEqual([
-      "a.md can't be shown in Scrivenings until its line 4 is changed: it looks like a Scrivenings marker (<!-- scribble...)",
-      "sub/c.md can't be shown in Scrivenings until its line 2 is changed: it looks like a Scrivenings marker (<!-- scribble...)",
+      "a.md can't be shown in the Scroll until its line 4 is changed: it looks like a Scroll marker (<!-- scribble...)",
+      "sub/c.md can't be shown in the Scroll until its line 2 is changed: it looks like a Scroll marker (<!-- scribble...)",
     ]);
   });
 });
@@ -631,9 +631,7 @@ describe('scanning once', () => {
     expect(write.warnings).toEqual(
       plan(entries(), { takenIds: new Set(['zz']) }).warnings,
     );
-    expect(write.warnings.some((w) => w.includes('Scrivenings marker'))).toBe(
-      true,
-    );
+    expect(write.warnings.some((w) => w.includes('Scroll marker'))).toBe(true);
   });
 
   it('fills the scan while planning, and ignores one for another mode or folder', () => {

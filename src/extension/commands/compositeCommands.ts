@@ -29,14 +29,14 @@ import { type Project, unsavedText } from '../project/project';
 import { pickProject, registerCommand, type Services } from '../services';
 import type { ScribbleActions } from './scribbleCommands';
 
-/** What the Scrivenings feature is made of, for the test API. */
+/** What the Scroll feature is made of, for the test API. */
 export interface Composites {
   files: CompositeFileSystem;
   decorations: CompositeDecorations;
   guard: CompositeGuard;
 }
 
-/** Registers the Scrivenings file system, views and commands. */
+/** Registers the Scroll file system, views and commands. */
 export function registerCompositeCommands(
   services: Services,
   actions: ScribbleActions,
@@ -59,13 +59,13 @@ export function registerCompositeCommands(
       },
     ),
   );
-  registerCommand(services, 'scribbler.openScrivenings', (arg, args) =>
-    openScrivenings(services, files, arg, args),
+  registerCommand(services, 'scribbler.openScroll', (arg, args) =>
+    openScroll(services, files, arg, args),
   );
-  registerCommand(services, 'scribbler.revertScrivenings', (arg) =>
+  registerCommand(services, 'scribbler.revertScroll', (arg) =>
     files.revert(compositeArg(arg)),
   );
-  registerCommand(services, 'scribbler.compareScrivenings', (arg) =>
+  registerCommand(services, 'scribbler.compareScroll', (arg) =>
     files.compare(compositeArg(arg)),
   );
   registerCommand(services, 'scribbler.openScribbleAtCursor', () =>
@@ -80,7 +80,7 @@ export function registerCompositeCommands(
   return { files, decorations, guard };
 }
 
-/** Where the cursor of a Scrivenings view is: which scribble, which line. */
+/** Where the cursor of a Scroll is: which scribble, which line. */
 export interface SegmentUnderCursor {
   project: Project;
   id: string;
@@ -89,9 +89,9 @@ export interface SegmentUnderCursor {
 }
 
 /**
- * The scribble under the cursor of a Scrivenings editor: the nearest
+ * The scribble under the cursor of a Scroll: the nearest
  * marker above it of a scribble the view shows. Undefined above the first
- * marker or outside a Scrivenings view.
+ * marker or outside a Scroll.
  */
 export function segmentUnderCursor(
   services: Services,
@@ -115,8 +115,8 @@ export function segmentUnderCursor(
 }
 
 /**
- * Open Scribble at Cursor: the scribble under the cursor of a Scrivenings
- * view, in its own editor, at the same place in its text.
+ * Open Scribble at Cursor: the scribble under the cursor of a Scroll, in
+ * its own editor, at the same place in its text.
  */
 async function openScribbleAtCursor(
   services: Services,
@@ -125,7 +125,7 @@ async function openScribbleAtCursor(
   const editor = vscode.window.activeTextEditor;
   if (!editor || !isComposite(editor.document.uri)) {
     throw new UserError(
-      'Open a Scrivenings view and put the cursor in the scribble to open.',
+      'Open a Scroll and put the cursor in the scribble to open.',
     );
   }
   const at = segmentUnderCursor(services, files, editor);
@@ -195,24 +195,24 @@ async function openScribbleAt(
   return editor;
 }
 
-/** The Scrivenings uri a command acts on: its argument or the active editor. */
+/** The Scroll uri a command acts on: its argument or the active editor. */
 function compositeArg(arg: unknown): vscode.Uri {
   const uri =
     arg instanceof vscode.Uri
       ? arg
       : vscode.window.activeTextEditor?.document.uri;
   if (!uri || !isComposite(uri)) {
-    throw new UserError('Open a Scrivenings view first.');
+    throw new UserError('Open a Scroll first.');
   }
   return uri;
 }
 
 /**
- * Open as Scrivenings: the selected sections and scribbles (with their
+ * Open as Scroll: the selected sections and scribbles (with their
  * subtrees) as one text, in outline order, without the Trash. Returns the
  * view's uri.
  */
-async function openScrivenings(
+async function openScroll(
   services: Services,
   files: CompositeFileSystem,
   arg: unknown,
@@ -242,7 +242,7 @@ async function openScrivenings(
   const manifest = project?.manifest;
   if (!project || !manifest) {
     throw new UserError(
-      'Select the scribbles or the section to open as Scrivenings in the outline.',
+      'In the outline, select the scribbles or the section to open in the Scroll.',
     );
   }
   const roots = usable
@@ -260,7 +260,7 @@ async function openScrivenings(
     });
     throw new UserError(
       inTrash
-        ? 'Scrivenings leaves out the Trash. Restore the scribbles first, or select others.'
+        ? 'The Scroll leaves out the Trash. Restore the scribbles first, or select others.'
         : 'There are no scribbles to show here yet.',
     );
   }
@@ -304,7 +304,7 @@ async function openScrivenings(
     joinNames(list.map((id) => `'${titleOf(project, id)}'`));
   if (rendered.missing.length > 0) {
     showWarning(
-      `Scrivenings leaves out ${names(rendered.missing)}: the file is missing.`,
+      `The Scroll leaves out ${names(rendered.missing)}: the file is missing.`,
     );
   }
   const unsaved = rendered.snapshot.ids.filter((id) => {
@@ -313,7 +313,7 @@ async function openScrivenings(
   });
   if (unsaved.length > 0) {
     showInfo(
-      `Scrivenings shows the saved text of ${names(unsaved)}. ${unsaved.length === 1 ? 'It has' : 'They have'} unsaved changes in another editor.`,
+      `The Scroll shows the saved text of ${names(unsaved)}. ${unsaved.length === 1 ? 'It has' : 'They have'} unsaved changes in another editor.`,
     );
   }
   return parseCompositeUri(uri) ? uri : undefined;

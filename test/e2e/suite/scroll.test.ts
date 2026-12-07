@@ -17,7 +17,7 @@ import {
 const BOM = '﻿';
 const HARBOUR_DISK = `${BOM}# The Harbour\r\n\r\nBoats rocked in the harbour.\r\n`;
 
-suite('Scrivenings', () => {
+suite('The Scroll', () => {
   let api: TestApi;
   let dir: string;
 
@@ -25,15 +25,15 @@ suite('Scrivenings', () => {
   const element = (id: string) => api.element(dir, id);
   const lastMessage = () => api.messages[api.messages.length - 1];
 
-  /** Opens the elements as Scrivenings, as the context menu would. */
+  /** Opens the elements in a Scroll, as the context menu would. */
   async function open(...ids: string[]): Promise<vscode.TextEditor> {
     const elements = ids.map(element);
     const uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
-      'scribbler.openScrivenings',
+      'scribbler.openScroll',
       elements[0],
       elements,
     );
-    assert.ok(uri, 'no Scrivenings view opened');
+    assert.ok(uri, 'no Scroll opened');
     const editor = vscode.window.activeTextEditor;
     assert.equal(editor?.document.uri.toString(), uri.toString());
     return editor;
@@ -90,7 +90,7 @@ suite('Scrivenings', () => {
 
   async function revert(editor: vscode.TextEditor): Promise<void> {
     await vscode.commands.executeCommand(
-      'scribbler.revertScrivenings',
+      'scribbler.revertScroll',
       editor.document.uri,
     );
     await waitFor(() => !editor.document.isDirty);
@@ -127,7 +127,7 @@ suite('Scrivenings', () => {
     const { document } = editor;
     assert.equal(document.getText(), golden('composite-chapter.md'));
     assert.equal(document.languageId, 'markdown');
-    assert.equal(document.uri.scheme, 'scribbles-composite');
+    assert.equal(document.uri.scheme, 'scribbler-scroll');
     assert.equal(path.posix.basename(document.uri.path), 'Chapter One.md');
     assert.equal(document.isDirty, false);
   });
@@ -137,8 +137,8 @@ suite('Scrivenings', () => {
     const { uri } = editor.document;
     const lines = editor.document.getText().split('\n');
     const lineOf = (id: string) => lines.indexOf(`<!-- scribble:${id} -->`);
-    await waitFor(() => api.scrivenings.markers(uri).length === 4);
-    const markers = api.scrivenings.markers(uri);
+    await waitFor(() => api.scroll.markers(uri).length === 4);
+    const markers = api.scroll.markers(uri);
     assert.deepEqual(
       markers.map(({ line, id }) => [line, id]),
       ['ch01', 'harb', 'stor', 'cut1'].map((id) => [lineOf(id), id]),
@@ -175,10 +175,10 @@ suite('Scrivenings', () => {
     );
 
     assert.deepEqual(
-      api.scrivenings.folding(uri).map((range) => range.start),
+      api.scroll.folding(uri).map((range) => range.start),
       ['ch01', 'harb', 'stor', 'cut1'].map(lineOf),
     );
-    assert.equal(api.scrivenings.folding(uri)[0]?.end, lineOf('harb') - 1);
+    assert.equal(api.scroll.folding(uri)[0]?.end, lineOf('harb') - 1);
 
     // The hover's link.
     await vscode.commands.executeCommand(
@@ -203,7 +203,7 @@ suite('Scrivenings', () => {
       '3 scribbles.md',
     );
     await vscode.commands.executeCommand(
-      'scribbler.openScrivenings',
+      'scribbler.openScroll',
       element('trash'),
     );
     assert.match(lastMessage()?.text ?? '', /leaves out the Trash/);
@@ -222,18 +222,18 @@ suite('Scrivenings', () => {
         vscode.Uri.file(file('draft', 'chapter-two.md')),
       );
       let uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
-        'scribbler.openScrivenings',
+        'scribbler.openScroll',
       );
-      assert.ok(uri, 'no Scrivenings view opened');
+      assert.ok(uri, 'no Scroll opened');
       assert.deepEqual(markers(), ['ch02']);
 
       await vscode.window.showTextDocument(
         vscode.Uri.file(file('scribbler.yaml')),
       );
       uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
-        'scribbler.openScrivenings',
+        'scribbler.openScroll',
       );
-      assert.ok(uri, 'no Scrivenings view opened');
+      assert.ok(uri, 'no Scroll opened');
       assert.equal(path.posix.basename(uri.path), 'Draft.md');
       assert.deepEqual(markers(), ['ch01', 'harb', 'stor', 'cut1', 'ch02']);
     } finally {
@@ -298,12 +298,9 @@ suite('Scrivenings', () => {
       lastMessage()?.text ?? '',
       /^Scribbler saved nothing\. Line \d+: The marker for 'The Storm' was removed\./,
     );
-    assert.deepEqual(lastMessage()?.actions, [
-      'Show Problem',
-      'Revert Scrivenings',
-    ]);
+    assert.deepEqual(lastMessage()?.actions, ['Show Problem', 'Revert Scroll']);
     assert.deepEqual(snapshot(), before);
-    await api.pressMessageButton('Revert Scrivenings');
+    await api.pressMessageButton('Revert Scroll');
     await waitFor(() => !editor.document.isDirty);
     assert.match(editor.document.getText(), /<!-- scribble:stor -->/);
   });
@@ -338,8 +335,7 @@ suite('Scrivenings', () => {
     // Without the chat's own actions (Fix, Explain).
     return all.filter(
       (action) =>
-        action.title === 'Restore marker' ||
-        action.title === 'Revert Scrivenings',
+        action.title === 'Restore marker' || action.title === 'Revert Scroll',
     );
   }
 
@@ -365,7 +361,7 @@ suite('Scrivenings', () => {
     const fixes = await quickFixes(uri, diagnostic.range);
     assert.deepEqual(
       fixes.map((fix) => fix.title),
-      ['Restore marker', 'Revert Scrivenings'],
+      ['Restore marker', 'Revert Scroll'],
     );
     const restore = fixes[0]?.edit;
     assert.ok(restore);
@@ -400,7 +396,7 @@ suite('Scrivenings', () => {
     await replace(editor, 'Boats rocked', '<!-- scribble\nBoats rocked');
     const [diagnostic] = await diagnostics(
       uri,
-      'This line looks like a Scrivenings marker but is not one. Remove it or restore the marker to save this view.',
+      'This line looks like a Scroll marker but is not one. Remove it or restore the marker to save this view.',
     );
     assert.ok(diagnostic);
     assert.equal(
@@ -410,10 +406,10 @@ suite('Scrivenings', () => {
     const fixes = await quickFixes(uri, diagnostic.range);
     assert.deepEqual(
       fixes.map((fix) => fix.title),
-      ['Revert Scrivenings'],
+      ['Revert Scroll'],
     );
     const command = fixes[0]?.command;
-    assert.equal(command?.command, 'scribbler.revertScrivenings');
+    assert.equal(command?.command, 'scribbler.revertScroll');
     assert.equal(
       (command?.arguments?.[0] as vscode.Uri | undefined)?.toString(),
       uri.toString(),
@@ -428,17 +424,17 @@ suite('Scrivenings', () => {
     const before = snapshot();
     await replace(editor, 'The mast held.', 'The mast held, just.');
     // As after a restart that restored unsaved text (hot exit).
-    api.scrivenings.forgetBase(editor.document.uri);
+    api.scroll.forgetBase(editor.document.uri);
     const unsaved = editor.document.getText();
     assert.equal(await editor.document.save(), false);
     assert.match(
       lastMessage()?.text ?? '',
-      /^This Scrivenings view has unsaved changes from before VS Code restarted/,
+      /^This Scroll has unsaved changes from before VS Code restarted/,
     );
     assert.deepEqual(lastMessage()?.actions, [
       'Copy to New Editor',
       'Compare',
-      'Revert Scrivenings',
+      'Revert Scroll',
     ]);
     assert.deepEqual(snapshot(), before);
     await api.pressMessageButton('Copy to New Editor');
@@ -481,12 +477,12 @@ suite('Scrivenings', () => {
     await assert.rejects(overwrite(editor));
     assert.match(
       lastMessage()?.text ?? '',
-      /^'The Storm' changed on disk since Scrivenings showed it, and you changed it here too, so Scribbler saved nothing\./,
+      /^'The Storm' changed on disk since the Scroll showed it, and you changed it here too, so Scribbler saved nothing\./,
     );
     assert.deepEqual(lastMessage()?.actions, [
       'Compare',
       "Open 'The Storm'",
-      'Revert Scrivenings',
+      'Revert Scroll',
     ]);
     assert.equal(read(file('draft', 'the-storm.md')), onDisk);
     await revert(editor);
@@ -548,7 +544,7 @@ suite('Scrivenings', () => {
     await assert.rejects(overwrite(editor));
     assert.match(
       lastMessage()?.text ?? '',
-      /^'Cut Scene' was moved to the Trash since Scrivenings showed it, so Scribbler saved nothing\./,
+      /^'Cut Scene' was moved to the Trash since the Scroll showed it, so Scribbler saved nothing\./,
     );
     assert.equal(read(file('draft', 'the-harbour.md')), harbour);
     await vscode.commands.executeCommand(
@@ -688,7 +684,7 @@ suite('Scrivenings', () => {
     ]);
   });
 
-  test('a split in Scrivenings opens the scribble, and the view shows the result', async () => {
+  test('a split in the Scroll opens the scribble, and the view shows the result', async () => {
     const editor = await open('ch01');
     const { document } = editor;
     const markers = () =>
@@ -698,14 +694,14 @@ suite('Scrivenings', () => {
     await vscode.commands.executeCommand('scribbler.splitAtCursor');
     assert.equal(
       lastMessage()?.text,
-      'Split in the scribble itself; Scrivenings shows it again after the split.',
+      'Split in the scribble itself; the Scroll shows it again after the split.',
     );
     const [name, line, character] = landed();
     assert.equal(name, 'the-gale.md');
     assert.equal(line, fileLine('the-gale.md', 'The mast held'));
     assert.equal(character, 0);
     assert.equal(document.isDirty, false);
-    assert.equal(markers(), 4, 'Scrivenings split');
+    assert.equal(markers(), 4, 'split in the Scroll');
 
     // Split in the scribble: the view reloads with the new scribble.
     api.prompter.queue('The Mast');
@@ -721,7 +717,7 @@ suite('Scrivenings', () => {
     const bar = () => api.statusBar();
     const count = () => Number(/(\d+) words/.exec(bar().text)?.[1] ?? NaN);
     await waitFor(() => bar().visible && !Number.isNaN(count()));
-    assert.match(bar().tooltip, /\*\*Chapter One \(Scrivenings\)\*\*: /);
+    assert.match(bar().tooltip, /\*\*Chapter One \(Scroll\)\*\*: /);
     const before = count();
     assert.ok(before > 10, `${before} words`);
     await replace(
@@ -888,12 +884,12 @@ suite('Scrivenings', () => {
     // The same view under another name, read without an editor.
     const unseen = uri.with({ path: uri.path.replace(/\.md$/, ' (2).md') });
     await vscode.workspace.fs.readFile(unseen);
-    assert.ok(api.scrivenings.knows(uri));
-    assert.ok(api.scrivenings.knows(unseen));
-    api.scrivenings.forgetClosed();
+    assert.ok(api.scroll.knows(uri));
+    assert.ok(api.scroll.knows(unseen));
+    api.scroll.forgetClosed();
     // In a tab: kept, and saves as before.
-    assert.ok(api.scrivenings.knows(uri));
-    assert.equal(api.scrivenings.knows(unseen), false);
+    assert.ok(api.scroll.knows(uri));
+    assert.equal(api.scroll.knows(unseen), false);
     await replace(editor, '# Chapter Two', '# Chapter Two\n\nStill known.');
     assert.ok(await editor.document.save());
     assert.match(read(file('draft', 'chapter-two.md')), /Still known\./);

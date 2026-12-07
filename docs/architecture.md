@@ -62,10 +62,10 @@ move to the end of the target, and the merged scribbles go to the trash.
 **`compile.ts`** is export: `compile` turns a selection of sections and
 scribbles, with the text of their files, into one markdown document. It walks
 the selection in outline order, skips what is not exported (the include
-exception) and missing files, removes front matter and Scrivenings markers, and
-sets every title and body heading to the level its depth in the outline asks
-for. A pandoc YAML metadata block from the manifest's `metadata` opens the
-document. It returns the markdown, what it counted and skipped, and warnings.
+exception) and missing files, removes front matter and Scroll markers, and sets
+every title and body heading to the level its depth in the outline asks for. A
+pandoc YAML metadata block from the manifest's `metadata` opens the document. It
+returns the markdown, what it counted and skipped, and warnings.
 **`exportPaths.ts`** decides where an export may write: inside the project, not
 over the manifest or a scribble, not into a section folder.
 **`exportPresets.ts`** turns a preset from the manifest into compile options and
@@ -73,7 +73,7 @@ back, describes what a preset selects, and adds a preset to the manifest;
 `PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps that Save as
 Preset offers.
 
-**`composite.ts`** is Scrivenings: `serializeComposite` turns scribble bodies
+**`composite.ts`** is the Scroll: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the
 exact layout is documented in the module), `parseComposite` turns an edited text
 back into bodies or lists every damaged marker with its line,
@@ -85,7 +85,7 @@ front matter, byte order mark, line endings and final line break kept.
 picked, as a tree of `ImportEntry`s with their text, and returns the scribbles
 to create (ids, titles, file names unique in the target folder, text with the
 title made explicit), what is skipped and why, and warnings (relative links,
-wiki links, lines that look like Scrivenings markers). `describeImport` and
+wiki links, lines that look like Scroll markers). `describeImport` and
 `planDocument` turn a plan into the preview message and the Show Plan document;
 `IMPORT_LIMITS` caps what the extension reads.
 
@@ -191,27 +191,27 @@ feature through `Services.log`. A preset's pandoc step (`src/core/pandoc.ts`
 decides whether it runs, `src/extension/export/pandoc.ts` runs it) goes through
 `execFile` without a shell, in the project folder, only in a trusted workspace.
 
-Scrivenings (`src/extension/composite/`) is a `FileSystemProvider` for the
-`scribbles-composite` scheme, so VS Code handles the view as a file: dirty
-state, auto-save, hot exit and its conflict check on save. A view's uri holds
-the project and the selected ids. `readFile` builds the text from the files on
-disk; `stat` reports a new mtime only when that text changes, so a clean view
-reloads after a change on disk and a dirty one gets VS Code's "file is newer"
-check, while metadata changes leave it alone. The provider remembers the
-segments of every text it served or saved, and takes as the base of the next
-save the newest one, once the editor holds it without unsaved changes (an undo
-back to an older text never makes that the base). That state is per view; it is
-dropped 30 seconds after no tab shows the view and VS Code no longer holds its
-document, and changes on disk are passed on only to views still open.
-`writeFile` parses, plans and writes only the changed scribbles in one
-`applyEdit` transaction inside `project.run`; every refusal is a `UserError`
-with buttons, and VS Code keeps the editor dirty. `compositeDecorations.ts`
-draws the markers (dimmed, with the title and metadata after them) and provides
-their hover and folding. `compositeGuard.ts` parses a view while you type
-(debounced) against the segments `writeFile` would use as its base, turns the
-parse errors into diagnostics, and offers their `fix` as a Restore marker quick
-fix. A view without a known base (unsaved text restored by hot exit) is refused
-before parsing, with a way to copy its text out. `segmentUnderCursor` in
+The Scroll (`src/extension/composite/`) is a `FileSystemProvider` for the
+`scribbler-scroll` scheme, so VS Code handles the view as a file: dirty state,
+auto-save, hot exit and its conflict check on save. A view's uri holds the
+project and the selected ids. `readFile` builds the text from the files on disk;
+`stat` reports a new mtime only when that text changes, so a clean view reloads
+after a change on disk and a dirty one gets VS Code's "file is newer" check,
+while metadata changes leave it alone. The provider remembers the segments of
+every text it served or saved, and takes as the base of the next save the newest
+one, once the editor holds it without unsaved changes (an undo back to an older
+text never makes that the base). That state is per view; it is dropped 30
+seconds after no tab shows the view and VS Code no longer holds its document,
+and changes on disk are passed on only to views still open. `writeFile` parses,
+plans and writes only the changed scribbles in one `applyEdit` transaction
+inside `project.run`; every refusal is a `UserError` with buttons, and VS Code
+keeps the editor dirty. `compositeDecorations.ts` draws the markers (dimmed,
+with the title and metadata after them) and provides their hover and folding.
+`compositeGuard.ts` parses a view while you type (debounced) against the
+segments `writeFile` would use as its base, turns the parse errors into
+diagnostics, and offers their `fix` as a Restore marker quick fix. A view
+without a known base (unsaved text restored by hot exit) is refused before
+parsing, with a way to copy its text out. `segmentUnderCursor` in
 `compositeCommands.ts` maps a cursor to a scribble with `segmentAt` (only the
 ids the view shows); Open Scribble at Cursor, the split redirect in
 `splitCommands.ts`, and the outline follow in `openCommands.ts` use it. The

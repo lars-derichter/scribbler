@@ -1,6 +1,6 @@
-# Scrivenings
+# The Scroll
 
-Scrivenings shows several scribbles as one continuous text that you can edit, as
+The Scroll shows several scribbles as one continuous text that you can edit, as
 in Scrivener. Read a whole chapter from its first scene to its last, fix a
 sentence that runs from one scene into the next, then save: every change goes
 back into the scribble it belongs to. Each scribble stays its own file.
@@ -8,29 +8,28 @@ back into the scribble it belongs to. Each scribble stays its own file.
 ## Open a chapter as one text
 
 Right-click a scribble or a section in the outline and choose **Open as
-Scrivenings**, or select them and run **Scribbles: Open as Scrivenings**. Run
-from the Command Palette with nothing selected in the outline (or the outline
-hidden), it opens the scribble in the active editor, and without one the Draft
-section.
+Scroll**, or select them and run **Scribbles: Open as Scroll**. Run from the
+Command Palette with nothing selected in the outline (or the outline hidden), it
+opens the scribble in the active editor, and without one the Draft section.
 
 - A scribble brings itself and everything nested under it: a chapter opens with
   all its scenes.
 - A section brings all its scribbles.
 - Several selected items (Cmd-click or Ctrl-click) open together. Each scribble
   shows once, in outline order, whatever order you selected them in.
-- Scribbles in the Trash are never part of Scrivenings. Scribbles excluded from
-  export are: Scrivenings is for writing, not for export.
+- Scribbles in the Trash are never part of the Scroll. Scribbles excluded from
+  export are: the Scroll is for writing, not for export.
 
 The view opens as an editor tab named after the chapter or section (or "3
 scribbles" for a selection). It is markdown, so your markdown settings, preview
 and extensions work as in any scribble.
 
-Scrivenings shows the saved text of each scribble. If one of them has unsaved
-changes in another editor, Scrivenings opens anyway and says which one, so you
-can save it and open Scrivenings again. A scribble whose file is missing is left
+The Scroll shows the saved text of each scribble. If one of them has unsaved
+changes in another editor, the Scroll opens anyway and says which one, so you
+can save it and open the Scroll again. A scribble whose file is missing is left
 out, with a message.
 
-## Find your way between Scrivenings and the scribbles
+## Find your way between the Scroll and the scribbles
 
 - **Open Scribble at Cursor** (right-click in the view, or the Command Palette)
   opens the scribble under the cursor in its own editor, at the same line and
@@ -64,7 +63,7 @@ to see the scribble's file, with a link to open it. Each scribble folds from its
 marker, so you can fold the scenes you are not working on.
 
 Leave the markers as they are: write above and below them, never on them.
-Scribbles does not save Scrivenings while a marker is removed, changed or
+Scribbles does not save the Scroll while a marker is removed, changed or
 doubled, while the markers are out of the outline's order, while there is text
 above the first one, or while a line looks like a marker but is not one. A line
 looks like a marker when it holds `<!-- scribble` anywhere, or the end of a
@@ -86,23 +85,23 @@ offers:
   apart, it is not offered. When what is left of a deleted marker sits on its
   own line (an emptied comment such as `<!-- -->`), that line is flagged: remove
   it, then Restore marker puts the marker back.
-- **Revert Scrivenings**, always: back to the saved text, your unsaved changes
-  in this view gone.
+- **Revert Scroll**, always: back to the saved text, your unsaved changes in
+  this view gone.
 
 If you save anyway, the save fails with a message that says which marker and on
-which line, with **Show Problem** to go there and **Revert Scrivenings**.
+which line, with **Show Problem** to go there and **Revert Scroll**.
 
-The front matter of each scribble (status, synopsis and so on) is hidden in
-Scrivenings and stays as it is when you save. Change metadata in the Inspector
-or the outline.
+The front matter of each scribble (status, synopsis and so on) is hidden in the
+Scroll and stays as it is when you save. Change metadata in the Inspector or the
+outline.
 
 A blank line before a marker belongs to the layout of the view, not to the
-scribble above it. Scrivenings shows each scribble's text exactly as it is in
-its file, including blank lines at its end.
+scribble above it. The Scroll shows each scribble's text exactly as it is in its
+file, including blank lines at its end.
 
 ## What happens on save
 
-Save Scrivenings as any file (Cmd+S or Ctrl+S, or auto-save). Scribbles then:
+Save the Scroll as any file (Cmd+S or Ctrl+S, or auto-save). Scribbles then:
 
 1. checks the markers,
 2. finds the scribbles whose text you changed,
@@ -132,14 +131,14 @@ Scribbles never guesses. When a save could put words in the wrong place or
 overwrite other work, it saves nothing, says why and keeps your changes in the
 editor:
 
-- **A marker is damaged.** Restore it (or **Revert Scrivenings**), then save.
-- **A scribble changed in Scrivenings and on disk.** You edited "The Storm" here
+- **A marker is damaged.** Restore it (or **Revert Scroll**), then save.
+- **A scribble changed in the Scroll and on disk.** You edited "The Storm" here
   while it changed somewhere else: in its own editor, by git, by a sync tool.
   **Compare** shows the saved text next to yours; copy what you want to keep,
-  then **Revert Scrivenings** and add it again. When the file already holds
-  exactly the text you have here, there is no conflict: nothing needs writing.
+  then **Revert Scroll** and add it again. When the file already holds exactly
+  the text you have here, there is no conflict: nothing needs writing.
 - **A scribble you changed has unsaved changes in its own editor.** Save or
-  revert that editor first (**Open 'The Storm'**), then save Scrivenings.
+  revert that editor first (**Open 'The Storm'**), then save the Scroll.
 - **A scribble of the view went to the Trash or left the outline.** The view no
   longer matches the outline: copy your changes, then revert.
 - **A file is not UTF-8.** Scribbles never rewrites such a file. Convert it to
@@ -157,28 +156,27 @@ says the file on disk is newer when you save, with **Compare** and
 **Overwrite**. Overwrite is safe here: Scribbles still writes only the scribbles
 you changed, and refuses a scribble that changed on disk too.
 
-Without unsaved changes, Scrivenings follows the files: when a scribble changes
+Without unsaved changes, the Scroll follows the files: when a scribble changes
 on disk, after a save in another editor, a restored save point or a pull, the
 view reloads. Restoring a save point or getting the latest changes first saves
-any Scrivenings view with unsaved changes, so nothing you wrote there is lost.
+any Scroll with unsaved changes, so nothing you wrote there is lost.
 
-## What Scrivenings does not do
+## What the Scroll does not do
 
 - It does not change the outline. Reorder, add and remove scribbles in the
-  outline; open Scrivenings again to see the new order.
+  outline; open the Scroll again to see the new order.
 - It does not show unsaved text from other editors, or metadata.
 - It does not split or merge. A split command (Split at Cursor, Split with
-  Selection as Title, Split by Headings) run in Scrivenings opens the scribble
+  Selection as Title, Split by Headings) run in the Scroll opens the scribble
   under the cursor at the same place instead, to split there. After the split, a
-  Scrivenings view without unsaved changes reloads and shows the new scribble,
-  if it falls inside the view: a split puts the new scribble right after the old
-  one, so splitting the chapter you opened as Scrivenings puts it after the
-  chapter, outside the view.
+  Scroll without unsaved changes reloads and shows the new scribble, if it falls
+  inside the view: a split puts the new scribble right after the old one, so
+  splitting the chapter you opened in the Scroll puts it after the chapter,
+  outside the view.
 - It does not save unsaved changes kept from before VS Code restarted. VS Code
   restores them in the view, but Scribbles no longer knows which text they were
   made on, so it cannot tell your changes from changes on disk, and it never
   guesses. The save is refused with **Copy to New Editor**, which puts the
   view's whole text in a new untitled editor so nothing you typed is lost,
   **Compare**, which shows the files as they are now next to the view, and
-  **Revert Scrivenings**. Copy, revert, then bring your changes over from the
-  copy.
+  **Revert Scroll**. Copy, revert, then bring your changes over from the copy.

@@ -108,10 +108,10 @@ const SERVED_LIMIT = 8;
 const FORGET_AFTER_MS = 30_000;
 
 /**
- * The `scribbles-composite` file system: Scrivenings documents, built from
+ * The `scribbler-scroll` file system: Scroll documents, built from
  * the scribbles' files on disk and saved back into them. VS Code treats
  * them as files, so dirty tracking, conflicts and auto-save work as usual;
- * see docs/scrivenings.md for what a save does and refuses.
+ * see docs/scroll.md for what a save does and refuses.
  */
 export class CompositeFileSystem
   implements vscode.FileSystemProvider, vscode.Disposable
@@ -121,7 +121,7 @@ export class CompositeFileSystem
   >();
   readonly onDidChangeFile = this.emitter.event;
   private readonly savedEmitter = new vscode.EventEmitter<vscode.Uri>();
-  /** Fires the `scribbles-composite-saved` uri of a composite that changed. */
+  /** Fires the `scribbler-scroll-saved` uri of a composite that changed. */
   readonly onDidChangeSaved = this.savedEmitter.event;
   private readonly states = new Map<string, CompositeState>();
   private readonly saveReasons = new Map<
@@ -285,8 +285,8 @@ export class CompositeFileSystem
       const file = fileOf(project, result.id);
       const message =
         result.reason === 'markerInBody'
-          ? `'${result.title}' has a line that looks like a Scrivenings marker (line ${result.line + 1} of its text), so Scrivenings cannot show it. Change that line in ${file}, then try again.`
-          : `The id '${result.id}' of '${result.title}' in scribbler.yaml cannot mark it in Scrivenings: use an id without spaces, < or >, or two dashes.`;
+          ? `'${result.title}' has a line that looks like a Scroll marker (line ${result.line + 1} of its text), so the Scroll cannot show it. Change that line in ${file}, then try again.`
+          : `The id '${result.id}' of '${result.title}' in scribbler.yaml cannot mark it in the Scroll: use an id without spaces, < or >, or two dashes.`;
       return {
         kind: 'refused',
         project,
@@ -528,13 +528,13 @@ export class CompositeFileSystem
   ): Promise<void> {
     const { uri } = state;
     const base = state.base;
-    const revert = { title: 'Revert Scrivenings', run: () => this.revert(uri) };
+    const revert = { title: 'Revert Scroll', run: () => this.revert(uri) };
     const compare = { title: 'Compare', run: () => this.compare(uri) };
     if (!base) {
       // Never guess what the unsaved text was made on: offer to keep it.
       const unsaved = decodeUtf8(content)?.text ?? lossy.decode(content);
       throw new UserError(
-        'This Scrivenings view has unsaved changes from before VS Code restarted, and Scribbler cannot tell which text they were made on, so it saved nothing rather than guess. Copy to New Editor keeps your text; Compare shows the files now next to it. Then revert this view and bring your changes over.',
+        'This Scroll has unsaved changes from before VS Code restarted, and Scribbler cannot tell which text they were made on, so it saved nothing rather than guess. Copy to New Editor keeps your text; Compare shows the files now next to it. Then revert this view and bring your changes over.',
         [
           {
             title: 'Copy to New Editor',
@@ -548,14 +548,14 @@ export class CompositeFileSystem
     const decoded = decodeUtf8(content);
     if (!decoded) {
       throw new UserError(
-        'Scrivenings saves as UTF-8 only, so Scribbler saved nothing. Set the encoding of this view to UTF-8 in the status bar, then save again.',
+        'The Scroll saves as UTF-8 only, so Scribbler saved nothing. Set the encoding of this view to UTF-8 in the status bar, then save again.',
       );
     }
     const text = decoded.text;
     const project = await this.projectOf(state.key);
     if (!project?.manifest) {
       throw new UserError(
-        'The project of this Scrivenings view is no longer open, so Scribbler saved nothing.',
+        'The project of this Scroll is no longer open, so Scribbler saved nothing.',
       );
     }
     const name = (id: string) => titleOf(project, id);
@@ -601,13 +601,13 @@ export class CompositeFileSystem
               location && findSection(sections, location.sectionId);
             if (!location || !section) {
               throw new UserError(
-                `'${name(id)}' is no longer in the outline, so Scribbler saved nothing. Copy your changes, then revert Scrivenings.`,
+                `'${name(id)}' is no longer in the outline, so Scribbler saved nothing. Copy your changes, then revert the Scroll.`,
                 [compare, revert],
               );
             }
             if (section.kind === 'trash') {
               throw new UserError(
-                `'${name(id)}' was moved to the Trash since Scrivenings showed it, so Scribbler saved nothing. Copy your changes, then revert Scrivenings.`,
+                `'${name(id)}' was moved to the Trash since the Scroll showed it, so Scribbler saved nothing. Copy your changes, then revert the Scroll.`,
                 [compare, revert],
               );
             }
@@ -826,7 +826,7 @@ export class CompositeFileSystem
   // -------------------------------------------------------------------------
   // Actions
 
-  /** Discards the unsaved changes of a Scrivenings view: reads it again. */
+  /** Discards the unsaved changes of a Scroll: reads it again. */
   async revert(uri: vscode.Uri): Promise<void> {
     await vscode.window.showTextDocument(uri, { preview: false });
     await vscode.commands.executeCommand('workbench.action.files.revert');
@@ -838,11 +838,11 @@ export class CompositeFileSystem
       'vscode.diff',
       uri.with({ scheme: COMPOSITE_SAVED_SCHEME }),
       uri,
-      `${compositeLabel(uri)} (saved) ↔ Scrivenings`,
+      `${compositeLabel(uri)} (saved) ↔ Scroll`,
     );
   }
 
-  /** The text of a `scribbles-composite-saved` uri. */
+  /** The text of a `scribbler-scroll-saved` uri. */
   async savedText(uri: vscode.Uri): Promise<string> {
     const key = parseCompositeUri(uri);
     const rendered = key ? await this.render(key) : { kind: 'gone' as const };
@@ -852,11 +852,11 @@ export class CompositeFileSystem
       case 'refused':
         return rendered.message;
       default:
-        return 'The scribbles of this Scrivenings view are no longer in the outline.';
+        return 'The scribbles of this Scroll are no longer in the outline.';
     }
   }
 
-  // Not supported: Scrivenings documents exist only as views.
+  // Not supported: Scroll documents exist only as views.
   readDirectory(): [string, vscode.FileType][] {
     return [];
   }
@@ -943,13 +943,13 @@ function conflictError(
   const missing = conflicts.filter((c) => c.reason === 'missing');
   if (missing.length > 0) {
     return new UserError(
-      `The file of ${list(missing.map((c) => `'${name(c.id)}'`))} is missing, so Scribbler saved nothing. Copy your changes, then revert Scrivenings.`,
+      `The file of ${list(missing.map((c) => `'${name(c.id)}'`))} is missing, so Scribbler saved nothing. Copy your changes, then revert the Scroll.`,
       more,
     );
   }
   const names = list(conflicts.map((c) => `'${name(c.id)}'`));
   return new UserError(
-    `${names} changed on disk since Scrivenings showed ${conflicts.length === 1 ? 'it' : 'them'}, and you changed ${conflicts.length === 1 ? 'it' : 'them'} here too, so Scribbler saved nothing. Compare to see both, keep your changes somewhere, then revert Scrivenings.`,
+    `${names} changed on disk since the Scroll showed ${conflicts.length === 1 ? 'it' : 'them'}, and you changed ${conflicts.length === 1 ? 'it' : 'them'} here too, so Scribbler saved nothing. Compare to see both, keep your changes somewhere, then revert the Scroll.`,
     [...more.slice(0, 1), ...(first ? open(first.id) : []), ...more.slice(1)],
   );
 }

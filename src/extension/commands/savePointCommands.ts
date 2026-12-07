@@ -352,7 +352,7 @@ async function restoreSavePoint(
 
 /**
  * The project's files with unsaved changes in an editor, and its
- * Scrivenings views with unsaved changes (saving one writes its files).
+ * Scrolls with unsaved changes (saving one writes its files).
  */
 export function unsavedInProject(project: Project): vscode.Uri[] {
   const folder = `${project.folder.uri.toString()}/`;

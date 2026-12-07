@@ -37,10 +37,10 @@ export async function saveFirst(uris: readonly vscode.Uri[]): Promise<void> {
   }
 }
 
-/** A document's name in messages: its path, or its Scrivenings label. */
+/** A document's name in messages: its path, or its Scroll label. */
 function displayName(uri: vscode.Uri): string {
   return isComposite(uri)
-    ? `the Scrivenings view '${compositeLabel(uri)}'`
+    ? `the Scroll '${compositeLabel(uri)}'`
     : vscode.workspace.asRelativePath(uri, false);
 }
 

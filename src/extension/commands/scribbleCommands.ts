@@ -50,7 +50,7 @@ export interface ScribbleActions {
   rename(element: ScribbleElement, title: string): Promise<void>;
   /**
    * Records the title a scribble's file was saved with by another route
-   * (a Scrivenings save), so the next save of its editor compares with it.
+   * (a Scroll save), so the next save of its editor compares with it.
    */
   titleSaved(uri: vscode.Uri, title: string | undefined): void;
 }

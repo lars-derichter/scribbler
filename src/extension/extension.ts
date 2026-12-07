@@ -12,7 +12,7 @@ import { registerMergeCommands } from './commands/mergeCommands';
 import { registerMetadataCommands } from './commands/metadataCommands';
 import {
   registerOpenCommands,
-  registerScriveningsFollow,
+  registerScrollFollow,
 } from './commands/openCommands';
 import { registerOrderCommands } from './commands/orderCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
@@ -117,7 +117,7 @@ export async function activate(
   registerRemoteCommands(services);
   registerVersionCommands(services);
   const composites = registerCompositeCommands(services, scribbleActions);
-  registerScriveningsFollow(services, (editor) =>
+  registerScrollFollow(services, (editor) =>
     segmentUnderCursor(services, composites.files, editor),
   );
   const inspector = new InspectorView(

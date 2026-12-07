@@ -1,4 +1,4 @@
-# Fixture for the Scrivenings e2e tests. Tests copy it to a temp folder.
+# Fixture for the Scroll e2e tests. Tests copy it to a temp folder.
 version: 1
 title: Composite
 titleMode: heading

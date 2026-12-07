@@ -47,14 +47,13 @@ can be undone in one step. [Split and merge](docs/split-and-merge.md)
 
 <!-- ![Split at Cursor: the new scribble appears in the outline, with Undo in the notification](docs/images/split.gif) -->
 
-### Scrivenings
+### The Scroll
 
 Open a chapter, a section or any selection as one continuous text. Edit across
 scenes, save, and every change goes back into its own file. Scribbles refuses a
-save that could put a word in the wrong place.
-[Scrivenings](docs/scrivenings.md)
+save that could put a word in the wrong place. [The Scroll](docs/scroll.md)
 
-<!-- ![Chapter One as Scrivenings, with a dimmed marker line before each scene](docs/images/scrivenings.png) -->
+<!-- ![Chapter One in the Scroll, with a dimmed marker line before each scene](docs/images/scroll.png) -->
 
 ### Export
 
@@ -157,7 +156,7 @@ repository the project is already in.
 ## Known limitations
 
 - **One project per workspace folder.** A multi-root workspace can hold several.
-- **Scrivenings does not change the outline**, and it refuses a save it cannot
+- **The Scroll does not change the outline**, and it refuses a save it cannot
   map to the files with certainty: after a damaged marker line, a change on disk
   to a scribble you changed, or a VS Code restart with unsaved text. Nothing is
   written then, and the message says how to go on.
@@ -180,7 +179,7 @@ repository the project is already in.
 - [The outliner](docs/outliner.md)
 - [Metadata](docs/metadata.md)
 - [Split and merge](docs/split-and-merge.md)
-- [Scrivenings](docs/scrivenings.md)
+- [The Scroll](docs/scroll.md)
 - [Export](docs/export-and-pandoc.md)
 - [Save points](docs/git-save-points.md)
 - [Import](docs/import.md)

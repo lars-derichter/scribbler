@@ -145,6 +145,6 @@ imported files or the outline changed since: undo those changes first.
 - **Long files.** A file that holds a whole draft can become one scribble per
   chapter or scene: right-click it and choose
   [Split by Headings…](split-and-merge.md#split-by-headings).
-- **Scrivenings markers.** A file with a line that looks like a Scrivenings
-  marker (`<!-- scribble...`) cannot be shown in a [Scrivenings](scrivenings.md)
-  view until that line is changed. The plan names those files and lines.
+- **Scroll markers.** A file with a line that looks like a Scroll marker
+  (`<!-- scribble...`) cannot be shown in the [Scroll](scroll.md) until that
+  line is changed. The plan names those files and lines.

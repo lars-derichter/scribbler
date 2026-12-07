@@ -137,22 +137,22 @@ let followGeneration = 0;
 /** An active editor that was not a scribble yet when it was followed. */
 let pendingFollow: vscode.Uri | undefined;
 
-/** The scribble under the cursor of a Scrivenings editor. */
+/** The scribble under the cursor of a Scroll. */
 type SegmentOf = (
   editor: vscode.TextEditor,
 ) => { project: Project; id: string } | undefined;
-/** Set once Scrivenings is registered. */
+/** Set once the Scroll is registered. */
 let segmentOf: SegmentOf | undefined;
 
-/** How long the cursor rests in Scrivenings before the outline follows. */
+/** How long the cursor rests in the Scroll before the outline follows. */
 const SEGMENT_FOLLOW_DELAY_MS = 200;
 
 /**
- * In a Scrivenings view the outline follows the scribble under the cursor.
+ * In a Scroll the outline follows the scribble under the cursor.
  * Only moving the cursor into another scribble moves the selection: a
  * cursor moved by an edit (typing, a quick fix, a reload) never does.
  */
-export function registerScriveningsFollow(
+export function registerScrollFollow(
   services: Services,
   segment: SegmentOf,
 ): void {
@@ -195,7 +195,7 @@ export function registerScriveningsFollow(
       }
     }),
   );
-  // Scrivenings may already be the active editor.
+  // The Scroll may already be the active editor.
   void followEditor(services, vscode.window.activeTextEditor);
 }
 

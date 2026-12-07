@@ -61,13 +61,13 @@ export class SessionTracker {
   }
 }
 
-/** How long after typing in Scrivenings its total is counted again. */
+/** How long after typing in the Scroll its total is counted again. */
 const COMPOSITE_COUNT_DELAY_MS = 300;
 
 /**
  * A right-aligned word count while the active editor is a scribble:
  * `$(pencil) 1,234 words`, or progress toward its target. In a
- * Scrivenings view it counts the whole view, as you type. The tooltip adds
+ * Scroll it counts the whole view, as you type. The tooltip adds
  * the project total and today's session; a click shows the Inspector.
  */
 export class WordCountStatusBar implements vscode.Disposable {
@@ -104,7 +104,7 @@ export class WordCountStatusBar implements vscode.Disposable {
       }),
       vscode.window.onDidChangeActiveTextEditor(() => this.update()),
       vscode.workspace.onDidChangeTextDocument(({ document }) => {
-        // The project counts its scribbles as you type; Scrivenings is
+        // The project counts its scribbles as you type; the Scroll is
         // counted here.
         if (
           isComposite(document.uri) &&
@@ -153,7 +153,7 @@ export class WordCountStatusBar implements vscode.Disposable {
     vscode.Disposable.from(...this.disposables).dispose();
   }
 
-  /** What the active editor shows: a scribble or a Scrivenings view. */
+  /** What the active editor shows: a scribble or a Scroll. */
   private counted():
     | {
         project: Project;
@@ -173,7 +173,7 @@ export class WordCountStatusBar implements vscode.Disposable {
       return project
         ? {
             project,
-            title: `${compositeLabel(uri)} (Scrivenings)`,
+            title: `${compositeLabel(uri)} (Scroll)`,
             words: countWords(document.getText()),
             target: undefined,
           }

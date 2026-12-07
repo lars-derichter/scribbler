@@ -87,7 +87,7 @@ Research section out of every export. The Trash has `kind: trash`.
 
 Each scribble in the outline has an `id` and the `file` it lives in, inside its
 section's folder, and may have `children`. The id never changes, even when the
-file is renamed: Scrivenings, export presets and save points find a scribble by
+file is renamed: the Scroll, export presets and save points find a scribble by
 it. Scribbles in the Trash also remember where they came from, so Restore from
 Trash puts them back.
 

@@ -22,7 +22,7 @@ General setup for every shot:
 | 1   | `hero-outline.png` | Top, under the pitch            |
 | 2   | `set-label.png`    | Features › Metadata and targets |
 | 3   | `split.gif`        | Features › Split and merge      |
-| 4   | `scrivenings.png`  | Features › Scrivenings          |
+| 4   | `scroll.png`       | Features › The Scroll           |
 | 5   | `export.png`       | Features › Export               |
 | 6   | `save-points.png`  | Features › Save points          |
 
@@ -69,15 +69,15 @@ cursor at the start of the line `## Second Part`. Record 5 to 8 seconds at 10 to
 outline and the editor in frame. Show the key press with a key-cast overlay or
 in the caption.
 
-## 4. `scrivenings.png`
+## 4. `scroll.png`
 
-**Shows:** a chapter as Scrivenings: the dimmed marker line before each scene
+**Shows:** a chapter in the Scroll: the dimmed marker line before each scene
 with its title and status after it, text running across two scenes, and the
 outline following the cursor.
 
 **Setup:** copy `test/e2e/fixtures/composite`. Right-click _Chapter One_ and
-choose **Open as Scrivenings**. Put the cursor in the second scene, so the
-outline selects it. Hide the Inspector (collapse it) to give the editor room.
+choose **Open as Scroll**. Put the cursor in the second scene, so the outline
+selects it. Hide the Inspector (collapse it) to give the editor room.
 
 ## 5. `export.png`
 

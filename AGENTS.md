@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Scribbles is a VS Code extension: a Scrivener-style outliner for plain markdown
-files, with split/merge, metadata, an editable composite ("Scrivenings") view,
+files, with split/merge, metadata, an editable composite view (the Scroll),
 export to one pandoc-ready markdown file, and git save points. Full plan:
 [docs/plan.md](docs/plan.md).
 

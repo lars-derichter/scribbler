@@ -1,12 +1,12 @@
 import * as vscode from 'vscode';
 import type { Project } from '../project/project';
 
-/** The scheme of Scrivenings documents, served by `CompositeFileSystem`. */
-export const COMPOSITE_SCHEME = 'scribbles-composite';
-/** Read-only: a Scrivenings view's text as saved now, for Compare. */
-export const COMPOSITE_SAVED_SCHEME = 'scribbles-composite-saved';
+/** The scheme of Scroll documents, served by `CompositeFileSystem`. */
+export const COMPOSITE_SCHEME = 'scribbler-scroll';
+/** Read-only: a Scroll's text as saved now, for Compare. */
+export const COMPOSITE_SAVED_SCHEME = 'scribbler-scroll-saved';
 
-/** What a Scrivenings uri names: a project and the selected ids. */
+/** What a Scroll uri names: a project and the selected ids. */
 export interface CompositeKey {
   projectKey: string;
   /** Section and scribble ids, as selected. */
@@ -14,7 +14,7 @@ export interface CompositeKey {
 }
 
 /**
- * The uri of a Scrivenings view: `/<project folder>/<label>.md`, so the tab
+ * The uri of a Scroll: `/<project folder>/<label>.md`, so the tab
  * reads well and markdown applies, with the project and the selection in
  * the query.
  */
@@ -38,7 +38,7 @@ export function compositeUri(
   });
 }
 
-/** The project and selection of a Scrivenings uri, either scheme. */
+/** The project and selection of a Scroll uri, either scheme. */
 export function parseCompositeUri(uri: vscode.Uri): CompositeKey | undefined {
   if (
     uri.scheme !== COMPOSITE_SCHEME &&
@@ -59,7 +59,7 @@ export function parseCompositeUri(uri: vscode.Uri): CompositeKey | undefined {
 }
 
 /**
- * A key for a Scrivenings uri that does not depend on how its query was
+ * A key for a Scroll uri that does not depend on how its query was
  * encoded: the path, the project and the selection.
  */
 export function compositeKey(uri: vscode.Uri): string {
@@ -76,7 +76,7 @@ export function isComposite(uri: vscode.Uri): boolean {
   return uri.scheme === COMPOSITE_SCHEME;
 }
 
-/** The Scrivenings label in a uri: the file name without `.md`. */
+/** The Scroll label in a uri: the file name without `.md`. */
 export function compositeLabel(uri: vscode.Uri): string {
   return (uri.path.split('/').pop() ?? '').replace(/\.md$/, '');
 }
@@ -87,7 +87,5 @@ function safeName(name: string): string {
     .replace(/[/\\:*?"<>|\p{Cc}]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return clean === '' || clean === '.' || clean === '..'
-    ? 'Scrivenings'
-    : clean;
+  return clean === '' || clean === '.' || clean === '..' ? 'Scroll' : clean;
 }

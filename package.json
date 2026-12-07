@@ -39,7 +39,7 @@
   ],
   "activationEvents": [
     "workspaceContains:scribbler.yaml",
-    "onFileSystem:scribbles-composite"
+    "onFileSystem:scribbler-scroll"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -297,19 +297,19 @@
         "category": "Scribbler"
       },
       {
-        "command": "scribbler.openScrivenings",
-        "title": "Open as Scrivenings",
+        "command": "scribbler.openScroll",
+        "title": "Open as Scroll",
         "category": "Scribbler",
         "icon": "$(files)"
       },
       {
-        "command": "scribbler.revertScrivenings",
-        "title": "Revert Scrivenings",
+        "command": "scribbler.revertScroll",
+        "title": "Revert Scroll",
         "category": "Scribbler"
       },
       {
-        "command": "scribbler.compareScrivenings",
-        "title": "Compare Scrivenings with Saved",
+        "command": "scribbler.compareScroll",
+        "title": "Compare Scroll with Saved",
         "category": "Scribbler"
       },
       {
@@ -478,7 +478,7 @@
       {
         "id": "gettingStarted",
         "title": "Get Started with Scribbler",
-        "description": "Set up a writing project and find your way around the outline, the Inspector, Scrivenings, save points and export.",
+        "description": "Set up a writing project and find your way around the outline, the Inspector, the Scroll, save points and export.",
         "steps": [
           {
             "id": "createProject",
@@ -534,14 +534,14 @@
             ]
           },
           {
-            "id": "scrivenings",
+            "id": "scroll",
             "title": "Read a chapter as one text",
-            "description": "Open a chapter or a section as Scrivenings, edit across scenes and save each change back to its own file.\n[Open as Scrivenings](command:scribbler.openScrivenings)",
+            "description": "Open a chapter or a section in the Scroll, edit across scenes and save each change back to its own file.\n[Open as Scroll](command:scribbler.openScroll)",
             "media": {
-              "markdown": "media/walkthrough/scrivenings.md"
+              "markdown": "media/walkthrough/scroll.md"
             },
             "completionEvents": [
-              "onCommand:scribbler.openScrivenings"
+              "onCommand:scribbler.openScroll"
             ]
           },
           {
@@ -698,15 +698,15 @@
         },
         {
           "command": "scribbler.splitAtCursor",
-          "when": "scribbler.activeEditorIsScribble || resourceScheme == scribbles-composite"
+          "when": "scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll"
         },
         {
           "command": "scribbler.splitWithSelectionAsTitle",
-          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbles-composite) && editorHasSelection && !editorHasMultipleSelections"
+          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && editorHasSelection && !editorHasMultipleSelections"
         },
         {
           "command": "scribbler.splitByHeadings",
-          "when": "scribbler.hasProject && (scribbler.selection.liveScribble || scribbler.activeEditorIsScribble || resourceScheme == scribbles-composite)"
+          "when": "scribbler.hasProject && (scribbler.selection.liveScribble || scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)"
         },
         {
           "command": "scribbler.mergeScribbles",
@@ -749,20 +749,20 @@
           "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbler.openScrivenings",
+          "command": "scribbler.openScroll",
           "when": "scribbler.hasProject"
         },
         {
-          "command": "scribbler.revertScrivenings",
-          "when": "resourceScheme == scribbles-composite"
+          "command": "scribbler.revertScroll",
+          "when": "resourceScheme == scribbler-scroll"
         },
         {
-          "command": "scribbler.compareScrivenings",
-          "when": "resourceScheme == scribbles-composite"
+          "command": "scribbler.compareScroll",
+          "when": "resourceScheme == scribbler-scroll"
         },
         {
           "command": "scribbler.openScribbleAtCursor",
-          "when": "resourceScheme == scribbles-composite"
+          "when": "resourceScheme == scribbler-scroll"
         },
         {
           "command": "scribbler.openScribbleAt",
@@ -1029,12 +1029,12 @@
           "group": "0_missing@2"
         },
         {
-          "command": "scribbler.openScrivenings",
+          "command": "scribbler.openScroll",
           "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
           "group": "1_open@1"
         },
         {
-          "command": "scribbler.openScrivenings",
+          "command": "scribbler.openScroll",
           "when": "view == scribbler.outline && viewItem == section",
           "group": "1_open@1"
         },
@@ -1077,7 +1077,7 @@
         },
         {
           "command": "scribbler.openScribbleAtCursor",
-          "when": "resourceScheme == scribbles-composite",
+          "when": "resourceScheme == scribbler-scroll",
           "group": "navigation@90"
         },
         {
@@ -1284,7 +1284,7 @@
         "command": "scribbler.splitAtCursor",
         "key": "ctrl+alt+k",
         "mac": "cmd+alt+k",
-        "when": "editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbles-composite) && !editorReadonly"
+        "when": "editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
       }
     ],
     "submenus": [

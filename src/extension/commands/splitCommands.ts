@@ -36,30 +36,30 @@ import { offerUndo, plural, saveFirst, selectQuietly } from './structure';
 
 export function registerSplitCommands(services: Services): void {
   registerCommand(services, 'scribbler.splitAtCursor', async () => {
-    if (!(await splitInScrivenings())) {
+    if (!(await splitInScroll())) {
       await splitAtCursor(services);
     }
   });
   registerCommand(services, 'scribbler.splitWithSelectionAsTitle', async () => {
-    if (!(await splitInScrivenings())) {
+    if (!(await splitInScroll())) {
       await splitWithSelectionAsTitle(services);
     }
   });
   registerCommand(services, 'scribbler.splitByHeadings', async (arg, args) => {
     const inView =
       arg instanceof vscode.Uri ? isComposite(arg) : arg === undefined;
-    if (!(inView && (await splitInScrivenings()))) {
+    if (!(inView && (await splitInScroll()))) {
       await splitByHeadings(services, arg, args);
     }
   });
 }
 
 /**
- * A split asked for in a Scrivenings view does not split there: it opens
+ * A split asked for in a Scroll does not split there: it opens
  * the scribble under the cursor at the same place, to split in its own
- * editor. Returns false when the active editor is no Scrivenings view.
+ * editor. Returns false when the active editor is no Scroll.
  */
-async function splitInScrivenings(): Promise<boolean> {
+async function splitInScroll(): Promise<boolean> {
   const uri = vscode.window.activeTextEditor?.document.uri;
   if (!uri || !isComposite(uri)) {
     return false;
@@ -69,7 +69,7 @@ async function splitInScrivenings(): Promise<boolean> {
   >('scribbler.openScribbleAtCursor');
   if (opened) {
     showInfo(
-      'Split in the scribble itself; Scrivenings shows it again after the split.',
+      'Split in the scribble itself; the Scroll shows it again after the split.',
     );
   }
   return true;

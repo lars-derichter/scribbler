@@ -66,7 +66,7 @@ Next:
 
 - [The outliner](outliner.md): add, reorder, rename and recover scribbles.
 - [Metadata](metadata.md): statuses, labels, synopses and word targets.
-- [Scrivenings](scrivenings.md): read and edit a chapter as one text.
+- [The Scroll](scroll.md): read and edit a chapter as one text.
 - [Export](export-and-pandoc.md): one markdown file for pandoc, or a Word
   document, EPUB or PDF.
 - [Save points](git-save-points.md): keep every version of the project.

@@ -846,7 +846,7 @@ describe('describeCompositeError', () => {
       "The marker for 'The Storm' was removed. Restore it to save this view.",
     );
     expect(say({ kind: 'malformed', line: 3 })).toMatch(
-      /looks like a Scrivenings marker/,
+      /looks like a Scroll marker/,
     );
     expect(say({ kind: 'duplicated', line: 3, id: 'p2q8' })).toMatch(
       /appears twice/,

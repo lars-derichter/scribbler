@@ -17,7 +17,7 @@ import {
 const DELAY_MS = 150;
 
 /**
- * Checks the markers of Scrivenings views while you type: an Error
+ * Checks the markers of Scrolls while you type: an Error
  * diagnostic on the line of every damaged marker, with quick fixes to
  * restore it (where the parser knows where it goes) or to revert the view.
  */
@@ -25,9 +25,8 @@ export class CompositeGuard
   implements vscode.CodeActionProvider, vscode.Disposable
 {
   static readonly kinds = [vscode.CodeActionKind.QuickFix];
-  private readonly diagnostics = vscode.languages.createDiagnosticCollection(
-    'scribbles-scrivenings',
-  );
+  private readonly diagnostics =
+    vscode.languages.createDiagnosticCollection('scribbler-scroll');
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly disposables: vscode.Disposable[] = [];
 
@@ -168,12 +167,12 @@ export class CompositeGuard
       actions.push(action);
     }
     const revert = new vscode.CodeAction(
-      'Revert Scrivenings',
+      'Revert Scroll',
       vscode.CodeActionKind.QuickFix,
     );
     revert.command = {
-      command: 'scribbler.revertScrivenings',
-      title: 'Revert Scrivenings',
+      command: 'scribbler.revertScroll',
+      title: 'Revert Scroll',
       arguments: [document.uri],
     };
     revert.diagnostics = ours;

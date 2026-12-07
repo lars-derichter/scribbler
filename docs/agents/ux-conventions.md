@@ -57,5 +57,5 @@ Follow the
   save, restore) must either succeed completely or leave files untouched.
 - Unsaved editors must be saved or explicitly handled before an operation
   touches their files.
-- Terms in the UI: "scribble", "section", "project", "save point", "Scrivenings"
+- Terms in the UI: "scribble", "section", "project", "save point", "the Scroll"
   (for the composite view). Use them consistently.

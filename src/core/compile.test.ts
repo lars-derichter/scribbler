@@ -224,7 +224,7 @@ describe('compile in heading mode', () => {
     expect(result.markdown).toBe(run('novel', ['draft']).markdown);
   });
 
-  it('removes Scrivenings markers but keeps other comments', () => {
+  it('removes Scroll markers but keeps other comments', () => {
     const result = run('novel', ['s1']);
     expect(result.markdown).not.toContain('scribble:');
     expect(result.markdown).toContain('<!-- a note to self -->');

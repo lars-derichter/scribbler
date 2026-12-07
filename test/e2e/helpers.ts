@@ -155,7 +155,7 @@ export interface TestApi {
       command?: string;
     };
   };
-  scrivenings: {
+  scroll: {
     markers(
       uri: vscode.Uri,
     ): { line: number; id: string; text: string; color: string }[];

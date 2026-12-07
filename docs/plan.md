@@ -5,7 +5,7 @@
 Lars wants a lightweight, Scrivener-style writing environment inside VS Code:
 plain markdown files organised in an outliner sidebar, with split/merge,
 metadata (status, label, synopsis, targets, include-in-export), an editable
-"Scrivenings" composite view, export to one pandoc-ready markdown file, and
+composite view (the Scroll), export to one pandoc-ready markdown file, and
 user-friendly git save points. The repo is empty (README + initial commit,
 remote `origin` on GitHub). Development is run by Claude as project manager,
 with Opus subagents doing implementation and first-pass QC. The whole process is
@@ -31,7 +31,7 @@ present. `vsce` is not installed globally: it is used as a dev dependency
 | Sections     | Draft, Notes, Trash + add/rename/reorder custom sections; Trash fixed                               |
 | Projects     | One per workspace folder (multi-root = multiple projects)                                           |
 | Split/merge  | Split at cursor, split with selection as title, split by headings, merge selected                   |
-| Scrivenings  | Editable composite in v1, HTML-comment boundary markers                                             |
+| The Scroll   | Editable composite in v1, HTML-comment boundary markers                                             |
 | Export       | Any selection; pandoc YAML header, heading control, saved presets, optional pandoc run              |
 | Import       | Existing `.md` files/folders into a project                                                         |
 | Git          | Timer autosaves + named save points (squash), undo, restore project/scribble, timeline, push + pull |
@@ -49,7 +49,7 @@ TypeScript, bundled with esbuild. Two layers, strictly separated:
   comments), `frontmatter`, `cascade`, `slug`, `tree` (move/indent/outdent/
   reorder), `markdown` (heading detection via `markdown-it` token maps, so
   headings in code fences are ignored and setext headings are handled), `split`,
-  `merge`, `compile` (export), `composite` (serialize/parse Scrivenings docs),
+  `merge`, `compile` (export), `composite` (serialize/parse Scroll docs),
   `wordcount`, `import`, `git` (typed wrapper around the git CLI via `execFile`;
   tested against temporary real repos).
 - **`src/extension/`**: VS Code glue: activation, project detection, tree view +
@@ -110,14 +110,14 @@ markers and trash restore info refer to ids.
   to that level; in `frontmatter` mode one is generated. Body headings shift by
   the same delta (capped at 6). `emit: {depth: false}` drops titles at that
   depth (e.g. scenes without headings).
-- **Composite (Scrivenings):** URI `scribbles-composite:/<project>/<key>.md`
-  over a subtree or multi-selection. Content is `<!-- scribble:<id> -->` + each
-  file's body; front matter is hidden and kept on write-back. Markers are
-  decorated (dimmed, title shown inline). On save: parse, verify the marker set
-  and order are unchanged, write only the changed segments. Tampered markers
-  block the save, with a clear message and a revert option. Changes to the
-  underlying files fire `onDidChangeFile`, so VS Code's own dirty/conflict
-  handling applies.
+- **Composite (the Scroll):** URI `scribbler-scroll:/<project>/<key>.md` over a
+  subtree or multi-selection. Content is `<!-- scribble:<id> -->` + each file's
+  body; front matter is hidden and kept on write-back. Markers are decorated
+  (dimmed, title shown inline). On save: parse, verify the marker set and order
+  are unchanged, write only the changed segments. Tampered markers block the
+  save, with a clear message and a revert option. Changes to the underlying
+  files fire `onDidChangeFile`, so VS Code's own dirty/conflict handling
+  applies.
 - **Git safety rules:** autosaves (timer, only when project files changed;
   optional save-all of dirty project editors first) carry a
   `Scribbles-Autosave: true` trailer. A named save point squashes the autosaves
@@ -145,8 +145,8 @@ markers and trash restore info refer to ids.
   move, Tab/Shift+Tab indent/outdent (indent = child of previous sibling, as in
   Scrivener). UX spike in M3 confirms the drop rule.
 - Context menu + inline actions: new sibling/child, rename, split, merge, open
-  as Scrivenings, set status/label, toggle include, export selection, move to
-  trash. Every command is also in the palette under the `Scribbles:` prefix.
+  as Scroll, set status/label, toggle include, export selection, move to trash.
+  Every command is also in the palette under the `Scribbles:` prefix.
 - Status bar: words in the current scribble, target progress, last save point
   ("Saved 4 min ago"), click to make a save point.
 - The outline follows the active editor (reveal).
@@ -158,7 +158,7 @@ src/core/…            pure logic + *.test.ts (Vitest)
 src/extension/…       VS Code layer
 test/e2e/…            @vscode/test-cli + Mocha suites, fixtures/
 docs/                 user docs: getting-started, outliner, metadata,
-                      scrivenings, export-and-pandoc, git-save-points,
+                      scroll, export-and-pandoc, git-save-points,
                       import, manifest-reference, architecture
 docs/agents/          task guides for agents: testing, release, ux-conventions,
                       process-logging, manifest-schema
@@ -229,7 +229,7 @@ macOS for unit). Push.
 `Add save point timeline view` · `Add push on save point and pull on open`.
 Push.
 
-**M8: Scrivenings.** `Add composite document serializer` ·
+**M8: The Scroll.** `Add composite document serializer` ·
 `Add composite file system provider` · `Add composite marker decorations` ·
 `Guard composite saves against marker edits` · `Add split inside composites` (if
 it stays simple). Push.

@@ -5,7 +5,7 @@
  * digit (any script). Hyphenated words and contractions therefore count once,
  * and stray markdown syntax (`#`, `*`, `_`, `>`, `-`, `|`) never counts.
  *
- * Ignored entirely: YAML front matter, HTML comments (including Scrivenings
+ * Ignored entirely: YAML front matter, HTML comments (including the Scroll
  * markers), HTML tags and entities, link and image URLs, reference link definitions,
  * footnote references, code fence lines, list markers and task checkboxes.
  * Visible text is counted: link text, image alt text, inline and fenced code.

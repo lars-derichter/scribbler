@@ -95,7 +95,7 @@ describe('countWords', () => {
       expect(countWords('one\n<!--\nhidden\nlines\n-->\ntwo')).toBe(2);
     });
 
-    it('ignores Scrivenings boundary markers', () => {
+    it('ignores Scroll boundary markers', () => {
       const md =
         '<!-- scribble:k3f9 -->\n# Opening\n\nText.\n<!-- scribble:p2q8 -->\nMore.';
       expect(countWords(md)).toBe(3);

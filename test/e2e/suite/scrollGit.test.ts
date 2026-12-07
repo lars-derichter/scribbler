@@ -16,7 +16,7 @@ import {
 
 const STORM = '# The Storm\n\nRain hit the deck.\n\nThe mast held.\n';
 
-suite('Scrivenings and save points', () => {
+suite('The Scroll and save points', () => {
   let api: TestApi;
   let dir: string;
   let start: string;
@@ -31,7 +31,7 @@ suite('Scrivenings and save points', () => {
   async function open(id: string): Promise<vscode.TextEditor> {
     const element = api.element(dir, id);
     const uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
-      'scribbler.openScrivenings',
+      'scribbler.openScroll',
       element,
       [element],
     );
@@ -154,7 +154,7 @@ suite('Scrivenings and save points', () => {
     );
     assert.match(
       lastMessage()?.text ?? '',
-      /^'The Storm' changed on disk since Scrivenings showed it/,
+      /^'The Storm' changed on disk since the Scroll showed it/,
     );
     assert.equal(read(file('draft', 'the-storm.md')), STORM);
     assert.equal(read(file('draft', 'the-harbour.md')), harbour);
@@ -170,7 +170,7 @@ suite('Scrivenings and save points', () => {
     assert.equal(read(file('draft', 'the-storm.md')), STORM);
     assert.match(read(file('draft', 'the-harbour.md')), /Boats swayed/);
     await vscode.commands.executeCommand(
-      'scribbler.revertScrivenings',
+      'scribbler.revertScroll',
       editor.document.uri,
     );
     await waitFor(

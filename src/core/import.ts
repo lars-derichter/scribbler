@@ -351,7 +351,7 @@ export function planImport(
     const marker = lines.find(({ text }) => isMarkerLike(text, ids));
     if (marker) {
       warnings.push(
-        `${from} can't be shown in Scrivenings until its line ${marker.line + 1} is changed: it looks like a Scrivenings marker (<!-- scribble...)`,
+        `${from} can't be shown in the Scroll until its line ${marker.line + 1} is changed: it looks like a Scroll marker (<!-- scribble...)`,
       );
     }
   }

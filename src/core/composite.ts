@@ -1,6 +1,6 @@
 /**
- * Scrivenings: several scribbles shown and edited as one text, the
- * "composite". See docs/scrivenings.md.
+ * The Scroll: several scribbles shown and edited as one text, the
+ * "composite". See docs/scroll.md.
  *
  * ## Layout
  *
@@ -141,7 +141,7 @@ export function isMarkerId(id: string): boolean {
 }
 
 /**
- * Whether a line holds a Scrivenings marker or what is left of one: a
+ * Whether a line holds a Scroll marker or what is left of one: a
  * well-formed marker, `<!-- scribble` anywhere on it, or `scribble:<id>`
  * for one of `ids`. A line that mentions "scribble" in prose does not.
  */
@@ -825,7 +825,7 @@ export function describeCompositeError(
       }
       return name
         ? `The marker for ${name} was changed. Restore it to save this view.`
-        : 'This line looks like a Scrivenings marker but is not one. Remove it or restore the marker to save this view.';
+        : 'This line looks like a Scroll marker but is not one. Remove it or restore the marker to save this view.';
     case 'duplicated':
       return `The marker for ${name ?? 'a scribble'} appears twice. Remove the extra one to save this view.`;
     case 'reordered':
@@ -841,7 +841,7 @@ export function describeCompositeError(
  * The scribbles a composite over `selection` (section and node ids) shows,
  * in outline order: a section brings all its scribbles, a scribble itself
  * and its subtree; each scribble once. The Trash brings nothing; scribbles
- * excluded from export are shown (Scrivenings is for editing). `unknown`
+ * excluded from export are shown (the Scroll is for editing). `unknown`
  * lists the selected ids that are not in the outline.
  */
 export function compositeMembers(

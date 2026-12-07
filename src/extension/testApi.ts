@@ -165,10 +165,10 @@ export interface TestApi {
       command?: string;
     };
   };
-  readonly scrivenings: {
-    /** The markers last drawn in a Scrivenings view: title text, colour. */
+  readonly scroll: {
+    /** The markers last drawn in a Scroll: title text, colour. */
     markers(uri: vscode.Uri): MarkerLook[];
-    /** The folding ranges of a Scrivenings document. */
+    /** The folding ranges of a Scroll document. */
     folding(uri: vscode.Uri): { start: number; end: number }[];
     /** Forgets what a view was read with, as a restart with unsaved text. */
     forgetBase(uri: vscode.Uri): void;
@@ -387,7 +387,7 @@ export function createTestApi(
         };
       },
     },
-    scrivenings: {
+    scroll: {
       markers: (uri) => composites.decorations.looks(uri),
       forgetBase: (uri) => composites.files.forgetBase(uri),
       forgetClosed: () => composites.files.forgetClosed(),

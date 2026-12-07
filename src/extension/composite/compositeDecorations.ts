@@ -25,7 +25,7 @@ export interface MarkerLook {
 const DELAY_MS = 100;
 
 /**
- * Draws the markers of Scrivenings views: the marker line dimmed, the
+ * Draws the markers of Scrolls: the marker line dimmed, the
  * scribble's title (and status, label, exclusion) after it. Also the
  * hover on a marker and folding per scribble.
  */
@@ -151,7 +151,7 @@ export class CompositeDecorations implements vscode.Disposable {
     const path = `${section ? `${section.folder}/` : ''}${scribble.fileName}`;
     const args = encodeURIComponent(JSON.stringify([project.key, id]));
     const markdown = new vscode.MarkdownString(
-      `**${escapeMarkdown(scribble.title)}**\n\n${escapeMarkdown(path)}${project.resolve(id)?.exported === false ? ' · excluded from export' : ''}\n\n[Open scribble](command:${OPEN_AT_COMMAND}?${args})\n\nThis line marks where the scribble starts in Scrivenings. Leave it as it is.`,
+      `**${escapeMarkdown(scribble.title)}**\n\n${escapeMarkdown(path)}${project.resolve(id)?.exported === false ? ' · excluded from export' : ''}\n\n[Open scribble](command:${OPEN_AT_COMMAND}?${args})\n\nThis line marks where the scribble starts in the Scroll. Leave it as it is.`,
     );
     markdown.isTrusted = { enabledCommands: [OPEN_AT_COMMAND] };
     return new vscode.Hover(markdown, line.range);

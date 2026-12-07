@@ -62,8 +62,8 @@ never overwrites a scribble or `scribbler.yaml`.
   in code stay as written. A destination Scribbles cannot tell apart in the text
   (the same text in a code span, a link in a table) stays as written too, with a
   warning.
-- Front matter and Scrivenings markers are removed. Other HTML comments stay
-  (pandoc leaves them out of most formats).
+- Front matter and Scroll markers are removed. Other HTML comments stay (pandoc
+  leaves them out of most formats).
 - Each scribble is separated from the next by one blank line, and every heading
   gets a blank line above it, as pandoc needs.
 

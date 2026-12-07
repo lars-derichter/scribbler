@@ -64,7 +64,7 @@ export function getHeadings(
 
 /**
  * The heading that opens the body. Blank lines and HTML comments before it
- * are allowed (`<!-- todo -->`, Scrivenings markers).
+ * are allowed (`<!-- todo -->`, Scroll markers).
  */
 export function getTitleHeading(body: string): Heading | undefined {
   const first = md
@@ -190,7 +190,7 @@ export function setHeadingLevel(
 const MARKER = /<!--\s*scribble:[^\n]*?-->/g;
 
 /**
- * Removes Scrivenings boundary markers (`<!-- scribble:k3f9 -->`) from
+ * Removes Scroll boundary markers (`<!-- scribble:k3f9 -->`) from
  * top-level HTML blocks; other comments, and markers inside code, stay. A
  * line that held only markers goes, together with a blank line after it
  * when one comes before it too, so no double blank line is left behind.
