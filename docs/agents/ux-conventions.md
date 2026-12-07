@@ -60,3 +60,6 @@ Follow the
 - Terms in the UI: "scribble", "section", "project", "save point", "the Scroll"
   (for the composite view), "the Scribbler view" (for the outline in the
   sidebar). Use them consistently.
+- "The Scroll" names the feature ("Open a chapter in the Scroll"); "a Scroll" or
+  "this Scroll" is one open instance, since several can be open at once ("Open a
+  Scroll first.", "This Scroll has unsaved changes").
