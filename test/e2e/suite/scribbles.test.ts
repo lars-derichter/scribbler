@@ -12,6 +12,7 @@ import {
   projectAt,
   read,
   removeFolder,
+  skipOnWindows,
   type TestApi,
   waitFor,
 } from '../helpers';
@@ -131,9 +132,7 @@ suite('Scribble commands', () => {
   });
 
   test('Rename stops when the title cannot be saved', async function () {
-    if (process.platform === 'win32') {
-      this.skip();
-    }
+    skipOnWindows(this, 'chmod does not make a file read-only on Windows');
     await closeAllEditors();
     const storm = file('draft', 'the-big-storm.md');
     const text = read(storm);

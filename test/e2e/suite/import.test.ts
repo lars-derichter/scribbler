@@ -14,6 +14,7 @@ import {
   projectAt,
   read,
   removeFolder,
+  skipOnWindows,
   type TestApi,
   waitFor,
 } from '../helpers';
@@ -351,7 +352,8 @@ suite('Import markdown', () => {
     }
   });
 
-  test('refuses a file with unsaved changes under another spelling', async () => {
+  test('refuses a file with unsaved changes under another spelling', async function () {
+    skipOnWindows(this, 'links need extra rights on Windows');
     // The editor holds the file through a link to the notes folder, as in
     // a workspace folder opened through a link; the pick is its real path.
     const link = path.join(path.dirname(notes), 'notes-link');

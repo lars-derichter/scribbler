@@ -98,3 +98,38 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  e2e-windows:
+    runs-on: windows-latest
+    steps:
+      # LF fixtures and golden files, as on the other runners.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - run: npm ci
+
+      # .vscode-test.mjs downloads the VS Code version named in engines.vscode.
+      - name: Read VS Code engine version
+        id: engine
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').engines.vscode.replace(/^\^/, '')")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache VS Code download
+        uses: actions/cache@v6
+        with:
+          path: .vscode-test/vscode-*
+          key: vscode-test-${{ runner.os }}-${{ steps.engine.outputs.version }}
+
+      # No pandoc here: the tests that need it skip when it is missing.
+      # Tests that need links, chmod or a shell script skip on Windows.
+      - run: npm run test:e2e

@@ -38,7 +38,10 @@
   (`extension.exports` in test mode).
 - Wait for async effects with a polling helper (`waitFor(predicate, timeout)`),
   never fixed sleeps.
-- On Linux CI e2e runs under `xvfb-run -a`.
+- On Linux CI e2e runs under `xvfb-run -a`; a Windows job runs it too, without
+  pandoc. A test that needs links, chmod or a shell script as a program starts
+  with `skipOnWindows(this, reason)`, which logs the reason. Nothing else is
+  skipped on Windows.
 
 ### The harness
 

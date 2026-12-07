@@ -353,6 +353,18 @@ export function git(cwd: string, ...args: string[]): string {
   return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 }
 
+/**
+ * Skips the running test on Windows, saying why in the test output: for
+ * tests that need what Windows doesn't give a test there (links without
+ * extra rights, chmod, a shell script as a program).
+ */
+export function skipOnWindows(test: Mocha.Context, reason: string): void {
+  if (process.platform === 'win32') {
+    console.log(`      skipped on Windows: ${reason}`);
+    test.skip();
+  }
+}
+
 export function read(file: string): string {
   return fs.readFileSync(file, 'utf8');
 }

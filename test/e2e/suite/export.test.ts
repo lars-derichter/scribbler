@@ -12,6 +12,7 @@ import {
   golden,
   read,
   removeFolder,
+  skipOnWindows,
   type TestApi,
   waitFor,
 } from '../helpers';
@@ -134,9 +135,7 @@ suite('Export', () => {
   });
 
   test('a preset cannot write through a link out of the project', async function () {
-    if (process.platform === 'win32') {
-      this.skip();
-    }
+    skipOnWindows(this, 'links need extra rights on Windows');
     const outside = fs.mkdtempSync(
       path.join(os.tmpdir(), 'scribbler-outside-'),
     );
@@ -154,9 +153,7 @@ suite('Export', () => {
   });
 
   test('a preset cannot write into a section folder through a link', async function () {
-    if (process.platform === 'win32') {
-      this.skip();
-    }
+    skipOnWindows(this, 'links need extra rights on Windows');
     clearBuild();
     fs.symlinkSync('draft', file('build'), 'dir');
     try {
@@ -172,9 +169,7 @@ suite('Export', () => {
   });
 
   test('a link to a folder that does not exist yet counts where it leads', async function () {
-    if (process.platform === 'win32') {
-      this.skip();
-    }
+    skipOnWindows(this, 'links need extra rights on Windows');
     clearBuild();
     const outside = fs.mkdtempSync(
       path.join(os.tmpdir(), 'scribbler-outside-'),
@@ -194,9 +189,7 @@ suite('Export', () => {
   });
 
   test('a link loop on the way is refused with a message', async function () {
-    if (process.platform === 'win32') {
-      this.skip();
-    }
+    skipOnWindows(this, 'links need extra rights on Windows');
     clearBuild();
     fs.symlinkSync('build', file('build'), 'dir');
     try {
@@ -211,9 +204,7 @@ suite('Export', () => {
   });
 
   test('a preset replaces a link at its output, not what it leads to', async function () {
-    if (process.platform === 'win32') {
-      this.skip();
-    }
+    skipOnWindows(this, 'links need extra rights on Windows');
     clearBuild();
     fs.mkdirSync(file('build'));
     const scene = read(file('draft', 'the-boat.md'));
@@ -516,9 +507,7 @@ suite('Export', () => {
     });
 
     test("pandoc's output may not follow a link out of the project", async function () {
-      if (process.platform === 'win32') {
-        this.skip();
-      }
+      skipOnWindows(this, 'links need extra rights on Windows');
       clearBuild();
       const outside = fs.mkdtempSync(
         path.join(os.tmpdir(), 'scribbler-outside-'),
@@ -567,9 +556,7 @@ suite('Export', () => {
     });
 
     test('a failed built-in format step leaves the previous document', async function () {
-      if (process.platform === 'win32') {
-        this.skip();
-      }
+      skipOnWindows(this, 'the pandoc stand-in is a shell script');
       // A pandoc that writes half a document to -o, then fails.
       const fake = path.join(
         fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-pandoc-')),
@@ -615,9 +602,7 @@ suite('Export', () => {
     });
 
     test('two exports to the same output publish one after the other', async function () {
-      if (process.platform === 'win32') {
-        this.skip();
-      }
+      skipOnWindows(this, 'the pandoc stand-in is a shell script');
       // A pandoc that copies its input to -o, taking its time over an input
       // that says SLOW: it reads the input first, leaves pandoc.slow and
       // waits.
@@ -665,9 +650,7 @@ suite('Export', () => {
     });
 
     test("pandoc's standard output is logged as a size, not as text", async function () {
-      if (process.platform === 'win32') {
-        this.skip();
-      }
+      skipOnWindows(this, 'the pandoc stand-in is a shell script');
       const fake = path.join(
         fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-pandoc-')),
         'pandoc',
@@ -702,9 +685,7 @@ suite('Export', () => {
     });
 
     test('a failing pandoc shows an error with its output', async function () {
-      if (process.platform === 'win32') {
-        this.skip();
-      }
+      skipOnWindows(this, '/usr/bin/false stands in for a failing pandoc');
       // /usr/bin/false stands in for a pandoc that exits with an error.
       await setPandoc('/usr/bin/false');
       await exportWith('preset:Manuscript docx');

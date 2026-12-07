@@ -11,6 +11,7 @@ import {
   projectAt,
   read,
   removeFolder,
+  skipOnWindows,
   type TestApi,
   waitFor,
 } from '../helpers';
@@ -189,7 +190,8 @@ suite('Metadata commands', () => {
     assert.doesNotMatch(scene(3), /target/);
   });
 
-  test('a file that cannot be written does not stop the others', async () => {
+  test('a file that cannot be written does not stop the others', async function () {
+    skipOnWindows(this, 'chmod does not make a folder read-only on Windows');
     const before = scene(3);
     const notes = file('notes');
     fs.chmodSync(notes, 0o555);

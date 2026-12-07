@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { defineConfig } from '@vscode/test-cli';
 
 const pkg = JSON.parse(
@@ -38,7 +38,9 @@ writeFileSync(
   gitConfig,
   '[user]\n\tname = Scribbler Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n',
 );
-const ceiling = [...new Set([tmpdir(), realpathSync(tmpdir())])].join(':');
+const ceiling = [...new Set([tmpdir(), realpathSync(tmpdir())])].join(
+  delimiter,
+);
 
 export default defineConfig({
   label: 'e2e',
