@@ -354,4 +354,58 @@ suite('Scribble commands', () => {
     assert.equal(section('draft')[0]?.id, first.id);
     await closeAllEditors();
   });
+
+  test('the outline keys act on nothing when nothing is selected, never on the editor', async () => {
+    const settings = vscode.workspace.getConfiguration('scribbles.outline');
+    await settings.update(
+      'followActiveEditor',
+      false,
+      vscode.ConfigurationTarget.Global,
+    );
+    try {
+      await vscode.commands.executeCommand('scribbles.outline.focus');
+      await waitFor(() => api.outlineVisible());
+      const [trashed] = section('notes');
+      const [open] = section('draft');
+      assert.ok(trashed && open);
+      await run('moveToTrash', element(trashed.id));
+      await api.select(dir, trashed.id);
+      await waitFor(() => api.selectionFlags().inTrash === true);
+      await vscode.window.showTextDocument(
+        vscode.Uri.file(file('draft', open.file)),
+        { preserveFocus: true },
+      );
+
+      // Delete in the Trash: the deleted scribble leaves the selection empty.
+      api.prompter.queue(true);
+      await run('deletePermanently', 'outlineKey');
+      assert.equal(api.prompter.pending(), 0);
+      await waitFor(() => api.selection().length === 0);
+
+      // A second key press must not reach the scribble in the editor.
+      const manifest = read(file('scribbles.yaml'));
+      for (const command of [
+        'moveToTrash',
+        'deletePermanently',
+        'renameScribble',
+        'moveUp',
+        'moveDown',
+        'indent',
+        'outdent',
+        'newChildScribble',
+      ]) {
+        await run(command, 'outlineKey');
+        assert.equal(read(file('scribbles.yaml')), manifest, command);
+        assert.match(lastMessage() ?? '', /^Select /, command);
+      }
+      assert.equal(api.prompter.pending(), 0);
+    } finally {
+      await settings.update(
+        'followActiveEditor',
+        undefined,
+        vscode.ConfigurationTarget.Global,
+      );
+      await closeAllEditors();
+    }
+  });
 });

@@ -16,6 +16,12 @@ import {
 export const OUTLINE_VIEW = 'scribbles.outline';
 
 /** The Outline tree view and helpers to read its selection. */
+/**
+ * The argument the outline's keybindings pass: act on the outline's visible
+ * selection only.
+ */
+export const OUTLINE_KEY = 'outlineKey';
+
 export class OutlineView implements vscode.Disposable {
   readonly provider: OutlineProvider;
   readonly treeView: vscode.TreeView<OutlineElement>;
@@ -127,10 +133,12 @@ export class OutlineView implements vscode.Disposable {
 
   /**
    * The elements a command acts on. Context menus pass the clicked element
-   * and the selection; keybindings and the palette pass nothing, so the
-   * visible selection counts, else the active editor's scribble. A
-   * selection in a hidden outline is never a target: it may be a scribble
-   * the writer left long ago.
+   * and the selection. The outline's own keys pass `OUTLINE_KEY` and act on
+   * the visible selection only: with nothing selected they act on nothing,
+   * never on the editor the writer happens to have open. The palette passes
+   * nothing, so the visible selection counts, else the active editor's
+   * scribble. A selection in a hidden outline is never a target: it may be
+   * a scribble the writer left long ago.
    */
   targets(arg?: unknown, args?: unknown): OutlineElement[] {
     if (isElement(arg)) {
@@ -140,7 +148,7 @@ export class OutlineView implements vscode.Disposable {
       return [arg];
     }
     const visible = this.visibleSelection;
-    if (visible.length > 0) {
+    if (visible.length > 0 || arg === OUTLINE_KEY) {
       return [...visible];
     }
     const active = this.activeScribble();

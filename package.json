@@ -1206,60 +1206,71 @@
         "command": "scribbles.newScribble",
         "key": "ctrl+n",
         "mac": "cmd+n",
-        "when": "focusedView == scribbles.outline && !inputFocus"
+        "when": "focusedView == scribbles.outline && !inputFocus",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.newChildScribble",
         "key": "ctrl+alt+n",
         "mac": "cmd+alt+n",
-        "when": "focusedView == scribbles.outline && !inputFocus"
+        "when": "focusedView == scribbles.outline && !inputFocus",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.renameScribble",
         "key": "f2",
-        "when": "focusedView == scribbles.outline && !inputFocus"
+        "when": "focusedView == scribbles.outline && !inputFocus",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.moveToTrash",
         "key": "delete",
-        "when": "focusedView == scribbles.outline && !inputFocus && !scribbles.selection.inTrash"
+        "when": "focusedView == scribbles.outline && !inputFocus && !scribbles.selection.inTrash",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.deletePermanently",
         "key": "delete",
-        "when": "focusedView == scribbles.outline && !inputFocus && scribbles.selection.inTrash"
+        "when": "focusedView == scribbles.outline && !inputFocus && scribbles.selection.inTrash",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.moveToTrash",
         "key": "ctrl+backspace",
         "mac": "cmd+backspace",
-        "when": "focusedView == scribbles.outline && !inputFocus && !scribbles.selection.inTrash"
+        "when": "focusedView == scribbles.outline && !inputFocus && !scribbles.selection.inTrash",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.deletePermanently",
         "key": "ctrl+backspace",
         "mac": "cmd+backspace",
-        "when": "focusedView == scribbles.outline && !inputFocus && scribbles.selection.inTrash"
+        "when": "focusedView == scribbles.outline && !inputFocus && scribbles.selection.inTrash",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.moveUp",
         "key": "alt+up",
-        "when": "focusedView == scribbles.outline && !inputFocus"
+        "when": "focusedView == scribbles.outline && !inputFocus",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.moveDown",
         "key": "alt+down",
-        "when": "focusedView == scribbles.outline && !inputFocus"
+        "when": "focusedView == scribbles.outline && !inputFocus",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.indent",
         "key": "alt+right",
-        "when": "focusedView == scribbles.outline && !inputFocus"
+        "when": "focusedView == scribbles.outline && !inputFocus",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.outdent",
         "key": "alt+left",
-        "when": "focusedView == scribbles.outline && !inputFocus"
+        "when": "focusedView == scribbles.outline && !inputFocus",
+        "args": "outlineKey"
       },
       {
         "command": "scribbles.splitAtCursor",

@@ -182,8 +182,11 @@ updates by itself.
 
 ## Keyboard shortcuts
 
-These work while the outline has the focus. To put the focus there from the
-keyboard, run **Scribbles: Focus on Outline View** from the Command Palette.
+These work while the outline has the focus, on what is selected in it. With
+nothing selected they do nothing (except New Scribble, which adds one at the end
+of the Draft), never act on the scribble open in the editor. To put the focus
+there from the keyboard, run **Scribbles: Focus on Outline View** from the
+Command Palette.
 
 | Key                             | Action                                          |
 | ------------------------------- | ----------------------------------------------- |
