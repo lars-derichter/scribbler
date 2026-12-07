@@ -1,90 +1,206 @@
 # Scribbles
 
-A light, Scrivener-style writing environment for VS Code. A Scribbles project is
-a folder of plain markdown files, one per scribble, organised in an outline in
-the sidebar.
+Scribbles turns VS Code into a writing environment in the spirit of Scrivener,
+for a novel, a thesis or any text too long for one file. You write in plain
+markdown files, one per scene or section, and arrange them in an outline in the
+sidebar: nest them, reorder them, split and merge them, give them a status and a
+word target. When the draft is ready, Scribbles exports it as one manuscript
+that pandoc turns into a Word document, an EPUB or a PDF.
+
+<!-- ![The Scribbles outline with statuses, POV labels and word targets, the Inspector and the word count in the status bar](docs/images/hero-outline.png) -->
+
+## Why Scribbles
+
+- **Your text stays plain markdown.** Every scribble is an ordinary `.md` file.
+  Any editor, any sync service and git can read it, with or without Scribbles.
+- **The structure lives in one small file.** `scribbles.yaml` holds the order
+  and nesting, so moving a chapter never moves files around.
+- **Nothing is lost by accident.** A Trash for deleted scribbles, one-step undo
+  for split, merge and import, and save points of the whole project.
+- **You stay in VS Code.** Your themes, keys, spell checker and markdown
+  extensions keep working.
 
 ## Features
 
-- An **Outline** view with sections (Draft, Notes, Trash and your own) and
-  nested scribbles, with titles and word counts. Icons show each scribble's
-  status and label colour.
-- Add, rename and reorder scribbles with the keyboard or drag and drop. File
-  names follow the titles.
-- Status, label, synopsis, word target and include-in-export for every scribble,
-  set from the outline or the **Inspector** view without typing YAML. Values
-  cascade from chapters to scenes.
-- Word counts that follow your typing, word targets per scribble, for the
-  project and per day, and a status bar count with today's session words.
-- Split a scribble at the cursor (Cmd+Alt+K or Ctrl+Alt+K), with a selection as
-  the new title, or into one scribble per heading. Merge selected scribbles into
-  one. Both can be undone in one step.
-- Scrivenings: open a chapter, a section or any selection as one continuous
-  text, edit across scenes and save. Each change goes back into its own
-  scribble, and Scribbles refuses a save that could put a word in the wrong
-  place. Jump from the cursor to the scribble's own file; the outline and the
-  word count follow along.
-- Export the outline, a selection or chosen sections to one markdown file, ready
-  for pandoc: heading levels follow the outline, a pandoc YAML header comes from
-  the project's metadata, and presets save an export for next time. A preset can
-  run pandoc right after, to make a Word document, PDF or EPUB.
-- Save points: a history of the whole project in git, without git commands.
-  Autosave every few minutes, named save points that tidy the autosaves away, a
-  timeline of what changed, going back to an earlier version of one scribble or
-  the whole project, and sending save points to a remote to work on two
-  computers.
-- Import a folder of markdown notes, or a draft split over files, as scribbles
-  in one step: folders become chapters, titles come from headings or file names,
-  and the originals stay untouched. Undo takes the import back.
-- A Trash to recover deleted scribbles.
-- Works on plain files: changes made in the Explorer, by hand in
-  `scribbles.yaml` or by git show up in the outline right away.
-- One project per workspace folder; multi-root workspaces can hold several.
+### The outline
+
+Sections (Draft, Notes, Trash and your own) hold nested scribbles, with their
+titles and word counts. Add, rename and reorder with the keyboard or drag and
+drop; file names follow the titles. Changes made in the Explorer, by hand or by
+git show up right away. [The outliner](docs/outliner.md)
+
+### Metadata and targets
+
+Give each scribble a status, a label, a synopsis and a word target, and say
+whether it goes into the export. Set them in the Inspector below the outline,
+without typing YAML. A chapter passes its values on to its scenes. Word counts
+follow your typing, with targets for the project and for each day.
+[Metadata](docs/metadata.md)
+
+<!-- ![Set Label… with the label colours and the inherited value](docs/images/set-label.png) -->
+
+### Split and merge
+
+Split a scribble at the cursor (Cmd+Alt+K, Ctrl+Alt+K on Windows and Linux), at
+a selected title or at every heading. Merge selected scribbles into one. Each
+can be undone in one step. [Split and merge](docs/split-and-merge.md)
+
+<!-- ![Split at Cursor: the new scribble appears in the outline, with Undo in the notification](docs/images/split.gif) -->
+
+### Scrivenings
+
+Open a chapter, a section or any selection as one continuous text. Edit across
+scenes, save, and every change goes back into its own file. Scribbles refuses a
+save that could put a word in the wrong place.
+[Scrivenings](docs/scrivenings.md)
+
+<!-- ![Chapter One as Scrivenings, with a dimmed marker line before each scene](docs/images/scrivenings.png) -->
+
+### Export
+
+Export the Draft, a selection or chosen sections to one markdown file. Heading
+levels follow the outline, excluded scribbles stay out and the project's
+metadata becomes a pandoc header. Save an export as a preset, with a pandoc step
+for Word, EPUB or PDF. [Export](docs/export-and-pandoc.md)
+
+<!-- ![The Export… quick pick with presets, next to the Word document it made](docs/images/export.png) -->
+
+### Save points
+
+Keep a history of the whole project without learning git. Autosave every few
+minutes, name a save point before a big change, see what changed since, bring
+back an earlier version of one scribble or the whole project, and send save
+points to a server to work on two computers.
+[Save points](docs/git-save-points.md)
+
+<!-- ![The Save Points view with named save points and word changes, and an earlier version of a scribble with Restore This Version](docs/images/save-points.png) -->
+
+### Import
+
+Turn a folder of markdown notes or a draft spread over files into scribbles in
+one step. Folders become chapters and titles come from headings or file names.
+Files from outside the project are copied, never changed.
+[Import](docs/import.md)
+
+## Install
+
+Scribbles is not on the Visual Studio Marketplace. Install it from a VSIX file:
+
+1. Download `scribbles-<version>.vsix` from the
+   [latest GitHub release](https://github.com/lars-derichter/vscode-scribbles/releases/latest).
+2. In VS Code, open the Extensions view, click its `…` menu and choose **Install
+   from VSIX…**, or run **Extensions: Install from VSIX…** from the Command
+   Palette, and pick the file.
+
+From a terminal: `code --install-extension scribbles-<version>.vsix`.
 
 ## Quick start
 
-1. Open a folder in VS Code.
+1. Open the folder that should hold your project (**File > Open Folder…**).
 2. Click the Scribbles icon in the activity bar and choose **Create Scribbles
-   Project**.
+   Project**. Already have notes in markdown? Choose **Import Markdown Folder…**
+   instead.
 3. Start writing in the first scribble that opens.
 
-Already have markdown notes? Choose **Import Markdown Folder…** in step 2
-instead: Scribbles creates the project and turns the files into scribbles.
+The walkthrough on VS Code's Welcome page, **Get Started with Scribbles**, takes
+you through the rest step by step: run **Welcome: Open Walkthrough…** and pick
+it. Or read [Getting started](docs/getting-started.md).
 
-More in [Getting started](docs/getting-started.md),
-[The outliner](docs/outliner.md), [Metadata](docs/metadata.md) and
-[Split and merge](docs/split-and-merge.md), [Scrivenings](docs/scrivenings.md),
-[Export](docs/export-and-pandoc.md), [Save points](docs/git-save-points.md) and
-[Import](docs/import.md).
+## Requirements
+
+- VS Code 1.140 or newer.
+- [Git](https://git-scm.com/downloads), only for save points. When git does not
+  know your name and email yet, Scribbles asks for them.
+- [Pandoc](https://pandoc.org/installing.html), only for export presets that
+  make a Word document, EPUB or PDF. PDF also needs LaTeX, such as TeX Live.
+
+## Keyboard shortcuts
+
+| Action                            | macOS                   | Windows and Linux        |
+| --------------------------------- | ----------------------- | ------------------------ |
+| New Scribble (outline)            | Cmd+N                   | Ctrl+N                   |
+| New Child Scribble (outline)      | Cmd+Alt+N               | Ctrl+Alt+N               |
+| Rename Scribble (outline)         | F2                      | F2                       |
+| Move Up, Move Down (outline)      | Alt+Up, Alt+Down        | Alt+Up, Alt+Down         |
+| Indent, Outdent (outline)         | Alt+Right, Alt+Left     | Alt+Right, Alt+Left      |
+| Move to Trash (outline)           | Delete or Cmd+Backspace | Delete or Ctrl+Backspace |
+| Delete Permanently (in the Trash) | Delete or Cmd+Backspace | Delete or Ctrl+Backspace |
+| Split at Cursor (editor)          | Cmd+Alt+K               | Ctrl+Alt+K               |
+
+The outline keys work while the Scribbles outline has focus. Change any of them
+in **Preferences: Open Keyboard Shortcuts**.
+
+## Settings
+
+| Setting                                | Default  | What it does                                                                                                        |
+| -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| `scribbles.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbles outline.                                                       |
+| `scribbles.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
+| `scribbles.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
+| `scribbles.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |
+| `scribbles.git.enabled`                | `true`   | Turn on save points. When off, Scribbles runs no git command.                                                       |
+
+Project-wide options, such as statuses, labels, targets and export presets, live
+in `scribbles.yaml`: see the
+[project file and settings reference](docs/manifest-reference.md).
+
+## How your files are stored
+
+A project is a folder with `scribbles.yaml` at its root and one folder per
+section: `draft/`, `notes/` and `trash/` to start with. Each scribble is one
+markdown file in its section's folder, named after its title. A scribble's
+status, label, synopsis and target sit in front matter at the top of its file.
+The folders stay flat: nesting exists only in `scribbles.yaml`. Save points are
+commits in an ordinary git repository: a new one in the project folder, or the
+repository the project is already in.
+
+## Known limitations
+
+- **One project per workspace folder.** A multi-root workspace can hold several.
+- **Scrivenings does not change the outline**, and it refuses a save it cannot
+  map to the files with certainty: after a damaged marker line, a change on disk
+  to a scribble you changed, or a VS Code restart with unsaved text. Nothing is
+  written then, and the message says how to go on.
+- **Split and merge write to disk.** The editor's own Undo (Cmd+Z) does not take
+  them back; use the Undo button or **Undo Last Split, Merge or Import**.
+- **Only UTF-8 files** are rewritten or imported. Scribbles leaves files in
+  other encodings alone rather than garble them.
+- **A moved project loses sight of its save points** when it lives inside a
+  larger git repository. They are still there; move the folder back or use git.
+- **In an untrusted workspace** save points are off and pandoc steps do not run.
+- **No import from Scrivener's `.scriv` format.** Compile or export from
+  Scrivener to markdown files first, then import the folder.
+- **Tested on macOS and Linux.** The end-to-end tests run on both; Windows has
+  not been tested.
+- **Desktop only.** Scribbles does not run in vscode.dev or github.dev.
+
+## Documentation
+
+- [Getting started](docs/getting-started.md)
+- [The outliner](docs/outliner.md)
+- [Metadata](docs/metadata.md)
+- [Split and merge](docs/split-and-merge.md)
+- [Scrivenings](docs/scrivenings.md)
+- [Export](docs/export-and-pandoc.md)
+- [Save points](docs/git-save-points.md)
+- [Import](docs/import.md)
+- [Project file and settings reference](docs/manifest-reference.md)
+- [Changelog](CHANGELOG.md)
 
 ## Development
 
 Prerequisites: Node.js (current LTS or newer), npm and VS Code 1.140 or newer.
+Run `npm ci`, open the folder in VS Code and press F5 (**Run Extension**) to
+start an Extension Development Host with Scribbles loaded; open a fixture such
+as `test/e2e/fixtures/basic` in it. `npm test` runs the unit tests,
+`npm run test:e2e` the end-to-end tests in a real VS Code, and `npm run package`
+builds the VSIX. [AGENTS.md](AGENTS.md) lists every command and the project
+layout, and [docs/architecture.md](docs/architecture.md) how the code fits
+together.
 
-```sh
-npm ci
-```
+## Licence and notices
 
-Open the folder in VS Code and press F5 (**Run Extension**). This starts the
-esbuild watch task and opens an Extension Development Host with Scribbles
-loaded. The extension activates in any workspace that contains a
-`scribbles.yaml`, for example `test/e2e/fixtures/basic`.
-
-| Task                  | Command                                      |
-| --------------------- | -------------------------------------------- |
-| Build                 | `npm run build`                              |
-| Lint and format check | `npm run lint` · `npm run format:check`      |
-| Fix formatting        | `npm run format`                             |
-| Typecheck             | `npm run typecheck`                          |
-| Unit tests            | `npm test` (`npm run coverage` for a report) |
-| End-to-end tests      | `npm run test:e2e`                           |
-| Package a VSIX        | `npm run package`                            |
-
-Unit tests (Vitest) cover the pure logic in `src/core/`. End-to-end tests run in
-a real VS Code, downloaded into `.vscode-test/` on the first run. To debug them,
-use the **Extension Tests** launch configuration.
-
-## Third-party notices
+Scribbles is released under the [MIT licence](LICENSE).
 
 The Inspector uses the [codicons](https://github.com/microsoft/vscode-codicons)
 icon font by Microsoft, licensed under
