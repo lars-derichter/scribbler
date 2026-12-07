@@ -2,7 +2,9 @@
 
 The **Outline** view in the Scribbles sidebar shows your project: its sections
 (Draft, Notes, Trash and any you add) and the scribbles in them, in order and
-nested.
+nested. It is not VS Code's own Outline view in the Explorer, which lists the
+headings of the file in the editor; these pages call it the Scribbles outline
+where the two could be confused.
 
 ## What the outline shows
 

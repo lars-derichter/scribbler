@@ -7,8 +7,8 @@ into scribbles in one step and leaves the originals alone.
 ## Import a folder of notes
 
 1. Run **Scribbles: Import Markdown…** from the Command Palette, or choose it
-   from the `…` menu in the Outline view's title bar. Pick the section to import
-   into; Draft comes first.
+   from the `…` menu in the title bar of the Scribbles outline. Pick the section
+   to import into; Draft comes first.
 2. Pick the files and folders to import. You can pick several at once. (On
    Windows and Linux, Scribbles first asks whether you want to pick files or
    folders: their dialogs cannot do both at once.)

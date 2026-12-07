@@ -1068,7 +1068,7 @@
         "scribbles.outline.followActiveEditor": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Select the active editor's scribble in the Outline view."
+          "markdownDescription": "Select the active editor's scribble in the Scribbles outline."
         },
         "scribbles.autoRenameFiles": {
           "type": "boolean",
