@@ -193,6 +193,12 @@ updates by itself.
 - **Unlisted files**: markdown files in a section's folder that the outline does
   not list appear under **Unlisted files** at the end of the section. Click the
   `+` button (**Add to Project**) to add one at the end of the section.
+- **Changes while Scribbler edits**: when `scribbler.yaml` changes on disk while
+  Scribbler is changing the outline (another window, an editor, git), Scribbler
+  undoes its own change and asks you to try again, so the newer file is never
+  overwritten. If it cannot undo everything, for example because a file it
+  rewrote changed again meanwhile, it leaves that file as it is and the message
+  names every file to check.
 
 ## Keyboard shortcuts
 

@@ -198,6 +198,15 @@ export async function applyEdit(
     }
     let restored = true;
     for (const rewrite of [...rewritten].reverse()) {
+      // A file changed since the edit wrote it holds someone's newer text:
+      // writing the old text back would lose that.
+      if (!(await holds(rewrite.uri, rewrite.after))) {
+        restored = false;
+        problems.push(
+          `${relative(rewrite.uri)} changed after Scribbler wrote it, so Scribbler left it as it is`,
+        );
+        continue;
+      }
       try {
         await writeTextAtomic(rewrite.uri, rewrite.before, root);
       } catch {
@@ -214,7 +223,11 @@ export async function applyEdit(
       return problems;
     }
     for (const uri of created) {
-      await vscode.workspace.fs.delete(uri).then(undefined, () => undefined);
+      try {
+        await vscode.workspace.fs.delete(uri);
+      } catch {
+        problems.push(`the new file ${relative(uri)} could not be removed`);
+      }
     }
     return problems;
   };
@@ -258,6 +271,16 @@ export async function applyEdit(
       newText = plan.manifestText.slice(newBom.length);
     }
     if (newBom + newText !== bom + text) {
+      // Listing, building and moving took a while: another window, editor
+      // or git may have changed the project file since it was read.
+      await checkUnchanged(
+        {
+          uri: project.manifestUri,
+          before: bom + text,
+          after: newBom + newText,
+        },
+        MANIFEST_FILE,
+      );
       await writeTextAtomic(project.manifestUri, newBom + newText, root);
     }
     project.setManifestText(newText);
@@ -309,8 +332,10 @@ export async function applyEdit(
  * Refuses a rewrite when an editor has unsaved changes to the file, or the
  * file no longer holds the text the edit was planned on.
  */
-async function checkUnchanged(rewrite: FileRewrite): Promise<void> {
-  const name = vscode.workspace.asRelativePath(rewrite.uri);
+async function checkUnchanged(
+  rewrite: FileRewrite,
+  name = vscode.workspace.asRelativePath(rewrite.uri),
+): Promise<void> {
   const dirty = vscode.workspace.textDocuments.some(
     (document) =>
       document.isDirty && document.uri.toString() === rewrite.uri.toString(),
@@ -326,6 +351,16 @@ async function checkUnchanged(rewrite: FileRewrite): Promise<void> {
     throw new UserError(
       `${name} changed on disk in the meantime. Try again; Scribbler changed nothing.`,
     );
+  }
+}
+
+/** Whether the file holds exactly `text` (byte order mark included). */
+async function holds(uri: vscode.Uri, text: string): Promise<boolean> {
+  try {
+    const current = await readTextToRewrite(uri);
+    return current.bom + current.text === text;
+  } catch {
+    return false;
   }
 }
 

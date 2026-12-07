@@ -56,7 +56,9 @@ export async function exists(uri: vscode.Uri): Promise<boolean> {
 
 /**
  * Writes a new file; fails when it already exists, so nothing is
- * overwritten. `root` is the project folder the file must stay in (see
+ * overwritten. On disk the file is created exclusively (`wx`), so a file
+ * another program creates at the same moment is not overwritten either.
+ * `root` is the project folder the file must stay in (see
  * `assertInsideProject`), or null for a place the user chose.
  */
 export async function writeNewFile(
@@ -65,13 +67,24 @@ export async function writeNewFile(
   root: vscode.Uri | null,
 ): Promise<void> {
   await assertInsideProject(uri, root);
+  const bytes = typeof content === 'string' ? encoder.encode(content) : content;
+  if (uri.scheme === 'file') {
+    // workspace.fs.writeFile makes missing folders; node does not.
+    await fs.mkdir(path.dirname(uri.fsPath), { recursive: true });
+    try {
+      await fs.writeFile(uri.fsPath, bytes, { flag: 'wx' });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        throw new Error(`${uri.fsPath} already exists`, { cause: error });
+      }
+      throw error;
+    }
+    return;
+  }
   if (await exists(uri)) {
     throw new Error(`${uri.fsPath} already exists`);
   }
-  await vscode.workspace.fs.writeFile(
-    uri,
-    typeof content === 'string' ? encoder.encode(content) : content,
-  );
+  await vscode.workspace.fs.writeFile(uri, bytes);
 }
 
 /**
