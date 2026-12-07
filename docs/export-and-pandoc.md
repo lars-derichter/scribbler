@@ -34,7 +34,9 @@ write to that file again: a `.md` or `.markdown` file inside the project folder,
 not in a folder or file whose name starts with a dot.
 
 Export uses the text as it is in your editors: unsaved changes go into the
-export, without saving them.
+export, without saving them. It reads the outline and the scribbles at one
+moment, so an outline change while an export runs goes into the next export, not
+half into this one.
 
 The output file is generated: an export overwrites the previous one. It can't go
 into a section folder (it would show up there as an unlisted scribble), and it

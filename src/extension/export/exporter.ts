@@ -72,6 +72,12 @@ export interface ExportOutcome {
 export const exportOutcomes: { last?: ExportOutcome } = {};
 
 /**
+ * Test hook (e2e only): `afterSnapshot` runs after an export has read the
+ * project and before it compiles, to change the project in between.
+ */
+export const exportHooks: { afterSnapshot?: () => Promise<void> } = {};
+
+/**
  * Compiles the request's selection from the scribbles' current text (an
  * editor's unsaved changes count), writes the output atomically, logs
  * warnings and skipped scribbles to the output channel and shows the
@@ -83,18 +89,29 @@ export async function runExport(
   project: Project,
   request: ExportRequest,
 ): Promise<ExportOutcome | undefined> {
-  const manifest = project.manifest;
-  if (!manifest || project.errors.length > 0) {
-    throw new UserError(
-      `Fix the errors in ${MANIFEST_FILE} first, then export again.`,
-      [
-        {
-          title: 'Open scribbler.yaml',
-          run: () => openManifest(project, project.errors[0]?.line),
-        },
-      ],
-    );
-  }
+  // One version of the project: the manifest, the files it names and the
+  // editors' unsaved text, read together in the project queue, so an
+  // outline edit can't land between reading the outline and the files.
+  const snapshot = await project.run(async () => {
+    const manifest = project.manifest;
+    if (!manifest || project.errors.length > 0) {
+      throw new UserError(
+        `Fix the errors in ${MANIFEST_FILE} first, then export again.`,
+        [
+          {
+            title: 'Open scribbler.yaml',
+            run: () => openManifest(project, project.errors[0]?.line),
+          },
+        ],
+      );
+    }
+    return {
+      manifest,
+      ...(await readFiles(project, manifest, request.select)),
+    };
+  });
+  await exportHooks.afterSnapshot?.();
+  const { manifest, files, warnings } = snapshot;
   const problem =
     request.relative === undefined
       ? undefined
@@ -115,7 +132,6 @@ export async function runExport(
       cancellable: step.kind === 'run',
     },
     async (progress, token) => {
-      const { files, warnings } = await readFiles(project, request.select);
       const result = compile({
         manifest,
         files,
@@ -420,20 +436,18 @@ async function pandoc(
 }
 
 /**
- * The text of every scribble in the sections the selection touches: an
- * editor's unsaved text, else the file. Files that are not UTF-8 are read
- * all the same, with a warning.
+ * The text of every scribble in the sections of `manifest` the selection
+ * touches: an editor's unsaved text, else the file. Files that are not
+ * UTF-8 are read all the same, with a warning. Call inside `project.run`,
+ * with the project's current manifest.
  */
 async function readFiles(
   project: Project,
+  manifest: Manifest,
   select: readonly string[],
 ): Promise<{ files: Map<string, CompileFile>; warnings: string[] }> {
-  const manifest = project.manifest;
   const files = new Map<string, CompileFile>();
   const warnings: string[] = [];
-  if (!manifest) {
-    return { files, warnings };
-  }
   const wanted = new Set(select);
   const touched = new Set<string>();
   walk(manifest.sections, ({ node, sectionId }) => {
@@ -448,7 +462,7 @@ async function readFiles(
   }
   const reads: Promise<void>[] = [];
   walk(manifest.sections, ({ node, sectionId }) => {
-    const section = project.section(sectionId);
+    const section = manifest.sections.find(({ id }) => id === sectionId);
     if (!section || !touched.has(sectionId)) {
       return false;
     }

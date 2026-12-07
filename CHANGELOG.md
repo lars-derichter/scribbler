@@ -77,6 +77,8 @@ and this project adheres to
   selection or the scribble in the active editor, when the two differ (with
   `scribbler.outline.followActiveEditor` off). Move to Trash and the metadata
   commands no longer hit the outline's scribble while you work in another.
+- **An export** reads the outline and the scribbles at one moment, so an outline
+  change while it runs no longer mixes the old outline with the new files.
 
 ## [0.1.0] - 2026-12-07
 

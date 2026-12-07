@@ -226,6 +226,32 @@ suite('Export', () => {
     assert.equal(read(file('build', 'manuscript.md')), golden('manuscript.md'));
   });
 
+  test('an outline edit during an export does not mix versions', async () => {
+    clearBuild();
+    const storm = file('draft', 'the-storm.md');
+    const before = read(storm);
+    api.exportHook(async () => {
+      // Between reading the project and compiling: a scene goes to the
+      // Trash and another changes on disk.
+      api.exportHook(undefined);
+      await run('moveToTrash', element('sc2'), [element('sc2')]);
+      fs.writeFileSync(storm, before.replace('Three days', 'Four days'));
+      await api.idle();
+    });
+    try {
+      await exportWith('preset:Manuscript');
+      assert.equal(
+        read(file('build', 'manuscript.md')),
+        golden('manuscript.md'),
+      );
+    } finally {
+      api.exportHook(undefined);
+      fs.writeFileSync(storm, before);
+      await run('restoreFromTrash', element('sc2'), [element('sc2')]);
+      await api.idle();
+    }
+  });
+
   test('Export Selection exports the selection and saves it as a preset', async () => {
     fs.rmSync(file('out'), { recursive: true, force: true });
     const output = vscode.Uri.file(file('out', 'selection.md'));

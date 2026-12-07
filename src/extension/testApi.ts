@@ -5,7 +5,7 @@ import { IMPORT_LIMITS } from '../core/import';
 import { readLimits } from './import/reader';
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
-import { exportOutcomes } from './export/exporter';
+import { exportHooks, exportOutcomes } from './export/exporter';
 import { activeEditorFlags } from './commands/openCommands';
 import { pressMessageButton, shownMessages } from './notify';
 import type { InspectorState } from '../core/inspectorProtocol';
@@ -97,6 +97,11 @@ export interface TestApi {
   lastExport(): { output: string; result: unknown } | undefined;
   /** Every line written to the Scribbler output channel, as `level: text`. */
   log(): string[];
+  /**
+   * Runs `hook` in every export after it read the project and before it
+   * compiles; undefined removes it.
+   */
+  exportHook(hook: (() => Promise<void>) | undefined): void;
   /** Waits until pending loads and reloads have finished. */
   idle(): Promise<void>;
   /** How often the model fired a whole change and a words-only change. */
@@ -324,6 +329,9 @@ export function createTestApi(
     lastExport: () =>
       exportOutcomes.last && structuredClone(exportOutcomes.last),
     log: () => [...logLines],
+    exportHook: (hook) => {
+      exportHooks.afterSnapshot = hook;
+    },
     idle,
     changes: () => ({ ...changes }),
     projects: () => manager.list().map(plainProject),
