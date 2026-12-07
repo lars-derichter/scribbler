@@ -211,16 +211,20 @@ suite('A section folder linked to a hidden folder in the project', () => {
     assert.equal(read(file('draft', 'scene-3.md')), scene);
   });
 
-  test('Delete Section leaves a folder behind a link to a hidden folder', async () => {
+  test('Delete Section is refused for a folder behind a link to a hidden folder', async () => {
+    const manifest = read(file('scribbler.yaml'));
     await run('deleteSection', element('deep'));
     assert.equal(
       projectAt(api, dir)?.sections.some((section) => section.id === 'deep'),
-      false,
+      true,
     );
+    assert.equal(read(file('scribbler.yaml')), manifest);
     assert.ok(fs.existsSync(file('.hidden', 'empty')));
-    assert.match(
-      lastMessage()?.text ?? '',
-      /^Scribbler won't write deep\/empty: it leads into \.hidden\/ through a link, /,
+    const message = lastMessage();
+    assert.equal(message?.level, 'error');
+    assert.equal(
+      message?.text,
+      "Scribbler won't delete the section 'Deep': its folder deep/empty/ leads into .hidden/ through a link, and Scribbler doesn't write in a folder whose name starts with a dot. The section stays.",
     );
   });
 

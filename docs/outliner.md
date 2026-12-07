@@ -117,7 +117,9 @@ cut scenes or anything else:
 - **Delete Section** removes an empty section from the outline, and its folder
   when that is empty too. A section with scribbles, or with markdown files
   (`.md` or `.markdown`) that are not in the outline, cannot be deleted: move
-  them first.
+  them first. When the empty folder lies behind a link that leads out of the
+  project or into a hidden folder, Scribbler refuses the whole delete and the
+  section stays.
 
 The Trash cannot be renamed, moved or deleted, and the last section besides the
 Trash cannot be deleted either.

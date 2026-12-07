@@ -7,7 +7,7 @@ import {
   renameSection,
 } from '../../core/sections';
 import { isMarkdownName } from '../../core/util';
-import { assertWritable, listFiles } from '../fsUtil';
+import { checkWrite, listFiles } from '../fsUtil';
 import { UserError } from '../notify';
 import type { SectionElement } from '../outline/outlineProvider';
 import type { Project } from '../project/project';
@@ -139,6 +139,7 @@ async function deleteSectionCommand(
   const { project, section } = targetSection(services, arg);
   const folder = project.sectionUri(section);
   await project.run(async () => {
+    let empty = false;
     const removed = await applyEdit(
       services.manager,
       project,
@@ -153,22 +154,31 @@ async function deleteSectionCommand(
             `The folder ${section.folder}/ still holds markdown files that are not in the outline. Add them to the outline or move them away first.`,
           );
         }
+        // Only an empty folder goes; a folder with other files stays on
+        // disk. The same check as every write, before scribbler.yaml
+        // changes: links on the way must not lead the delete out of the
+        // project or into a hidden folder.
+        empty = await isEmptyFolder(folder);
+        if (empty) {
+          const checked = await checkWrite(
+            folder,
+            project.folder.uri,
+            'replace',
+          );
+          if (!checked.ok) {
+            throw new UserError(
+              `Scribbler won't delete the section '${section.title}': its folder ${section.folder}/ ${checked.reason.replace(/^it /, '')}. The section stays.`,
+              [],
+              'error',
+            );
+          }
+        }
         return { manifest: { ...state.manifest, sections: result.sections } };
       },
     );
-    if (!removed) {
+    if (!removed || !empty) {
       return;
     }
-    // Only an empty folder goes; a folder with other files stays on disk.
-    // The same check as every write: links on the way must not lead the
-    // delete out of the project or into a hidden folder.
-    const entries = await vscode.workspace.fs
-      .readDirectory(folder)
-      .then(undefined, () => undefined);
-    if (entries?.length !== 0) {
-      return;
-    }
-    await assertWritable(folder, project.folder.uri);
     await vscode.workspace.fs
       .delete(folder, { recursive: false })
       .then(undefined, () => undefined);
@@ -187,4 +197,12 @@ async function moveSectionCommand(
   await sectionsEdit(services, project, (manifest) =>
     moveSection(manifest.sections, section.id, direction),
   );
+}
+
+/** True when `folder` is a folder with nothing in it. */
+async function isEmptyFolder(folder: vscode.Uri): Promise<boolean> {
+  const entries = await vscode.workspace.fs
+    .readDirectory(folder)
+    .then(undefined, () => undefined);
+  return entries?.length === 0;
 }

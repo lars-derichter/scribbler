@@ -45,6 +45,9 @@ and this project adheres to
 
 ### Fixed
 
+- **Delete Section** checks the links on the way to an empty section folder
+  before it changes `scribbler.yaml`. When it may not delete the folder, the
+  section stays, instead of leaving the folder behind without its section.
 - **A path Scribbler can't follow** (links that loop, a file where a folder
   should be) in an import pick or an ad hoc export's output gives a message that
   says why in words, instead of a raw error code.
