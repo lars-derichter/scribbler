@@ -288,7 +288,7 @@ export class QueuedPrompter implements Prompter {
     actions: readonly string[];
   }): Promise<string | undefined> {
     this.details.push(options.detail);
-    const answer = this.next(options.message);
+    const answer: unknown = await this.next(options.message);
     if (answer === undefined) {
       return Promise.resolve(undefined);
     }
@@ -304,7 +304,7 @@ export class QueuedPrompter implements Prompter {
     message: string;
     actions: readonly string[];
   }): Promise<string | undefined> {
-    const answer = this.next(options.message);
+    const answer: unknown = await this.next(options.message);
     if (answer === undefined) {
       return Promise.resolve(undefined);
     }

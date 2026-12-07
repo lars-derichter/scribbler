@@ -434,6 +434,43 @@ suite('Import markdown', () => {
     await closeAllEditors();
   });
 
+  test('refuses a copy of a source edited but not saved after Show Plan', async () => {
+    const elsewhere = emptyFolder('edited');
+    const note = path.join(elsewhere, 'note.md');
+    fs.writeFileSync(note, '# Note\n\nAs read.\n');
+    const uri = vscode.Uri.file(note);
+    api.prompter.queue([vscode.Uri.file(elsewhere)], 'Show Plan', async () => {
+      const editor = await vscode.window.showTextDocument(uri);
+      await editor.edit((edit) =>
+        edit.insert(new vscode.Position(2, 0), 'Typed after the plan.\n'),
+      );
+      return 'Import';
+    });
+    try {
+      await vscode.commands.executeCommand(
+        'scribbler.importMarkdownHere',
+        api.element(dir, 'draft'),
+      );
+      assert.match(
+        lastMessage()?.text ?? '',
+        /note\.md has unsaved changes\. Save it, then import again; Scribbler changed nothing\.$/,
+      );
+      assert.equal(section('draft').length, 2);
+      assert.equal(fs.existsSync(file('draft', 'note.md')), false);
+    } finally {
+      const document = vscode.workspace.textDocuments.find(
+        (candidate) => candidate.uri.fsPath === uri.fsPath,
+      );
+      if (document) {
+        await vscode.window.showTextDocument(document);
+        await vscode.commands.executeCommand(
+          'workbench.action.revertAndCloseActiveEditor',
+        );
+      }
+      await closeAllEditors();
+    }
+  });
+
   test('reads a hidden folder that was picked', async () => {
     const hidden = emptyFolder('.notes');
     fs.writeFileSync(path.join(hidden, 'idea.md'), '# Idea\n');

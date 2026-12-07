@@ -715,6 +715,30 @@ export function plannedScribbles(plan: ImportPlan): PlannedScribble[] {
   return [...flattenPlanned(plan.scribbles)];
 }
 
+/**
+ * Whether two plans of one import do what the writer was shown: the same
+ * mode and target, the same files under the same new names and nesting,
+ * and the same warnings. Ids, which the preview does not show, may differ.
+ */
+export function samePlan(a: ImportPlan, b: ImportPlan): boolean {
+  const shown = (plan: ImportPlan) => {
+    const tree = (scribbles: readonly PlannedScribble[]): unknown[] =>
+      scribbles.map((scribble) => [
+        scribble.source?.path ?? scribble.from,
+        scribble.file,
+        scribble.title,
+        tree(scribble.children),
+      ]);
+    return JSON.stringify([
+      plan.mode,
+      plan.target.folderPath,
+      tree(plan.scribbles),
+      plan.warnings,
+    ]);
+  };
+  return shown(a) === shown(b);
+}
+
 /** The plan's scribbles as manifest nodes, to insert into the outline. */
 export function importNodes(plan: ImportPlan): ScribbleNode[] {
   const toNode = (scribble: PlannedScribble): ScribbleNode =>

@@ -13,6 +13,7 @@ import {
   planDocument,
   planImport,
   plannedScribbles,
+  samePlan,
   scanImport,
 } from '../../core/import';
 import type { Manifest, Section, TitleMode } from '../../core/manifest';
@@ -30,6 +31,7 @@ import {
   ReadCancelled,
   type ReadSources,
   readSources,
+  refuseUnsavedSources,
   relate,
 } from '../import/reader';
 import { showInfo, UserError } from '../notify';
@@ -294,7 +296,16 @@ async function importInto(
   if (!(await confirmPlan(services, plans, plan))) {
     return;
   }
-  const outcome = await writeImport(services, project, place, read, mode, scan);
+  const outcome = await commitImport(
+    services,
+    plans,
+    project,
+    place,
+    read,
+    picked,
+    plan,
+    scan,
+  );
   if (outcome) {
     await reportImport(services, project, outcome);
   }
@@ -461,7 +472,8 @@ async function importFolderAsProject(
   if (!mode) {
     return;
   }
-  if (!(await confirmPlan(services, plans, planFor(mode)))) {
+  const plan = planFor(mode);
+  if (!(await confirmPlan(services, plans, plan))) {
     return;
   }
   await writeProject(services, folder, title, { firstScribble: false });
@@ -469,12 +481,14 @@ async function importFolderAsProject(
   if (!project) {
     throw new Error('The new project did not load');
   }
-  const outcome = await writeImport(
+  const outcome = await commitImport(
     services,
+    plans,
     project,
     { sectionId: draft.id, parentId: null },
     contents,
-    mode,
+    [source],
+    plan,
     scan,
   );
   if (outcome) {
@@ -514,18 +528,83 @@ export async function readPicked(
         progress.report(`${files.toLocaleString('en-US')} files read`),
     },
   );
-  let canMove = true;
+  return { read, canMove: await canMoveFrom(picked, root, sectionFolders) };
+}
+
+/**
+ * Whether the picks can move: every one lies in the project folder and
+ * outside its section folders.
+ */
+async function canMoveFrom(
+  picked: readonly vscode.Uri[],
+  root: vscode.Uri,
+  sectionFolders: readonly vscode.Uri[],
+): Promise<boolean> {
   for (const uri of picked) {
     if ((await relate(uri, root)) === 'outside') {
-      canMove = false;
+      return false;
     }
     for (const folder of sectionFolders) {
       if ((await relate(uri, folder)) !== 'outside') {
-        canMove = false;
+        return false;
       }
     }
   }
-  return { read, canMove };
+  return true;
+}
+
+/** Every markdown file the read took text from. */
+function sourceUris(read: ReadSources): vscode.Uri[] {
+  const uris: vscode.Uri[] = [];
+  const visit = (entries: readonly ImportEntry[]) => {
+    for (const entry of entries) {
+      if (entry.text !== undefined) {
+        const uri = read.uris.get(entry.path);
+        if (uri) {
+          uris.push(uri);
+        }
+      }
+      visit(entry.children ?? []);
+    }
+  };
+  visit(read.entries);
+  return uris;
+}
+
+/**
+ * Writes the import the writer confirmed. When the plan changed in the
+ * meantime (a name taken, a section folder that makes moving impossible),
+ * shows the new plan and asks again instead of writing.
+ */
+export async function commitImport(
+  services: Services,
+  plans: PlanDocuments,
+  project: Project,
+  place: ImportPlace,
+  read: ReadSources,
+  picked: readonly vscode.Uri[],
+  plan: ImportPlan,
+  scan?: ImportScan,
+): Promise<ImportOutcome | undefined> {
+  let shown = plan;
+  for (;;) {
+    const result = await writeImport(
+      services,
+      project,
+      place,
+      read,
+      picked,
+      shown,
+      scan,
+    );
+    if (!result || !('changed' in result)) {
+      return result;
+    }
+    if (!(await confirmPlan(services, plans, result.changed, true))) {
+      return undefined;
+    }
+    shown = result.changed;
+  }
 }
 
 /** Move or copy, for files that are already in the project folder. */
@@ -574,11 +653,13 @@ export async function confirmPlan(
   services: Services,
   plans: PlanDocuments,
   plan: ImportPlan,
+  changed = false,
 ): Promise<boolean> {
-  const detail =
+  const detail = `${changed ? 'The plan changed since you saw it: check it again. ' : ''}${
     plan.mode === 'move'
       ? `The files move into ${plan.target.folderLabel} and are renamed after their titles; git keeps their history. You can undo the import afterwards.`
-      : `Scribbler writes new files into ${plan.target.folderLabel} and leaves the originals unchanged. You can undo the import afterwards.`;
+      : `Scribbler writes new files into ${plan.target.folderLabel} and leaves the originals unchanged. You can undo the import afterwards.`
+  }`;
   const answer = await services.prompter.choose({
     message: describeImport(plan),
     detail,
@@ -605,18 +686,23 @@ export interface ImportOutcome {
  * Writes an import in one transaction: new files (copies, and folders
  * without an index file), or for moves the original renamed (and its
  * title added first), then the manifest. Planned again on the fresh
- * outline, so names taken in the meantime are avoided. Records the import
- * for undo. A file that changed since it was read stops the import.
+ * outline, so names taken in the meantime are avoided; when that plan
+ * differs from `shown`, the plan the writer confirmed, nothing is written
+ * and the new plan is returned as `changed`. Moving needs `picked` still
+ * outside the section folders, or the plan becomes a copy. Records the
+ * import for undo. A file that changed since it was read, or that has
+ * unsaved changes now, stops the import.
  */
 export async function writeImport(
   services: Services,
   project: Project,
   place: ImportPlace,
   read: ReadSources,
-  mode: ImportOptions['mode'],
+  picked: readonly vscode.Uri[],
+  shown: ImportPlan,
   scan?: ImportScan,
-): Promise<ImportOutcome | undefined> {
-  let outcome: ImportOutcome | undefined;
+): Promise<ImportOutcome | { changed: ImportPlan } | undefined> {
+  let outcome: ImportOutcome | { changed: ImportPlan } | undefined;
   await project.run(() =>
     applyEdit(services.manager, project, async (state) => {
       const { sections } = state.manifest;
@@ -637,6 +723,21 @@ export async function writeImport(
         label = `'${displaySafe(project.scribbles.get(place.parentId)?.title ?? location.node.file)}'`;
       }
       const folder = project.sectionUri(section);
+      // The preview can stay open while the writer edits: no source may
+      // have unsaved changes now, and moving needs every pick still
+      // outside the section folders.
+      await refuseUnsavedSources(sourceUris(read));
+      let mode = shown.mode;
+      if (
+        mode === 'move' &&
+        !(await canMoveFrom(
+          picked,
+          project.folder.uri,
+          sections.map((candidate) => project.sectionUri(candidate)),
+        ))
+      ) {
+        mode = 'copy';
+      }
       // Names and ids again, on the fresh outline; the scan of the files
       // is reused unless the title mode or the section folder changed.
       const plan = planImport(read.entries, {
@@ -647,6 +748,10 @@ export async function writeImport(
         existingNames: takenNames(state, section),
         takenIds: collectIds(sections),
       });
+      if (!samePlan(shown, plan)) {
+        outcome = { changed: plan };
+        return undefined;
+      }
       const inserted = insertNodes(sections, importNodes(plan), {
         sectionId: section.id,
         parentId: place.parentId,

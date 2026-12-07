@@ -14,6 +14,7 @@ import {
   planDocument,
   planImport,
   plannedScribbles,
+  samePlan,
   scanImport,
   skippedFiles,
   titleFromName,
@@ -586,6 +587,30 @@ describe('planImport', () => {
       "a.md can't be shown in the Scroll until its line 4 is changed: it looks like a Scroll marker (<!-- scribble...)",
       "sub/c.md can't be shown in the Scroll until its line 2 is changed: it looks like a Scroll marker (<!-- scribble...)",
     ]);
+  });
+});
+
+describe('samePlan', () => {
+  const entries = () => [file('a.md', '# A\n'), file('b.md', '# B\n')];
+
+  it('ignores ids', () => {
+    expect(
+      samePlan(plan(entries()), plan(entries(), { random: Math.random })),
+    ).toBe(true);
+  });
+
+  it('sees another mode, file name or warning', () => {
+    const shown = plan(entries());
+    expect(samePlan(shown, plan(entries(), { mode: 'move' }))).toBe(false);
+    expect(
+      samePlan(shown, plan(entries(), { existingNames: new Set(['a.md']) })),
+    ).toBe(false);
+    expect(
+      samePlan(
+        shown,
+        plan([file('a.md', '# A\n\n[[Wiki]]\n'), file('b.md', '# B\n')]),
+      ),
+    ).toBe(false);
   });
 });
 

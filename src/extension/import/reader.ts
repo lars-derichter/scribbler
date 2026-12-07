@@ -83,25 +83,70 @@ export async function readSources(
   return { entries, uris: reader.uris };
 }
 
+/**
+ * The editors with unsaved changes when it is made, to ask whether a file
+ * is one of them. Compares real paths: an editor may hold the file under
+ * another spelling, through a linked workspace folder (`~/novel` for
+ * `/Volumes/work/novel`) or in other letter case.
+ */
+class UnsavedEditors {
+  private readonly dirty = vscode.workspace.textDocuments
+    .filter((document) => document.isDirty)
+    .map((document) => document.uri);
+  private paths: Promise<Set<string>> | undefined;
+
+  async has(uri: vscode.Uri): Promise<boolean> {
+    if (this.dirty.length === 0) {
+      return false;
+    }
+    const key = uri.toString();
+    if (this.dirty.some((dirty) => dirty.toString() === key)) {
+      return true;
+    }
+    if (uri.scheme !== 'file') {
+      return false;
+    }
+    this.paths ??= Promise.all(
+      this.dirty
+        .filter((dirty) => dirty.scheme === 'file')
+        .map((dirty) => realPathOf(dirty.fsPath)),
+    ).then((paths) => new Set(paths));
+    return (await this.paths).has(await realPathOf(uri.fsPath));
+  }
+}
+
+/**
+ * Refuses, naming the first one, when one of `uris` has unsaved changes in
+ * an editor now: for the moment an import writes, which can be long after
+ * it read the files.
+ */
+export async function refuseUnsavedSources(
+  uris: readonly vscode.Uri[],
+): Promise<void> {
+  const unsaved = new UnsavedEditors();
+  for (const uri of uris) {
+    if (await unsaved.has(uri)) {
+      throw new UserError(
+        `${displaySafe(vscode.workspace.asRelativePath(uri, false))} has unsaved changes. Save it, then import again; ${UNCHANGED}`,
+      );
+    }
+  }
+}
+
 class Reader {
   readonly uris = new Map<string, vscode.Uri>();
   private readonly limits = readLimits.current;
   private entries = 0;
   private files = 0;
   private bytes = 0;
-  private readonly dirty: vscode.Uri[];
-  private dirtyPaths: Promise<Set<string>> | undefined;
+  private readonly dirty = new UnsavedEditors();
   private excludedPaths = new Map<string, string>();
 
   constructor(
     private readonly exclude: readonly Excluded[],
     private readonly ownRoot: vscode.Uri | undefined,
     private readonly control: ReadControl | undefined,
-  ) {
-    this.dirty = vscode.workspace.textDocuments
-      .filter((document) => document.isDirty)
-      .map((document) => document.uri);
-  }
+  ) {}
 
   async top(uri: vscode.Uri): Promise<ImportEntry> {
     const name = path.posix.basename(uri.path) || uri.path;
@@ -260,7 +305,7 @@ class Reader {
     entry: ImportEntry,
     uri: vscode.Uri,
   ): Promise<ImportEntry> {
-    if (await this.isDirty(uri)) {
+    if (await this.dirty.has(uri)) {
       throw new UserError(
         `${displaySafe(vscode.workspace.asRelativePath(uri, false))} has unsaved changes. Save it, then import again; ${UNCHANGED}`,
       );
@@ -286,31 +331,6 @@ class Reader {
     return decoded
       ? { ...entry, text: decoded.bom + decoded.text }
       : { ...entry, encodingError: true };
-  }
-
-  /**
-   * Whether `uri` has unsaved changes in an editor. Compares real paths:
-   * an editor may hold the file under another spelling, through a linked
-   * workspace folder (`~/novel` for `/Volumes/work/novel`) or in other
-   * letter case.
-   */
-  private async isDirty(uri: vscode.Uri): Promise<boolean> {
-    if (this.dirty.length === 0) {
-      return false;
-    }
-    const key = uri.toString();
-    if (this.dirty.some((dirty) => dirty.toString() === key)) {
-      return true;
-    }
-    if (uri.scheme !== 'file') {
-      return false;
-    }
-    this.dirtyPaths ??= Promise.all(
-      this.dirty
-        .filter((dirty) => dirty.scheme === 'file')
-        .map((dirty) => realPathOf(dirty.fsPath)),
-    ).then((paths) => new Set(paths));
-    return (await this.dirtyPaths).has(await realPathOf(uri.fsPath));
   }
 
   private count(size: number): void {

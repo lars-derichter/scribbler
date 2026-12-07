@@ -69,7 +69,12 @@ scribble that **Create Project…** adds.
   workspace folder opened as `~/novel` that links to `/Volumes/work/novel`).
 - A file that changes after Scribbler read it, before you click **Import**,
   stops the import as well: Scribbler only imports the text the plan was made
-  from. Import again to get the new text.
+  from. Import again to get the new text. The same goes for a file you edit but
+  don't save while the plan is open: Scribbler checks for unsaved changes again
+  when you click **Import**.
+- When the plan itself changed by the time you click **Import** (a file name is
+  taken now, or a section's folder now holds the files, so they can only be
+  copied), Scribbler writes nothing and shows the new plan, to confirm again.
 - **Other Scribbler projects** are not imported: a folder with its own
   `scribbler.yaml` is skipped and listed in the plan. Picking such a folder, or
   a folder inside another project within your project folder, stops the import
