@@ -10,6 +10,11 @@
     "type": "git",
     "url": "https://github.com/lars-derichter/vscode-scribbles"
   },
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1D3F66",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.140.0"
   },
@@ -1186,6 +1191,7 @@
     "compile:e2e": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\" && tsc -p test/e2e/tsconfig.json",
     "test:e2e": "npm run build && npm run compile:e2e && vscode-test",
     "package": "vsce package",
+    "icon": "rsvg-convert -w 128 -h 128 media/icon.svg -o media/icon.png",
     "vscode:prepublish": "node esbuild.mjs --production"
   },
   "devDependencies": {
