@@ -87,7 +87,7 @@ async function exportPick(services: Services): Promise<void> {
   if (selection.length > 0) {
     choices.push({
       id: SELECTION,
-      label: 'Export Selection',
+      label: 'Export Selection…',
       description: describeSelection(manifest, selection, title),
       icon: 'list-selection',
     });

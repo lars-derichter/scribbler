@@ -158,8 +158,9 @@ In the Trash:
 - **Restore from Trash** puts a scribble back where it was. If its parent is
   gone, it goes to the end of its old section.
 - **Delete Permanently** (or the Delete key, or Cmd+Backspace on macOS) deletes
-  the selected scribbles and their files, after a confirmation. This cannot be
-  undone.
+  the selected scribbles and their files, after a confirmation. Scribbles keeps
+  no copy; with [save points](git-save-points.md) turned on, the save points
+  made before still hold the files.
 - **Empty Trash** (the button on the Trash section) deletes everything in the
   Trash, after a confirmation.
 

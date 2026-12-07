@@ -169,7 +169,7 @@ export async function runExport(
           showInfo(`${summary}; pandoc wrote ${target}`, [
             { title: 'Open', run: () => vscode.env.openExternal(targetUri) },
             {
-              title: 'Reveal in Explorer',
+              title: 'Reveal in Explorer View',
               run: () =>
                 vscode.commands.executeCommand('revealInExplorer', targetUri),
             },
@@ -187,7 +187,7 @@ export async function runExport(
       showInfo(summary, [
         { title: 'Open', run: () => openFile(request.output) },
         {
-          title: 'Reveal in Explorer',
+          title: 'Reveal in Explorer View',
           run: () =>
             vscode.commands.executeCommand('revealInExplorer', request.output),
         },

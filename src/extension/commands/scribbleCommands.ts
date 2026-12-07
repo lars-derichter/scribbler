@@ -754,7 +754,11 @@ async function deleteNodes(
 
   const confirmed = await services.prompter.confirm({
     message: `Delete ${plural(files.length)} permanently?`,
-    detail: `This deletes ${files.length === 1 ? 'its file' : 'their files'} from disk. You cannot undo this.`,
+    detail: `This deletes ${files.length === 1 ? 'its file' : 'their files'} from disk. ${
+      services.git.get(project)?.state.kind === 'ready'
+        ? `Save points made before keep ${files.length === 1 ? 'it' : 'them'}.`
+        : 'You cannot undo this.'
+    }`,
     action: 'Delete Permanently',
   });
   if (!confirmed) {

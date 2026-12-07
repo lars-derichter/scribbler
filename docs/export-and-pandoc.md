@@ -14,7 +14,7 @@ the outline's title bar. The list offers:
   session.
 - Every **preset** of the project, with its output file and what it selects. A
   preset is a saved export; see [Presets](#presets).
-- **Export Selection**, when scribbles or sections are selected in the outline.
+- **Export Selection…**, when scribbles or sections are selected in the outline.
   Right-click them and choose **Export Selection…** for the same.
 - **Export Sections…**, to pick one or more sections. The Draft section is
   picked to start with.
@@ -22,7 +22,7 @@ the outline's title bar. The list offers:
 Export Selection and Export Sections ask where to write the file, suggesting
 `build/<project-name>.md` in the project folder. When the export is done, a
 notification says how many scribbles and words went in, with buttons to open the
-file or reveal it in the Explorer. **Save as Preset…** in that notification
+file or reveal it in the Explorer view. **Save as Preset…** in that notification
 saves what you just did as a preset, so that next time it is one click.
 
 Export uses the text as it is in your editors: unsaved changes go into the
