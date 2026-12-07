@@ -424,6 +424,17 @@ export function remoteHost(url: string): string | undefined {
   return undefined;
 }
 
+/**
+ * A remote's address as messages show it, without a password or token:
+ * `https://user:token@host/a.git` shows as `https://host/a.git`.
+ */
+export function displayUrl(url: string): string {
+  const trimmed = url.trim();
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
+    ? trimmed.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/]*@/i, '$1')
+    : trimmed;
+}
+
 /** What a remote is called in messages: its host, else "the server". */
 export function serverName(url: string): string {
   return remoteHost(url) ?? 'the server';

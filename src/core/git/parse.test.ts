@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   isAutosave,
+  displayUrl,
   remoteHost,
   serverName,
   autosaveMessage,
@@ -251,6 +252,20 @@ describe('isAutosave', () => {
         'book',
       ),
     ).toBe(false);
+  });
+});
+
+describe('displayUrl', () => {
+  it.each([
+    [
+      'https://writer:token@gitlab.com/writer/novel',
+      'https://gitlab.com/writer/novel',
+    ],
+    ['ssh://git@github.com:22/novel.git', 'ssh://github.com:22/novel.git'],
+    ['git@github.com:writer/novel.git', 'git@github.com:writer/novel.git'],
+    [' /Users/writer/remote.git\n', '/Users/writer/remote.git'],
+  ])('shows %s without credentials', (url, shown) => {
+    expect(displayUrl(url)).toBe(shown);
   });
 });
 

@@ -248,8 +248,9 @@ git:
 ```
 
 - With `pushOnSavePoint`, every save point you make (and every restore or going
-  back, which are save points too) goes to the server right after. Autosaves
-  stay on your computer until the next save point takes them along.
+  back, which are save points too) goes to the server right after. Scribbler
+  sends that save point and the history below it, nothing newer. Autosaves stay
+  on your computer until the next save point takes them along.
 - With `pullOnOpen`, opening the project gets what the other computer sent and
   brings your files up to date, as long as this computer has nothing the server
   doesn't have. If you have unsaved editors when the project opens, it waits.
@@ -287,9 +288,11 @@ that.
 
 If the project is a folder inside a larger repository, sending a save point
 sends that repository's whole history, including changes outside the project
-that you made with git. Scribbler asks before the first time in each workspace.
-Getting the latest changes only goes ahead when they change nothing outside the
-project folder.
+that you made with git. Scribbler asks before the first time in each workspace,
+and again when the address or the branch it sends to changes. The question names
+both: the address is where git pushes (`git remote get-url --push origin`),
+which can differ from where it gets changes. Getting the latest changes only
+goes ahead when they change nothing outside the project folder.
 
 ## What Scribbler never does
 

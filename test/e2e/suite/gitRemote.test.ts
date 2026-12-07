@@ -323,4 +323,36 @@ suite('Save points: sending from a project inside a larger repository', () => {
     assert.equal(asked(), now + 2, 'asked again');
     assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Third');
   });
+
+  test('asks again when save points would go to another address', async () => {
+    const repo = path.dirname(dir);
+    const elsewhere = `${repo}-elsewhere.git`;
+    git(repo, 'init', '-q', '--bare', '-b', 'main', elsewhere);
+    git(repo, 'remote', 'set-url', '--push', 'origin', elsewhere);
+    try {
+      const before = api.prompter.asked.length;
+      await save('Fourth', true);
+      assert.equal(api.prompter.asked.length, before + 3, 'asked again');
+      assert.ok(
+        (api.prompter.details.at(-1) ?? '').includes(
+          `It goes to ${elsewhere}, branch main.`,
+        ),
+        api.prompter.details.at(-1),
+      );
+      // The save point goes to the address shown; the fetch address keeps
+      // what it had.
+      assert.equal(
+        git(elsewhere, 'log', '-1', '--format=%s', 'main'),
+        'Fourth',
+      );
+      assert.equal(
+        git(elsewhere, 'rev-parse', 'main'),
+        git(repo, 'rev-parse', 'HEAD'),
+      );
+      assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Third');
+    } finally {
+      git(repo, 'remote', 'set-url', '--delete', '--push', 'origin', elsewhere);
+      fs.rmSync(elsewhere, { recursive: true, force: true });
+    }
+  });
 });

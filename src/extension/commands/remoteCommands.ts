@@ -1,5 +1,9 @@
 import * as vscode from 'vscode';
-import { type RemoteProblem, serverName } from '../../core/git/parse';
+import {
+  displayUrl,
+  type RemoteProblem,
+  serverName,
+} from '../../core/git/parse';
 import { GitSpawnError } from '../../core/git/runner';
 import { parseCompositeUri } from '../composite/compositeUri';
 import { showOutputAction, withGitErrors } from '../git/gitErrors';
@@ -52,6 +56,12 @@ function background(services: Services, body: () => Promise<void>): void {
   );
 }
 
+/** A save point just made: its commit and the branch it is on. */
+export interface MadeSavePoint {
+  sha: string;
+  branch: string;
+}
+
 /**
  * After a save point: sends it to the remote when the project asks for
  * that (`git: pushOnSavePoint`), in the background.
@@ -60,9 +70,10 @@ export function afterSavePoint(
   services: Services,
   project: Project,
   git: ProjectGit,
+  made: MadeSavePoint,
 ): void {
   if (project.manifest?.git.pushOnSavePoint) {
-    background(services, () => sendSavePoints(services, project, git));
+    background(services, () => sendSavePoint(services, project, git, made));
   }
 }
 
@@ -94,17 +105,22 @@ async function network<T>(
   }
 }
 
-/** Sends the history to the upstream, never forcing. */
-async function sendSavePoints(
+/**
+ * Sends the save point `made` to the upstream of its branch, never forcing:
+ * that commit (with the history below it) and to the push address the
+ * message names, even when HEAD moved on meanwhile.
+ */
+async function sendSavePoint(
   services: Services,
   project: Project,
   git: ProjectGit,
+  made: MadeSavePoint,
 ): Promise<void> {
   const failed = 'Scribbler could not send the save point.';
   const upstream = await withGitErrors(
     services.log,
     { projectKey: project.key, failed },
-    () => git.core.upstream(),
+    () => git.core.upstream(made.branch),
   );
   if (!upstream) {
     services.log.info(
@@ -112,13 +128,14 @@ async function sendSavePoints(
     );
     return;
   }
-  const remote = serverName(upstream.url);
+  const remote = serverName(upstream.pushUrl);
   if (!(await git.core.isWholeRepo())) {
-    const key = `${SEND_APPROVED}:${project.key}`;
+    // A different address or branch is a different question.
+    const key = `${SEND_APPROVED}:${JSON.stringify([project.key, upstream.pushUrl, upstream.remoteRef])}`;
     if (!services.context.workspaceState.get<boolean>(key)) {
       const approved = await services.prompter.confirm({
         message: `Send the save points of ${project.title} to ${remote}?`,
-        detail: `${project.title} is part of a larger repository. Sending a save point sends that repository's whole history up to it, including changes outside the project folder that were made with git. Scribbler asks this once in this workspace.`,
+        detail: `${project.title} is part of a larger repository. Sending a save point sends that repository's whole history up to it, including changes outside the project folder that were made with git. It goes to ${displayUrl(upstream.pushUrl)}, branch ${shortRef(upstream.remoteRef)}. Scribbler asks this once in this workspace for each address and branch.`,
         action: 'Send Save Points',
       });
       if (!approved) {
@@ -133,7 +150,7 @@ async function sendSavePoints(
   const result = await withProgress(`Sending save points to ${remote}…`, () =>
     // The timeout becomes its own message before the generic one.
     withGitErrors(services.log, { projectKey: project.key, failed }, () =>
-      network(services, remote, () => git.core.push()),
+      network(services, remote, () => git.core.push(made.sha, upstream)),
     ),
   );
   // What went to the remote is no longer folded into the next save point.
@@ -144,6 +161,10 @@ async function sendSavePoints(
       return;
     case 'noUpstream':
       return;
+    case 'changed':
+      throw new UserError(
+        `Where ${project.title} sends its save points changed while Scribbler was getting ready to send, so the save point was not sent. It is safe on this computer; it goes along with the next save point.`,
+      );
     case 'failed':
       throw remoteError(services, project, remote, 'send', result);
   }
@@ -343,6 +364,11 @@ function remoteError(
 }
 
 /** "github.com" stays as it is; "the server" starts a sentence as "The server". */
+/** `refs/heads/main` as `main`. */
+function shortRef(ref: string): string {
+  return ref.replace(/^refs\/heads\//, '');
+}
+
 function capitalize(text: string): string {
   return text.startsWith('the ') ? `T${text.slice(1)}` : text;
 }

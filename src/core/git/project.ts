@@ -139,15 +139,20 @@ interface WriteContext {
 /** What a save point did. */
 export interface SavePointResult {
   sha: string;
+  /** The branch it was made on, e.g. `refs/heads/main`. */
+  branch: string;
   /** How many autosaves it replaced. */
   squashed: number;
 }
 
 /** What a restore did. */
 export type RestoreResult =
-  { kind: 'restored'; sha: string; captured: boolean } | { kind: 'unchanged' };
+  | { kind: 'restored'; sha: string; branch: string; captured: boolean }
+  | { kind: 'unchanged' };
 
 export interface Upstream {
+  /** The local branch, e.g. `refs/heads/main`. */
+  branch: string;
   remote: string;
   /** The branch on the remote, e.g. `refs/heads/main`. */
   remoteRef: string;
@@ -155,11 +160,18 @@ export interface Upstream {
   trackingRef: string;
   /** The remote's URL; empty when git can't tell. */
   url: string;
+  /**
+   * Where a push goes (`remote.<name>.pushurl`, else the URL); empty when
+   * git can't tell.
+   */
+  pushUrl: string;
 }
 
 export type PushResult =
   | { kind: 'pushed' }
   | { kind: 'noUpstream' }
+  /** The remote, its push address or branch changed since it was shown. */
+  | { kind: 'changed' }
   | { kind: 'failed'; problem: RemoteProblem; detail: string };
 
 export type PullResult =
@@ -905,7 +917,12 @@ export class GitProject {
       return this.commitTree(tree, [run.parent], message);
     });
     await this.swap(context.branch, head, sha, `save point ${cleanName(name)}`);
-    return { sha, squashed: run.count, indexSynced: await this.syncIndex() };
+    return {
+      sha,
+      branch: context.branch,
+      squashed: run.count,
+      indexSynced: await this.syncIndex(),
+    };
   }
 
   /**
@@ -988,7 +1005,12 @@ export class GitProject {
       await this.rollBackRestore(context.branch, base, commit, error);
       throw error;
     }
-    return { kind: 'restored', sha: commit, captured: base !== head };
+    return {
+      kind: 'restored',
+      sha: commit,
+      branch: context.branch,
+      captured: base !== head,
+    };
   }
 
   /**
@@ -1395,14 +1417,20 @@ export class GitProject {
     if (!remote || !remoteRef || !trackingRef) {
       return undefined;
     }
-    const url = await this.git(['remote', 'get-url', '--', remote], {
-      allowFail: true,
-    });
+    const [url, pushUrl] = await Promise.all(
+      [['--'], ['--push', '--']].map((flags) =>
+        this.git(['remote', 'get-url', ...flags, remote], { allowFail: true }),
+      ),
+    );
+    const text = (result: GitResult | undefined) =>
+      result?.code === 0 ? result.stdout.trim() : '';
     return {
+      branch: ref,
       remote,
       remoteRef,
       trackingRef,
-      url: url.code === 0 ? url.stdout.trim() : '',
+      url: text(url),
+      pushUrl: text(pushUrl),
     };
   }
 
@@ -1412,17 +1440,36 @@ export class GitProject {
   }
 
   /**
-   * Sends the branch to its upstream. Never forces: a remote with newer
-   * changes rejects it.
+   * Sends the commit `sha` (a save point just made) to `shown`, the upstream
+   * the writer was told about: nothing newer that HEAD may have got since,
+   * and nowhere else. When the remote, its push address or branch changed
+   * since, sends nothing. A commit the remote has already is sent. Never
+   * forces: a remote with newer changes rejects it.
    */
-  async push(): Promise<PushResult> {
-    const context = await this.prepareWrite();
-    const upstream = await this.upstream(context.branch);
-    if (!upstream || !context.head) {
+  async push(sha: string, shown: Upstream): Promise<PushResult> {
+    await this.requireRepo();
+    const upstream = await this.upstream(shown.branch);
+    if (!upstream) {
       return { kind: 'noUpstream' };
     }
+    if (
+      upstream.remote !== shown.remote ||
+      upstream.remoteRef !== shown.remoteRef ||
+      upstream.pushUrl !== shown.pushUrl
+    ) {
+      return { kind: 'changed' };
+    }
+    // A newer save point went first: pushing this one would be refused as
+    // going backwards, and the remote has it.
+    const there = await this.git(
+      ['merge-base', '--is-ancestor', sha, upstream.trackingRef],
+      { allowFail: true },
+    );
+    if (there.code === 0) {
+      return { kind: 'pushed' };
+    }
     const result = await this.git(
-      ['push', '--porcelain', upstream.remote, `HEAD:${upstream.remoteRef}`],
+      ['push', '--porcelain', upstream.remote, `${sha}:${upstream.remoteRef}`],
       { network: true, allowFail: true },
     );
     if (result.code === 0) {

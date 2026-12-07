@@ -1376,20 +1376,34 @@ describe('the remote', () => {
   it('has no upstream without a remote', async () => {
     const project = await repoWith(root, { 'scribbler.yaml': manifest([]) });
     expect(await project.upstream()).toBeUndefined();
-    expect(await project.push()).toEqual({ kind: 'noUpstream' });
+    const { sha } = await project.savePoint('Here', '');
+    const gone = {
+      branch: 'refs/heads/main',
+      remote: 'origin',
+      remoteRef: 'refs/heads/main',
+      trackingRef: 'refs/remotes/origin/main',
+      url: remote,
+      pushUrl: remote,
+    };
+    expect(await project.push(sha, gone)).toEqual({ kind: 'noUpstream' });
     expect(await project.pull()).toEqual({ kind: 'noUpstream' });
   });
 
   it('pushes a save point, never forcing', async () => {
     const project = await tracked();
-    expect(await project.upstream()).toEqual({
+    const upstream = await project.upstream();
+    expect(upstream).toEqual({
+      branch: 'refs/heads/main',
       remote: 'origin',
       remoteRef: 'refs/heads/main',
       trackingRef: 'refs/remotes/origin/main',
       url: remote,
+      pushUrl: remote,
     });
-    await project.savePoint('Pushed', '');
-    expect(await project.push()).toEqual({ kind: 'pushed' });
+    const pushed = await project.savePoint('Pushed', '');
+    expect(await project.push(pushed.sha, upstream!)).toEqual({
+      kind: 'pushed',
+    });
     expect(git(remote, 'log', '-1', '--format=%s', 'main')).toBe('Pushed');
 
     // The other computer moves on; this one's push is rejected.
@@ -1397,10 +1411,53 @@ describe('the remote', () => {
     writeFileSync(join(other, 'draft/a.md'), 'other\n');
     git(other, 'commit', '-q', '-am', 'Elsewhere');
     git(other, 'push', '-q');
-    await project.savePoint('Local', '');
-    const result = await project.push();
+    const local = await project.savePoint('Local', '');
+    const result = await project.push(local.sha, upstream!);
     expect(result).toMatchObject({ kind: 'failed', problem: 'rejected' });
     expect(git(remote, 'log', '-1', '--format=%s', 'main')).toBe('Elsewhere');
+  });
+
+  it('sends the save point it was given, to the push address it showed', async () => {
+    const project = await tracked();
+    const pushTo = tempFolder();
+    try {
+      git(pushTo, 'init', '-q', '--bare', '-b', 'main');
+      git(root, 'config', 'remote.origin.pushurl', pushTo);
+      const upstream = await project.upstream();
+      expect(upstream).toMatchObject({ url: remote, pushUrl: pushTo });
+
+      const first = await project.savePoint('First', '');
+      writeFileSync(join(root, 'draft/a.md'), 'later\n');
+      const autosave = await project.autosave();
+      expect(autosave).toBeDefined();
+      expect(await project.push(first.sha, upstream!)).toEqual({
+        kind: 'pushed',
+      });
+      // The save point, not the autosave on top of it; to the push address.
+      expect(git(pushTo, 'rev-parse', 'main')).toBe(first.sha);
+      expect(git(remote, 'rev-parse', 'main')).not.toBe(first.sha);
+
+      // A destination that changed after it was shown sends nothing.
+      const second = await project.savePoint('Second', '');
+      git(root, 'config', 'remote.origin.pushurl', remote);
+      expect(await project.push(second.sha, upstream!)).toEqual({
+        kind: 'changed',
+      });
+      expect(git(pushTo, 'rev-parse', 'main')).toBe(first.sha);
+      git(root, 'config', 'remote.origin.pushurl', pushTo);
+
+      // A save point the remote has already (a newer one went first).
+      const third = await project.savePoint('Third', '');
+      expect(await project.push(third.sha, upstream!)).toEqual({
+        kind: 'pushed',
+      });
+      expect(await project.push(second.sha, upstream!)).toEqual({
+        kind: 'pushed',
+      });
+      expect(git(pushTo, 'rev-parse', 'main')).toBe(third.sha);
+    } finally {
+      cleanup(pushTo);
+    }
   });
 
   it('fast-forwards to the remote, and is up to date afterwards', async () => {
@@ -1552,7 +1609,8 @@ describe('the remote', () => {
     git(root, 'remote', 'set-url', 'origin', join(root, 'no-such-remote'));
     const pulled = await project.pull();
     expect(pulled.kind).toBe('failed');
-    await project.savePoint('x', '');
-    expect((await project.push()).kind).toBe('failed');
+    const { sha } = await project.savePoint('x', '');
+    const upstream = await project.upstream();
+    expect((await project.push(sha, upstream!)).kind).toBe('failed');
   });
 });

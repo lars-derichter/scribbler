@@ -297,7 +297,9 @@ async function undoLastSavePoint(
     () => git.write((core) => core.undoLastSavePoint(), { files: true }),
   );
   showStatus(`The project is back at '${result.restoredTo}'`);
-  afterSavePoint(services, project, git);
+  if (result.result.kind === 'restored') {
+    afterSavePoint(services, project, git, result.result);
+  }
 }
 
 /**
@@ -349,7 +351,7 @@ async function restoreSavePoint(
     return;
   }
   showStatus(`Restored the project to ${label}`);
-  afterSavePoint(services, project, git);
+  afterSavePoint(services, project, git, result);
 }
 
 /**
@@ -416,5 +418,5 @@ async function createSavePoint(
     );
   }
   showStatus(`Saved '${cleanName(name)}'`);
-  afterSavePoint(services, project, git);
+  afterSavePoint(services, project, git, result);
 }
