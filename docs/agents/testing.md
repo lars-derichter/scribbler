@@ -72,8 +72,9 @@ the e2e tsconfig does not include `src/`. Change both together.
 - `element(folder, id)` and `unlistedFile(folder, sectionId, file)`: tree
   elements to pass to commands, as a context menu would.
 - `selection()`, `select(folder, id)` and `selectionFlags()`: the view's
-  selection and the facts behind the `scribbler.selection.*` context keys.
-  `executeCommand` ignores `when` clauses, so test those flags directly.
+  selection and the facts behind the `scribbler.selection.*` context keys (empty
+  while palette commands act on the active editor's scribble). `executeCommand`
+  ignores `when` clauses, so test those flags directly.
 - `drop(target, sources)`: a drag and drop through the view's controller;
   sources are outline elements or file URIs (as from the Explorer).
 - `setClock(now)`: replaces the clock of double-click detection, so a test

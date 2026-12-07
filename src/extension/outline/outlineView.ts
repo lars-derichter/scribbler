@@ -31,6 +31,12 @@ export class OutlineView implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [];
   private published = '';
   private selected: readonly OutlineElement[] = [];
+  /**
+   * Where the writer worked last: the outline (a selection change, an
+   * outline key, a context menu) or a text editor on a project file (a
+   * new active editor, a cursor moved by hand). Palette commands act there.
+   */
+  private surface: 'outline' | 'editor' = 'outline';
   private readonly selectionChanged = new vscode.EventEmitter<void>();
   /** Fires after the selection changed (`selection` is the new one). */
   readonly onDidChangeSelection = this.selectionChanged.event;
@@ -50,8 +56,33 @@ export class OutlineView implements vscode.Disposable {
     this.disposables.push(
       this.treeView.onDidChangeSelection(({ selection }) => {
         this.selected = selection;
+        this.surface = 'outline';
         this.publishSelection();
         this.selectionChanged.fire();
+      }),
+      vscode.window.onDidChangeActiveTextEditor((editor) => {
+        // A click in the outline opens the scribble it selects: that
+        // editor is no move away from the outline.
+        const active = this.activeScribble();
+        if (
+          editor &&
+          this.inProject(editor) &&
+          !(active && this.visibleSelection.includes(active))
+        ) {
+          this.surface = 'editor';
+        }
+        this.publishSelection();
+      }),
+      vscode.window.onDidChangeTextEditorSelection(({ textEditor, kind }) => {
+        // Only the writer's own cursor moves: not an edit, a command or
+        // the extension moving it.
+        const byHand =
+          kind === vscode.TextEditorSelectionChangeKind.Keyboard ||
+          kind === vscode.TextEditorSelectionChangeKind.Mouse;
+        if (byHand && this.surface !== 'editor' && this.inProject(textEditor)) {
+          this.surface = 'editor';
+          this.publishSelection();
+        }
       }),
       this.selectionChanged,
       this.treeView.onDidChangeVisibility(() => this.publishSelection()),
@@ -90,6 +121,7 @@ export class OutlineView implements vscode.Disposable {
    */
   setSelectionForTest(elements: readonly OutlineElement[]): void {
     this.selected = elements;
+    this.surface = 'outline';
     this.publishSelection();
     this.selectionChanged.fire();
   }
@@ -104,47 +136,57 @@ export class OutlineView implements vscode.Disposable {
   }
 
   /**
-   * What the visible selection is, as `scribbler.selection.*` context keys:
-   * a palette command offered for a selection nobody can see would act on
-   * something else than the writer expects.
+   * What palette commands act on, as `scribbler.selection.*` context keys:
+   * the visible selection, or nothing when they act on the active editor's
+   * scribble (see `targets()`), so `!scribbler.selection.any &&
+   * scribbler.activeEditorIsScribble` holds exactly then. A palette command
+   * offered for a selection nobody can see would act on something else than
+   * the writer expects.
    */
   selectionFlags(): SelectionFlags {
-    return selectionFlags(
-      this.visibleSelection.map((element): SelectedItem => {
-        const project = this.provider.project(element);
-        if (element.kind === 'scribble') {
-          const scribble = project?.scribbles.get(element.nodeId);
-          const section = project?.section(scribble?.sectionId ?? '');
-          return {
-            kind: 'scribble',
-            trash: section?.kind === 'trash',
-            missing: scribble?.exists === false,
-          };
-        }
-        if (element.kind === 'section') {
-          return {
-            kind: 'section',
-            trash: project?.section(element.sectionId)?.kind === 'trash',
-          };
-        }
-        return { kind: element.kind };
-      }),
-    );
+    return flagsOf(this, this.paletteUsesEditor() ? [] : this.visibleSelection);
+  }
+
+  /**
+   * What the visible selection is, as `scribbler.outlineSelection.*`
+   * context keys, for the outline's own keys and context menu, which act on
+   * it whatever the writer did last.
+   */
+  outlineSelectionFlags(): SelectionFlags {
+    return flagsOf(this, this.visibleSelection);
+  }
+
+  /**
+   * True when palette commands act on the active editor's scribble: the
+   * writer used a text editor after the outline, and it shows a scribble.
+   */
+  private paletteUsesEditor(): boolean {
+    return this.surface === 'editor' && this.activeScribble() !== undefined;
+  }
+
+  /** Whether the editor shows a file of a project. */
+  private inProject(editor: vscode.TextEditor): boolean {
+    return this.manager.projectFor(editor.document.uri) !== undefined;
   }
 
   private publishSelection(): void {
-    const flags = this.selectionFlags();
-    const signature = JSON.stringify(flags);
+    const families = {
+      selection: this.selectionFlags(),
+      outlineSelection: this.outlineSelectionFlags(),
+    };
+    const signature = JSON.stringify(families);
     if (signature === this.published) {
       return;
     }
     this.published = signature;
-    for (const [name, value] of Object.entries(flags)) {
-      void vscode.commands.executeCommand(
-        'setContext',
-        `scribbler.selection.${name}`,
-        value,
-      );
+    for (const [family, flags] of Object.entries(families)) {
+      for (const [name, value] of Object.entries(flags)) {
+        void vscode.commands.executeCommand(
+          'setContext',
+          `scribbler.${family}.${name}`,
+          value,
+        );
+      }
     }
   }
 
@@ -152,12 +194,16 @@ export class OutlineView implements vscode.Disposable {
    * The elements a command acts on. Context menus pass the clicked element
    * and the selection. The outline's own keys pass `OUTLINE_KEY` and act on
    * the visible selection only: with nothing selected they act on nothing,
-   * never on the editor the writer happens to have open. The palette passes
-   * nothing, so the visible selection counts, else the active editor's
-   * scribble. A selection in a hidden outline is never a target: it may be
-   * a scribble the writer left long ago.
+   * never on the editor the writer happens to have open. Both count as
+   * using the outline. The palette passes nothing: it acts where the writer
+   * worked last, the visible selection or the active editor's scribble,
+   * else on whichever of the two there is. A selection in a hidden outline
+   * is never a target: it may be a scribble the writer left long ago.
    */
   targets(arg?: unknown, args?: unknown): OutlineElement[] {
+    if (isElement(arg) || arg === OUTLINE_KEY) {
+      this.useOutline();
+    }
     if (isElement(arg)) {
       if (Array.isArray(args) && args.some((item) => item === arg)) {
         return args.filter(isElement);
@@ -165,11 +211,24 @@ export class OutlineView implements vscode.Disposable {
       return [arg];
     }
     const visible = this.visibleSelection;
-    if (visible.length > 0 || arg === OUTLINE_KEY) {
+    if (arg === OUTLINE_KEY) {
       return [...visible];
     }
     const active = this.activeScribble();
+    if (this.surface === 'editor' && active) {
+      return [active];
+    }
+    if (visible.length > 0) {
+      return [...visible];
+    }
     return active ? [active] : [];
+  }
+
+  private useOutline(): void {
+    if (this.surface !== 'outline') {
+      this.surface = 'outline';
+      this.publishSelection();
+    }
   }
 
   /** The scribble in the active text editor, as an outline element. */
@@ -281,5 +340,33 @@ function isElement(value: unknown): value is OutlineElement {
     'kind' in value &&
     'key' in value &&
     'projectKey' in value
+  );
+}
+
+/** The `SelectionFlags` of `elements` of `view`'s outline. */
+function flagsOf(
+  view: OutlineView,
+  elements: readonly OutlineElement[],
+): SelectionFlags {
+  return selectionFlags(
+    elements.map((element): SelectedItem => {
+      const project = view.provider.project(element);
+      if (element.kind === 'scribble') {
+        const scribble = project?.scribbles.get(element.nodeId);
+        const section = project?.section(scribble?.sectionId ?? '');
+        return {
+          kind: 'scribble',
+          trash: section?.kind === 'trash',
+          missing: scribble?.exists === false,
+        };
+      }
+      if (element.kind === 'section') {
+        return {
+          kind: 'section',
+          trash: project?.section(element.sectionId)?.kind === 'trash',
+        };
+      }
+      return { kind: element.kind };
+    }),
   );
 }

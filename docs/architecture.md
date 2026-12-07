@@ -121,23 +121,32 @@ offer.
 
 ## Commands, selection and context keys
 
-A command run from a menu gets its target as an argument. Run from the palette
-or a key without one, `OutlineView.targets()` uses the outline's selection only
-while the outline is visible, and otherwise the scribble in the active editor,
-so a command never acts on a selection the writer cannot see. The
-`scribbler.selection.*` context keys come from the visible selection too.
+A command run from a menu gets its target as an argument; the outline's keys
+pass `outlineKey` and act on the visible selection. Run from the palette without
+an argument, `OutlineView.targets()` acts on the surface the writer used last:
+the outline (a selection change, an outline key, a context menu) or a text
+editor on a project file (a new active editor that is not the selected scribble,
+a cursor moved by keyboard or mouse). The outline's selection counts only while
+the outline is visible, so a command never acts on a selection the writer cannot
+see; with only one of the two available, that one counts. The
+`scribbler.selection.*` context keys follow the same rule: they describe the
+visible selection, or nothing while the palette acts on the editor's scribble.
+`scribbler.outlineSelection.*` always describe the visible selection, for the
+outline's keybindings and context menu.
 
 Context keys the extension sets, for `when` clauses in `package.json`:
 `scribbler.ready` (activated), `scribbler.hasProject`,
 `scribbler.activeEditorIsScribble`, `scribbler.activeEditorInTrash`,
 `scribbler.scribbleFiles` (every scribble's uri, for
 `resource in scribbler.scribbleFiles` in editor tab menus),
-`scribbler.selection.*` (what the visible outline selection holds;
-`scribbler.selection.any` when anything is selected), `scribbler.git.state` and
-`scribbler.git.ready` (save points), `scribbler.versionDiff` (an earlier version
-is open in a diff). A palette clause counts the active editor only when nothing
-is selected (`!scribbler.selection.any && scribbler.activeEditorIsScribble`), as
-`targets()` does. The palette shows a command only where it can work; see
+`scribbler.selection.*` (what the palette's outline target holds;
+`scribbler.selection.any` when anything is selected),
+`scribbler.outlineSelection.*` (what the visible outline selection holds),
+`scribbler.git.state` and `scribbler.git.ready` (save points),
+`scribbler.versionDiff` (an earlier version is open in a diff). A palette clause
+counts the active editor only when nothing is selected
+(`!scribbler.selection.any && scribbler.activeEditorIsScribble`), as `targets()`
+does. The palette shows a command only where it can work; see
 [agents/ux-conventions.md](agents/ux-conventions.md).
 
 Messages go through `src/extension/notify.ts`: a `UserError` thrown by a command

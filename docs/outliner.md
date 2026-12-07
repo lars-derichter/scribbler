@@ -244,5 +244,14 @@ nothing selected in it, commands such as Move to Trash, Rename Scribble and
 Indent act on the scribble in the active editor. A scribble you selected in a
 hidden outline long ago is never their target.
 
+When the outline and the active editor show different scribbles (with
+`scribbler.outline.followActiveEditor` off, the outline stays where you left
+it), a command from the Command Palette acts where you worked last. Select
+something in the outline, use its keys or its context menu, and the palette acts
+on the outline's selection. Switch to the editor of a scribble, or click or type
+in it, and the palette acts on that scribble. Which commands the palette offers
+follows the same rule. The outline's own keys and its context menu always act on
+the outline's selection.
+
 If the outline ever looks out of date, click **Refresh Scribbler View** in the
 view's title bar to read every file again.

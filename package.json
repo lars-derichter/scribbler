@@ -973,7 +973,7 @@
         },
         {
           "command": "scribbler.mergeScribbles",
-          "when": "view == scribbler.outline && viewItem =~ /^scribble/ && scribbler.selection.multipleScribbles",
+          "when": "view == scribbler.outline && viewItem =~ /^scribble/ && scribbler.outlineSelection.multipleScribbles",
           "group": "4_structure@2"
         },
         {
@@ -1256,27 +1256,27 @@
       {
         "command": "scribbler.moveToTrash",
         "key": "delete",
-        "when": "focusedView == scribbler.outline && !inputFocus && !scribbler.selection.inTrash",
+        "when": "focusedView == scribbler.outline && !inputFocus && !scribbler.outlineSelection.inTrash",
         "args": "outlineKey"
       },
       {
         "command": "scribbler.deletePermanently",
         "key": "delete",
-        "when": "focusedView == scribbler.outline && !inputFocus && scribbler.selection.inTrash",
+        "when": "focusedView == scribbler.outline && !inputFocus && scribbler.outlineSelection.inTrash",
         "args": "outlineKey"
       },
       {
         "command": "scribbler.moveToTrash",
         "key": "ctrl+backspace",
         "mac": "cmd+backspace",
-        "when": "focusedView == scribbler.outline && !inputFocus && !scribbler.selection.inTrash",
+        "when": "focusedView == scribbler.outline && !inputFocus && !scribbler.outlineSelection.inTrash",
         "args": "outlineKey"
       },
       {
         "command": "scribbler.deletePermanently",
         "key": "ctrl+backspace",
         "mac": "cmd+backspace",
-        "when": "focusedView == scribbler.outline && !inputFocus && scribbler.selection.inTrash",
+        "when": "focusedView == scribbler.outline && !inputFocus && scribbler.outlineSelection.inTrash",
         "args": "outlineKey"
       },
       {

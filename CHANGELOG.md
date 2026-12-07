@@ -73,6 +73,10 @@ and this project adheres to
 - **The Inspector's pickers** no longer write every value the arrow keys pass on
   Windows and Linux. A keyboard choice applies on Enter or when you move on;
   Escape goes back.
+- **Commands from the Command Palette** act where you worked last, the outline's
+  selection or the scribble in the active editor, when the two differ (with
+  `scribbler.outline.followActiveEditor` off). Move to Trash and the metadata
+  commands no longer hit the outline's scribble while you work in another.
 
 ## [0.1.0] - 2026-12-07
 

@@ -16,9 +16,10 @@ Follow the
   [../architecture.md](../architecture.md#commands-selection-and-context-keys).
 - A title ends in `…` when the command asks for more before it acts
   (`New Scribble…`), not when it only confirms.
-- Without an argument a command acts on the visible outline selection, else on
-  the active editor's scribble (`OutlineView.targets()`), never on a selection
-  the writer cannot see.
+- Without an argument a command acts where the writer worked last: the visible
+  outline selection or the active editor's scribble (`OutlineView.targets()`),
+  never on a selection the writer cannot see. Context menus and outline keys
+  keep their explicit outline targets.
 - New commands that a writer should find early belong in the walkthrough
   (`contributes.walkthroughs`, `media/walkthrough/`).
 - Keybindings only for frequent actions, scoped with `when` (e.g.
