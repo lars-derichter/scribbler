@@ -22,6 +22,7 @@ waar het misloopt.
 | [logboek.md](logboek.md)             | Chronologisch logboek van het project                                                            |
 | [mijlpalen/](mijlpalen/)             | Per mijlpaal: de letterlijke opdrachten aan de agents, het resultaat, de review en een reflectie |
 | [slotreflectie.md](slotreflectie.md) | Terugblik op de samenwerking na v0.1.0                                                           |
+| [review-codex.md](review-codex.md)   | Externe audit door een ander model na v0.1.0 (Engels)                                            |
 | [../plan.md](../plan.md)             | Het ontwikkelplan (Engels)                                                                       |
 
 ## Rollen

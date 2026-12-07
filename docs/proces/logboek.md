@@ -152,3 +152,19 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   kleine bevindingen en zes fix-commits. De repository heet nu
   `vscode-scribbler`; de release van Scribbles 0.1.0 werd vervangen door
   Scribbler 0.1.0. Zie [mijlpalen/M11-scribbler.md](mijlpalen/M11-scribbler.md).
+- **Externe audit.** Lars liet een ander model de codebase doorlichten (23
+  bevindingen, [review-codex.md](review-codex.md)) en vroeg:
+
+  > I had another model do a deep audit of the current codebase. You can read
+  > its conclusions here: @docs/proces/review-codex.md . Look at these findings
+  > and make a plan to fix these or tell me why these are not real defects.
+
+  Drie agents trokken elke bevinding na in de code. Geen enkele was volledig
+  fout; twee met prioriteit 1 bleken klein, en een cursieve titel in front
+  matter bleek het hele project te blokkeren. Lars koos ervoor alles nu op te
+  lossen, in twee mijlpalen.
+
+- **M12 afgerond:** veertien commits voor dataveiligheid, onderbroken door de
+  verbruikslimiet en hervat. QC vond twaalf punten, waaronder een pull die op de
+  verkeerde branch kon landen; veertien fix-commits. Zie
+  [mijlpalen/M12-audit.md](mijlpalen/M12-audit.md).
