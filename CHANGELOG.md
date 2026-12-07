@@ -81,6 +81,8 @@ and this project adheres to
   change while it runs no longer mixes the old outline with the new files.
 - **Two exports to the same file** run one after the other, so the markdown and
   the document pandoc makes from it come from the same export.
+- **Typing in a long Scroll** stays quick: checking its markers takes time in
+  step with the number of scribbles, not with its square.
 
 ## [0.1.0] - 2026-12-07
 

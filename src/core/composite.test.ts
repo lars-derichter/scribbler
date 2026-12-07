@@ -525,6 +525,50 @@ describe('parseComposite', () => {
   });
 });
 
+describe('parseComposite on a long Scroll', () => {
+  /** A Scroll of `n` scribbles; `damaged` breaks every marker. */
+  function scroll(n: number, damaged = false) {
+    const ids = Array.from({ length: n }, (_, index) => `s${index}`);
+    const text = ids
+      .map((id) => {
+        const marker = damaged ? `<!-- scribble:${id} --` : markerLine(id);
+        return `${marker}\nSome words of ${id}.\n`;
+      })
+      .join('');
+    return { ids, text };
+  }
+
+  /** The fastest of a few runs, in milliseconds. */
+  function fastest(n: number, damaged: boolean): number {
+    const { ids, text } = scroll(n, damaged);
+    let best = Infinity;
+    for (let run = 0; run < 5; run++) {
+      const start = performance.now();
+      parseComposite(text, ids);
+      best = Math.min(best, performance.now() - start);
+    }
+    return best;
+  }
+
+  it('reads a few thousand scribbles back in order', () => {
+    const { ids, text } = scroll(3000);
+    const result = parseComposite(text, ids);
+    expect(result.ok && result.segments.map((s) => s.id)).toEqual(ids);
+  });
+
+  // Four times the scribbles may take about four times as long, never
+  // sixteen: the work grows with the Scroll, not with its square.
+  it.each([
+    ['intact', false],
+    ['damaged', true],
+  ])('takes linear time with %s markers', (_, damaged) => {
+    fastest(500, damaged);
+    const small = fastest(1000, damaged);
+    const large = fastest(4000, damaged);
+    expect(large / Math.max(small, 0.05)).toBeLessThan(9);
+  });
+});
+
 function applyFix(text: string, error: CompositeError | undefined): string {
   const fix = error?.fix;
   if (!fix) {

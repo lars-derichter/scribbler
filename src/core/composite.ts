@@ -277,11 +277,34 @@ export function parseComposite(
   /** Expected ids that a broken marker names. */
   const broken = new Set<string>();
   const starts: { id: string; line: number }[] = [];
+  // Worked out once, so the walk below stays linear in the markers.
+  /** The index of the last well-formed marker of each id. */
+  const lastGood = new Map<string, number>();
+  /** The index of the last broken marker that names each id. */
+  const lastBroken = new Map<string, number>();
+  /** The index of the first well-formed marker after each index. */
+  const nextGood: (number | undefined)[] = [];
+  let ahead: number | undefined;
+  for (let index = markers.length - 1; index >= 0; index--) {
+    nextGood[index] = ahead;
+    const marker = markers[index] as MarkerAt;
+    if (marker.id !== undefined) {
+      ahead = index;
+    }
+  }
+  markers.forEach((marker, index) => {
+    if (marker.id !== undefined) {
+      lastGood.set(marker.id, index);
+    } else if (marker.named !== undefined) {
+      lastBroken.set(marker.named, index);
+    }
+  });
   /** Whether a broken marker after `index` names `id`. */
   const laterBroken = (index: number, id: string) =>
-    markers
-      .slice(index + 1)
-      .some((marker) => marker.id === undefined && marker.named === id);
+    (lastBroken.get(id) ?? -1) > index;
+  /** Whether a well-formed marker after `index` is `id`'s. */
+  const laterGood = (index: number, id: string) =>
+    (lastGood.get(id) ?? -1) > index;
   let next = 0;
   /** The line and id of the last marker taken as a segment start. */
   let previousLine = -1;
@@ -293,9 +316,8 @@ export function parseComposite(
       // can: that scribble has no marker anywhere, and the next good
       // marker is the one after it (or there is none, at the end).
       const slot = expectedIds[next];
-      const following = markers
-        .slice(index + 1)
-        .find((candidate) => candidate.id !== undefined);
+      const after = nextGood[index];
+      const following = after === undefined ? undefined : markers[after];
       const fits =
         slot !== undefined &&
         !found.has(slot) &&
@@ -362,14 +384,9 @@ export function parseComposite(
       seen.add(id);
       return;
     }
-    const later = new Set(
-      markers
-        .slice(index + 1)
-        .flatMap((m) => (m.id === undefined ? [] : [m.id])),
-    );
     const missing = expectedIds.slice(next, at);
     for (const gone of missing) {
-      if (later.has(gone)) {
+      if (laterGood(index, gone)) {
         skipped.add(gone);
         continue;
       }
