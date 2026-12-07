@@ -15,10 +15,11 @@ export to one pandoc-ready markdown file, and git save points. Full plan:
 | Lint + format check | `npm run lint` · `npm run format:check`         |
 | Fix formatting      | `npm run format` (prettier --write)             |
 | Typecheck           | `npm run typecheck`                             |
-| Unit tests          | `npm test` (Vitest, `src/core/**/*.test.ts`)    |
+| Unit tests          | `npm test` (Vitest, `src/core/`, `scripts/`)    |
 | Coverage            | `npm run coverage` (`src/core/`, 90% lines)     |
 | E2E tests           | `npm run test:e2e` (real VS Code, `test/e2e/`)  |
 | Package             | `npm run package` (VSIX)                        |
+| Render icon         | `npm run icon` (`media/icon.svg` → `icon.png`)  |
 
 Run lint, typecheck, unit and e2e before every commit that touches code.
 
@@ -27,7 +28,10 @@ Run lint, typecheck, unit and e2e before every commit that touches code.
 - `src/core/`: pure logic. **Never import `vscode` here.** Unit-tested.
 - `src/extension/`: VS Code glue (views, commands, providers).
 - `test/e2e/`: end-to-end suites and fixture projects.
+- `media/`: icons and the walkthrough pages. `scripts/`: release helpers.
 - `docs/`: user documentation (English). `docs/proces/`: process log (Flemish).
+  `docs/manifest-reference.md` is the writers' reference for `scribbles.yaml`
+  and the settings: keep it in step with `docs/agents/manifest-schema.md`.
 - `docs/backlog.md`: ideas and bugs not scheduled yet, with decisions taken.
 - `docs/agents/`: task guides, read the one that matches your task.
 
