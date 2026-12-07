@@ -130,6 +130,59 @@ suite('Scribble commands', () => {
     await api.idle();
   });
 
+  test('Rename stops when the title cannot be saved', async function () {
+    if (process.platform === 'win32') {
+      this.skip();
+    }
+    await closeAllEditors();
+    const storm = file('draft', 'the-big-storm.md');
+    const text = read(storm);
+    fs.chmodSync(storm, 0o444);
+    try {
+      api.prompter.queue('Storm Two');
+      await run('renameScribble', element('stor'));
+      assert.equal(read(storm), text);
+      assert.equal(fs.existsSync(file('draft', 'storm-two.md')), false);
+      assert.equal(
+        lastMessage(),
+        'Could not save the-big-storm.md, so Scribbler did not rename it. The new title is in the editor, unsaved: save it, then rename again.',
+      );
+    } finally {
+      fs.chmodSync(storm, 0o644);
+      const document = vscode.workspace.textDocuments.find(
+        (candidate) => candidate.uri.fsPath === storm,
+      );
+      if (document) {
+        await vscode.window.showTextDocument(document);
+        await vscode.commands.executeCommand(
+          'workbench.action.revertAndCloseActiveEditor',
+        );
+      }
+      await api.idle();
+    }
+  });
+
+  test('Rename says when the title changed but the file name did not', async () => {
+    await closeAllEditors();
+    const storm = file('draft', 'the-big-storm.md');
+    const text = read(storm);
+    api.failWrites((written) => written.endsWith('scribbler.yaml'));
+    try {
+      api.prompter.queue('Storm Two');
+      await run('renameScribble', element('stor'));
+    } finally {
+      api.failWrites(undefined);
+    }
+    assert.match(read(storm), /^# Storm Two\n/);
+    assert.equal(fs.existsSync(file('draft', 'storm-two.md')), false);
+    assert.equal(
+      lastMessage(),
+      "The title changed to 'Storm Two', but the file name did not: Could not write scribbler.yaml. Rename the scribble again to retry the file name.",
+    );
+    fs.writeFileSync(storm, text);
+    await api.idle();
+  });
+
   test('Rename keeps unsaved changes unsaved and moves them along', async () => {
     const editor = await vscode.window.showTextDocument(
       vscode.Uri.file(file('draft', 'calm.md')),

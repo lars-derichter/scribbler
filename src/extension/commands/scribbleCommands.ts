@@ -349,32 +349,50 @@ async function renameScribbleTo(
         throw new Error(`Could not change the title in ${scribble.fileName}`);
       }
       // Unsaved changes of the writer's own stay unsaved: only a clean
-      // document is saved.
-      if (!wasDirty) {
-        await document.save();
+      // document is saved. Without that save the file must keep its name:
+      // the title in it would not match.
+      if (!wasDirty && !(await document.save())) {
+        throw new UserError(
+          `Could not save ${scribble.fileName}, so Scribbler did not rename it. The new title is in the editor, unsaved: save it, then rename again.`,
+        );
       }
     }
 
-    await applyEdit(services.manager, project, (state) => {
-      const location = findNode(state.manifest.sections, element.nodeId);
-      const section =
-        location && findSection(state.manifest.sections, location.sectionId);
-      if (!location || !section) {
-        return undefined;
-      }
-      const fileName = renameTarget({
-        fileName: location.node.file,
-        title: clean,
-        taken: takenNames(state, section),
+    try {
+      await applyEdit(services.manager, project, (state) => {
+        const location = findNode(state.manifest.sections, element.nodeId);
+        const section =
+          location && findSection(state.manifest.sections, location.sectionId);
+        if (!location || !section) {
+          return undefined;
+        }
+        const fileName = renameTarget({
+          fileName: location.node.file,
+          title: clean,
+          taken: takenNames(state, section),
+        });
+        return fileName
+          ? renamePlan(project, state, section, location.node, fileName)
+          : undefined;
       });
-      return fileName
-        ? renamePlan(project, state, section, location.node, fileName)
-        : undefined;
-    });
-    // The title changed even when the file name did not.
-    await services.manager.reloadNow(project, {
-      changed: new Set([scribble.uri.toString()]),
-    });
+    } catch (error) {
+      if (!change) {
+        throw error;
+      }
+      const reason = (error instanceof Error ? error.message : String(error))
+        .trim()
+        .replace(/\.$/, '');
+      throw new UserError(
+        `The title changed to '${clean}', but the file name did not: ${reason}. Rename the scribble again to retry the file name.`,
+        error instanceof UserError ? error.actions : [],
+        error instanceof UserError ? error.level : 'warning',
+      );
+    } finally {
+      // The title changed even when the file name did not.
+      await services.manager.reloadNow(project, {
+        changed: new Set([scribble.uri.toString()]),
+      });
+    }
   });
 }
 
