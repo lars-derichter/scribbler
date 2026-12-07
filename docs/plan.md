@@ -120,7 +120,7 @@ markers and trash restore info refer to ids.
   applies.
 - **Git safety rules:** autosaves (timer, only when project files changed;
   optional save-all of dirty project editors first) carry a
-  `Scribbles-Autosave: true` trailer. A named save point squashes the autosaves
+  `Scribbler-Autosave: true` trailer. A named save point squashes the autosaves
   since the previous save point _only if_ every one of those commits is ours and
   unpushed; otherwise it is a normal commit. Autosaves are never pushed. Push
   happens only after save points and never forces. Pull on open is `--ff-only`;

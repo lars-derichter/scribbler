@@ -24,9 +24,9 @@ function commit(
     subject,
     body:
       kind === 'save'
-        ? `About it\n\nScribbles-Save-Point: ${path}\n`
+        ? `About it\n\nScribbler-Save-Point: ${path}\n`
         : kind === 'auto'
-          ? `Scribbles-Autosave: ${path}\n`
+          ? `Scribbler-Autosave: ${path}\n`
           : 'Fixed a typo\n',
     savePoint: kind === 'save' ? [path] : [],
     autosave: kind === 'auto' ? [path] : [],

@@ -283,8 +283,8 @@ project folder.
 ## For git users
 
 Each save point is a commit on the current branch with a
-`Scribbles-Save-Point: <project path>` trailer; each autosave has a
-`Scribbles-Autosave: <project path>` trailer. Commits are built with plumbing in
+`Scribbler-Save-Point: <project path>` trailer; each autosave has a
+`Scribbler-Autosave: <project path>` trailer. Commits are built with plumbing in
 a temporary index (`read-tree`, `add -A -- <project>`, `write-tree`,
 `commit-tree`) and the branch moves with `update-ref` and the expected old
 value, so a branch that moved meanwhile refuses the write. Your own index is

@@ -4,9 +4,9 @@
  */
 
 /** The trailer on a named save point; its value is the project path. */
-export const SAVE_POINT_TRAILER = 'Scribbles-Save-Point';
+export const SAVE_POINT_TRAILER = 'Scribbler-Save-Point';
 /** The trailer on a timer commit; its value is the project path. */
-export const AUTOSAVE_TRAILER = 'Scribbles-Autosave';
+export const AUTOSAVE_TRAILER = 'Scribbler-Autosave';
 
 /** The oldest git Scribbler works with (`git restore`, trailer formats). */
 export const MIN_GIT_VERSION: readonly [number, number, number] = [2, 25, 0];
@@ -46,9 +46,9 @@ export interface CommitInfo {
   subject: string;
   /** The message after the subject, trailers included. */
   body: string;
-  /** Values of the `Scribbles-Save-Point` trailers. */
+  /** Values of the `Scribbler-Save-Point` trailers. */
   savePoint: string[];
-  /** Values of the `Scribbles-Autosave` trailers. */
+  /** Values of the `Scribbler-Autosave` trailers. */
   autosave: string[];
 }
 

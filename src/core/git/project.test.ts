@@ -203,7 +203,7 @@ describe('autosave', () => {
         root,
         'log',
         '-1',
-        '--format=%(trailers:key=Scribbles-Autosave,valueonly)',
+        '--format=%(trailers:key=Scribbler-Autosave,valueonly)',
       ),
     ).toBe('book');
     expect(
@@ -298,7 +298,7 @@ describe('save points', () => {
     expect(subjects()).toEqual(['Chapter 1', 'First']);
     expect(git(root, 'rev-parse', 'HEAD^')).toBe(first);
     expect(git(root, 'log', '-1', '--format=%B')).toBe(
-      'Chapter 1\n\nRewrote "one".\nAll of it.\n\nScribbles-Save-Point: book',
+      'Chapter 1\n\nRewrote "one".\nAll of it.\n\nScribbler-Save-Point: book',
     );
     // Everything on disk is in it, the pending change too.
     expect(git(root, 'status', '--porcelain')).toBe('');
@@ -378,7 +378,7 @@ describe('save points', () => {
       '-q',
       '--amend',
       '-m',
-      'Fix main signature\n\nScribbles-Autosave: book',
+      'Fix main signature\n\nScribbler-Autosave: book',
     );
     writeFileSync(book('draft/one.md'), 'one two three\n');
     await project.autosave();
@@ -400,7 +400,7 @@ describe('save points', () => {
     writeFileSync(book('draft/one.md'), 'one two\n');
     writeFileSync(join(root, 'code/main.c'), 'outside\n');
     git(root, 'add', '-A');
-    git(root, 'commit', '-q', '-m', 'Autosave\n\nScribbles-Autosave: book');
+    git(root, 'commit', '-q', '-m', 'Autosave\n\nScribbler-Autosave: book');
 
     const result = await project.savePoint('Chapter', '');
 
@@ -427,7 +427,7 @@ describe('save points', () => {
         'log',
         '-1',
         '--skip=1',
-        '--format=%(trailers:key=Scribbles-Autosave,valueonly)',
+        '--format=%(trailers:key=Scribbler-Autosave,valueonly)',
       ),
     ).toBe('other');
   });
@@ -624,7 +624,7 @@ describe('restore and undo', () => {
         root,
         'log',
         '-1',
-        '--format=%(trailers:key=Scribbles-Save-Point,valueonly)',
+        '--format=%(trailers:key=Scribbler-Save-Point,valueonly)',
       ),
     ).toBe('book');
     expect(subjects()).toEqual([

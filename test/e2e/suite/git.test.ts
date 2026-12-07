@@ -58,7 +58,7 @@ suite('Save points: starting a history', () => {
         dir,
         'log',
         '-1',
-        '--format=%(trailers:key=Scribbles-Save-Point,valueonly)',
+        '--format=%(trailers:key=Scribbler-Save-Point,valueonly)',
       ),
       '.',
     );

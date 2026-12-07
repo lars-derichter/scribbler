@@ -47,7 +47,7 @@ suite('Save points: autosave', () => {
         dir,
         'log',
         '-1',
-        '--format=%(trailers:key=Scribbles-Autosave,valueonly)',
+        '--format=%(trailers:key=Scribbler-Autosave,valueonly)',
       ),
       '.',
     );

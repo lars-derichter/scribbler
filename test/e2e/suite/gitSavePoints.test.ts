@@ -63,7 +63,7 @@ suite('Save points: named save points', () => {
     assert.deepEqual(subjects(), ['Chapter one', 'Start']);
     assert.equal(
       git(dir, 'log', '-1', '--format=%B'),
-      'Chapter one\n\nRewrote the opening.\nAnd the calm.\n\nScribbles-Save-Point: .',
+      'Chapter one\n\nRewrote the opening.\nAnd the calm.\n\nScribbler-Save-Point: .',
     );
     assert.equal(editor.document.isDirty, false);
     assert.match(git(dir, 'show', 'HEAD:draft/opening.md'), /Not saved yet\./);

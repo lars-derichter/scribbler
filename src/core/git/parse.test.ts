@@ -80,7 +80,7 @@ describe('parseLog', () => {
       `${B} ${C}`,
       '1',
       'Hoofdstuk "één" – klaar',
-      'Line one\nLine "two"\n\nScribbles-Save-Point: boek\n',
+      'Line one\nLine "two"\n\nScribbler-Save-Point: boek\n',
       'boek\n',
       '',
     ]);
@@ -104,21 +104,21 @@ describe('trailers and messages', () => {
   });
 
   it('builds autosave and save point messages', () => {
-    expect(autosaveMessage('.')).toBe('Autosave\n\nScribbles-Autosave: .\n');
+    expect(autosaveMessage('.')).toBe('Autosave\n\nScribbler-Autosave: .\n');
     expect(savePointMessage('  Chapter\n3 done ', '', 'novel')).toBe(
-      'Chapter 3 done\n\nScribbles-Save-Point: novel\n',
+      'Chapter 3 done\n\nScribbler-Save-Point: novel\n',
     );
     expect(savePointMessage('Name', 'Line 1\r\nLine 2\0\n', '.')).toBe(
-      'Name\n\nLine 1\nLine 2\n\nScribbles-Save-Point: .\n',
+      'Name\n\nLine 1\nLine 2\n\nScribbler-Save-Point: .\n',
     );
     expect(cleanName('a\0b\tc')).toBe('ab c');
   });
 
   it('takes the trailer paragraph out of a description', () => {
-    expect(description('What I did\n\nScribbles-Save-Point: .\n')).toBe(
+    expect(description('What I did\n\nScribbler-Save-Point: .\n')).toBe(
       'What I did',
     );
-    expect(description('Scribbles-Autosave: .\n')).toBe('');
+    expect(description('Scribbler-Autosave: .\n')).toBe('');
     expect(description('Para 1\n\nKey: value\n')).toBe('Para 1\n\nKey: value');
     expect(description('')).toBe('');
   });
@@ -213,26 +213,26 @@ describe('isAutosave', () => {
 
   it('accepts exactly the message Scribbler writes', () => {
     expect(
-      isAutosave(commit('Autosave', 'Scribbles-Autosave: book\n'), 'book'),
+      isAutosave(commit('Autosave', 'Scribbler-Autosave: book\n'), 'book'),
     ).toBe(true);
   });
 
   it('refuses another subject, another body, another project or a save point', () => {
     expect(
-      isAutosave(commit('Fix', 'Scribbles-Autosave: book\n'), 'book'),
+      isAutosave(commit('Fix', 'Scribbler-Autosave: book\n'), 'book'),
     ).toBe(false);
     expect(
       isAutosave(
-        commit('Autosave', 'More text.\n\nScribbles-Autosave: book\n'),
+        commit('Autosave', 'More text.\n\nScribbler-Autosave: book\n'),
         'book',
       ),
     ).toBe(false);
     expect(
-      isAutosave(commit('Autosave', 'Scribbles-Autosave: book\n'), 'other'),
+      isAutosave(commit('Autosave', 'Scribbler-Autosave: book\n'), 'other'),
     ).toBe(false);
     expect(
       isAutosave(
-        commit('Autosave', 'Scribbles-Autosave: book\n', ['book']),
+        commit('Autosave', 'Scribbler-Autosave: book\n', ['book']),
         'book',
       ),
     ).toBe(false);

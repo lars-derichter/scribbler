@@ -176,7 +176,7 @@ suite('Save points: a project that moved inside its repository', () => {
       'commit',
       '-q',
       '-m',
-      'Chapter one\n\nScribbles-Save-Point: book',
+      'Chapter one\n\nScribbler-Save-Point: book',
     );
     fs.rmSync(path.join(repo, 'book'), { recursive: true });
     api.prompter.queue(true);
