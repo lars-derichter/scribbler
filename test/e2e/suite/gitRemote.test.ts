@@ -14,9 +14,9 @@ import {
   waitFor,
 } from '../helpers';
 
-/** Turns on a `git` setting in a project's scribbles.yaml. */
+/** Turns on a `git` setting in a project's scribbler.yaml. */
 function setting(dir: string, line: string): void {
-  fs.appendFileSync(path.join(dir, 'scribbles.yaml'), `git:\n  ${line}\n`);
+  fs.appendFileSync(path.join(dir, 'scribbler.yaml'), `git:\n  ${line}\n`);
 }
 
 /** A bare remote next to `dir` that `dir`'s main tracks, and a clone of it. */

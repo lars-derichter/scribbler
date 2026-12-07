@@ -13,7 +13,7 @@ that pandoc turns into a Word document, an EPUB or a PDF.
 
 - **Your text stays plain markdown.** Every scribble is an ordinary `.md` file.
   Any editor, any sync service and git can read it, with or without Scribbles.
-- **The structure lives in one small file.** `scribbles.yaml` holds the order
+- **The structure lives in one small file.** `scribbler.yaml` holds the order
   and nesting, so moving a chapter never moves files around.
 - **Nothing is lost by accident.** A Trash for deleted scribbles, one-step undo
   for split, merge and import, and save points of the whole project.
@@ -141,16 +141,16 @@ in **Preferences: Open Keyboard Shortcuts**.
 | `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbles runs no git command.                                                       |
 
 Project-wide options, such as statuses, labels, targets and export presets, live
-in `scribbles.yaml`: see the
+in `scribbler.yaml`: see the
 [project file and settings reference](docs/manifest-reference.md).
 
 ## How your files are stored
 
-A project is a folder with `scribbles.yaml` at its root and one folder per
+A project is a folder with `scribbler.yaml` at its root and one folder per
 section: `draft/`, `notes/` and `trash/` to start with. Each scribble is one
 markdown file in its section's folder, named after its title. A scribble's
 status, label, synopsis and target sit in front matter at the top of its file.
-The folders stay flat: nesting exists only in `scribbles.yaml`. Save points are
+The folders stay flat: nesting exists only in `scribbler.yaml`. Save points are
 commits in an ordinary git repository: a new one in the project folder, or the
 repository the project is already in.
 

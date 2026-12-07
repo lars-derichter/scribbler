@@ -30,7 +30,7 @@ Run lint, typecheck, unit and e2e before every commit that touches code.
 - `test/e2e/`: end-to-end suites and fixture projects.
 - `media/`: icons and the walkthrough pages. `scripts/`: release helpers.
 - `docs/`: user documentation (English). `docs/proces/`: process log (Flemish).
-  `docs/manifest-reference.md` is the writers' reference for `scribbles.yaml`
+  `docs/manifest-reference.md` is the writers' reference for `scribbler.yaml`
   and the settings: keep it in step with `docs/agents/manifest-schema.md`.
 - `docs/backlog.md`: ideas and bugs not scheduled yet, with decisions taken.
 - `docs/agents/`: task guides, read the one that matches your task.

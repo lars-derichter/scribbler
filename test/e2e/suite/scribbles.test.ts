@@ -109,7 +109,7 @@ suite('Scribble commands', () => {
     );
     assert.equal(section('draft')[0]?.children[0]?.file, 'the-big-storm.md');
     assert.equal(section('draft')[0]?.children[0]?.title, 'The Big Storm');
-    assert.match(read(file('scribbles.yaml')), /the-big-storm\.md/);
+    assert.match(read(file('scribbler.yaml')), /the-big-storm\.md/);
     await waitFor(
       () =>
         vscode.window.activeTextEditor?.document.uri.fsPath ===
@@ -194,8 +194,8 @@ suite('Scribble commands', () => {
   });
 
   test('Rename changes nothing while the manifest has errors', async () => {
-    const good = read(file('scribbles.yaml'));
-    fs.writeFileSync(file('scribbles.yaml'), `${good}sections: [\n`);
+    const good = read(file('scribbler.yaml'));
+    fs.writeFileSync(file('scribbler.yaml'), `${good}sections: [\n`);
     await waitFor(() => project().errors.length > 0);
     try {
       const calm2 = section('draft').at(-1);
@@ -205,17 +205,17 @@ suite('Scribble commands', () => {
       await run('renameScribble', element(calm2.id));
       assert.match(
         lastMessage() ?? '',
-        /Fix the errors in scribbles\.yaml first/,
+        /Fix the errors in scribbler\.yaml first/,
       );
       assert.equal(read(file('draft', 'calm-2.md')), before);
     } finally {
-      fs.writeFileSync(file('scribbles.yaml'), good);
+      fs.writeFileSync(file('scribbler.yaml'), good);
       await waitFor(() => project().errors.length === 0);
     }
   });
 
   test('a rename after save that fails is retried on the next save', async () => {
-    const good = read(file('scribbles.yaml'));
+    const good = read(file('scribbler.yaml'));
     const calm2 = vscode.Uri.file(file('draft', 'calm-2.md'));
     const document = await vscode.workspace.openTextDocument(calm2);
     await vscode.window.showTextDocument(document, { preview: false });
@@ -231,7 +231,7 @@ suite('Scribble commands', () => {
         message.text.includes('could not rename'),
       ).length;
     const before = warnings();
-    fs.writeFileSync(file('scribbles.yaml'), `${good}sections: [\n`);
+    fs.writeFileSync(file('scribbler.yaml'), `${good}sections: [\n`);
     await waitFor(() => project().errors.length > 0);
     try {
       await change(new vscode.Range(0, 2, 0, 6), 'Stormy Calm');
@@ -239,14 +239,14 @@ suite('Scribble commands', () => {
       assert.match(
         api.messages.findLast((m) => m.text.includes('could not rename'))
           ?.text ?? '',
-        /Fix the errors in scribbles\.yaml first/,
+        /Fix the errors in scribbler\.yaml first/,
       );
       await change(new vscode.Range(1, 0, 1, 0), '\n');
       await api.idle();
       assert.equal(warnings(), before + 1, 'the same problem shows once');
       assert.ok(fs.existsSync(file('draft', 'calm-2.md')));
     } finally {
-      fs.writeFileSync(file('scribbles.yaml'), good);
+      fs.writeFileSync(file('scribbler.yaml'), good);
       await waitFor(() => project().errors.length === 0);
     }
     // The title did not change since the last save, but the rename is due.
@@ -376,12 +376,12 @@ suite('Scribble commands', () => {
     assert.equal(api.editorFlags().isScribble, true);
 
     const text = read(file('draft', open.file));
-    const manifest = read(file('scribbles.yaml'));
+    const manifest = read(file('scribbler.yaml'));
     await run('setStatus');
     assert.equal(read(file('draft', open.file)), text);
     assert.match(lastMessage() ?? '', /^Select scribbles in the outline/);
     await run('indent');
-    assert.equal(read(file('scribbles.yaml')), manifest);
+    assert.equal(read(file('scribbler.yaml')), manifest);
     assert.equal(api.prompter.pending(), 0);
     await closeAllEditors();
   });
@@ -432,7 +432,7 @@ suite('Scribble commands', () => {
       await waitFor(() => api.selection().length === 0);
 
       // A second key press must not reach the scribble in the editor.
-      const manifest = read(file('scribbles.yaml'));
+      const manifest = read(file('scribbler.yaml'));
       for (const command of [
         'moveToTrash',
         'deletePermanently',
@@ -444,7 +444,7 @@ suite('Scribble commands', () => {
         'newChildScribble',
       ]) {
         await run(command, 'outlineKey');
-        assert.equal(read(file('scribbles.yaml')), manifest, command);
+        assert.equal(read(file('scribbler.yaml')), manifest, command);
         assert.match(lastMessage() ?? '', /^Select /, command);
       }
       assert.equal(api.prompter.pending(), 0);

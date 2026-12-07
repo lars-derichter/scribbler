@@ -309,7 +309,7 @@ suite('Save points: project files that git ignores', () => {
     assert.equal(message?.level, 'warning');
     assert.match(
       message?.text ?? '',
-      /^'scribbles\.yaml' and 4 more of the project's files are ignored by git/,
+      /^'scribbler\.yaml' and 4 more of the project's files are ignored by git/,
     );
     assert.equal(git(repo, 'log', '--format=%s'), 'Dotfiles');
   });

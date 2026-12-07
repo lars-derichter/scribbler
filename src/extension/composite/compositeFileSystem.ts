@@ -286,7 +286,7 @@ export class CompositeFileSystem
       const message =
         result.reason === 'markerInBody'
           ? `'${result.title}' has a line that looks like a Scrivenings marker (line ${result.line + 1} of its text), so Scrivenings cannot show it. Change that line in ${file}, then try again.`
-          : `The id '${result.id}' of '${result.title}' in scribbles.yaml cannot mark it in Scrivenings: use an id without spaces, < or >, or two dashes.`;
+          : `The id '${result.id}' of '${result.title}' in scribbler.yaml cannot mark it in Scrivenings: use an id without spaces, < or >, or two dashes.`;
       return {
         kind: 'refused',
         project,

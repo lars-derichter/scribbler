@@ -39,7 +39,7 @@ async function novelInCode(run?: GitRunner): Promise<GitProject> {
   return repoWith(
     root,
     {
-      'book/scribbles.yaml': manifest([
+      'book/scribbler.yaml': manifest([
         { id: 'aaaa', file: 'one.md' },
         { id: 'bbbb', file: 'two.md' },
       ]),
@@ -106,7 +106,7 @@ describe('locating the repository', () => {
       '.gitignore': '*\n!.gitignore\n',
     });
     await writeFiles(root, {
-      'Documents/novel/scribbles.yaml': manifest([]),
+      'Documents/novel/scribbler.yaml': manifest([]),
     });
     const project = new GitProject(nodeHost(), join(root, 'Documents/novel'));
     expect(await project.locate()).toBeUndefined();
@@ -114,12 +114,12 @@ describe('locating the repository', () => {
     await project.savePoint('Start', '');
     expect(
       git(join(root, 'Documents/novel'), 'ls-tree', '--name-only', 'HEAD'),
-    ).toBe('scribbles.yaml');
+    ).toBe('scribbler.yaml');
     expect(git(home.folder, 'log', '--format=%s')).toBe('First');
   });
 
   it('finds the project at the top of its repository', async () => {
-    const project = await repoWith(root, { 'scribbles.yaml': manifest([]) });
+    const project = await repoWith(root, { 'scribbler.yaml': manifest([]) });
     expect((await project.locate())?.projectPath).toBe('.');
     expect(await project.isWholeRepo()).toBe(true);
   });
@@ -238,7 +238,7 @@ describe('autosave', () => {
 
   it('commits the first files of a repository without commits', async () => {
     git(root, 'init', '-q', '-b', 'main');
-    await writeFiles(root, { 'scribbles.yaml': manifest([]) });
+    await writeFiles(root, { 'scribbler.yaml': manifest([]) });
     const project = new GitProject(nodeHost(), root);
     expect(await project.head()).toBeUndefined();
     expect(await project.autosave()).toBeDefined();
@@ -410,7 +410,7 @@ describe('save points', () => {
 
   it("does not replace another project's autosaves", async () => {
     const project = await novelInCode();
-    await writeFiles(root, { 'other/scribbles.yaml': manifest([]) });
+    await writeFiles(root, { 'other/scribbler.yaml': manifest([]) });
     const other = new GitProject(nodeHost(), join(root, 'other'));
     other.useOuterRepository = true;
     writeFileSync(book('draft/one.md'), 'a\n');
@@ -500,7 +500,7 @@ describe('ignored project files', () => {
   it('refuses a save point or an autosave that would leave them out', async () => {
     const project = await novelInCode();
     project.requiredFiles = () => [
-      'scribbles.yaml',
+      'scribbler.yaml',
       'draft/one.md',
       'draft/new.md',
       'draft/also.md',
@@ -529,7 +529,7 @@ describe('ignored project files', () => {
 
   it('is fine with ignored files the project does not need', async () => {
     const project = await novelInCode();
-    project.requiredFiles = () => ['scribbles.yaml', 'draft/one.md'];
+    project.requiredFiles = () => ['scribbler.yaml', 'draft/one.md'];
     await writeFiles(root, {
       '.gitignore': 'book/build/\n',
       'book/build/out.docx': 'export',
@@ -657,7 +657,7 @@ describe('restore and undo', () => {
 
   it('restores a project at the top of its repository', async () => {
     const project = await repoWith(root, {
-      'scribbles.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
+      'scribbler.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
       'draft/a.md': 'one\n',
     });
     await project.savePoint('Start', '');
@@ -882,13 +882,13 @@ describe('a moved project', () => {
     expect((await moved.history()).movedFrom).toBeUndefined();
     expect(
       git(root, 'ls-tree', '-r', '--name-only', 'HEAD', '--', 'book'),
-    ).toContain('book/scribbles.yaml');
+    ).toContain('book/scribbler.yaml');
   });
 
   it('is not confused by another project that is still there', async () => {
     const project = await novelInCode();
     await project.savePoint('Start', '');
-    await writeFiles(root, { 'other/scribbles.yaml': manifest([]) });
+    await writeFiles(root, { 'other/scribbler.yaml': manifest([]) });
     const other = new GitProject(nodeHost(), join(root, 'other'));
     other.useOuterRepository = true;
     expect((await other.history()).movedFrom).toBeUndefined();
@@ -903,7 +903,7 @@ describe('versions and words', () => {
     await fs.rename(book('draft/one.md'), book('draft/renamed.md'));
     writeFileSync(book('draft/renamed.md'), '# Renamed\n\nNew text.\n');
     writeFileSync(
-      book('scribbles.yaml'),
+      book('scribbler.yaml'),
       manifest([
         { id: 'aaaa', file: 'renamed.md' },
         { id: 'bbbb', file: 'two.md' },
@@ -945,7 +945,7 @@ describe('versions and words', () => {
     const project = await repoWith(
       root,
       {
-        'book/scribbles.yaml': manifest(
+        'book/scribbler.yaml': manifest(
           [
             { id: 'aaaa', file: 'one.md' },
             { id: 'cccc', file: 'missing.md' },
@@ -959,7 +959,7 @@ describe('versions and words', () => {
     );
     const head = git(root, 'rev-parse', 'HEAD');
     expect(await project.commitWords(head)).toBe(4);
-    writeFileSync(book('scribbles.yaml'), 'not: [a valid manifest\n');
+    writeFileSync(book('scribbler.yaml'), 'not: [a valid manifest\n');
     git(root, 'commit', '-q', '-am', 'Broken');
     expect(await project.commitWords(git(root, 'rev-parse', 'HEAD'))).toBe(0);
   });
@@ -1003,7 +1003,7 @@ describe('starting a history', () => {
     const project = new GitProject(nodeHost(), root);
     await project.init();
     expect(existsSync(join(root, '.git'))).toBe(true);
-    await writeFiles(root, { 'scribbles.yaml': manifest([]) });
+    await writeFiles(root, { 'scribbler.yaml': manifest([]) });
     await project.savePoint('Start', '');
     expect(subjects()).toEqual(['Start']);
     expect((await refusal(project.init())).reason).toBe('alreadyRepo');
@@ -1017,7 +1017,7 @@ describe('starting a history', () => {
 
   it('starts a repository of its own inside one it may not use', async () => {
     await new GitProject(nodeHost(), root).init();
-    await writeFiles(root, { 'book/scribbles.yaml': manifest([]) });
+    await writeFiles(root, { 'book/scribbler.yaml': manifest([]) });
     const project = new GitProject(nodeHost(), book());
     expect(await project.outerRepository()).toBeDefined();
     await project.init();
@@ -1050,7 +1050,7 @@ describe('starting a history', () => {
       ),
       root,
     );
-    writeFileSync(join(root, 'scribbles.yaml'), manifest([]));
+    writeFileSync(join(root, 'scribbler.yaml'), manifest([]));
     await project.init({ name: ' Anna ', email: 'anna@example.com' });
     expect(git(root, 'config', '--local', 'user.name')).toBe('Anna');
     expect(await project.hasIdentity()).toBe(true);
@@ -1083,7 +1083,7 @@ describe('the name and email for save points', () => {
   it('offers the repository scope as this project when the project is the repository', async () => {
     const project = await repoWith(
       root,
-      { 'scribbles.yaml': manifest([]) },
+      { 'scribbler.yaml': manifest([]) },
       '.',
     );
     expect(repositoryScope(await project.locate()).label).toBe(
@@ -1162,7 +1162,7 @@ describe('the remote', () => {
   async function tracked(): Promise<GitProject> {
     git(remote, 'init', '-q', '--bare', '-b', 'main');
     const project = await repoWith(root, {
-      'scribbles.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
+      'scribbler.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
       'draft/a.md': 'one\n',
     });
     git(root, 'remote', 'add', 'origin', remote);
@@ -1172,7 +1172,7 @@ describe('the remote', () => {
   }
 
   it('has no upstream without a remote', async () => {
-    const project = await repoWith(root, { 'scribbles.yaml': manifest([]) });
+    const project = await repoWith(root, { 'scribbler.yaml': manifest([]) });
     expect(await project.upstream()).toBeUndefined();
     expect(await project.push()).toEqual({ kind: 'noUpstream' });
     expect(await project.pull()).toEqual({ kind: 'noUpstream' });
@@ -1236,7 +1236,7 @@ describe('the remote', () => {
     const project = await repoWith(
       root,
       {
-        'book/scribbles.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
+        'book/scribbler.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
         'book/draft/a.md': 'one\n',
         'code.txt': 'code\n',
       },

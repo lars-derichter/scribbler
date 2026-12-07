@@ -19,7 +19,7 @@ present. `vsce` is not installed globally: it is used as a dev dependency
 
 | Area         | Decision                                                                                            |
 | ------------ | --------------------------------------------------------------------------------------------------- |
-| Storage      | One `.md` per scribble; order + hierarchy in `scribbles.yaml` manifest                              |
+| Storage      | One `.md` per scribble; order + hierarchy in `scribbler.yaml` manifest                              |
 | Files        | Slug from title, auto-renamed on title change (collision: `-2`)                                     |
 | Folders      | One folder per section (`draft/`, `notes/`, `trash/`), flat inside                                  |
 | Nodes        | Every scribble is a document and may have children                                                  |
@@ -56,7 +56,7 @@ TypeScript, bundled with esbuild. Two layers, strictly separated:
   drag-and-drop, commands, inspector webview view, decorations, status bar,
   `FileSystemProvider` for composites, file watchers, git timeline view.
 
-### Manifest sketch (`scribbles.yaml`)
+### Manifest sketch (`scribbler.yaml`)
 
 ```yaml
 version: 1

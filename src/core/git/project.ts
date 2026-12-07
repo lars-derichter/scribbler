@@ -41,7 +41,7 @@ import {
   GitSpawnError,
 } from './runner';
 
-export const MANIFEST_NAME = 'scribbles.yaml';
+export const MANIFEST_NAME = 'scribbler.yaml';
 
 /** Retries while the index is locked: 100 ms, 200 ms, ... 800 ms, 4.4 s in all. */
 const INDEX_RETRIES = 9;
@@ -1044,7 +1044,7 @@ export class GitProject {
   /**
    * For a project without save points or autosaves of its own: the newest
    * other project path in Scribbler's trailers whose folder no longer has a
-   * `scribbles.yaml` on disk, where the project probably was before its
+   * `scribbler.yaml` on disk, where the project probably was before its
    * folder was renamed or moved.
    */
   private async movedFrom(

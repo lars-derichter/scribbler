@@ -36,10 +36,10 @@ from …" note, and both status bar items (word count and save points).
 **Setup:**
 
 1. Copy `test/e2e/fixtures/export` ("The Lighthouse: A Novel").
-2. In its `scribbles.yaml`, delete the presets `Into the draft`, `Into git`,
+2. In its `scribbler.yaml`, delete the presets `Into the draft`, `Into git`,
    `Hidden folder` and `Through a link` (test cases, not for the picture), and
    paste the `statuses` and `labels` lists from
-   `test/e2e/fixtures/metadata/scribbles.yaml`.
+   `test/e2e/fixtures/metadata/scribbler.yaml`.
 3. Open the project. Give _Arrival_ the label POV Anna and status Draft; give
    _The Boat_ a word target of 1000 and write until it has about 350 words. Give
    _The Storm_ the label POV Ben and status Revised.

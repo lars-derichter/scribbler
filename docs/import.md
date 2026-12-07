@@ -71,7 +71,7 @@ scribble that **Create Project…** adds.
   stops the import as well: Scribbles only imports the text the plan was made
   from. Import again to get the new text.
 - **Other Scribbles projects** are not imported: a folder with its own
-  `scribbles.yaml` is skipped and listed in the plan. Picking such a folder, or
+  `scribbler.yaml` is skipped and listed in the plan. Picking such a folder, or
   a folder inside another project within your project folder, stops the import
   with a message, so a move never takes another project's files.
 - A name or title with line breaks, control characters or invisible direction

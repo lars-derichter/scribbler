@@ -334,7 +334,7 @@ suite('Split', () => {
     let calmWrites = 0;
     api.failWrites(
       (written) =>
-        written.endsWith('scribbles.yaml') ||
+        written.endsWith('scribbler.yaml') ||
         (written.endsWith('calm.md') && ++calmWrites > 1),
     );
     try {
@@ -351,10 +351,10 @@ suite('Split', () => {
       read(file('draft', 'nobody.md')),
       '# Nobody\n\nNobody spoke.\n',
     );
-    assert.equal(read(file('scribbles.yaml')), before['scribbles.yaml']);
+    assert.equal(read(file('scribbler.yaml')), before['scribbler.yaml']);
     assert.equal(
       lastMessage()?.text,
-      'Scribbler could not finish this change (Could not write scribbles.yaml) and could not undo all of it: draft/calm.md keeps its new text; the new file draft/nobody.md stays, so no text is lost: it holds the rest of the text. Check these files before you go on; the outline was not changed.',
+      'Scribbler could not finish this change (Could not write scribbler.yaml) and could not undo all of it: draft/calm.md keeps its new text; the new file draft/nobody.md stays, so no text is lost: it holds the rest of the text. Check these files before you go on; the outline was not changed.',
     );
     assert.equal(lastMessage()?.level, 'error');
   });
@@ -462,7 +462,7 @@ suite('Split', () => {
   // Last: switches the project to frontmatter title mode.
   test('Split at Cursor in frontmatter mode moves an opening heading into the title', async () => {
     await closeAllEditors();
-    const manifest = file('scribbles.yaml');
+    const manifest = file('scribbler.yaml');
     fs.writeFileSync(
       manifest,
       read(manifest).replace('titleMode: heading', 'titleMode: frontmatter'),

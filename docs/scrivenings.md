@@ -56,7 +56,7 @@ Rain hit the deck.
 ```
 
 The marker tells Scribbles where one scribble ends and the next begins; `k3f9`
-is the scribble's id in `scribbles.yaml`. Markers are HTML comments, so the
+is the scribble's id in `scribbler.yaml`. Markers are HTML comments, so the
 markdown preview does not show them. In the editor a marker line is dimmed, with
 the scribble's title after it, its status and label (tinted with the label
 colour), and "excluded from export" for a scribble that is. Hover over a marker

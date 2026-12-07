@@ -9,7 +9,7 @@ values; they do not touch the file system.
 
 ## Core modules
 
-**`manifest/`** owns `scribbles.yaml`. `parseManifest` validates the file and
+**`manifest/`** owns `scribbler.yaml`. `parseManifest` validates the file and
 returns either a typed `Manifest` plus the `yaml` `Document` it came from, or a
 list of friendly errors with line numbers. Missing optional keys get defaults,
 unknown top-level keys are kept. `updateManifestDocument` writes a changed
@@ -160,7 +160,7 @@ again.
 ## Data flow
 
 A typical edit, such as dragging scribbles in the outline, goes like this: the
-extension parses `scribbles.yaml` with `parseManifest`, applies a `tree.ts`
+extension parses `scribbler.yaml` with `parseManifest`, applies a `tree.ts`
 operation to `manifest.sections`, moves files for any `sectionChanges`, and
 writes the result with `updateManifestDocument`. Titles and metadata come from
 each file: `splitFrontMatter`, then `deriveTitle` and `readScribbleMeta`, then

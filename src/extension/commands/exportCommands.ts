@@ -270,13 +270,13 @@ export function presetRequest(
       : presetOutputProblem(preset.name, relative);
   if (problem) {
     throw new UserError(problem, [
-      { title: 'Open scribbles.yaml', run: () => openManifest(project) },
+      { title: 'Open scribbler.yaml', run: () => openManifest(project) },
     ]);
   }
   if (relative === undefined) {
     throw new UserError(
       `The output of the export preset '${preset.name}' must be a path inside the project folder, such as build/book.md.`,
-      [{ title: 'Open scribbles.yaml', run: () => openManifest(project) }],
+      [{ title: 'Open scribbler.yaml', run: () => openManifest(project) }],
     );
   }
   return {

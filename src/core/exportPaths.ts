@@ -6,7 +6,7 @@ import type { Manifest } from './manifest/types';
 import { slugify } from './slug';
 
 /** The manifest's file name, which no export may overwrite. */
-const MANIFEST = 'scribbles.yaml';
+const MANIFEST = 'scribbler.yaml';
 
 /** The output an ad hoc export suggests: `build/<project-slug>.md`. */
 export function defaultOutput(projectTitle: string): string {

@@ -28,7 +28,7 @@ Follow the
 
 - Sentence case, no exclamation marks, no "successfully".
 - Errors say what happened and what to do, with action buttons where possible
-  ("Open scribbles.yaml", "Revert"). Say `scribbles.yaml`, never "the manifest".
+  ("Open scribbler.yaml", "Revert"). Say `scribbler.yaml`, never "the manifest".
 - Quote titles and names with single quotes: `Restored 'Start'`.
 - Name scribbles by title, not by file name. When unsaved changes block an edit,
   offer `saveAction` (Save or Save All) from `notify.ts`.

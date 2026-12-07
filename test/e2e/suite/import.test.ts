@@ -265,7 +265,7 @@ suite('Import markdown', () => {
     const inbox = file('inbox2');
     const nested = path.join(inbox, 'nested');
     fs.mkdirSync(path.join(nested, 'draft'), { recursive: true });
-    fs.writeFileSync(path.join(nested, 'scribbles.yaml'), 'version: 1\n');
+    fs.writeFileSync(path.join(nested, 'scribbler.yaml'), 'version: 1\n');
     fs.writeFileSync(path.join(nested, 'draft', 'a.md'), '# A\n');
     fs.writeFileSync(path.join(inbox, 'note.md'), 'Note.\n');
     const untouched = snapshot(nested);
@@ -286,7 +286,7 @@ suite('Import markdown', () => {
       );
       assert.match(
         plan?.getText() ?? '',
-        /^- inbox2\/nested\/: another Scribbler project \(it has its own scribbles\.yaml\)$/m,
+        /^- inbox2\/nested\/: another Scribbler project \(it has its own scribbler\.yaml\)$/m,
       );
       assert.equal(read(file('draft', 'note.md')), '# Note\n\nNote.\n');
       assert.deepEqual(snapshot(nested), untouched);
@@ -296,11 +296,11 @@ suite('Import markdown', () => {
       for (const [pick, message] of [
         [
           nested,
-          /^nested is another Scribbler project \(it has its own scribbles\.yaml\)\. Scribbler doesn't import one project into another; Scribbler changed nothing\.$/,
+          /^nested is another Scribbler project \(it has its own scribbler\.yaml\)\. Scribbler doesn't import one project into another; Scribbler changed nothing\.$/,
         ],
         [
           path.join(nested, 'draft'),
-          /^draft is inside another Scribbler project \(.*nested has its own scribbles\.yaml\)\./,
+          /^draft is inside another Scribbler project \(.*nested has its own scribbler\.yaml\)\./,
         ],
       ] as const) {
         api.prompter.queue([vscode.Uri.file(pick)]);

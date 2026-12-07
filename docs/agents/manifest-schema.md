@@ -3,7 +3,7 @@
 The authoritative schema lives in `src/core/manifest/` (`types.ts` for the
 shapes, `parse.ts` for validation and defaults); keep this page in sync with it.
 
-## `scribbles.yaml` (project root = workspace folder)
+## `scribbler.yaml` (project root = workspace folder)
 
 | Key         | Type                         | Default                     | Notes                                                           |
 | ----------- | ---------------------------- | --------------------------- | --------------------------------------------------------------- |

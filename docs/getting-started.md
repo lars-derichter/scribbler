@@ -2,7 +2,7 @@
 
 Scribbles turns a folder of markdown files into a writing project. Every
 scribble is one `.md` file; the order and nesting of the scribbles live in a
-small project file, `scribbles.yaml`, at the root of the folder.
+small project file, `scribbler.yaml`, at the root of the folder.
 
 Prefer to learn by doing? VS Code's Welcome page has a walkthrough, **Get
 Started with Scribbles**, with a button for each step: run **Welcome: Open
@@ -20,7 +20,7 @@ Walkthrough…** from the Command Palette and pick it.
    from the Command Palette.
 4. Enter a title for the project. The folder name is suggested.
 
-Scribbles then writes `scribbles.yaml`, creates the section folders `draft/`,
+Scribbles then writes `scribbler.yaml`, creates the section folders `draft/`,
 `notes/` and `trash/`, and opens a first scribble, `draft/untitled.md`, so you
 can start writing right away.
 
@@ -45,19 +45,19 @@ To add files to a project you already have, use **Scribbles: Import Markdown…*
 
 | Path             | What it is                                                   |
 | ---------------- | ------------------------------------------------------------ |
-| `scribbles.yaml` | The project file: project title, sections, order and nesting |
+| `scribbler.yaml` | The project file: project title, sections, order and nesting |
 | `draft/`         | The Draft section: the text you are writing                  |
 | `notes/`         | The Notes section: research, characters, ideas               |
 | `trash/`         | The Trash: scribbles you deleted, ready to be restored       |
 
 Each section is one folder, and the folders are flat: nesting exists only in
-`scribbles.yaml`, so moving a scribble in the outline never moves it between
+`scribbler.yaml`, so moving a scribble in the outline never moves it between
 subfolders. A section folder's name cannot start with a dot (`.git`, `.vscode`),
 and Scribbles never writes outside the project folder: when a section folder is
 a link to a folder elsewhere, Scribbles shows its scribbles but refuses to
 change them.
 
-You can edit `scribbles.yaml` by hand. Scribbles keeps your comments outside the
+You can edit `scribbler.yaml` by hand. Scribbles keeps your comments outside the
 `sections` list. When the file has an error, Scribbles shows it in the Problems
 panel and keeps showing the last valid outline until you fix it. The format is
 described in the [project file reference](manifest-reference.md).

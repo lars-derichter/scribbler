@@ -1,5 +1,5 @@
 /**
- * Types for `scribbles.yaml`, the project manifest. See
+ * Types for `scribbler.yaml`, the project manifest. See
  * docs/agents/manifest-schema.md for the on-disk format.
  */
 

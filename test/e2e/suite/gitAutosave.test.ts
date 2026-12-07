@@ -119,7 +119,7 @@ suite('Save points: autosave', () => {
   });
 
   test('is off when the manifest turns it off', async () => {
-    const manifest = file('scribbles.yaml');
+    const manifest = file('scribbler.yaml');
     const before = read(manifest);
     fs.writeFileSync(manifest, `${before}git: { autosave: false }\n`);
     try {

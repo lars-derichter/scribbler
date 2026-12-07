@@ -38,13 +38,13 @@
     "binder"
   ],
   "activationEvents": [
-    "workspaceContains:scribbles.yaml",
+    "workspaceContains:scribbler.yaml",
     "onFileSystem:scribbles-composite"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In an untrusted workspace, export presets still write their markdown file, but only a .md or .markdown file inside the project folder: not in a folder whose name starts with a dot (such as .git), not through a link that leads outside the project, and never over a scribble or scribbles.yaml. Their pandoc step does not run, because pandoc runs with whatever arguments a preset gives it and pandoc filters can run code. Save points are off entirely: running git in a folder can run programs that the folder's own git settings name (hooks, core.fsmonitor), so Scribbler runs no git command until you trust the workspace.",
+      "description": "In an untrusted workspace, export presets still write their markdown file, but only a .md or .markdown file inside the project folder: not in a folder whose name starts with a dot (such as .git), not through a link that leads outside the project, and never over a scribble or scribbler.yaml. Their pandoc step does not run, because pandoc runs with whatever arguments a preset gives it and pandoc filters can run code. Save points are off entirely: running git in a folder can run programs that the folder's own git settings name (hooks, core.fsmonitor), so Scribbler runs no git command until you trust the workspace.",
       "restrictedConfigurations": [
         "scribbler.pandoc.path"
       ]
@@ -72,7 +72,7 @@
       },
       {
         "command": "scribbler.openManifest",
-        "title": "Open Project File (scribbles.yaml)",
+        "title": "Open Project File (scribbler.yaml)",
         "category": "Scribbler",
         "icon": "$(go-to-file)"
       },

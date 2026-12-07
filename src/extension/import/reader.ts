@@ -62,7 +62,7 @@ const UNCHANGED = 'Scribbler changed nothing.';
 /**
  * Reads the picked files and folders. Folders in `exclude` (the project's
  * section folders) are left out with their reason, and so is every folder
- * with a `scribbles.yaml` of its own except `ownRoot`, the project's
+ * with a `scribbler.yaml` of its own except `ownRoot`, the project's
  * folder: another project's files are not this import's to take. Throws a
  * UserError for a pick that is another project or lies inside one within
  * the project folder, past a limit, or when a markdown file has unsaved

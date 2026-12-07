@@ -67,7 +67,7 @@ const NO_SOURCE: SourceLocator = {
 };
 
 /**
- * Parses and validates `scribbles.yaml`. Collects every problem it finds
+ * Parses and validates `scribbler.yaml`. Collects every problem it finds
  * instead of stopping at the first one. Missing optional keys get defaults;
  * unknown top-level keys are kept in `extra`.
  */

@@ -98,12 +98,12 @@ suite('Reordering', () => {
     await api.drop(element('trash'), [element('calm')]);
     assert.equal(outline(), 'draft: open(stor) char | notes: | trash: calm');
     assert.ok(fs.existsSync(file('trash', 'calm.md')));
-    assert.match(read(file('scribbles.yaml')), /trashedFrom/);
+    assert.match(read(file('scribbler.yaml')), /trashedFrom/);
 
     await api.drop(element('char'), [element('calm')]);
     assert.equal(outline(), 'draft: open(stor) calm char | notes: | trash:');
     assert.ok(fs.existsSync(file('draft', 'calm.md')));
-    assert.doesNotMatch(read(file('scribbles.yaml')), /trashedFrom/);
+    assert.doesNotMatch(read(file('scribbler.yaml')), /trashedFrom/);
   });
 
   test('dropping files from the Explorer adds them', async () => {

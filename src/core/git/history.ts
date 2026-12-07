@@ -35,7 +35,7 @@ export interface History {
   /**
    * Where the project's earlier save points were made, when it has none
    * of its own here: a project path in Scribbler's trailers whose
-   * `scribbles.yaml` is gone. A moved project can't be followed.
+   * `scribbler.yaml` is gone. A moved project can't be followed.
    */
   movedFrom?: string;
 }

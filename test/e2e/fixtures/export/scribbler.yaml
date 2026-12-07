@@ -51,4 +51,4 @@ exports:
   - name: Pandoc over the manifest
     select: [draft]
     output: build/over.md
-    pandoc: { args: [-o, scribbles.yaml] }
+    pandoc: { args: [-o, scribbler.yaml] }

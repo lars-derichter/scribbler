@@ -77,13 +77,13 @@ suite('Watching files', () => {
   });
 
   test('an external edit of the manifest updates the outline', async () => {
-    const manifest = read(file('scribbles.yaml'));
+    const manifest = read(file('scribbler.yaml'));
     const swapped = manifest.replace(
       /( {6}- id: open[\s\S]*?the-storm\.md \}\n)( {6}- \{ id: calm, file: calm\.md \}\n)/,
       '$2$1',
     );
     assert.notEqual(swapped, manifest);
-    fs.writeFileSync(file('scribbles.yaml'), swapped);
+    fs.writeFileSync(file('scribbler.yaml'), swapped);
     await waitFor(() => draft() === 'calm open(stor)');
   });
 
@@ -151,10 +151,10 @@ suite('Watching files', () => {
   });
 
   test('a broken manifest keeps the last good outline and shows a problem', async () => {
-    const good = read(file('scribbles.yaml'));
+    const good = read(file('scribbler.yaml'));
     const before = draft();
-    const manifestUri = vscode.Uri.file(file('scribbles.yaml'));
-    fs.writeFileSync(file('scribbles.yaml'), `${good}sections: [\n`);
+    const manifestUri = vscode.Uri.file(file('scribbler.yaml'));
+    fs.writeFileSync(file('scribbler.yaml'), `${good}sections: [\n`);
     await waitFor(() => project().errors.length > 0);
     assert.equal(draft(), before);
     const diagnostics = vscode.languages.getDiagnostics(manifestUri);
@@ -164,7 +164,7 @@ suite('Watching files', () => {
     );
     assert.match(
       api.messages.at(-1)?.text ?? '',
-      /scribbles\.yaml in basic has an error \(line \d+\)/,
+      /scribbler\.yaml in basic has an error \(line \d+\)/,
     );
     const [first] = await tree();
     assert.equal(first?.kind, 'error');
@@ -183,10 +183,10 @@ suite('Watching files', () => {
     await run('moveDown', element('calm'));
     assert.match(
       api.messages.at(-1)?.text ?? '',
-      /Fix the errors in scribbles\.yaml first/,
+      /Fix the errors in scribbler\.yaml first/,
     );
 
-    fs.writeFileSync(file('scribbles.yaml'), good);
+    fs.writeFileSync(file('scribbler.yaml'), good);
     await waitFor(() => project().errors.length === 0);
     assert.equal(vscode.languages.getDiagnostics(manifestUri).length, 0);
   });
@@ -214,10 +214,10 @@ suite('Watching files', () => {
   });
 
   test('the project goes and comes with its manifest', async () => {
-    const good = read(file('scribbles.yaml'));
-    fs.rmSync(file('scribbles.yaml'));
+    const good = read(file('scribbler.yaml'));
+    fs.rmSync(file('scribbler.yaml'));
     await waitFor(() => projectAt(api, dir) === undefined);
-    fs.writeFileSync(file('scribbles.yaml'), good);
+    fs.writeFileSync(file('scribbler.yaml'), good);
     await waitFor(() => projectAt(api, dir) !== undefined);
   });
 });

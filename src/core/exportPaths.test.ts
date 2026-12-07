@@ -59,8 +59,8 @@ describe('outputProblem', () => {
   });
 
   it('refuses the manifest, scribbles and section folders', () => {
-    expect(outputProblem('scribbles.yaml', manifest)).toMatch(
-      /would overwrite scribbles\.yaml/,
+    expect(outputProblem('scribbler.yaml', manifest)).toMatch(
+      /would overwrite scribbler\.yaml/,
     );
     expect(outputProblem('draft/one.md', manifest)).toBe(
       'The export would overwrite the scribble draft/one.md. Choose another output path, such as build/export.md.',

@@ -9,7 +9,7 @@ const TYPING_DELAY_MS = 300;
 
 /**
  * Finds the Scribbler projects in the workspace (one per workspace folder
- * with a `scribbles.yaml`), loads them and reports manifest problems.
+ * with a `scribbler.yaml`), loads them and reports manifest problems.
  */
 export class ProjectManager implements vscode.Disposable {
   private readonly projects = new Map<string, Project>();
@@ -436,7 +436,7 @@ export class ProjectManager implements vscode.Disposable {
       `${MANIFEST_FILE} in ${project.folder.name} has an error${where}: ${(first?.message ?? '').replace(/\.+$/, '')}${more}.${keeps}`,
       [
         {
-          title: 'Open scribbles.yaml',
+          title: 'Open scribbler.yaml',
           run: () => openManifest(project, first?.line),
         },
       ],
@@ -452,7 +452,7 @@ export class ProjectManager implements vscode.Disposable {
   }
 }
 
-/** Opens `scribbles.yaml`, with the cursor on `line` (1-based) if given. */
+/** Opens `scribbler.yaml`, with the cursor on `line` (1-based) if given. */
 export async function openManifest(
   project: Project,
   line?: number,

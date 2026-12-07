@@ -63,7 +63,7 @@ suite('Merge', () => {
   });
 
   test('Merge Scribbles refuses selections it cannot merge', async () => {
-    const manifest = read(file('scribbles.yaml'));
+    const manifest = read(file('scribbler.yaml'));
     await merge(element('calm'));
     assert.equal(
       lastMessage()?.text,
@@ -99,7 +99,7 @@ suite('Merge', () => {
       'scribbler.restoreFromTrash',
       element('char'),
     );
-    assert.equal(read(file('scribbles.yaml')), manifest);
+    assert.equal(read(file('scribbler.yaml')), manifest);
   });
 
   test('Merge Scribbles keeps titles and moves children to the target', async () => {
@@ -124,7 +124,7 @@ suite('Merge', () => {
     assert.equal(read(file('trash', 'ideas.md')), ideas);
     assert.equal(fs.existsSync(file('notes', 'more-ideas.md')), false);
     assert.ok(fs.existsSync(file('draft', 'more-ideas.md')));
-    assert.match(read(file('scribbles.yaml')), /trashedFrom/);
+    assert.match(read(file('scribbler.yaml')), /trashedFrom/);
     assert.equal(lastMessage()?.text, "Merged 1 scribble into 'The Storm'");
     assert.equal(api.prompter.pending(), 0);
   });
@@ -217,7 +217,7 @@ suite('Merge', () => {
     await vscode.commands.executeCommand('workbench.action.closeSidebar');
     await waitFor(() => !api.outlineVisible());
     fs.writeFileSync(file('draft', 'late.md'), '# Late\n');
-    const manifest = file('scribbles.yaml');
+    const manifest = file('scribbler.yaml');
     fs.writeFileSync(
       manifest,
       read(manifest).replace(

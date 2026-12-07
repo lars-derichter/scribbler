@@ -22,7 +22,7 @@ function project(name: string): {
 } {
   const dir = join(FIXTURES, name);
   const parsed = parseManifest(
-    readFileSync(join(dir, 'scribbles.yaml'), 'utf8'),
+    readFileSync(join(dir, 'scribbler.yaml'), 'utf8'),
   );
   if (!parsed.ok) {
     throw new Error(parsed.errors.map((error) => error.message).join('\n'));

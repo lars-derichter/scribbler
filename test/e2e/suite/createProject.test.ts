@@ -32,7 +32,7 @@ suite('Create project', () => {
   test('cancelling the title writes nothing', async () => {
     api.prompter.queue(undefined);
     await vscode.commands.executeCommand('scribbler.createProject');
-    assert.equal(fs.existsSync(path.join(dir, 'scribbles.yaml')), false);
+    assert.equal(fs.existsSync(path.join(dir, 'scribbler.yaml')), false);
     assert.equal(projectAt(api, dir), undefined);
   });
 
@@ -40,7 +40,7 @@ suite('Create project', () => {
     api.prompter.queue('My Novel');
     await vscode.commands.executeCommand('scribbler.createProject');
 
-    const manifest = read(path.join(dir, 'scribbles.yaml'));
+    const manifest = read(path.join(dir, 'scribbler.yaml'));
     assert.match(manifest, /^title: My Novel$/m);
     for (const folder of ['draft', 'notes', 'trash']) {
       assert.ok(fs.statSync(path.join(dir, folder)).isDirectory(), folder);

@@ -1,9 +1,9 @@
 # Project file and settings reference
 
 A Scribbles project keeps its outline and its project-wide options in one file,
-`scribbles.yaml`, at the root of the project folder. Scribbles writes and
+`scribbler.yaml`, at the root of the project folder. Scribbles writes and
 updates it for you, so you rarely need to open it. When you do (**Scribbles:
-Open Project File (scribbles.yaml)**, or the `…` menu of the Scribbles outline),
+Open Project File (scribbler.yaml)**, or the `…` menu of the Scribbles outline),
 this page says what each key means. Editor-wide options are VS Code settings;
 they are at the end of this page.
 

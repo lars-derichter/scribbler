@@ -228,7 +228,7 @@ suite('Scrivenings', () => {
       assert.deepEqual(markers(), ['ch02']);
 
       await vscode.window.showTextDocument(
-        vscode.Uri.file(file('scribbles.yaml')),
+        vscode.Uri.file(file('scribbler.yaml')),
       );
       uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
         'scribbler.openScrivenings',
@@ -277,7 +277,7 @@ suite('Scrivenings', () => {
       const key = path.join('draft', name);
       assert.deepEqual(after[key], before[key], `${name} changed`);
     }
-    assert.deepEqual(after['scribbles.yaml'], before['scribbles.yaml']);
+    assert.deepEqual(after['scribbler.yaml'], before['scribbler.yaml']);
     // Saved twice in a row: the second save starts from the first one.
     await replace(editor, 'hard', 'harder');
     assert.ok(await editor.document.save());
@@ -567,7 +567,7 @@ suite('Scrivenings', () => {
     await api.idle();
     await waitFor(() => fs.existsSync(file('draft', 'the-gale.md')));
     assert.ok(!fs.existsSync(file('draft', 'the-storm.md')));
-    assert.match(read(file('scribbles.yaml')), /file: the-gale\.md/);
+    assert.match(read(file('scribbler.yaml')), /file: the-gale\.md/);
     assert.match(read(file('draft', 'the-gale.md')), /^# The Gale\n/);
 
     const config = vscode.workspace.getConfiguration('scribbler');
@@ -849,7 +849,7 @@ suite('Scrivenings', () => {
     await api.idle();
     await waitFor(() => fs.existsSync(file('draft', 'the-port.md')));
     assert.ok(!fs.existsSync(file('draft', 'the-harbour.md')));
-    assert.match(read(file('scribbles.yaml')), /file: the-port\.md/);
+    assert.match(read(file('scribbler.yaml')), /file: the-port\.md/);
   });
 
   test('a save that moves a marker says which text moved where', async () => {

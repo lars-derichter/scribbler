@@ -195,7 +195,7 @@ suite('Export', () => {
     assert.equal(api.prompter.pending(), 0);
     await api.idle();
     assert.match(
-      read(file('scribbles.yaml')),
+      read(file('scribbler.yaml')),
       /\n {2}- \{ name: Two scenes, select: \[ch2, sc2\], output: out\/selection\.md \}\n/,
     );
     const formats = lastPick();
@@ -216,7 +216,7 @@ suite('Export', () => {
     assert.equal(api.prompter.pending(), 0);
     await api.idle();
     assert.match(
-      read(file('scribbles.yaml')),
+      read(file('scribbler.yaml')),
       /name: Two scenes \(Word\)[\s\S]*pandoc: \{ args: \[-o, out\/selection\.docx\] \}/,
     );
     await exportWith(undefined);
@@ -290,7 +290,7 @@ suite('Export', () => {
     const editor = vscode.window.activeTextEditor;
     assert.equal(
       editor?.document.uri.fsPath,
-      vscode.Uri.file(file('scribbles.yaml')).fsPath,
+      vscode.Uri.file(file('scribbler.yaml')).fsPath,
     );
     assert.ok(
       editor?.document
@@ -332,13 +332,13 @@ suite('Export', () => {
     });
 
     test("pandoc's -o may not overwrite the manifest", async () => {
-      const manifest = read(file('scribbles.yaml'));
+      const manifest = read(file('scribbler.yaml'));
       await exportWith('preset:Pandoc over the manifest');
       assert.match(
         lastMessage()?.text ?? '',
-        /^Pandoc's output: The export would overwrite scribbles\.yaml/,
+        /^Pandoc's output: The export would overwrite scribbler\.yaml/,
       );
-      assert.equal(read(file('scribbles.yaml')), manifest);
+      assert.equal(read(file('scribbler.yaml')), manifest);
       assert.equal(fs.existsSync(file('build', 'over.md')), false);
     });
 

@@ -28,7 +28,7 @@ export interface AutosaveInput {
  */
 export function autosavePause(input: AutosaveInput): string | undefined {
   if (!input.settings.autosave) {
-    return 'Autosave is off for this project (git: autosave in scribbles.yaml).';
+    return 'Autosave is off for this project (git: autosave in scribbler.yaml).';
   }
   if (!input.ready) {
     return 'Autosave is waiting for the project to have a history.';

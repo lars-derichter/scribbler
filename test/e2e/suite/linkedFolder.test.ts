@@ -94,7 +94,7 @@ suite('A section folder linked out of the project', () => {
     api.prompter.queue('More');
     await run('newScribble', element('notes'));
     refused();
-    assert.doesNotMatch(read(file('scribbles.yaml')), /more\.md/);
+    assert.doesNotMatch(read(file('scribbler.yaml')), /more\.md/);
   });
 
   test('Move to Trash is refused', async () => {

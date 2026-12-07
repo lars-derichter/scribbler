@@ -36,7 +36,7 @@ export, without saving them.
 
 The output file is generated: an export overwrites the previous one. It can't go
 into a section folder (it would show up there as an unlisted scribble), and it
-never overwrites a scribble or `scribbles.yaml`.
+never overwrites a scribble or `scribbler.yaml`.
 
 ## What goes in
 
@@ -131,7 +131,7 @@ The rules in full:
 
 ## The YAML header
 
-When `scribbles.yaml` has `metadata`, the export starts with a pandoc YAML
+When `scribbler.yaml` has `metadata`, the export starts with a pandoc YAML
 metadata block:
 
 ```yaml
@@ -156,7 +156,7 @@ values for the document's title page, language and properties; see
 
 ## Presets
 
-Presets live under `exports` in `scribbles.yaml`. **Scribbles: Edit Export
+Presets live under `exports` in `scribbler.yaml`. **Scribbles: Edit Export
 Presets** opens the file there. A preset with every option:
 
 ```yaml
@@ -174,7 +174,7 @@ exports:
 ```
 
 Only `name`, `select` and `output` are required. The ids in `select` are the
-`id`s in the outline part of `scribbles.yaml`; a preset you made with **Save as
+`id`s in the outline part of `scribbler.yaml`; a preset you made with **Save as
 Preset…** has them filled in. The output must be a markdown file (`.md` or
 `.markdown`) inside the project folder, and no folder on the way may start with
 a dot; see [Trust](#trust).
@@ -204,7 +204,7 @@ to stop pandoc. The full command line and pandoc's messages go to the
 Pandoc's `-o` or `--output` follows the rules of a preset's output, except that
 any file type is fine: inside the project folder, not under a folder whose name
 starts with a dot, not through a link out of the project, not over a scribble or
-`scribbles.yaml`, not into a section folder. Scribbles refuses the export before
+`scribbler.yaml`, not into a section folder. Scribbles refuses the export before
 writing anything otherwise.
 
 Pandoc looks for images relative to its working directory, so Scribbles adds
@@ -249,14 +249,14 @@ at every level 1 heading, in Word, PDF and EPUB alike.
 A preset can run pandoc with any arguments, and pandoc filters (`--filter`,
 `--lua-filter`) run code. Running the export preset of a project you got from
 someone else is like running its build script. Scribbles therefore runs pandoc
-steps only from presets in the project's own `scribbles.yaml`, and only in a
+steps only from presets in the project's own `scribbler.yaml`, and only in a
 workspace you trust (VS Code's
 [Workspace Trust](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)).
 What a preset can do without trust is limited to writing its markdown file, and
 only where an export belongs: a `.md` or `.markdown` file inside the project
 folder, not in a folder or file whose name starts with a dot (`.git`,
 `.vscode`), not through a link that leads out of the project, and never over a
-scribble or `scribbles.yaml`. Scribbles checks this for every preset, trusted or
+scribble or `scribbler.yaml`. Scribbles checks this for every preset, trusted or
 not. In restricted mode the export writes that file, says that the pandoc step
 did not run, and offers to manage workspace trust; `scribbler.pandoc.path` from
 the workspace's settings is ignored there too.

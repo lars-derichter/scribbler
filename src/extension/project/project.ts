@@ -22,7 +22,7 @@ import { countWords } from '../../core/wordcount';
 import { projectWords, wordTotals } from '../../core/words';
 import { listFiles, readText } from '../fsUtil';
 
-export const MANIFEST_FILE = 'scribbles.yaml';
+export const MANIFEST_FILE = 'scribbler.yaml';
 
 /** What the extension knows about one scribble's file. */
 export interface ScribbleFile {
@@ -58,7 +58,7 @@ export function unsavedText(uri: vscode.Uri): string | undefined {
 export type ManifestState = 'unchanged' | 'loaded' | 'error';
 
 /**
- * One Scribbler project: a workspace folder with a `scribbles.yaml`. Holds
+ * One Scribbler project: a workspace folder with a `scribbler.yaml`. Holds
  * the last valid manifest and what was read from each scribble's file.
  */
 export class Project implements vscode.Disposable {
@@ -174,7 +174,7 @@ export class Project implements vscode.Disposable {
     return result;
   }
 
-  /** Reads `scribbles.yaml`. A broken manifest keeps the last valid one. */
+  /** Reads `scribbler.yaml`. A broken manifest keeps the last valid one. */
   async reloadManifest(): Promise<ManifestState> {
     let text: string;
     try {

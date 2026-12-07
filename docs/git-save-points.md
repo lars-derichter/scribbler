@@ -97,7 +97,7 @@ Enter to leave the description out). Scribbles saves your open editors first, so
 the save point holds exactly what you see.
 
 If a `.gitignore` file tells git to ignore one of the project's scribbles or
-`scribbles.yaml`, a save point would quietly leave it out. Scribbles makes no
+`scribbler.yaml`, a save point would quietly leave it out. Scribbles makes no
 save point (and no autosave) then, and names the file, so you can change the
 `.gitignore` first.
 
@@ -126,7 +126,7 @@ In a project inside a repository that Scribbles did not start, autosave waits
 until you make your first save point there, so Scribbles never adds history to a
 repository you didn't ask it to.
 
-Change the timer in `scribbles.yaml`:
+Change the timer in `scribbler.yaml`:
 
 ```yaml
 git:
@@ -222,7 +222,7 @@ repository on the server, connect the project to it on the first computer
 (`git remote add origin <address>`, then `git push -u origin HEAD`) and copy it
 to the second with `git clone <address>`.
 
-After that, Scribbles can keep the two in step. In `scribbles.yaml`:
+After that, Scribbles can keep the two in step. In `scribbler.yaml`:
 
 ```yaml
 git:
@@ -301,7 +301,7 @@ wrote yourself with the trailer is never replaced.
 | Autosave                       | a commit of the project folder only, when it changed                                                                         |
 | Create Save Point…             | a commit; the run of unpushed autosaves right below it, if any, is replaced by it (one `update-ref`, no rebase)              |
 | Restore Project / Go Back      | an autosave of the current state, then a commit whose project tree is the old one; files updated with `read-tree -m -u`      |
-| Show Earlier Versions…         | `git show <commit>:<file>`, found through the scribble's id in each commit's `scribbles.yaml`                                |
+| Show Earlier Versions…         | `git show <commit>:<file>`, found through the scribble's id in each commit's `scribbler.yaml`                                |
 | Click a save point             | `git diff <previous> <commit> -- <project>`                                                                                  |
 | Send (pushOnSavePoint)         | `git push <remote> HEAD:<upstream>`, never forced                                                                            |
 | Get Latest Changes, pullOnOpen | `git fetch <remote>`, then `git merge --ff-only` when this branch is behind and the incoming changes stay inside the project |

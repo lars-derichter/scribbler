@@ -117,7 +117,7 @@ suite('Save points: restore and undo', () => {
     await restore(sha("Restored 'Start'"), true);
     assert.equal(fs.existsSync(file('draft', 'harbour.md')), false);
     const opening = read(file('draft', 'opening.md'));
-    const manifest = read(file('scribbles.yaml'));
+    const manifest = read(file('scribbler.yaml'));
 
     await vscode.commands.executeCommand(
       'scribbler.undoSplitOrMerge',
@@ -128,7 +128,7 @@ suite('Save points: restore and undo', () => {
       /^Cannot undo the split of .* changed since/,
     );
     assert.equal(read(file('draft', 'opening.md')), opening);
-    assert.equal(read(file('scribbles.yaml')), manifest);
+    assert.equal(read(file('scribbler.yaml')), manifest);
     assert.equal(fs.existsSync(file('draft', 'harbour.md')), false);
   });
 

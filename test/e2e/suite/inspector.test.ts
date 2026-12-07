@@ -92,7 +92,7 @@ suite('Inspector', () => {
     api.prompter.queue('POV Cleo', 'charts.green');
     await post({ type: 'newLabel' });
     assert.equal(api.prompter.pending(), 0);
-    assert.match(read(file('scribbles.yaml')), /POV Cleo/);
+    assert.match(read(file('scribbler.yaml')), /POV Cleo/);
     const cleo = state().label?.value ?? '';
     assert.ok(!['', 'none', 'anna', 'ben', '$new'].includes(cleo));
     assert.match(scene(1), new RegExp(`label: ${cleo}`));
@@ -192,7 +192,7 @@ suite('Inspector', () => {
       value: 1000,
     });
     assert.match(
-      read(file('scribbles.yaml')),
+      read(file('scribbler.yaml')),
       /^targets: \{ project: 1000 \}$/m,
     );
     assert.equal(state().projectTarget, 1000);
@@ -296,7 +296,7 @@ suite('Inspector', () => {
     await api.select(dir, 'sc3');
     await showing('sc3');
     // A new id: sc3 is gone, its file listed as sc9.
-    const manifest = file('scribbles.yaml');
+    const manifest = file('scribbler.yaml');
     const text = read(manifest);
     assert.match(text, /id: sc3,/);
     fs.writeFileSync(manifest, text.replace('id: sc3,', 'id: sc9,'));

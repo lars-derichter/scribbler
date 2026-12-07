@@ -129,7 +129,7 @@ suite('Metadata in the outline', () => {
     const add = actions.find((action) => action.title.startsWith('Add'));
     await runAction(add);
     assert.match(
-      read(file('scribbles.yaml')),
+      read(file('scribbler.yaml')),
       /- \{ id: wip, label: wip, icon: circle-outline \}/,
     );
     await api.idle();

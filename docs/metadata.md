@@ -69,7 +69,7 @@ in the Inspector right away.
 
 Status, label and include in export **cascade**: a scribble without its own
 value takes its parent's, then its section's defaults, then the project's
-defaults (`defaults` in `scribbles.yaml`). So setting a chapter to Draft makes
+defaults (`defaults` in `scribbler.yaml`). So setting a chapter to Draft makes
 all its scenes Draft, until you give a scene a status of its own.
 
 The pickers start with **Inherit**, which shows what the scribble would get
@@ -81,7 +81,7 @@ scribble's own value.
 **Set Status…** offers the project's statuses with their icons. The status is
 the scribble's icon in the outline. A new project has To do, Draft, Revised and
 Final; edit the list with **Scribbles: Edit Statuses and Labels**, which opens
-`scribbles.yaml` at the `statuses:` key. Each status has an `id`, a `label` and
+`scribbler.yaml` at the `statuses:` key. Each status has an `id`, a `label` and
 an `icon` from the
 [codicon set](https://microsoft.github.io/vscode-codicons/dist/codicon.html).
 
@@ -134,7 +134,7 @@ refused rather than read as 25. With a target, the outline shows the progress
 
 For the whole project, set a **project target** (all sections except the Trash)
 and a **session target** (words to add per day) in the Inspector's project
-overview, or in `scribbles.yaml`:
+overview, or in `scribbler.yaml`:
 
 ```yaml
 targets: { project: 80000, session: 500 }
@@ -157,7 +157,7 @@ Turn the status bar item off with the setting `scribbler.statusBar.enabled`.
 
 ## Statuses or labels the project does not know
 
-When the front matter names a status or label that is not in `scribbles.yaml`,
+When the front matter names a status or label that is not in `scribbler.yaml`,
 for example after a typo, Scribbles ignores it and shows the inherited value.
 The tooltip and the Problems panel warn about it. Put the cursor on the line and
 press Cmd+. (Ctrl+. on Windows and Linux) to add it to the project or remove it

@@ -122,7 +122,7 @@ async function sendSavePoints(
       });
       if (!approved) {
         showInfo(
-          `The save point stays on this computer. To stop sending save points, set pushOnSavePoint to false in scribbles.yaml.`,
+          `The save point stays on this computer. To stop sending save points, set pushOnSavePoint to false in scribbler.yaml.`,
         );
         return;
       }

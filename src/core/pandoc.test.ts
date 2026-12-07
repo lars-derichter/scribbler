@@ -127,8 +127,8 @@ describe('pandocOutputProblem', () => {
   });
 
   it('refuses outputs a preset could not write either', () => {
-    expect(pandocOutputProblem(['-o', 'scribbles.yaml'], manifest)).toMatch(
-      /^Pandoc's output: The export would overwrite scribbles\.yaml/,
+    expect(pandocOutputProblem(['-o', 'scribbler.yaml'], manifest)).toMatch(
+      /^Pandoc's output: The export would overwrite scribbler\.yaml/,
     );
     expect(pandocOutputProblem(['--output=draft/a.md'], manifest)).toMatch(
       /overwrite the scribble draft\/a\.md/,

@@ -20,7 +20,7 @@ suite('Smoke', () => {
     assert.equal(path.basename(folder.uri.fsPath), 'basic');
   });
 
-  test('activates because the workspace contains scribbles.yaml', async () => {
+  test('activates because the workspace contains scribbler.yaml', async () => {
     const extension = getExtension();
     await waitFor(() => extension.isActive, 10_000);
   });

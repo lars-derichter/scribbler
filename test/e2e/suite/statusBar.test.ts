@@ -86,7 +86,7 @@ suite('Status bar word count', () => {
 
   test('is hidden for other editors and when turned off', async () => {
     await vscode.window.showTextDocument(
-      vscode.Uri.file(file('scribbles.yaml')),
+      vscode.Uri.file(file('scribbler.yaml')),
     );
     await waitFor(() => !bar().visible);
 

@@ -299,7 +299,7 @@ suite('Metadata commands', () => {
   test('a byte order mark stays', async () => {
     const path1 = file('draft', 'scene-1.md');
     fs.writeFileSync(path1, '\uFEFF---\nstatus: draft\n---\n\n# Scene 1\n');
-    const manifest = file('scribbles.yaml');
+    const manifest = file('scribbler.yaml');
     fs.writeFileSync(manifest, `\uFEFF${read(manifest)}`);
     await api.idle();
 
@@ -327,7 +327,7 @@ suite('Metadata commands', () => {
       'charts.orange',
     );
     assert.match(
-      read(file('scribbles.yaml')),
+      read(file('scribbler.yaml')),
       /- \{ id: pov-carl, label: POV Carl, color: charts\.green \}/,
     );
   });
@@ -335,7 +335,7 @@ suite('Metadata commands', () => {
   test('Set Label can create the label it sets', async () => {
     api.prompter.queue('$new', 'Dana', 'charts.purple');
     await runOn('setLabel', 'sc3');
-    assert.match(read(file('scribbles.yaml')), /id: dana, label: Dana/);
+    assert.match(read(file('scribbler.yaml')), /id: dana, label: Dana/);
     assert.match(scene(3), /label: dana/);
     assert.equal((await node('sc3')).iconColor, 'disabledForeground');
   });
@@ -343,7 +343,7 @@ suite('Metadata commands', () => {
   test('a label with the id new is a label, not New Label…', async () => {
     api.prompter.queue('New', 'charts.yellow');
     await run('newLabel', element('sc3'));
-    assert.match(read(file('scribbles.yaml')), /id: new, label: New/);
+    assert.match(read(file('scribbler.yaml')), /id: new, label: New/);
     api.prompter.queue('new');
     await runOn('setLabel', 'sc3');
     assert.match(scene(3), /^label: new$/m);
@@ -354,7 +354,7 @@ suite('Metadata commands', () => {
     await waitFor(
       () =>
         vscode.window.activeTextEditor?.document.uri.fsPath ===
-        file('scribbles.yaml'),
+        file('scribbler.yaml'),
     );
     assert.equal(vscode.window.activeTextEditor?.selection.active.line, 5);
     await closeAllEditors();

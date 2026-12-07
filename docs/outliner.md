@@ -31,8 +31,8 @@ where the two could be confused.
   front matter, is ignored: the scribble shows the inherited value instead. The
   tooltip and the Problems panel warn about it, and the quick fix (Cmd+. or
   Ctrl+. on the line) adds it to the project or removes it from the file.
-- **Errors in `scribbles.yaml`** appear as the first item of the outline. Click
-  it to open `scribbles.yaml` at the problem. Until you fix it, the outline
+- **Errors in `scribbler.yaml`** appear as the first item of the outline. Click
+  it to open `scribbler.yaml` at the problem. Until you fix it, the outline
   shows the last valid version.
 
 In a multi-root workspace with more than one project, each project gets its own
@@ -113,7 +113,7 @@ cut scenes or anything else:
 - **Rename Section…** (or F2 on a section) changes the title shown in the
   outline. The folder keeps its name, so links between files, git history and
   anything else that points into the folder keep working. Rename the folder by
-  hand in `scribbles.yaml` and on disk if you need to.
+  hand in `scribbler.yaml` and on disk if you need to.
 - **Move Section Up / Down** (or Alt+Up and Alt+Down on a section) changes the
   order of the sections.
 - **Delete Section** removes an empty section from the outline, and its folder
@@ -145,7 +145,7 @@ Scribbles does not rename on those saves, so a half-typed title never becomes a
 file name. The rename happens on the next save you make yourself, or when
 auto-save saves because the editor or the window loses focus.
 
-When the rename cannot happen yet, for example because `scribbles.yaml` has
+When the rename cannot happen yet, for example because `scribbler.yaml` has
 errors or unsaved changes, Scribbles says so once and tries again on the next
 save.
 
@@ -170,7 +170,7 @@ In the Trash:
 
 ## Files changed outside Scribbles
 
-Scribbles watches the project folder. When you edit `scribbles.yaml` by hand,
+Scribbles watches the project folder. When you edit `scribbler.yaml` by hand,
 rename or delete files in the Explorer, or pull changes with git, the outline
 updates by itself.
 

@@ -119,7 +119,7 @@ suite('Open scribbles', () => {
 
   test('Reveal in Outline explains files outside the outline', async () => {
     const before = api.messages.length;
-    const manifest = vscode.Uri.file(path.join(dir, 'scribbles.yaml'));
+    const manifest = vscode.Uri.file(path.join(dir, 'scribbler.yaml'));
     await vscode.commands.executeCommand('scribbler.revealInOutline', manifest);
     assert.match(api.messages[before]?.text ?? '', /not a scribble/);
   });
