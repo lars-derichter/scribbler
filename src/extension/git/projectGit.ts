@@ -6,7 +6,11 @@ import {
   type RepoLocation,
 } from '../../core/git/project';
 import { GitRefusal } from '../../core/git/runner';
-import { autosaveIntervalMs, autosavePause } from '../../core/git/status';
+import {
+  autosaveIntervalMs,
+  autosavePause,
+  keepCopyPause,
+} from '../../core/git/status';
 import { DEFAULT_GIT_SETTINGS, type GitSettings } from '../../core/manifest';
 import { MANIFEST_FILE, type Project } from '../project/project';
 
@@ -238,6 +242,19 @@ export class ProjectGit implements vscode.Disposable {
       input.blocked = state.blocked.reason;
     }
     return autosavePause(input);
+  }
+
+  /**
+   * Why no copy can be kept in the history before a permanent delete now,
+   * or undefined when one can: the autosave rules without its setting.
+   */
+  keepCopyPause(): string | undefined {
+    const { state } = this;
+    return keepCopyPause({
+      ready: state.kind === 'ready',
+      hasSavePoint: state.history?.lastSavePoint !== undefined,
+      ...(state.blocked ? { blocked: state.blocked.reason } : {}),
+    });
   }
 
   /**

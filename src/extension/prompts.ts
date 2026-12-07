@@ -245,7 +245,8 @@ export class QueuedPrompter implements Prompter {
     detail: string;
   }): Promise<boolean> {
     this.details.push(options.detail);
-    return Promise.resolve(this.next(options.message) === true);
+    // A queued function may be async: to change things while it is open.
+    return (await this.next(options.message)) === true;
   }
 
   async pickFolder(

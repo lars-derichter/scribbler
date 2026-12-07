@@ -138,6 +138,10 @@ git:
   intervalMinutes: 10 # from 1 minute to 1440 (a day)
 ```
 
+With `autosave: false`, Scribbler still keeps the project in the history before
+a [permanent delete](outliner.md#recover-deleted-scribbles): that copy is not an
+autosave.
+
 ## See what changed
 
 The Save Points view lists the project's history, newest first. Each save point

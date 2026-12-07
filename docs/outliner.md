@@ -160,13 +160,21 @@ In the Trash:
 - **Delete Permanently** (or the Delete key, or Cmd+Backspace on macOS) deletes
   the selected scribbles and their files, after a confirmation. Without save
   points Scribbler keeps no copy. With [save points](git-save-points.md) turned
-  on, Scribbler first keeps the project as it is in the history, as an entry
-  called `Before deleting '<title>'` (or `Before deleting 3 scribbles`), so the
-  history holds the text up to the last saved word. No later save point replaces
-  that entry. To get the text back, right-click the entry in the Save Points
-  view and choose **Compare with Current**, which shows the deleted file next to
-  now so you can copy from it, or **Restore Project to This Save Point**, which
-  brings back the whole project as it was right before the delete.
+  on, once you confirm, Scribbler first keeps the project as it is in the
+  history, as an entry called `Before deleting '<title>'` (or
+  `Before deleting 3 scribbles`), so the history holds the text up to the last
+  saved word. No later save point replaces that entry. To get the text back,
+  right-click the entry in the Save Points view and choose **Compare with
+  Current**, which shows the deleted file next to now so you can copy from it,
+  or **Restore Project to This Save Point**, which brings back the whole project
+  as it was right before the delete. The copy is kept even with
+  `autosave: false`, because it is not an autosave. It follows the other rules
+  of autosave, though: in a project without save points, before the first save
+  point in a repository Scribbler did not start, or while git cannot write,
+  Scribbler keeps no copy, and the confirmation says so.
+- Cancel changes nothing, not even the history. When the Trash changes while the
+  confirmation is open (you restore one of the scribbles, say), Scribbler
+  deletes nothing and says so: look at the Trash and delete again.
 - **Empty Trash** (the button on the Trash section) deletes everything in the
   Trash, after a confirmation.
 

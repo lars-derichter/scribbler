@@ -30,6 +30,7 @@ import {
 import { openFile } from '../editors';
 import { assertInsideProject, assertSafeToSave } from '../fsUtil';
 import { saveAction, showStatus, showWarning, UserError } from '../notify';
+import { keepCopyPause } from '../../core/git/status';
 import type {
   OutlineElement,
   ScribbleElement,
@@ -728,40 +729,11 @@ function deletedWhat(titles: readonly string[]): string {
   return quoted.length > 0 ? `${quoted.join(', ')} and ${last}` : last;
 }
 
-/**
- * With save points on, commits the project's files as they are now as a
- * `Before deleting <what>` entry, so a permanent delete loses nothing the
- * history doesn't hold. False when save points are off or the commit could
- * not be made.
- */
-async function keepInHistory(
-  services: Services,
-  project: Project,
-  what: string,
-): Promise<boolean> {
-  const git = services.git.get(project);
-  if (git?.state.kind !== 'ready') {
-    return false;
-  }
-  try {
-    await git.write((core) => core.keepInHistory(what));
-    return true;
-  } catch (error) {
-    services.log.warn(
-      `Could not keep the project in the history before deleting: ${error instanceof Error ? error.message : String(error)}`,
-    );
-    return false;
-  }
-}
-
-/** Deletes trashed scribbles and their files, after a modal confirmation. */
-async function deleteNodes(
-  services: Services,
-  project: Project,
+/** The scribbles (with their children) that deleting `ids` removes. */
+function deletedFiles(
+  sections: readonly Section[],
   ids: readonly string[],
-): Promise<void> {
-  const manifest = project.manifest as Manifest;
-  const { removed } = removeNodes(manifest.sections, ids);
+): { id: string; file: string }[] {
   const files: { id: string; file: string }[] = [];
   const collect = (nodes: readonly ScribbleNode[]) => {
     for (const node of nodes) {
@@ -769,8 +741,15 @@ async function deleteNodes(
       collect(node.children ?? []);
     }
   };
-  collect(removed);
+  collect(removeNodes(sections, ids).removed);
+  return files;
+}
 
+/** Refuses when an editor has unsaved changes to one of `files`. */
+function refuseUnsaved(
+  project: Project,
+  files: readonly { id: string }[],
+): void {
   const dirty = files
     .map(({ id }) => project.scribbles.get(id))
     .filter((scribble) =>
@@ -790,20 +769,40 @@ async function deleteNodes(
       ],
     );
   }
+}
 
-  // With save points on, the history gets the files as they are now, so
-  // the text written since the last autosave is not lost with them.
+/**
+ * Deletes trashed scribbles and their files, after a modal confirmation.
+ * With save points on (and allowed to write, as for autosave), the history
+ * first gets the project as it is in a `Before deleting <what>` entry, so
+ * the text written since the last autosave is not lost with the files.
+ * Nothing is written before the writer confirms; afterwards the targets
+ * are checked again, and the copy and the delete happen in one step.
+ */
+async function deleteNodes(
+  services: Services,
+  project: Project,
+  ids: readonly string[],
+): Promise<void> {
+  const manifest = project.manifest as Manifest;
+  const files = deletedFiles(manifest.sections, ids);
+  refuseUnsaved(project, files);
+
+  const git = services.git.get(project);
+  await git?.refresh();
+  const noCopy = git
+    ? git.keepCopyPause()
+    : keepCopyPause({ ready: false, hasSavePoint: false });
   const what = deletedWhat(
     files.map(({ id }) => project.scribbles.get(id)?.title ?? id),
   );
-  const kept = await keepInHistory(services, project, what);
   const one = files.length === 1;
   const confirmed = await services.prompter.confirm({
     message: `Delete ${plural(files.length)} permanently?`,
     detail: `This deletes ${one ? 'its file' : 'their files'} from disk. ${
-      kept
-        ? `${one ? 'Its' : 'Their'} text stays in the history as 'Before deleting ${what}': to get ${one ? 'it' : 'them'} back, compare that entry with now or restore it in the Save Points view.`
-        : 'You cannot undo this.'
+      noCopy === undefined
+        ? `Scribbler first keeps ${one ? 'its' : 'their'} text in the history as 'Before deleting ${what}': to get ${one ? 'it' : 'them'} back, compare that entry with now or restore it in the Save Points view.`
+        : `${noCopy}, so Scribbler keeps no copy. You cannot undo this.`
     }`,
     action: 'Delete Permanently',
   });
@@ -811,28 +810,57 @@ async function deleteNodes(
     return;
   }
 
-  await project.run(() =>
-    applyEdit(services.manager, project, (state) => {
-      const result = removeNodes(state.manifest.sections, ids);
-      if (result.removed.length === 0) {
-        return undefined;
-      }
-      const trash = trashSection(state.manifest.sections);
-      const deletes: vscode.Uri[] = [];
-      const visit = (nodes: readonly ScribbleNode[]) => {
-        for (const node of nodes) {
-          if (trash && state.files(trash.id).has(node.file)) {
-            deletes.push(project.fileUri(trash, node.file));
-          }
-          visit(node.children ?? []);
+  const same = (a: readonly { id: string; file: string }[]) =>
+    JSON.stringify(a) === JSON.stringify(files);
+  try {
+    await project.run(() =>
+      applyEdit(services.manager, project, async (state) => {
+        const { sections } = state.manifest;
+        const stillTrashed = ids.every((id) =>
+          isTrash(sections, findNode(sections, id)?.sectionId ?? ''),
+        );
+        if (!stillTrashed || !same(deletedFiles(sections, ids))) {
+          throw new UserError(
+            'The Trash changed while Scribbler was asking, so it deleted nothing. Look at the Trash, then delete again.',
+          );
         }
-      };
-      visit(result.removed);
-      return {
-        manifest: { ...state.manifest, sections: result.sections },
-        deletes,
-      };
-    }),
-  );
+        refuseUnsaved(project, files);
+        if (git && noCopy === undefined) {
+          try {
+            // Not git.write: that queues on project.run, which runs this.
+            await git.core.keepInHistory(what);
+          } catch (error) {
+            services.log.warn(
+              `Could not keep the project in the history before deleting: ${error instanceof Error ? error.message : String(error)}`,
+            );
+            throw new UserError(
+              'Scribbler could not keep a copy in the history, so it deleted nothing. See the output for details.',
+              [{ title: 'Show Output', run: () => services.log.show() }],
+            );
+          }
+        }
+        const result = removeNodes(sections, ids);
+        const trash = trashSection(sections);
+        const deletes: vscode.Uri[] = [];
+        const visit = (nodes: readonly ScribbleNode[]) => {
+          for (const node of nodes) {
+            if (trash && state.files(trash.id).has(node.file)) {
+              deletes.push(project.fileUri(trash, node.file));
+            }
+            visit(node.children ?? []);
+          }
+        };
+        visit(result.removed);
+        return {
+          manifest: { ...state.manifest, sections: result.sections },
+          deletes,
+        };
+      }),
+    );
+  } finally {
+    if (git && noCopy === undefined) {
+      await git.refresh();
+    }
+  }
   showStatus(`Deleted ${plural(files.length)}`);
 }

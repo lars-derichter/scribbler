@@ -317,7 +317,7 @@ suite('Scribble commands', () => {
     ); // No save points in this project: nothing keeps the file.
     assert.equal(
       api.prompter.details.at(-1),
-      'This deletes its file from disk. You cannot undo this.',
+      'This deletes its file from disk. Save points are off for this project, so Scribbler keeps no copy. You cannot undo this.',
     );
   });
 

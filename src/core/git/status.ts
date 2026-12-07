@@ -50,6 +50,27 @@ export function autosavePause(input: AutosaveInput): string | undefined {
   }
 }
 
+/**
+ * Why Scribbler keeps no copy in the history before a permanent delete, as
+ * the start of a sentence, or undefined when it does. The rules of
+ * autosave, except its setting (the copy is no autosave): a project inside
+ * someone's existing repository gets no commit before its first save point.
+ */
+export function keepCopyPause(
+  input: Omit<AutosaveInput, 'settings'>,
+): string | undefined {
+  if (!input.ready) {
+    return 'Save points are off for this project';
+  }
+  if (!input.hasSavePoint) {
+    return 'This project has no save point yet';
+  }
+  if (input.blocked) {
+    return 'Scribbler cannot write to the history right now';
+  }
+  return undefined;
+}
+
 /** How often autosave runs: `every 10 min`, `every minute`, `every 30 s`. */
 export function intervalText(minutes: number): string {
   if (minutes < 1) {

@@ -35,11 +35,12 @@ entries.
 
 `git` holds the save point settings (`src/core/git/`, docs/git-save-points.md):
 `autosave` (default `true`; the timer commits only after the project's first
-save point), `intervalMinutes` (a number of minutes from 1 to 1440, default
-`10`), `pushOnSavePoint` (send each save point to the branch's upstream; never
-forced; the timer never sends) and `pullOnOpen` (fetch and fast-forward when the
-project opens), both `false`. Missing keys get their default; a wrong type is an
-error. `createManifest` writes all four.
+save point; it does not govern the `Before deleting` copy of a permanent
+delete), `intervalMinutes` (a number of minutes from 1 to 1440, default `10`),
+`pushOnSavePoint` (send each save point to the branch's upstream; never forced;
+the timer never sends) and `pullOnOpen` (fetch and fast-forward when the project
+opens), both `false`. Missing keys get their default; a wrong type is an error.
+`createManifest` writes all four.
 
 Unknown top-level keys are kept (`Manifest.extra`) and written back untouched,
 so a manifest from a newer minor version survives a round trip.

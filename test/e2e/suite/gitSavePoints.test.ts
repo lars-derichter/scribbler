@@ -8,6 +8,7 @@ import {
   copyFixture,
   getApi,
   git,
+  projectAt,
   removeFolder,
   type TestApi,
 } from '../helpers';
@@ -137,6 +138,51 @@ suite('Save points: a permanent delete', () => {
     await removeFolder(dir);
   });
 
+  test('Cancel leaves the history and the Trash as they were', async () => {
+    await vscode.commands.executeCommand(
+      'scribbler.moveToTrash',
+      api.element(dir, 'calm'),
+    );
+    await api.idle();
+    fs.writeFileSync(file('trash', 'calm.md'), '# Calm\n\nNot committed.\n');
+    await api.idle();
+    const head = git(dir, 'rev-parse', 'HEAD');
+    api.prompter.queue(false);
+    await vscode.commands.executeCommand(
+      'scribbler.deletePermanently',
+      api.element(dir, 'calm'),
+    );
+    assert.equal(api.prompter.pending(), 0);
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
+    assert.ok(fs.existsSync(file('trash', 'calm.md')));
+  });
+
+  test('a scribble restored from the Trash while asking is not deleted', async () => {
+    const head = git(dir, 'rev-parse', 'HEAD');
+    const messages = api.messages.length;
+    api.prompter.queue(async () => {
+      await vscode.commands.executeCommand(
+        'scribbler.restoreFromTrash',
+        api.element(dir, 'calm'),
+      );
+      return true;
+    });
+    await vscode.commands.executeCommand(
+      'scribbler.deletePermanently',
+      api.element(dir, 'calm'),
+    );
+    assert.equal(api.prompter.pending(), 0);
+    await api.idle();
+    assert.ok(fs.existsSync(file('draft', 'calm.md')));
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
+    assert.equal(
+      api.messages.slice(messages).at(-1)?.text,
+      'The Trash changed while Scribbler was asking, so it deleted nothing. Look at the Trash, then delete again.',
+    );
+    const draft = projectAt(api, dir)?.sections.find((s) => s.id === 'draft');
+    assert.ok(draft?.children.some((node) => node.id === 'calm'));
+  });
+
   test('keeps the text written since the last save point in the history first', async () => {
     await vscode.commands.executeCommand(
       'scribbler.moveToTrash',
@@ -157,7 +203,7 @@ suite('Save points: a permanent delete', () => {
     assert.equal(api.prompter.pending(), 0);
     assert.equal(
       api.prompter.details.at(-1),
-      "This deletes its file from disk. Its text stays in the history as 'Before deleting 'Calm'': to get it back, compare that entry with now or restore it in the Save Points view.",
+      "This deletes its file from disk. Scribbler first keeps its text in the history as 'Before deleting 'Calm'': to get it back, compare that entry with now or restore it in the Save Points view.",
     );
     assert.equal(fs.existsSync(file('trash', 'calm.md')), false);
     assert.equal(subjects()[0], "Before deleting 'Calm'");

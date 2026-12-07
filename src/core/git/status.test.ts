@@ -1,6 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_GIT_SETTINGS } from '../manifest';
-import { autosaveIntervalMs, autosavePause, intervalText } from './status';
+import {
+  autosaveIntervalMs,
+  autosavePause,
+  intervalText,
+  keepCopyPause,
+} from './status';
+
+describe('keepCopyPause', () => {
+  it('keeps a copy when ready, after the first save point and not blocked', () => {
+    expect(keepCopyPause({ ready: true, hasSavePoint: true })).toBeUndefined();
+  });
+
+  it('says why it keeps none, whatever the autosave setting', () => {
+    expect(keepCopyPause({ ready: false, hasSavePoint: false })).toBe(
+      'Save points are off for this project',
+    );
+    // An outer repository before the first save point gets no commit.
+    expect(keepCopyPause({ ready: true, hasSavePoint: false })).toBe(
+      'This project has no save point yet',
+    );
+    expect(
+      keepCopyPause({ ready: true, hasSavePoint: true, blocked: 'detached' }),
+    ).toBe('Scribbler cannot write to the history right now');
+  });
+});
 
 describe('autosavePause', () => {
   const base = {
