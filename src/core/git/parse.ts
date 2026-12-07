@@ -7,6 +7,11 @@
 export const SAVE_POINT_TRAILER = 'Scribbler-Save-Point';
 /** The trailer on a timer commit; its value is the project path. */
 export const AUTOSAVE_TRAILER = 'Scribbler-Autosave';
+/**
+ * The trailer on the copy kept before a permanent delete; its value is the
+ * project path. A save point never replaces such a commit.
+ */
+export const BEFORE_DELETE_TRAILER = 'Scribbler-Before-Delete';
 
 /** The oldest git Scribbler works with (`git restore`, trailer formats). */
 export const MIN_GIT_VERSION: readonly [number, number, number] = [2, 25, 0];
@@ -50,6 +55,8 @@ export interface CommitInfo {
   savePoint: string[];
   /** Values of the `Scribbler-Autosave` trailers. */
   autosave: string[];
+  /** Values of the `Scribbler-Before-Delete` trailers. */
+  beforeDelete: string[];
 }
 
 /**
@@ -65,11 +72,12 @@ export const LOG_FORMAT = [
   '%b',
   `%(trailers:key=${SAVE_POINT_TRAILER},valueonly)`,
   `%(trailers:key=${AUTOSAVE_TRAILER},valueonly)`,
+  `%(trailers:key=${BEFORE_DELETE_TRAILER},valueonly)`,
 ]
   .map((field) => `${field}%x00`)
   .join('');
 
-const FIELDS = 7;
+const FIELDS = 8;
 const SHA = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 
 /**
@@ -89,10 +97,8 @@ export function parseLog(output: string): CommitInfo[] {
     if (!SHA.test(first) || i + FIELDS > tokens.length) {
       throw new Error(`Unexpected git log output near '${first.slice(0, 40)}'`);
     }
-    const [, parents, time, subject, body, savePoint, autosave] = tokens.slice(
-      i,
-      i + FIELDS,
-    );
+    const [, parents, time, subject, body, savePoint, autosave, beforeDelete] =
+      tokens.slice(i, i + FIELDS);
     commits.push({
       sha: first,
       parents: (parents ?? '').split(' ').filter(Boolean),
@@ -101,6 +107,7 @@ export function parseLog(output: string): CommitInfo[] {
       body: body ?? '',
       savePoint: trailerValues(savePoint ?? ''),
       autosave: trailerValues(autosave ?? ''),
+      beforeDelete: trailerValues(beforeDelete ?? ''),
     });
     i += FIELDS;
   }
@@ -125,7 +132,9 @@ export function description(body: string): string {
     .trimEnd()
     .split(/\n\s*\n/);
   const last = paragraphs.at(-1) ?? '';
-  const ours = new RegExp(`^(${SAVE_POINT_TRAILER}|${AUTOSAVE_TRAILER}):`);
+  const ours = new RegExp(
+    `^(${SAVE_POINT_TRAILER}|${AUTOSAVE_TRAILER}|${BEFORE_DELETE_TRAILER}):`,
+  );
   if (last !== '' && last.split('\n').every((line) => ours.test(line.trim()))) {
     paragraphs.pop();
   }
@@ -303,6 +312,14 @@ export function parseBatch(
 /** The message of an autosave of the project at `projectPath`. */
 export function autosaveMessage(projectPath: string): string {
   return `Autosave\n\n${AUTOSAVE_TRAILER}: ${projectPath}\n`;
+}
+
+/**
+ * The message of the copy kept before a permanent delete: `what` names what
+ * goes (`'Storm'`, `3 scribbles`), on one line.
+ */
+export function beforeDeleteMessage(what: string, projectPath: string): string {
+  return `Before deleting ${cleanName(what)}\n\n${BEFORE_DELETE_TRAILER}: ${projectPath}\n`;
 }
 
 /**

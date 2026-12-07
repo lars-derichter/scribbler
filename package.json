@@ -1055,17 +1055,17 @@
         },
         {
           "command": "scribbler.showSavePointChanges",
-          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|autosave|outside|changes)$/",
+          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|beforeDelete|autosave|outside|changes)$/",
           "group": "1_compare@1"
         },
         {
           "command": "scribbler.compareWithCurrent",
-          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|autosave|outside)$/",
+          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|beforeDelete|autosave|outside)$/",
           "group": "1_compare@2"
         },
         {
           "command": "scribbler.restoreSavePoint",
-          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|autosave)$/",
+          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|beforeDelete|autosave)$/",
           "group": "2_restore@1"
         }
       ],

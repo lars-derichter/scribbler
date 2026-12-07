@@ -11,6 +11,7 @@ import { countWords } from '../wordcount';
 import { buildHistory, type History, savePoints } from './history';
 import {
   autosaveMessage,
+  beforeDeleteMessage,
   isAutosave,
   type BatchObject,
   type CommitInfo,
@@ -756,19 +757,28 @@ export class GitProject {
   }
 
   /**
-   * Makes sure the history holds the project's files as they are on disk
-   * now, before a change nothing can undo (a permanent delete): commits the
-   * changes as an autosave when there are any. Returns the commit that holds
-   * the files. Refused, like an autosave, when git cannot write now or the
-   * project has no history yet.
+   * Keeps the project's files as they are on disk in the history, before a
+   * change nothing can undo (a permanent delete of `what`: `'Storm'`, `3
+   * scribbles`). Always makes a commit of its own, `Before deleting <what>`
+   * with the `Scribbler-Before-Delete` trailer, even when nothing changed
+   * since HEAD: HEAD may be an autosave the next save point replaces, and
+   * a save point never replaces this commit (`squashRun` stops at it).
+   * Returns the commit. Refused, like an autosave, when git cannot write.
    */
-  async keepInHistory(): Promise<string> {
-    const saved = await this.autosave();
-    const head = saved?.sha ?? (await this.head());
-    if (!head) {
-      throw new GitRefusal('unbornHead', REFUSALS.unbornHead);
-    }
-    return head;
+  async keepInHistory(what: string): Promise<string> {
+    const context = await this.prepareWrite();
+    await this.refuseIgnoredFiles(context.location);
+    const { head } = context;
+    const sha = await this.withTempIndex(async (env) =>
+      this.commitTree(
+        await this.captureTree(head, env),
+        [head],
+        beforeDeleteMessage(what, context.location.projectPath),
+      ),
+    );
+    await this.swap(head, sha, 'before delete');
+    await this.syncIndex();
+    return sha;
   }
 
   /**

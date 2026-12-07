@@ -160,9 +160,13 @@ In the Trash:
 - **Delete Permanently** (or the Delete key, or Cmd+Backspace on macOS) deletes
   the selected scribbles and their files, after a confirmation. Without save
   points Scribbler keeps no copy. With [save points](git-save-points.md) turned
-  on, Scribbler first keeps the project as it is in an autosave, so the history
-  holds the text up to the last word: to get it back, restore the project to
-  that autosave in the Save Points view.
+  on, Scribbler first keeps the project as it is in the history, as an entry
+  called `Before deleting '<title>'` (or `Before deleting 3 scribbles`), so the
+  history holds the text up to the last saved word. No later save point replaces
+  that entry. To get the text back, right-click the entry in the Save Points
+  view and choose **Compare with Current**, which shows the deleted file next to
+  now so you can copy from it, or **Restore Project to This Save Point**, which
+  brings back the whole project as it was right before the delete.
 - **Empty Trash** (the button on the Trash section) deletes everything in the
   Trash, after a confirmation.
 

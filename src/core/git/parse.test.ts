@@ -4,6 +4,7 @@ import {
   remoteHost,
   serverName,
   autosaveMessage,
+  beforeDeleteMessage,
   cleanName,
   decodeBinary,
   description,
@@ -47,8 +48,8 @@ describe('parseLog', () => {
   const record = (fields: string[]) => fields.map((f) => `${f}\0`).join('');
 
   it('reads records separated by NUL (-z) or by newlines', () => {
-    const one = record([A, B, '100', 'First', '', '', '']);
-    const two = record([B, '', '50', 'Root', 'Body', '', '']);
+    const one = record([A, B, '100', 'First', '', '', '', '']);
+    const two = record([B, '', '50', 'Root', 'Body', '', '', 'book\n']);
     const expected = [
       {
         sha: A,
@@ -58,6 +59,7 @@ describe('parseLog', () => {
         body: '',
         savePoint: [],
         autosave: [],
+        beforeDelete: [],
       },
       {
         sha: B,
@@ -67,6 +69,7 @@ describe('parseLog', () => {
         body: 'Body',
         savePoint: [],
         autosave: [],
+        beforeDelete: ['book'],
       },
     ];
     expect(parseLog(`${one}\0${two}`)).toEqual(expected);
@@ -82,6 +85,7 @@ describe('parseLog', () => {
       'Hoofdstuk "één" – klaar',
       'Line one\nLine "two"\n\nScribbler-Save-Point: boek\n',
       'boek\n',
+      '',
       '',
     ]);
     const [commit] = parseLog(output);
@@ -112,6 +116,9 @@ describe('trailers and messages', () => {
       'Name\n\nLine 1\nLine 2\n\nScribbler-Save-Point: .\n',
     );
     expect(cleanName('a\0b\tc')).toBe('ab c');
+    expect(beforeDeleteMessage("'Storm'\nand more", 'book')).toBe(
+      "Before deleting 'Storm' and more\n\nScribbler-Before-Delete: book\n",
+    );
   });
 
   it('takes the trailer paragraph out of a description', () => {
@@ -119,6 +126,7 @@ describe('trailers and messages', () => {
       'What I did',
     );
     expect(description('Scribbler-Autosave: .\n')).toBe('');
+    expect(description('Scribbler-Before-Delete: book\n')).toBe('');
     expect(description('Para 1\n\nKey: value\n')).toBe('Para 1\n\nKey: value');
     expect(description('')).toBe('');
   });
@@ -209,6 +217,7 @@ describe('isAutosave', () => {
     body,
     savePoint,
     autosave: ['book'],
+    beforeDelete: [],
   });
 
   it('accepts exactly the message Scribbler writes', () => {
@@ -233,6 +242,12 @@ describe('isAutosave', () => {
     expect(
       isAutosave(
         commit('Autosave', 'Scribbler-Autosave: book\n', ['book']),
+        'book',
+      ),
+    ).toBe(false);
+    expect(
+      isAutosave(
+        commit("Before deleting 'Storm'", 'Scribbler-Before-Delete: book\n'),
         'book',
       ),
     ).toBe(false);

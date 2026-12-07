@@ -421,9 +421,7 @@ export class SavePointsProvider
         .filter(Boolean)
         .join(' · ');
     } else {
-      item.iconPath = new vscode.ThemeIcon(
-        entry.kind === 'savePoint' ? 'circle-filled' : 'circle-outline',
-      );
+      item.iconPath = new vscode.ThemeIcon(ENTRY_ICONS[entry.kind]);
       item.description = [when, delta].filter(Boolean).join(' · ');
     }
     // The tooltip is left out here: resolveTreeItem fills it in on hover.
@@ -455,6 +453,11 @@ export class SavePointsProvider
     if (entry.kind === 'outside') {
       lines.push('Changed outside Scribbler.');
     }
+    if (entry.kind === 'beforeDelete') {
+      lines.push(
+        'The project right before a permanent delete. Compare it with now or restore it to get the deleted text back. It is not a save point.',
+      );
+    }
     if (entry.description) {
       lines.push(escapeMarkdown(entry.description).replace(/\n/g, '  \n'));
     }
@@ -471,6 +474,13 @@ export class SavePointsProvider
     return item;
   }
 }
+
+/** The codicon of each kind of entry Scribbler writes. */
+const ENTRY_ICONS = {
+  savePoint: 'circle-filled',
+  autosave: 'circle-outline',
+  beforeDelete: 'trash',
+} as const;
 
 /** "Changed: draft/a.md, notes/b.md and 3 more", relative to the project. */
 function changedFilesLine(

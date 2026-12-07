@@ -107,9 +107,13 @@ Once a project has its first save point, Scribbler keeps your saved changes in
 the history every 10 minutes: an autosave. It only does so when a file in the
 project changed, and only what you saved: text you typed but did not save yet
 stays in the editor until you save it. Autosaves are not meant to be looked at
-one by one: the next save point you make takes their place. Nothing is lost,
-because the save point holds everything they held; your history just shows one
-named step instead of a row of autosaves.
+one by one: the next save point you make takes their place, so your history
+shows one named step instead of a row of autosaves. The save point holds the
+project as it is when you make it: text you wrote in an autosave and deleted
+afterwards is not in it. That is why a
+[permanent delete](outliner.md#recover-deleted-scribbles) first keeps the
+project in an entry of its own, `Before deleting '<title>'`, which no save point
+replaces.
 
 Autosaves that already went to another computer (see
 [Working on two computers](#working-on-two-computers)) are never replaced. They
@@ -147,6 +151,10 @@ over one to see its full date, its description and the files it changed.
 - A save point with autosaves before it can be expanded to show them, when they
   went to another computer before the save point was made and so stayed in the
   history.
+- `Before deleting '<title>'`, with a trash can icon, is the project right
+  before a permanent delete: the deleted scribbles' text is in it. It is not a
+  save point: Go Back, the status bar and autosave pass it by, and no save point
+  replaces it. Compare it with now or restore it like a save point.
 - Changes made with git itself, or by another program, show muted as
   `changed outside Scribbler`.
 
@@ -276,7 +284,9 @@ project folder.
   autosaves that were sent stay as they are.
 - It never changes, stages or saves files outside the project folder, in the
   history or on disk.
-- It never deletes anything from the history: going back is a new step.
+- It never takes text out of the history: a save point replaces only autosaves
+  whose text it holds, a permanent delete first keeps the project in an entry no
+  save point replaces, and going back is a new step.
 - It never combines two histories or settles conflicts for you.
 - It never writes to the `.git` folder itself; it only runs git commands.
 
@@ -284,8 +294,9 @@ project folder.
 
 Each save point is a commit on the current branch with a
 `Scribbler-Save-Point: <project path>` trailer; each autosave has a
-`Scribbler-Autosave: <project path>` trailer. Commits are built with plumbing in
-a temporary index (`read-tree`, `add -A -- <project>`, `write-tree`,
+`Scribbler-Autosave: <project path>` trailer; the copy before a permanent delete
+has a `Scribbler-Before-Delete: <project path>` trailer. Commits are built with
+plumbing in a temporary index (`read-tree`, `add -A -- <project>`, `write-tree`,
 `commit-tree`) and the branch moves with `update-ref` and the expected old
 value, so a branch that moved meanwhile refuses the write. Your own index is
 only reset for the project's paths.
@@ -295,16 +306,17 @@ no merges, carry exactly the message Scribbler writes (`Autosave` and the
 trailer) and change nothing outside the project folder. A commit you amended or
 wrote yourself with the trailer is never replaced.
 
-| In Scribbler                   | In git                                                                                                                       |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Turn On Save Points            | `git init`, a `.gitignore`, the first commit                                                                                 |
-| Autosave                       | a commit of the project folder only, when it changed                                                                         |
-| Create Save Point…             | a commit; the run of unpushed autosaves right below it, if any, is replaced by it (one `update-ref`, no rebase)              |
-| Restore Project / Go Back      | an autosave of the current state, then a commit whose project tree is the old one; files updated with `read-tree -m -u`      |
-| Show Earlier Versions…         | `git show <commit>:<file>`, found through the scribble's id in each commit's `scribbler.yaml`                                |
-| Click a save point             | `git diff <previous> <commit> -- <project>`                                                                                  |
-| Send (pushOnSavePoint)         | `git push <remote> HEAD:<upstream>`, never forced                                                                            |
-| Get Latest Changes, pullOnOpen | `git fetch <remote>`, then `git merge --ff-only` when this branch is behind and the incoming changes stay inside the project |
+| In Scribbler                    | In git                                                                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Turn On Save Points             | `git init`, a `.gitignore`, the first commit                                                                                 |
+| Autosave                        | a commit of the project folder only, when it changed                                                                         |
+| Create Save Point…              | a commit; the run of unpushed autosaves right below it, if any, is replaced by it (one `update-ref`, no rebase)              |
+| Restore Project / Go Back       | an autosave of the current state, then a commit whose project tree is the old one; files updated with `read-tree -m -u`      |
+| Delete Permanently, Empty Trash | a commit `Before deleting …` of the project folder, even when nothing changed; a save point never replaces it                |
+| Show Earlier Versions…          | `git show <commit>:<file>`, found through the scribble's id in each commit's `scribbler.yaml`                                |
+| Click a save point              | `git diff <previous> <commit> -- <project>`                                                                                  |
+| Send (pushOnSavePoint)          | `git push <remote> HEAD:<upstream>`, never forced                                                                            |
+| Get Latest Changes, pullOnOpen  | `git fetch <remote>`, then `git merge --ff-only` when this branch is behind and the incoming changes stay inside the project |
 
 Commits you make yourself show in the Save Points view as "changed outside
 Scribbler". Scribbler refuses to write while a merge, rebase or cherry-pick is

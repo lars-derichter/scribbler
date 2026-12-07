@@ -8,7 +8,12 @@ import {
 import { cleanName } from '../../core/git/parse';
 import { REFUSALS } from '../../core/git/project';
 import { changedFiles, showChanges } from '../git/changesEditor';
-import { entryLabel, findEntry, previousOf } from '../git/entries';
+import {
+  entryLabel,
+  findEntry,
+  previousOf,
+  restoredTitle,
+} from '../git/entries';
 import { withGitErrors } from '../git/gitErrors';
 import { requireIdentity } from '../git/identity';
 import type { ProjectGit } from '../git/projectGit';
@@ -330,10 +335,7 @@ async function restoreSavePoint(
     return;
   }
   await saveFirst(unsavedInProject(project));
-  const title =
-    entry.kind === 'autosave'
-      ? `Restored the autosave of ${formatDate(entry.time * 1000, 'en')}`
-      : `Restored '${entry.name}'`;
+  const title = restoredTitle(entry);
   const result = await withGitErrors(
     services.log,
     {

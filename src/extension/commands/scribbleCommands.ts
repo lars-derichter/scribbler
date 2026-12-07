@@ -716,20 +716,35 @@ async function emptyTrash(services: Services, arg: unknown): Promise<void> {
 }
 
 /**
- * With save points on, commits the project's files as they are now, so a
- * permanent delete loses nothing the history doesn't hold. False when save
- * points are off or the commit could not be made.
+ * What a permanent delete deletes, for the history entry before it: up to
+ * three titles (`'Storm'`, `'Storm' and 'Calm'`), else a count.
+ */
+function deletedWhat(titles: readonly string[]): string {
+  if (titles.length === 0 || titles.length > 3) {
+    return plural(titles.length);
+  }
+  const quoted = titles.map((title) => `'${title}'`);
+  const last = quoted.pop() as string;
+  return quoted.length > 0 ? `${quoted.join(', ')} and ${last}` : last;
+}
+
+/**
+ * With save points on, commits the project's files as they are now as a
+ * `Before deleting <what>` entry, so a permanent delete loses nothing the
+ * history doesn't hold. False when save points are off or the commit could
+ * not be made.
  */
 async function keepInHistory(
   services: Services,
   project: Project,
+  what: string,
 ): Promise<boolean> {
   const git = services.git.get(project);
   if (git?.state.kind !== 'ready') {
     return false;
   }
   try {
-    await git.write((core) => core.keepInHistory());
+    await git.write((core) => core.keepInHistory(what));
     return true;
   } catch (error) {
     services.log.warn(
@@ -778,13 +793,16 @@ async function deleteNodes(
 
   // With save points on, the history gets the files as they are now, so
   // the text written since the last autosave is not lost with them.
-  const kept = await keepInHistory(services, project);
+  const what = deletedWhat(
+    files.map(({ id }) => project.scribbles.get(id)?.title ?? id),
+  );
+  const kept = await keepInHistory(services, project, what);
   const one = files.length === 1;
   const confirmed = await services.prompter.confirm({
     message: `Delete ${plural(files.length)} permanently?`,
     detail: `This deletes ${one ? 'its file' : 'their files'} from disk. ${
       kept
-        ? `${one ? 'Its' : 'Their'} text stays in the history: to get ${one ? 'it' : 'them'} back, restore the project to the last autosave or save point before the delete in the Save Points view.`
+        ? `${one ? 'Its' : 'Their'} text stays in the history as 'Before deleting ${what}': to get ${one ? 'it' : 'them'} back, compare that entry with now or restore it in the Save Points view.`
         : 'You cannot undo this.'
     }`,
     action: 'Delete Permanently',

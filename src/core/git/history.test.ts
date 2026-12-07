@@ -11,7 +11,7 @@ import type { CommitInfo } from './parse';
 
 let counter = 0;
 function commit(
-  kind: 'save' | 'auto' | 'other',
+  kind: 'save' | 'auto' | 'delete' | 'other',
   subject: string,
   path = 'book',
 ): CommitInfo {
@@ -27,9 +27,12 @@ function commit(
         ? `About it\n\nScribbler-Save-Point: ${path}\n`
         : kind === 'auto'
           ? `Scribbler-Autosave: ${path}\n`
-          : 'Fixed a typo\n',
+          : kind === 'delete'
+            ? `Scribbler-Before-Delete: ${path}\n`
+            : 'Fixed a typo\n',
     savePoint: kind === 'save' ? [path] : [],
     autosave: kind === 'auto' ? [path] : [],
+    beforeDelete: kind === 'delete' ? [path] : [],
   };
 }
 
@@ -61,6 +64,29 @@ describe('buildHistory', () => {
       'Chapter 2',
       'Start',
     ]);
+  });
+
+  it('shows a before-delete copy as an entry that is no save point', () => {
+    const a2 = commit('auto', 'Autosave');
+    const d1 = commit('delete', "Before deleting 'Storm'");
+    const a1 = commit('auto', 'Autosave');
+    const s1 = commit('save', 'Start');
+    const history = buildHistory([a2, d1, a1, s1], 'book', new Set());
+    expect(history.pending.map((e) => e.sha)).toEqual([a2.sha]);
+    expect(history.entries.map((e) => [e.kind, e.name, e.description])).toEqual(
+      [
+        ['beforeDelete', "Before deleting 'Storm'", ''],
+        ['savePoint', 'Start', 'About it'],
+      ],
+    );
+    expect(history.entries[0]?.autosaves.map((e) => e.sha)).toEqual([a1.sha]);
+    expect(history.lastSavePoint?.sha).toBe(s1.sha);
+    expect(history.lastSaved?.sha).toBe(a2.sha);
+    expect(savePoints(history).map((e) => e.name)).toEqual(['Start']);
+    // Without autosaves after it, the last save is still the save point.
+    expect(buildHistory([d1, s1], 'book', new Set()).lastSaved?.sha).toBe(
+      s1.sha,
+    );
   });
 
   it("shows another project's commits only when they touch this one", () => {

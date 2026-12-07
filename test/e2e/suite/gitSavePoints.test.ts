@@ -157,13 +157,56 @@ suite('Save points: a permanent delete', () => {
     assert.equal(api.prompter.pending(), 0);
     assert.equal(
       api.prompter.details.at(-1),
-      'This deletes its file from disk. Its text stays in the history: to get it back, restore the project to the last autosave or save point before the delete in the Save Points view.',
+      "This deletes its file from disk. Its text stays in the history as 'Before deleting 'Calm'': to get it back, compare that entry with now or restore it in the Save Points view.",
     );
     assert.equal(fs.existsSync(file('trash', 'calm.md')), false);
-    assert.equal(subjects()[0], 'Autosave');
+    assert.equal(subjects()[0], "Before deleting 'Calm'");
     assert.equal(
       git(dir, 'show', 'HEAD:trash/calm.md'),
       '# Calm\n\nWritten after the last save point.',
+    );
+  });
+
+  test('the copy survives the next save point and can be restored', async () => {
+    const kept = git(dir, 'rev-parse', 'HEAD');
+    api.prompter.queue('After the delete', '');
+    await vscode.commands.executeCommand(
+      'scribbler.createSavePoint',
+      vscode.Uri.file(dir).toString(),
+    );
+    await api.idle();
+    assert.deepEqual(subjects().slice(0, 2), [
+      'After the delete',
+      "Before deleting 'Calm'",
+    ]);
+    const state = api.git.state(dir);
+    assert.equal(state?.lastSavePoint, 'After the delete');
+    assert.deepEqual(
+      state?.entries.slice(0, 2).map((entry) => [entry.kind, entry.name]),
+      [
+        ['savePoint', 'After the delete'],
+        ['beforeDelete', "Before deleting 'Calm'"],
+      ],
+    );
+
+    api.prompter.queue(true);
+    await vscode.commands.executeCommand('scribbler.restoreSavePoint', {
+      projectKey: vscode.Uri.file(dir).toString(),
+      sha: kept,
+    });
+    assert.equal(api.prompter.pending(), 0);
+    await api.idle();
+    assert.equal(
+      api.prompter.asked.at(-1),
+      "Restore the project to the copy from before deleting 'Calm'?",
+    );
+    assert.equal(
+      fs.readFileSync(file('trash', 'calm.md'), 'utf8'),
+      '# Calm\n\nWritten after the last save point.\n',
+    );
+    assert.equal(
+      subjects()[0],
+      "Restored the copy from before deleting 'Calm'",
     );
   });
 });

@@ -6,7 +6,12 @@
 import { formatNumber } from '../words';
 import { type CommitInfo, description } from './parse';
 
-export type EntryKind = 'savePoint' | 'autosave' | 'outside';
+/**
+ * `beforeDelete` is the copy Scribbler keeps before a permanent delete: shown
+ * like a save point, but no save point (Go Back, the last save point and the
+ * status bar pass it by), and never replaced by one.
+ */
+export type EntryKind = 'savePoint' | 'beforeDelete' | 'autosave' | 'outside';
 
 export interface HistoryEntry {
   sha: string;
@@ -15,7 +20,10 @@ export interface HistoryEntry {
   /** Seconds since the epoch. */
   time: number;
   kind: EntryKind;
-  /** The save point's name, `Autosave`, or an outside commit's subject. */
+  /**
+   * The save point's name, `Autosave`, `Before deleting …`, or an outside
+   * commit's subject.
+   */
   name: string;
   /** What the writer typed below the name, trailers left out. */
   description: string;
@@ -30,7 +38,10 @@ export interface History {
   entries: HistoryEntry[];
   /** The newest save point. */
   lastSavePoint: HistoryEntry | undefined;
-  /** The newest autosave or save point: when the project was last saved. */
+  /**
+   * The newest autosave or save point: when the project was last saved. A
+   * before-delete copy does not count.
+   */
   lastSaved: HistoryEntry | undefined;
   /**
    * Where the project's earlier save points were made, when it has none
@@ -42,12 +53,15 @@ export interface History {
 
 /** What a commit is to the project at `projectPath`, if it is shown. */
 export function entryKind(
-  commit: Pick<CommitInfo, 'savePoint' | 'autosave'>,
+  commit: Pick<CommitInfo, 'savePoint' | 'autosave' | 'beforeDelete'>,
   projectPath: string,
   touches: boolean,
 ): EntryKind | undefined {
   if (commit.savePoint.includes(projectPath)) {
     return 'savePoint';
+  }
+  if (commit.beforeDelete.includes(projectPath)) {
+    return 'beforeDelete';
   }
   if (commit.autosave.includes(projectPath)) {
     return 'autosave';
@@ -85,7 +99,7 @@ export function buildHistory(
         kind === 'outside' ? commit.body.trim() : description(commit.body),
       autosaves: [],
     };
-    if (kind !== 'outside') {
+    if (kind === 'savePoint' || kind === 'autosave') {
       lastSaved ??= entry;
     }
     if (kind === 'savePoint') {

@@ -247,24 +247,94 @@ describe('autosave', () => {
 });
 
 describe('keeping the files in the history before a delete', () => {
-  it('commits unsaved-in-history text as an autosave and returns it', async () => {
+  it('commits the files as a before-delete entry and returns it', async () => {
     const project = await novelInCode();
     writeFileSync(
       book('draft/two.md'),
       '# Two\n\nWritten after the save point.\n',
     );
-    const kept = await project.keepInHistory();
+    const kept = await project.keepInHistory("'Two'");
     expect(kept).toBe(git(root, 'rev-parse', 'HEAD'));
-    expect(subjects()).toEqual(['Autosave', 'First']);
+    expect(subjects()).toEqual(["Before deleting 'Two'", 'First']);
+    expect(git(root, 'log', '-1', '--format=%B')).toBe(
+      "Before deleting 'Two'\n\nScribbler-Before-Delete: book",
+    );
     expect(git(root, 'show', `${kept}:book/draft/two.md`)).toBe(
       '# Two\n\nWritten after the save point.',
     );
+    expect(git(root, 'status', '--porcelain', '--', 'book')).toBe('');
   });
 
-  it('returns the last commit when it holds everything already', async () => {
+  it('makes the entry even when the last commit holds everything', async () => {
     const project = await novelInCode();
-    expect(await project.keepInHistory()).toBe(git(root, 'rev-parse', 'HEAD'));
-    expect(subjects()).toEqual(['First']);
+    writeFileSync(book('draft/two.md'), '# Two\n\nAutosaved.\n');
+    await project.autosave();
+    const kept = await project.keepInHistory('2 scribbles');
+    expect(kept).toBe(git(root, 'rev-parse', 'HEAD'));
+    expect(subjects()).toEqual([
+      'Before deleting 2 scribbles',
+      'Autosave',
+      'First',
+    ]);
+  });
+
+  it('keeps the text through the next save point, restorable', async () => {
+    const project = await novelInCode();
+    await project.savePoint('A', '');
+    await writeFiles(root, {
+      'book/draft/storm.md': '# Storm\n\nFirst words.\n',
+    });
+    await project.autosave();
+    writeFileSync(book('draft/storm.md'), '# Storm\n\nThe last words.\n');
+    const kept = await project.keepInHistory("'Storm'");
+    await fs.rm(book('draft/storm.md'));
+    writeFileSync(book('draft/one.md'), '# One\n\nAfter the delete.\n');
+    await project.autosave();
+
+    const result = await project.savePoint('B', '');
+
+    expect(result.squashed).toBe(1);
+    expect(subjects()).toEqual([
+      'B',
+      "Before deleting 'Storm'",
+      'Autosave',
+      'A',
+      'First',
+    ]);
+    expect(
+      git(root, 'rev-list', '--first-parent', 'HEAD').split('\n'),
+    ).toContain(kept);
+    expect(git(root, 'show', `${kept}:book/draft/storm.md`)).toBe(
+      '# Storm\n\nThe last words.',
+    );
+
+    const history = await project.history();
+    expect(history.lastSavePoint?.name).toBe('B');
+    expect(history.lastSaved?.name).toBe('B');
+    const entry = history.entries.find((e) => e.sha === kept);
+    expect(entry).toMatchObject({
+      kind: 'beforeDelete',
+      name: "Before deleting 'Storm'",
+      description: '',
+    });
+    expect(entry?.autosaves.map((a) => a.kind)).toEqual(['autosave']);
+    expect(
+      history.entries.filter((e) => e.kind === 'savePoint').map((e) => e.name),
+    ).toEqual(['B', 'A']);
+
+    await project.restoreTo(kept, "Restored before deleting 'Storm'");
+    expect(read(book('draft/storm.md'))).toBe('# Storm\n\nThe last words.\n');
+  });
+
+  it('is not a save point for Go Back', async () => {
+    const project = await novelInCode();
+    await project.savePoint('A', '');
+    writeFileSync(book('draft/one.md'), '# One\n\nChanged.\n');
+    await project.savePoint('B', '');
+    await project.keepInHistory("'Two'");
+    await fs.rm(book('draft/two.md'));
+    const { undone, restoredTo } = await project.undoLastSavePoint();
+    expect([undone, restoredTo]).toEqual(['B', 'A']);
   });
 
   it('is refused when git cannot write', async () => {
@@ -274,7 +344,9 @@ describe('keeping the files in the history before a delete', () => {
       join(root, '.git/MERGE_HEAD'),
       git(root, 'rev-parse', 'HEAD'),
     );
-    await expect(project.keepInHistory()).rejects.toBeInstanceOf(GitRefusal);
+    await expect(project.keepInHistory("'Two'")).rejects.toBeInstanceOf(
+      GitRefusal,
+    );
   });
 });
 
