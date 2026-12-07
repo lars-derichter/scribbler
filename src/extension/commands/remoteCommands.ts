@@ -1,9 +1,10 @@
 import * as vscode from 'vscode';
 import { type RemoteProblem, serverName } from '../../core/git/parse';
 import { GitSpawnError } from '../../core/git/runner';
+import { parseCompositeUri } from '../composite/compositeUri';
 import { showOutputAction, withGitErrors } from '../git/gitErrors';
 import type { ProjectGit } from '../git/projectGit';
-import { guard, showInfo, showStatus, UserError } from '../notify';
+import { guard, saveAction, showInfo, showStatus, UserError } from '../notify';
 import type { Project } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import { gitProject, readyGit } from './gitCommands';
@@ -184,17 +185,43 @@ async function getLatestChanges(
       `Save the project's open editors first: the latest changes from ${remote} may change those files.`,
     );
   }
+  // Editors can get unsaved changes while the fetch runs: checked again
+  // right before the files change.
+  let unsaved: vscode.Uri[] = [];
   const result = await withProgress(
     `Getting the latest changes from ${remote}…`,
     () =>
       withGitErrors(services.log, { projectKey: project.key, failed }, () =>
         network(services, remote, () =>
-          git.write((core) => core.pull(), { files: true }),
+          git.write(
+            (core) =>
+              core.pull({
+                beforeApply: () => {
+                  unsaved = unsavedInProject(project);
+                  return unsaved.length === 0;
+                },
+              }),
+            { files: true },
+          ),
         ),
       ),
   );
   const output = [showOutputAction(services.log)];
   switch (result.kind) {
+    case 'stopped': {
+      const names = unsavedNames(project, unsaved);
+      services.log.info(
+        `${project.title}: ${names} got unsaved changes while the latest changes from ${remote} were downloading, so no files changed; the next Get Latest Changes applies them.`,
+      );
+      if (onOpen) {
+        return;
+      }
+      const one = unsaved.length === 1;
+      throw new UserError(
+        `${names.replace(/^a /, 'A ')} got unsaved changes while Scribbler was getting the latest changes from ${remote}, so it changed no files. Save ${one ? 'it' : 'them'}, then get the latest changes again.`,
+        [saveAction(unsaved)],
+      );
+    }
     case 'fastForwarded':
       services.log.info(
         `${project.title}: moved forward from ${result.from || '(nothing)'} to ${result.to}.`,
@@ -243,6 +270,28 @@ async function getLatestChanges(
     case 'failed':
       throw remoteError(services, project, remote, 'get', result);
   }
+}
+
+/**
+ * Unsaved editors by name: scribbles by quoted title, a Scroll as such,
+ * other files by path. `'Storm', 'Calm' and notes.txt`.
+ */
+function unsavedNames(project: Project, uris: readonly vscode.Uri[]): string {
+  const names = [
+    ...new Set(
+      uris.map((uri) => {
+        const scribble = project.findByUri(uri);
+        if (scribble) {
+          return `'${scribble.title}'`;
+        }
+        return parseCompositeUri(uri)
+          ? 'a Scroll'
+          : vscode.workspace.asRelativePath(uri, false);
+      }),
+    ),
+  ];
+  const last = names.pop() ?? '';
+  return names.length > 0 ? `${names.join(', ')} and ${last}` : last;
 }
 
 /** A failed push or fetch, in plain words, with the details in the log. */

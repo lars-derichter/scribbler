@@ -179,6 +179,63 @@ suite('Save points: getting the latest changes on open', () => {
     );
   });
 
+  test('an editor changed while downloading stops the pull before files change', async () => {
+    changeElsewhere(other, '# Calm\n\nWhile downloading.\n', 'Downloading');
+    // A slow server: the download waits until the editor has changes.
+    const started = path.join(path.dirname(dir), 'download-started');
+    const go = path.join(path.dirname(dir), 'download-go');
+    git(
+      dir,
+      'config',
+      'remote.origin.uploadpack',
+      `touch '${started}'; while [ ! -e '${go}' ]; do sleep 0.1; done; git-upload-pack`,
+    );
+    const calm = path.join(dir, 'draft', 'calm.md');
+    const before = read(calm);
+    const head = git(dir, 'rev-parse', 'HEAD');
+    const editor = await vscode.window.showTextDocument(vscode.Uri.file(calm));
+    api.messages.length = 0;
+    try {
+      const pulling = vscode.commands.executeCommand(
+        'scribbler.getLatestChanges',
+        vscode.Uri.file(dir).toString(),
+      );
+      await waitFor(() => fs.existsSync(started));
+      await editor.edit((edit) =>
+        edit.insert(
+          new vscode.Position(editor.document.lineCount, 0),
+          'Typed meanwhile.\n',
+        ),
+      );
+      fs.writeFileSync(go, '');
+      await pulling;
+      await api.idle();
+    } finally {
+      git(dir, 'config', '--unset', 'remote.origin.uploadpack');
+    }
+    const message = api.messages.at(-1);
+    assert.equal(
+      message?.text,
+      "'Calm' got unsaved changes while Scribbler was getting the latest changes from the server, so it changed no files. Save it, then get the latest changes again.",
+    );
+    assert.deepEqual(message?.actions, ['Save']);
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
+    assert.equal(read(calm), before);
+    assert.equal(
+      git(dir, 'log', '-1', '--format=%s', 'origin/main'),
+      'Downloading',
+    );
+
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    await vscode.commands.executeCommand(
+      'scribbler.getLatestChanges',
+      vscode.Uri.file(dir).toString(),
+    );
+    await api.idle();
+    assert.equal(git(dir, 'log', '-1', '--format=%s'), 'Downloading');
+    assert.equal(read(calm), '# Calm\n\nWhile downloading.\n');
+  });
+
   test('diverged histories change nothing and say why', async () => {
     fs.writeFileSync(
       path.join(second, 'draft', 'calm.md'),

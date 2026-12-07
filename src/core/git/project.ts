@@ -170,6 +170,11 @@ export type PullResult =
   | { kind: 'blocked'; detail: string }
   /** The remote's changes touch files outside the project folder. */
   | { kind: 'outside'; paths: string[] }
+  /**
+   * `beforeApply` said no: the remote's changes are fetched (the tracking
+   * branch has them) but no file or branch changed.
+   */
+  | { kind: 'stopped' }
   | { kind: 'noUpstream' }
   | { kind: 'failed'; problem: RemoteProblem; detail: string };
 
@@ -1434,9 +1439,16 @@ export class GitProject {
   /**
    * Gets the remote's changes: fetch, then move forward only if the local
    * history is behind and nothing local is in the way. Diverged histories
-   * and local changes stop it, changing nothing.
+   * and local changes stop it, changing nothing. The fetch can take a
+   * while: `beforeApply` runs after it, right before files change, and
+   * stops the pull when it returns false (editors that got unsaved changes
+   * meanwhile). What was fetched stays for the next pull.
    */
-  async pull(): Promise<PullResult> {
+  async pull({
+    beforeApply,
+  }: {
+    beforeApply?: () => boolean | Promise<boolean>;
+  } = {}): Promise<PullResult> {
     const context = await this.prepareWrite();
     const upstream = await this.upstream(context.branch);
     if (!upstream) {
@@ -1505,6 +1517,9 @@ export class GitProject {
       }
     }
     await this.refuseIgnoredInTheWay(target, context.location);
+    if (beforeApply && !(await beforeApply())) {
+      return { kind: 'stopped' };
+    }
     try {
       await this.gitIndex([
         'merge',

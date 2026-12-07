@@ -274,6 +274,10 @@ goes wrong, Scribbler stops and changes nothing:
   then get the latest changes again.
 - **Changes in the way**: files on this computer have changes that are not in
   the history yet, and the latest changes would overwrite them.
+- **An editor changed while downloading**: you typed in one of the project's
+  files while Scribbler was getting the latest changes. Scribbler keeps what it
+  downloaded but changes no files. Save the editor (or undo your typing), then
+  get the latest changes again.
 
 **Signing in.** Scribbler never asks for a password: git runs without a
 terminal, so a server that wants one refuses, and Scribbler says so. Set git up

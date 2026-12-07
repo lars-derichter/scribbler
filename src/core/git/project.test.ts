@@ -1415,6 +1415,38 @@ describe('the remote', () => {
     expect(await project.pull()).toEqual({ kind: 'ahead' });
   });
 
+  it('stops before changing files when beforeApply says no, keeping what it fetched', async () => {
+    const project = await tracked();
+    writeFileSync(join(other, 'draft/a.md'), 'from the other computer\n');
+    git(other, 'commit', '-q', '-am', 'Elsewhere');
+    git(other, 'push', '-q');
+    const theirs = git(other, 'rev-parse', 'HEAD');
+    const head = git(root, 'rev-parse', 'HEAD');
+    let asked = 0;
+    const stopped = await project.pull({
+      beforeApply: () => {
+        asked += 1;
+        // Fetched already, files not changed yet.
+        expect(git(root, 'rev-parse', 'origin/main')).toBe(theirs);
+        expect(read(join(root, 'draft/a.md'))).toBe('one\n');
+        return false;
+      },
+    });
+    expect(stopped).toEqual({ kind: 'stopped' });
+    expect(asked).toBe(1);
+    expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
+    expect(read(join(root, 'draft/a.md'))).toBe('one\n');
+    expect(git(root, 'status', '--porcelain')).toBe('');
+    expect(git(root, 'rev-parse', 'origin/main')).toBe(theirs);
+
+    // The next pull moves forward to it.
+    expect(await project.pull({ beforeApply: () => true })).toMatchObject({
+      kind: 'fastForwarded',
+      to: theirs,
+    });
+    expect(read(join(root, 'draft/a.md'))).toBe('from the other computer\n');
+  });
+
   it('stops on diverged histories and on local changes in the way', async () => {
     const project = await tracked();
     writeFileSync(join(other, 'draft/a.md'), 'theirs\n');
