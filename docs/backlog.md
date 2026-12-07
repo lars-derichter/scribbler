@@ -81,6 +81,65 @@ avoids duplicate suggestions.
 - A size estimate: about M8 (completion, links, hover, diagnostics, rename
   rewriting, export transform, backlinks).
 
+## Revising and commenting on text
+
+- **Status:** idea
+- **Requested:** 2026-12-07
+
+### Request
+
+> One more for the backlog: a workflow (and format) for revising and commenting
+> on text.
+
+### First thoughts (not discussed yet)
+
+**What Scrivener offers:** inline annotations, comments linked to a range of
+text, revision mode (new text coloured per revision round) and snapshots of a
+document before a rewrite.
+
+**Format.** The candidate is [CriticMarkup](https://criticmarkup.com), plain
+text that survives any editor and diffs well in git:
+
+| Mark                   | Meaning                    |
+| ---------------------- | -------------------------- |
+| `{++added++}`          | Insertion                  |
+| `{--removed--}`        | Deletion                   |
+| `{~~old~>new~~}`       | Substitution               |
+| `{==text==}{>>note<<}` | Comment on a range of text |
+| `{>>note<<}`           | Comment at a point         |
+
+Alternatives: HTML comments (invisible in preview, but Scrivenings already uses
+`<!-- scribble:id -->` as its marker, so the two would have to stay apart), or
+pandoc spans (`[text]{.comment-start}`), which are precise but hard to type.
+
+**Workflow sketch.**
+
+- Commands to comment on the selection, and to accept or reject one change or
+  all changes in a scribble or a selection of scribbles.
+- Decorations: insertions, deletions and comments coloured in the editor, the
+  marks themselves dimmed.
+- A list of open comments per project (a tree view or the Problems panel),
+  showing the scribble each is in.
+- Word counts and targets leave comments and deletions out.
+- Save points already cover snapshots: "compare with a save point" could serve
+  as the revision view.
+
+**Export.** One option per preset: strip everything (accept insertions, drop
+deletions and comments), keep the marks, or turn them into Word comments and
+tracked changes. Pandoc's docx writer reads `comment-start`/`comment-end` and
+`insertion`/`deletion` spans; that needs checking against the pandoc version in
+use.
+
+### Open questions
+
+- Who comments: the writer alone, or an editor or co-author too? With an outside
+  editor working in Word, the round trip (export to docx, import their tracked
+  changes with `pandoc --track-changes=all`) becomes the main workflow.
+- Is revision mode (colour per round) wanted, or only accept and reject?
+- CriticMarkup, or another format?
+- Does the composite (Scrivenings) view need the same commands and decorations
+  from the start?
+
 ## One function for writing after front matter
 
 - **Status:** idea
