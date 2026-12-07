@@ -169,8 +169,9 @@ your current text on the right.
 
 To take the earlier version, click **Restore This Version** in the diff editor's
 title bar. The earlier text replaces the current text in the editor, unsaved:
-read it over, then save to keep it, or press Ctrl+Z (Cmd+Z on a Mac) to take it
-back. Restoring one scribble makes no save point by itself.
+read it over, then save to keep it (the notification has a **Save** button), or
+press Ctrl+Z (Cmd+Z on a Mac) to take it back. Restoring one scribble makes no
+save point by itself.
 
 Scribbles finds a scribble in every save point even when its file was renamed
 since, because the outline gives each scribble a fixed id.

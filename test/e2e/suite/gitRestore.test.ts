@@ -264,12 +264,14 @@ suite('Save points: earlier versions of a scribble', () => {
       read(file('draft', 'calm.md')),
       '# Calm\n\nThe sea was gone, utterly.\n',
     );
-    assert.equal(
-      lastMessage()?.text,
-      "Restored 'Calm' as it was in 'Start'; save it to keep it",
+    assert.match(
+      lastMessage()?.text ?? '',
+      /^Restored 'Calm' as it was in 'Start'\. Save it to keep it, or press (Cmd|Ctrl)\+Z to take it back\.$/,
     );
-    await vscode.commands.executeCommand('workbench.action.files.revert');
+    assert.deepEqual(lastMessage()?.actions, ['Save']);
+    await api.pressMessageButton('Save');
     await waitFor(() => document?.isDirty === false);
+    assert.equal(read(file('draft', 'calm.md')), CALM);
   });
 
   test('says when a scribble never changed', async () => {

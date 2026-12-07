@@ -16,7 +16,7 @@ import {
 } from '../fsUtil';
 import { withGitErrors } from '../git/gitErrors';
 import { activeVersionDiff, versionUri } from '../git/versions';
-import { showStatus, UserError } from '../notify';
+import { showInfo, showStatus, UserError } from '../notify';
 import { type Project, unsavedText } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import { readyGit } from './gitCommands';
@@ -210,7 +210,26 @@ async function restoreThisVersion(services: Services): Promise<void> {
     const { bom } = await readTextToRewrite(modified);
     await writeTextAtomic(modified, bom + text, project.folder.uri);
   }
-  showStatus(
-    `Restored '${scribble.title}' as it was in '${ref.label ?? 'the save point'}'${document ? '; save it to keep it' : ''}`,
+  const restored = `Restored '${scribble.title}' as it was in '${ref.label ?? 'the save point'}'.`;
+  if (!document) {
+    showStatus(restored);
+    return;
+  }
+  // The text is in the editor, unsaved: an instruction the writer needs,
+  // so a notification that stays, not a status bar text that fades.
+  const undoKey = process.platform === 'darwin' ? 'Cmd+Z' : 'Ctrl+Z';
+  showInfo(
+    `${restored} Save it to keep it, or press ${undoKey} to take it back.`,
+    [
+      {
+        title: 'Save',
+        run: async () => {
+          const current = vscode.workspace.textDocuments.find(
+            (candidate) => candidate.uri.toString() === modified.toString(),
+          );
+          await current?.save();
+        },
+      },
+    ],
   );
 }
