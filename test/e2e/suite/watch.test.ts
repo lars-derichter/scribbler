@@ -124,6 +124,12 @@ suite('Watching files', () => {
     await waitFor(() => project().sections[0]?.children[1]?.exists === false);
     await run('removeFromOutline', element('open'));
     assert.equal(draft(), 'calm stor');
+    const message = api.messages.at(-1);
+    assert.equal(message?.level, 'info');
+    assert.equal(
+      message?.text,
+      "Removed 'Opening' from the project. If its file turns up again, it shows under Unlisted files.",
+    );
     assert.ok(fs.existsSync(file('draft', 'the-storm.md')));
   });
 

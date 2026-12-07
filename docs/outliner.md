@@ -177,7 +177,7 @@ updates by itself.
   elsewhere is copied into the section's folder), or **Remove from Project** to
   take it out of the project. Its children stay in the outline, one level up.
   Remove from Project deletes no file: if the file turns up again, it stays on
-  disk and shows under Unlisted files.
+  disk and shows under Unlisted files. A notification says so after the remove.
 - **Unlisted files**: markdown files in a section's folder that the outline does
   not list appear under **Unlisted files** at the end of the section. Click the
   `+` button (**Add to Project**) to add one at the end of the section.

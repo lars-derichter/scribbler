@@ -11,7 +11,7 @@ import {
   updateNode,
 } from '../../core/tree';
 import { baseName, isInside, readForCopy } from '../fsUtil';
-import { showStatus, UserError } from '../notify';
+import { showInfo, showStatus, UserError } from '../notify';
 import type {
   ScribbleElement,
   UnlistedFileElement,
@@ -181,16 +181,21 @@ async function removeFromOutline(
   if (!first || !project) {
     throw new UserError('Select the scribble to remove in the outline.');
   }
-  const ids = elements
-    .filter((element) => element.projectKey === project.key)
-    .map((element) => element.nodeId);
+  const ids = [
+    ...new Set(
+      elements
+        .filter((element) => element.projectKey === project.key)
+        .map((element) => element.nodeId),
+    ),
+  ];
   const present = ids.filter((id) => project.scribbles.get(id)?.exists);
   if (present.length > 0) {
     throw new UserError(
       'Only scribbles whose file is missing can be removed from the project. Use Move to Trash for the others.',
     );
   }
-  await project.run(() =>
+  const title = project.scribbles.get(ids[0] ?? '')?.title ?? ids[0];
+  const changed = await project.run(() =>
     applyEdit(services.manager, project, (state) => {
       let sections = state.manifest.sections;
       for (const id of ids) {
@@ -201,4 +206,11 @@ async function removeFromOutline(
         : { manifest: { ...state.manifest, sections } };
     }),
   );
+  if (changed) {
+    showInfo(
+      ids.length === 1
+        ? `Removed '${title}' from the project. If its file turns up again, it shows under Unlisted files.`
+        : `Removed ${ids.length} scribbles from the project. If their files turn up again, they show under Unlisted files.`,
+    );
+  }
 }
