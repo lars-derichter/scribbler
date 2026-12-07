@@ -776,22 +776,22 @@
         {
           "command": "scribbles.newScribble",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
-          "group": "1_new@1"
+          "group": "2_new@1"
         },
         {
           "command": "scribbles.newChildScribble",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
-          "group": "1_new@2"
+          "group": "2_new@2"
         },
         {
           "command": "scribbles.newScribble",
           "when": "view == scribbles.outline && viewItem == section",
-          "group": "1_new@1"
+          "group": "2_new@1"
         },
         {
           "command": "scribbles.renameScribble",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
-          "group": "5_edit@1"
+          "group": "3_edit@1"
         },
         {
           "command": "scribbles.moveToTrash",
@@ -816,37 +816,37 @@
         {
           "command": "scribbles.splitByHeadings",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
-          "group": "2_structure@1"
+          "group": "4_structure@1"
         },
         {
           "command": "scribbles.mergeScribbles",
           "when": "view == scribbles.outline && viewItem =~ /^scribble/ && scribbles.selection.multipleScribbles",
-          "group": "2_structure@2"
+          "group": "4_structure@2"
         },
         {
           "submenu": "scribbles.move",
-          "when": "view == scribbles.outline && viewItem =~ /^scribble/",
-          "group": "3_move@1"
+          "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
+          "group": "3_edit@2"
         },
         {
           "submenu": "scribbles.metadata",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\bmissing\\b)/",
-          "group": "4_metadata@1"
+          "group": "3_edit@3"
         },
         {
           "command": "scribbles.importMarkdownHere",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\btrashed\\b)/",
-          "group": "1_new@4"
+          "group": "4_structure@3"
         },
         {
           "command": "scribbles.importMarkdownHere",
           "when": "view == scribbles.outline && viewItem == section",
-          "group": "1_new@4"
+          "group": "4_structure@3"
         },
         {
           "command": "scribbles.addSection",
           "when": "view == scribbles.outline && viewItem =~ /^section/",
-          "group": "1_new@3"
+          "group": "2_new@3"
         },
         {
           "command": "scribbles.addSection",
@@ -856,12 +856,12 @@
         {
           "command": "scribbles.renameSection",
           "when": "view == scribbles.outline && viewItem == section",
-          "group": "5_edit@1"
+          "group": "3_edit@1"
         },
         {
           "submenu": "scribbles.moveSection",
           "when": "view == scribbles.outline && viewItem == section",
-          "group": "3_move@1"
+          "group": "3_edit@2"
         },
         {
           "command": "scribbles.deleteSection",
@@ -896,27 +896,27 @@
         {
           "command": "scribbles.openScrivenings",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
-          "group": "0_open@1"
+          "group": "1_open@1"
         },
         {
           "command": "scribbles.openScrivenings",
           "when": "view == scribbles.outline && viewItem == section",
-          "group": "0_open@1"
+          "group": "1_open@1"
         },
         {
           "command": "scribbles.exportSelection",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\b(trashed|missing)\\b)/",
-          "group": "6_export@1"
+          "group": "5_output@1"
         },
         {
           "command": "scribbles.exportSelection",
           "when": "view == scribbles.outline && viewItem == section",
-          "group": "6_export@1"
+          "group": "5_output@1"
         },
         {
           "command": "scribbles.showEarlierVersions",
           "when": "view == scribbles.outline && viewItem =~ /^scribble(?!.*\\bmissing\\b)/",
-          "group": "7_history@1"
+          "group": "5_output@2"
         },
         {
           "command": "scribbles.showSavePointChanges",
