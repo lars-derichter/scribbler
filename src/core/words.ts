@@ -112,6 +112,51 @@ export function scribbleDescription(
   return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
+/** What a screen reader hears for a scribble in the outline. */
+export interface AccessibleInput extends DescriptionInput {
+  title: string;
+  /** The status label it has or inherits. */
+  status?: string;
+  /** The label it has or inherits. */
+  label?: string;
+  missing?: boolean;
+}
+
+/**
+ * A scribble's accessible name: everything the outline shows by icon and
+ * colour, in words, such as `The Storm, status Draft, label POV Anna, 350
+ * of 1,000 words, excluded from export`. The markdown tooltip is not read
+ * by screen readers, and the label's colour shows nowhere for an excluded
+ * scribble.
+ */
+export function scribbleAccessibleLabel(
+  input: AccessibleInput,
+  locale: string,
+): string {
+  if (input.missing) {
+    return `${input.title}, file missing`;
+  }
+  const parts = [input.title];
+  if (input.status) {
+    parts.push(`status ${input.status}`);
+  }
+  if (input.label) {
+    parts.push(`label ${input.label}`);
+  }
+  parts.push(
+    input.target !== undefined
+      ? `${formatNumber(input.words, locale)} of ${formatWords(input.target, locale)}`
+      : formatWords(input.words, locale),
+  );
+  if (input.total !== undefined) {
+    parts.push(`${formatWords(input.total, locale)} with its children`);
+  }
+  if (input.excluded) {
+    parts.push('excluded from export');
+  }
+  return parts.join(', ');
+}
+
 /** A section's description: its total words, or undefined for none. */
 export function sectionDescription(
   total: number,

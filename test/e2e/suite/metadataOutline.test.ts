@@ -68,6 +68,7 @@ suite('Metadata in the outline', () => {
     const scene = await node('sc1');
     assert.equal(scene.icon, 'edit');
     assert.equal(scene.iconColor, 'charts.red');
+    assert.match(scene.ariaLabel ?? '', /, status Draft, label [^,]+, \d/);
   });
 
   test('without a label the icon keeps the default colour', async () => {
@@ -85,6 +86,8 @@ suite('Metadata in the outline', () => {
     const scene = await node('sc3');
     assert.equal(scene.iconColor, 'disabledForeground');
     assert.match(scene.description ?? '', /^4 words · excluded$/);
+    // The colour shows nowhere here: a screen reader hears it all.
+    assert.match(scene.ariaLabel ?? '', /^.+, 4 words, excluded from export$/);
     assert.match(scene.tooltip ?? '', /Excluded from export by \*Chapter 2\*/);
 
     const idea = await node('idea');

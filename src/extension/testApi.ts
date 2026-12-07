@@ -56,6 +56,8 @@ export interface OutlineNode {
   label: string;
   description?: string;
   tooltip?: string;
+  /** What a screen reader says for the item, when it is set. */
+  ariaLabel?: string;
   icon?: string;
   /** ThemeColor id of the icon, if tinted. */
   iconColor?: string;
@@ -251,6 +253,9 @@ export function createTestApi(
           node.tooltip = item.tooltip.value;
         } else if (typeof item.tooltip === 'string') {
           node.tooltip = item.tooltip;
+        }
+        if (item.accessibilityInformation) {
+          node.ariaLabel = item.accessibilityInformation.label;
         }
         if (item.iconPath instanceof vscode.ThemeIcon) {
           node.icon = item.iconPath.id;

@@ -10,6 +10,7 @@ import {
   formatPercent,
   formatWords,
   progress,
+  scribbleAccessibleLabel,
   scribbleDescription,
   sectionDescription,
 } from '../../core/words';
@@ -398,6 +399,12 @@ export class OutlineProvider
         new vscode.ThemeColor('list.warningForeground'),
       );
       item.description = 'missing';
+      item.accessibilityInformation = {
+        label: scribbleAccessibleLabel(
+          { title: scribble.title, words: 0, missing: true },
+          vscode.env.language,
+        ),
+      };
       item.tooltip = new vscode.MarkdownString(
         `**${escapeMarkdown(scribble.title)}**\n\nThe file ${escapeMarkdown(path)} is missing. It may have been renamed, moved or deleted outside Scribbles. Use **Locate File…** to point the scribble to it, or **Remove from Outline**.`,
       );
@@ -428,6 +435,12 @@ export class OutlineProvider
         project.wordTotals().nodes.get(scribble.id) ?? scribble.words;
     }
     item.description = scribbleDescription(description, vscode.env.language);
+    item.accessibilityInformation = {
+      label: scribbleAccessibleLabel(
+        { ...description, title: scribble.title, ...look.names },
+        vscode.env.language,
+      ),
+    };
     item.tooltip = scribbleTooltip(project, scribble);
     return item;
   }
@@ -469,7 +482,12 @@ export class OutlineProvider
 export function scribbleLook(
   project: Project,
   scribble: ScribbleFile,
-): { icon: vscode.ThemeIcon; excluded: boolean } {
+): {
+  icon: vscode.ThemeIcon;
+  excluded: boolean;
+  /** The status and label as words, for screen readers. */
+  names: { status?: string; label?: string };
+} {
   const manifest = project.manifest;
   const resolved = project.resolve(scribble.id);
   const status = manifest?.statuses.find(
@@ -482,9 +500,17 @@ export function scribbleLook(
   const color = excluded
     ? new vscode.ThemeColor('disabledForeground')
     : label && new vscode.ThemeColor(label.color);
+  const names: { status?: string; label?: string } = {};
+  if (status) {
+    names.status = status.label;
+  }
+  if (label) {
+    names.label = label.label;
+  }
   return {
     icon: new vscode.ThemeIcon(status?.icon ?? DEFAULT_STATUS_ICON, color),
     excluded,
+    names,
   };
 }
 

@@ -5,6 +5,7 @@ import {
   formatPercent,
   progress,
   projectWords,
+  scribbleAccessibleLabel,
   scribbleDescription,
   sectionDescription,
   wordTotals,
@@ -131,5 +132,37 @@ describe('sectionDescription', () => {
   it('shows the total, not zero', () => {
     expect(sectionDescription(5600, 'en')).toBe('5,600 words');
     expect(sectionDescription(0, 'en')).toBeUndefined();
+  });
+});
+
+describe('scribbleAccessibleLabel', () => {
+  it('says in words what the icon, colour and description show', () => {
+    expect(
+      scribbleAccessibleLabel(
+        {
+          title: 'The Storm',
+          status: 'Draft',
+          label: 'POV Anna',
+          words: 350,
+          target: 1000,
+          excluded: true,
+        },
+        'en',
+      ),
+    ).toBe(
+      'The Storm, status Draft, label POV Anna, 350 of 1,000 words, excluded from export',
+    );
+    expect(
+      scribbleAccessibleLabel(
+        { title: 'Part One', words: 1, total: 5600 },
+        'en',
+      ),
+    ).toBe('Part One, 1 word, 5,600 words with its children');
+    expect(
+      scribbleAccessibleLabel(
+        { title: 'Gone', status: 'Draft', words: 0, missing: true },
+        'en',
+      ),
+    ).toBe('Gone, file missing');
   });
 });

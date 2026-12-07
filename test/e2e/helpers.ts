@@ -47,6 +47,8 @@ export interface OutlineNode {
   label: string;
   description?: string;
   tooltip?: string;
+  /** What a screen reader says for the item, when it is set. */
+  ariaLabel?: string;
   icon?: string;
   /** ThemeColor id of the icon, if tinted. */
   iconColor?: string;
