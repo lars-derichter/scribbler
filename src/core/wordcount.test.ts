@@ -45,8 +45,14 @@ describe('countWords', () => {
       expect(countWords('מילה אחת')).toBe(2);
     });
 
-    it('treats unspaced CJK text as one token', () => {
-      expect(countWords('日本語の文章')).toBe(1);
+    it('splits text in scripts without spaces into words', () => {
+      expect(countWords('日本語の文章')).toBe(3);
+      expect(countWords('สวัสดีครับ')).toBe(2);
+      expect(countWords('Read 日本語の文章 today')).toBe(5);
+    });
+
+    it('leaves Korean, which has spaces, as it was', () => {
+      expect(countWords('한국어 문장입니다')).toBe(2);
     });
 
     it('does not count emoji or symbols on their own', () => {
@@ -161,6 +167,20 @@ describe('countWords', () => {
       expect(countWords('run `npm test` now')).toBe(4);
     });
 
+    it('counts a comment in a code span as written', () => {
+      expect(countWords('`a <!-- b` c d')).toBe(4);
+    });
+
+    it('counts comments and tags in fenced code as written', () => {
+      expect(
+        countWords('```html\n<!-- note -->\n<p>code</p>\n```\nAfter.'),
+      ).toBe(3);
+    });
+
+    it('lets an unclosed comment outside code hide code after it', () => {
+      expect(countWords('Note: <!-- open\n`code` hidden too')).toBe(1);
+    });
+
     it('ignores code fence lines but counts the code', () => {
       expect(countWords('```js\nconst x = 1;\n```\n~~~\nplain\n~~~')).toBe(4);
     });
@@ -206,6 +226,14 @@ describe('countWords', () => {
 
     it('ignores footnote references but counts footnote text', () => {
       expect(countWords('A claim.[^1]\n\n[^1]: The source.')).toBe(4);
+    });
+
+    it('counts a one-word footnote, not its reference', () => {
+      expect(countWords('A claim.[^1]\n\n[^1]: Source.')).toBe(3);
+    });
+
+    it('leaves a footnote marker in code as written', () => {
+      expect(countWords('```\n[^1]: in code\n```')).toBe(3);
     });
   });
 

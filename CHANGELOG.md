@@ -86,6 +86,10 @@ and this project adheres to
 - **Open Scrolls** reload only when one of their own scribbles or
   `scribbler.yaml` changes on disk, not after every export or a change to
   another scribble.
+- **Word counts** count code as written: a `<!--` in a code span no longer hides
+  the rest of the scribble, and comments and tags in code count. Chinese,
+  Japanese and Thai text is split into words instead of counting as one word per
+  run.
 
 ## [0.1.0] - 2026-12-07
 

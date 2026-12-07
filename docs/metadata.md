@@ -133,7 +133,11 @@ The outline shows each scribble's words next to its title, and for a scribble
 with children the total including them: `1,234 words · 5,600 total`. Sections
 show the words of all their scribbles. The counts follow what you type, a moment
 after you stop, without saving. Front matter, comments, link addresses and
-markdown syntax are not counted.
+markdown syntax are not counted. Link text, image descriptions and code are:
+inline and fenced code count as written, with any comment or tag in them. Text
+in Chinese, Japanese or Thai, written without spaces between words, is split
+into words by the system's dictionary for that script, so a sentence counts as
+several words rather than one.
 
 **Set Word Target…** sets how many words a scribble should get; leave the box
 empty to remove the target. Thousands separators are fine: `1,500`, `1.500` and
