@@ -41,7 +41,7 @@ function mergeSelection(
     !services.outline.treeView.visible
   ) {
     throw new UserError(
-      'The Outline view is closed. Open it and select the scribbles to merge there.',
+      'The Scribbler view is closed. Open it and select the scribbles to merge there.',
     );
   }
   if (elements.some((element) => element.kind === 'unlistedFile')) {

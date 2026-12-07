@@ -1,10 +1,8 @@
 # The outliner
 
-The **Outline** view in the Scribbles sidebar shows your project: its sections
+The **Scribbler** view in the Scribbler sidebar shows your project: its sections
 (Draft, Notes, Trash and any you add) and the scribbles in them, in order and
-nested. It is not VS Code's own Outline view in the Explorer, which lists the
-headings of the file in the editor; these pages call it the Scribbles outline
-where the two could be confused.
+nested. These pages call the tree it shows the outline.
 
 ## What the outline shows
 
@@ -52,7 +50,7 @@ outline selects that scribble without taking the focus. In the
 [Scroll](scroll.md) it selects the scribble under the cursor. Turn this off with
 the setting `scribbler.outline.followActiveEditor`. To jump to the current file
 in the outline yourself, right-click in the editor and choose **Reveal in
-Outline**, or run **Scribbles: Reveal in Outline**.
+Scribbler**, or run **Scribbles: Reveal in Scribbler**.
 
 ## Add scribbles
 
@@ -176,18 +174,20 @@ updates by itself.
 
 - **Missing files**: a scribble whose file is gone shows a warning icon and
   "missing". Choose **Locate File…** to point it to the file (a file from
-  elsewhere is copied into the section's folder), or **Remove from Outline** to
-  take it out. Its children stay in the outline, one level up.
+  elsewhere is copied into the section's folder), or **Remove from Project** to
+  take it out of the project. Its children stay in the outline, one level up.
+  Remove from Project deletes no file: if the file turns up again, it stays on
+  disk and shows under Unlisted files.
 - **Unlisted files**: markdown files in a section's folder that the outline does
   not list appear under **Unlisted files** at the end of the section. Click the
-  `+` button (**Add to Outline**) to add one at the end of the section.
+  `+` button (**Add to Project**) to add one at the end of the section.
 
 ## Keyboard shortcuts
 
 These work while the outline has the focus, on what is selected in it. With
 nothing selected they do nothing (except New Scribble, which adds one at the end
 of the Draft), never act on the scribble open in the editor. To put the focus
-there from the keyboard, run **Scribbles: Focus on Outline View** from the
+there from the keyboard, run **Scribbles: Focus on Scribbler View** from the
 Command Palette.
 
 | Key                             | Action                                          |
@@ -215,5 +215,5 @@ nothing selected in it, commands such as Move to Trash, Rename Scribble and
 Indent act on the scribble in the active editor. A scribble you selected in a
 hidden outline long ago is never their target.
 
-If the outline ever looks out of date, click **Refresh Outline** in the view's
-title bar to read every file again.
+If the outline ever looks out of date, click **Refresh** in the view's title bar
+to read every file again.

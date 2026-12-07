@@ -23,7 +23,7 @@ export function unlistedFiles(
 
 /**
  * Removes one node from the outline but keeps its children: they take its
- * place among its siblings. For "Remove from Outline" on a missing file,
+ * place among its siblings. For "Remove from Project" on a missing file,
  * whose children still have files of their own.
  */
 export function unwrapNode(

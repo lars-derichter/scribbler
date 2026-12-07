@@ -3,7 +3,7 @@
 A Scribbles project keeps its outline and its project-wide options in one file,
 `scribbler.yaml`, at the root of the project folder. Scribbles writes and
 updates it for you, so you rarely need to open it. When you do (**Scribbles:
-Open Project File (scribbler.yaml)**, or the `…` menu of the Scribbles outline),
+Open Project File (scribbler.yaml)**, or the `…` menu of the Scribbler view),
 this page says what each key means. Editor-wide options are VS Code settings;
 they are at the end of this page.
 
@@ -53,7 +53,7 @@ git:
 ```
 
 Scribbles keeps your comments and the order of your keys when it changes the
-file. When the file has a mistake, the Scribbles outline shows the error as its
+file. When the file has a mistake, the Scribbler view shows the error as its
 first item and in the Problems panel, and keeps showing the last valid outline
 until you fix it.
 
@@ -137,7 +137,7 @@ Change these in **Settings** (search for "Scribbles") or in `settings.json`.
 
 | Setting                                | Default  | What it does                                                                                                        |
 | -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbles outline.                                                       |
+| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbler view.                                                          |
 | `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
 | `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
 | `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |

@@ -131,7 +131,7 @@ markers and trash restore info refer to ids.
 
 ### UX outline
 
-- Own activity-bar container **Scribbles** with two views: **Outline** (tree)
+- Own activity-bar container **Scribbler** with two views: **Scribbler** (tree)
   and **Inspector** (webview: title, synopsis, status, label, include, target,
   with inherited-value hints). A welcome view without a project shows _Create
   project_ and _Import markdown folder_.

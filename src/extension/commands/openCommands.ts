@@ -269,7 +269,7 @@ export async function openScribble(
             vscode.commands.executeCommand('scribbler.locateFile', element),
         },
         {
-          title: 'Remove from Outline',
+          title: 'Remove from Project',
           run: () =>
             vscode.commands.executeCommand(
               'scribbler.removeFromOutline',

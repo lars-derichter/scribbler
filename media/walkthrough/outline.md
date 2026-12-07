@@ -1,6 +1,6 @@
 # Add, arrange and split scribbles
 
-The Scribbles outline is your binder. Click a scribble to open it.
+The Scribbler view is your binder. Click a scribble to open it.
 
 | To                | In the outline                            |
 | ----------------- | ----------------------------------------- |

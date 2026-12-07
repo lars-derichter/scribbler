@@ -189,7 +189,7 @@ suite('Merge', () => {
       await vscode.commands.executeCommand('scribbler.mergeScribbles');
       assert.equal(
         lastMessage()?.text,
-        'The Outline view is closed. Open it and select the scribbles to merge there.',
+        'The Scribbler view is closed. Open it and select the scribbles to merge there.',
       );
       assert.equal(shape(section('draft')), before);
     } finally {

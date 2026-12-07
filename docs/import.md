@@ -7,8 +7,8 @@ into scribbles in one step and leaves the originals alone.
 ## Import a folder of notes
 
 1. Run **Scribbles: Import Markdown…** from the Command Palette, or choose it
-   from the `…` menu in the title bar of the Scribbles outline. Pick the section
-   to import into; Draft comes first.
+   from the `…` menu in the title bar of the Scribbler view. Pick the section to
+   import into; Draft comes first.
 2. Pick the files and folders to import. You can pick several at once. (On
    Windows and Linux, Scribbles first asks whether you want to pick files or
    folders: their dialogs cannot do both at once.)
@@ -33,7 +33,7 @@ panel when files were skipped or something needs a look.
 
 ### Start a project from your notes
 
-When the folder you opened has no Scribbles project yet, the Scribbles view
+When the folder you opened has no Scribbles project yet, the Scribbler view
 offers **Import Markdown Folder…**. Pick the folder with your notes: Scribbles
 asks for the project's title, shows the same preview, then creates the project
 and imports the folder's files and subfolders into Draft. Nothing is written
@@ -122,7 +122,7 @@ even when they are empty: delete them yourself when you no longer need them.
 
 Files that are already in a section folder are not imported again. When they are
 not in the outline, they show under **Unlisted files** in their section, where
-**Add to Outline** adds them.
+**Add to Project** adds them.
 
 ## Undo an import
 

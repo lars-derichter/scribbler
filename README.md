@@ -7,7 +7,7 @@ sidebar: nest them, reorder them, split and merge them, give them a status and a
 word target. When the draft is ready, Scribbles exports it as one manuscript
 that pandoc turns into a Word document, an EPUB or a PDF.
 
-<!-- ![The Scribbles outline with statuses, POV labels and word targets, the Inspector and the word count in the status bar](docs/images/hero-outline.png) -->
+<!-- ![The Scribbler view with statuses, POV labels and word targets, the Inspector and the word count in the status bar](docs/images/hero-outline.png) -->
 
 ## Why Scribbles
 
@@ -126,14 +126,14 @@ it. Or read [Getting started](docs/getting-started.md).
 | Delete Permanently (in the Trash) | Delete or Cmd+Backspace | Delete or Ctrl+Backspace |
 | Split at Cursor (editor)          | Cmd+Alt+K               | Ctrl+Alt+K               |
 
-The outline keys work while the Scribbles outline has focus. Change any of them
-in **Preferences: Open Keyboard Shortcuts**.
+The outline keys work while the Scribbler view has focus. Change any of them in
+**Preferences: Open Keyboard Shortcuts**.
 
 ## Settings
 
 | Setting                                | Default  | What it does                                                                                                        |
 | -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbles outline.                                                       |
+| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbler view.                                                          |
 | `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
 | `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
 | `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |

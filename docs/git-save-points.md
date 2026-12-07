@@ -7,7 +7,7 @@ uses git underneath and never asks you for git commands.
 
 ## Turn on save points
 
-Open the **Save Points** view in the Scribbles sidebar, below the Inspector
+Open the **Save Points** view in the Scribbler sidebar, below the Inspector
 (click its title to expand it). A project without a history shows **Turn On Save
 Points**. Click it, and Scribbles:
 

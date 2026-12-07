@@ -28,7 +28,7 @@ General setup for every shot:
 
 ## 1. `hero-outline.png`
 
-**Shows:** the whole Scribbles sidebar on a real-looking novel. A nested outline
+**Shows:** the whole Scribbler sidebar on a real-looking novel. A nested outline
 with status icons in label colours, a scribble with a word target showing
 `350 / 1,000 words`, the Inspector with an inherited value and its "Inherited
 from …" note, and both status bar items (word count and save points).

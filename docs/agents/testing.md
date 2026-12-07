@@ -59,7 +59,7 @@ the e2e tsconfig does not include `src/`. Change both together.
 ### The test API (`src/extension/testApi.ts`)
 
 - `projects()`: every loaded project as plain data (sections, nodes, files on
-  disk, manifest errors). `outline()`: the Outline view as `getChildren` and
+  disk, manifest errors). `outline()`: the Scribbler view as `getChildren` and
   `getTreeItem` return it (labels, descriptions, tooltips, icons and their
   colours, context values).
 - `element(folder, id)` and `unlistedFile(folder, sectionId, file)`: tree

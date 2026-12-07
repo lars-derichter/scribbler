@@ -187,7 +187,7 @@ async function removeFromOutline(
   const present = ids.filter((id) => project.scribbles.get(id)?.exists);
   if (present.length > 0) {
     throw new UserError(
-      'Only scribbles whose file is missing can be removed from the outline. Use Move to Trash for the others.',
+      'Only scribbles whose file is missing can be removed from the project. Use Move to Trash for the others.',
     );
   }
   await project.run(() =>

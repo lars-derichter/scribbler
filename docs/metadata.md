@@ -35,7 +35,7 @@ the others still change, and a warning names the files that failed.
 
 ## The Inspector
 
-The **Inspector** view, below the outline in the Scribbles sidebar, shows the
+The **Inspector** view, below the outline in the Scribbler sidebar, shows the
 metadata of the scribble selected in the outline (or, with nothing selected
 there or the outline hidden, of the scribble in the active editor) and lets you
 change it in place:

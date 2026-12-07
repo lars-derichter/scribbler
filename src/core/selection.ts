@@ -1,5 +1,5 @@
 /**
- * Facts about the Outline view's selection, published as context keys so
+ * Facts about the Scribbler view's selection, published as context keys so
  * keybindings and the Command Palette can offer only what works.
  */
 

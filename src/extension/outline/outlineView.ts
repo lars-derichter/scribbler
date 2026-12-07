@@ -171,7 +171,7 @@ export class OutlineView implements vscode.Disposable {
    * can drop a new selection, so this retries for a few seconds until the
    * selection holds. By default it only acts while the view is visible and
    * leaves the focus where it is; `reveal` opens the view and focuses it,
-   * for Reveal in Outline. A retry stops when `isCurrent` says a newer
+   * for Reveal in Scribbler. A retry stops when `isCurrent` says a newer
    * request took over, and, without `reveal`, when the view was hidden (a
    * reveal would open it again) or the selection changed to something else
    * in the meantime (the user picked another item). Returns

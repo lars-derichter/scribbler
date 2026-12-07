@@ -66,7 +66,7 @@
       },
       {
         "command": "scribbler.refreshOutline",
-        "title": "Refresh Outline",
+        "title": "Refresh",
         "category": "Scribbler",
         "icon": "$(refresh)"
       },
@@ -83,7 +83,7 @@
       },
       {
         "command": "scribbler.revealInOutline",
-        "title": "Reveal in Outline",
+        "title": "Reveal in Scribbler",
         "category": "Scribbler"
       },
       {
@@ -180,7 +180,7 @@
       },
       {
         "command": "scribbler.addToOutline",
-        "title": "Add to Outline",
+        "title": "Add to Project",
         "category": "Scribbler",
         "icon": "$(add)"
       },
@@ -192,7 +192,7 @@
       },
       {
         "command": "scribbler.removeFromOutline",
-        "title": "Remove from Outline",
+        "title": "Remove from Project",
         "category": "Scribbler"
       },
       {
@@ -399,7 +399,7 @@
       "activitybar": [
         {
           "id": "scribbler",
-          "title": "Scribbles",
+          "title": "Scribbler",
           "icon": "media/scribbler.svg"
         }
       ]
@@ -408,20 +408,20 @@
       "scribbler": [
         {
           "id": "scribbler.outline",
-          "name": "Outline",
-          "contextualTitle": "Scribbles"
+          "name": "Scribbler",
+          "contextualTitle": "Scribbler"
         },
         {
           "type": "webview",
           "id": "scribbler.inspector",
           "name": "Inspector",
-          "contextualTitle": "Scribbles",
+          "contextualTitle": "Scribbler",
           "when": "scribbler.hasProject"
         },
         {
           "id": "scribbler.savePoints",
           "name": "Save Points",
-          "contextualTitle": "Scribbles",
+          "contextualTitle": "Scribbler",
           "when": "scribbler.hasProject",
           "visibility": "collapsed"
         }
@@ -478,7 +478,7 @@
       {
         "id": "gettingStarted",
         "title": "Get Started with Scribbler",
-        "description": "Set up a writing project and find your way around the outline, the Inspector, the Scroll, save points and export.",
+        "description": "Set up a writing project and find your way around the Scribbler view, the Inspector, the Scroll, save points and export.",
         "steps": [
           {
             "id": "createProject",
@@ -1185,7 +1185,7 @@
         "scribbler.outline.followActiveEditor": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Select the active editor's scribble in the Scribbles outline."
+          "markdownDescription": "Select the active editor's scribble in the Scribbler view."
         },
         "scribbler.autoRenameFiles": {
           "type": "boolean",

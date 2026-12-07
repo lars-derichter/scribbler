@@ -325,7 +325,7 @@ export class OutlineProvider
     }
     item.iconPath = new vscode.ThemeIcon('file');
     item.tooltip = new vscode.MarkdownString(
-      `${escapeMarkdown(`${section?.folder ?? ''}/${element.fileName}`)}\n\nNot in the outline yet. Use **Add to Outline** to add it at the end of this section.`,
+      `${escapeMarkdown(`${section?.folder ?? ''}/${element.fileName}`)}\n\nNot in the project yet. Use **Add to Project** to add it at the end of this section.`,
     );
     item.contextValue = 'unlistedFile';
     return item;
@@ -406,7 +406,7 @@ export class OutlineProvider
         ),
       };
       item.tooltip = new vscode.MarkdownString(
-        `**${escapeMarkdown(scribble.title)}**\n\nThe file ${escapeMarkdown(path)} is missing. It may have been renamed, moved or deleted outside Scribbler. Use **Locate File…** to point the scribble to it, or **Remove from Outline**.`,
+        `**${escapeMarkdown(scribble.title)}**\n\nThe file ${escapeMarkdown(path)} is missing. It may have been renamed, moved or deleted outside Scribbler. Use **Locate File…** to point the scribble to it, or **Remove from Project** to take it out of the project without deleting anything: if the file turns up again, it stays on disk as an unlisted file.`,
       );
       item.command = {
         command: 'scribbler.openScribble',

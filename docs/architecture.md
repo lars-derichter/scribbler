@@ -7,6 +7,9 @@ providers. The extension layer reads files, hands their text to core functions,
 and writes back what they return. Core functions take values and return new
 values; they do not touch the file system.
 
+Names in code are older than names in the UI: "composite" in code is the Scroll
+in the UI, and "outline" in code is the Scribbler view.
+
 ## Core modules
 
 **`manifest/`** owns `scribbler.yaml`. `parseManifest` validates the file and

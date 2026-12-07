@@ -119,7 +119,7 @@ suite('Watching files', () => {
     assert.equal(read(file('draft', 'found.md')), '# Found\n');
   });
 
-  test('Remove from Outline keeps the children', async () => {
+  test('Remove from Project keeps the children', async () => {
     fs.rmSync(file('draft', 'opening.md'));
     await waitFor(() => project().sections[0]?.children[1]?.exists === false);
     await run('removeFromOutline', element('open'));

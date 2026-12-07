@@ -30,7 +30,7 @@ In a multi-root workspace every workspace folder can hold its own project.
 ## Start from existing files
 
 Already have notes or a draft in markdown files? Instead of **Create Scribbles
-Project**, click **Import Markdown Folder…** in the Scribbles view (or run
+Project**, click **Import Markdown Folder…** in the Scribbler view (or run
 **Scribbles: Import Markdown Folder…**) and pick the folder with your files.
 Scribbles asks for a title, shows what it will import, and then creates the
 project and turns the files into scribbles in Draft: folders become scribbles
