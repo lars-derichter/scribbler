@@ -41,7 +41,7 @@ out, with a message.
   edit leaves the cursor in another scribble. Turn this off with
   `scribbler.outline.followActiveEditor`, as for the editors of scribbles.
 - The word count in the status bar shows the words of the whole view, and
-  changes as you type.
+  changes as you type. Each scribble counts as in the outline, on its own.
 
 ## The markers
 

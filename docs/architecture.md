@@ -92,7 +92,14 @@ wiki links, lines that look like Scroll markers). `describeImport` and
 `planDocument` turn a plan into the preview message and the Show Plan document;
 `IMPORT_LIMITS` caps what the extension reads.
 
-**`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
+**`wordcount.ts`** counts words in markdown prose. Text with nothing that
+markdown-it could read differently (no `<`, `&`, backtick, `[`, backslash, `|`,
+`~~~`, indented line or numbered line) takes a fast path that only drops the
+markers at the start of a line; a test compares it with the markdown-it path
+(`countWordsParsed`) over generated documents. Otherwise markdown-it parses the
+blocks, and the inline markup only of paragraphs that can hold some.
+`ScrollWordCount` (in `composite.ts`) counts a Scroll as the sum of its
+scribbles and counts again only those that changed. **`words.ts`** adds them up
 over subtrees and sections, formats counts and progress, and builds the
 accessible name a screenreader reads for an outline item
 (`scribbleAccessibleLabel`: title, status, label, words, excluded).

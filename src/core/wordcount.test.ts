@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countWords } from './wordcount';
+import { countWords, countWordsParsed } from './wordcount';
 
 describe('countWords', () => {
   describe('plain text', () => {
@@ -270,5 +270,109 @@ describe('countWords', () => {
     // The Storm (2) + Anna ran down to the harbour, where the ferry (9)
     // + had already left. She thought: (5) + Not again. (2) + rope lantern (2)
     expect(countWords(md)).toBe(20);
+  });
+});
+
+describe('the fast path for plain text', () => {
+  /** A small deterministic generator, so a failure can be replayed. */
+  function random(seed: number): () => number {
+    let state = seed;
+    return () => {
+      state = (state * 1103515245 + 12345) % 2 ** 31;
+      return state / 2 ** 31;
+    };
+  }
+  const pick = <T>(next: () => number, items: readonly T[]): T =>
+    items[Math.floor(next() * items.length)] as T;
+  const starts = [
+    '',
+    '',
+    '',
+    '# ',
+    '## ',
+    '###### ',
+    '- ',
+    '* ',
+    '+ ',
+    '> ',
+    '> > ',
+    '>',
+    ' ',
+    '  ',
+    '   ',
+    '  - ',
+    '> - ',
+    '#',
+    '1. ',
+    '2) ',
+    '-',
+    '*',
+  ];
+  const words = [
+    'alpha',
+    'Bravo',
+    "don't",
+    'snake_case',
+    'x-y',
+    '2026',
+    '中文テキスト',
+    'ภาษาไทย',
+    'café',
+    '—',
+    '.',
+    '!',
+    '(note)',
+    '"quoted"',
+  ];
+  const marks = ['', '', '*', '**', '_', '__', '~~', '***', '#', '-', '+', '>'];
+  const lines = [
+    '',
+    '',
+    '---',
+    '***',
+    '===',
+    '- - -',
+    '* * *',
+    '#',
+    '##',
+    '#tag',
+    '~~',
+    '    indented',
+    '\tTabbed',
+    'a  ',
+    'b\t c',
+  ];
+
+  function document(next: () => number): string {
+    const out: string[] = [];
+    const count = 1 + Math.floor(next() * 12);
+    for (let i = 0; i < count; i++) {
+      if (next() < 0.25) {
+        out.push(pick(next, lines));
+        continue;
+      }
+      const parts = Array.from({ length: Math.floor(next() * 8) }, () => {
+        const mark = pick(next, marks);
+        return `${mark}${pick(next, words)}${next() < 0.5 ? mark : ''}`;
+      });
+      out.push(`${pick(next, starts)}${parts.join(next() < 0.9 ? ' ' : '')}`);
+    }
+    return out.join('\n');
+  }
+
+  it('counts generated plain markdown as markdown-it does', () => {
+    const next = random(13);
+    let plain = 0;
+    for (let i = 0; i < 3000; i++) {
+      const text = document(next);
+      expect(countWords(text), JSON.stringify(text)).toBe(
+        countWordsParsed(text),
+      );
+      if (!/[<&`[\\|]|~~~|^(?: {4}|\t)|^[ \t>]*\d{1,9}[.)]/m.test(text)) {
+        plain++;
+      }
+    }
+    // Most documents take the fast path, so the comparison means something.
+    expect(plain).toBeGreaterThan(1500);
   });
 });

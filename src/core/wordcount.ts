@@ -19,14 +19,67 @@
  * entities or escapes (`&lt;!--`).
  */
 import MarkdownIt from 'markdown-it';
-import type Token from 'markdown-it/lib/token.mjs';
+import type StateBlock from 'markdown-it/lib/rules_block/state_block.mjs';
+import Token from 'markdown-it/lib/token.mjs';
 
 const md = new MarkdownIt({ html: true });
+// Emphasis marks never hold words: left in the text, `*a*` is one word as
+// `a` is. Without these rules markdown-it parses a good deal faster.
+md.inline.ruler.disable(['emphasis', 'strikethrough']);
+md.inline.ruler2.disable(['emphasis', 'strikethrough', 'balance_pairs']);
+md.block.ruler.before('reference', 'footnote_text', footnoteDefinition);
+// Inline markup is parsed per paragraph, and only where it can change the
+// words (see `visibleText`).
+md.core.ruler.disable(['inline', 'text_join']);
 
 export function countWords(markdown: string): number {
-  let text = markdown.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  text = withoutFootnoteMarkers(stripFrontMatter(text));
-  return countTokens(visibleText(md.parse(text, {})));
+  const text = stripFrontMatter(
+    markdown.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'),
+  );
+  return PLAIN_RISK.test(text)
+    ? countParsed(text)
+    : countTokens(plainText(text));
+}
+
+/**
+ * `countWords` always through markdown-it, without the fast path for plain
+ * text: what the fast path must agree with. For tests.
+ */
+export function countWordsParsed(markdown: string): number {
+  return countParsed(
+    stripFrontMatter(markdown.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')),
+  );
+}
+
+function countParsed(text: string): number {
+  const env = {};
+  return countTokens(visibleText(md.parse(text, env), env));
+}
+
+/**
+ * What the fast path can't read the way markdown-it does: raw HTML and
+ * entities, code (backticks, `~~~` fences, a line indented four spaces or a
+ * tab), links and footnotes (`[`), escapes, tables, and a line that starts
+ * with a number and `.` or `)` (an ordered list item, or not, depending on
+ * the line above).
+ */
+const PLAIN_RISK = /[<&`[\\|]|~~~|^(?: {4}|\t)|^[ \t>]*\d{1,9}[.)]/m;
+
+/**
+ * The words of markdown without anything `PLAIN_RISK` finds: only the
+ * markers at the start of a line (block quote, heading, list item) go;
+ * emphasis marks and rules hold no words.
+ */
+function plainText(text: string): string {
+  return text
+    .split('\n')
+    .map((line) =>
+      line
+        .replace(/^(?:\s*>)+/, '')
+        .replace(/^\s*#{1,6}(?=\s|$)/, '')
+        .replace(/^\s*[-*+](?=\s|$)/, ''),
+    )
+    .join('\n');
 }
 
 const WORD_CHAR = /[\p{L}\p{N}]/u;
@@ -77,39 +130,68 @@ function stripFrontMatter(text: string): string {
   return match ? text.slice(match[0].length) : text;
 }
 
-const FOOTNOTE_DEFINITION = /^ {0,3}\[\^[^\]\n]+\]:[ \t]*/;
+const FOOTNOTE_DEFINITION = /^\[\^[^\]\n]+\]:[ \t]*/;
 
 /**
- * Takes the `[^1]:` off footnote definitions outside code, so markdown-it
- * reads the note as text, not as a reference definition.
+ * A footnote definition (`[^1]: The note.`) as a paragraph of its note, up
+ * to the next blank line: markdown-it alone would read a one-word note as
+ * a reference definition and drop it.
  */
-function withoutFootnoteMarkers(text: string): string {
-  if (!new RegExp(FOOTNOTE_DEFINITION.source, 'm').test(text)) {
-    return text;
+function footnoteDefinition(
+  state: StateBlock,
+  startLine: number,
+  endLine: number,
+  silent: boolean,
+): boolean {
+  if ((state.sCount[startLine] ?? 0) - state.blkIndent >= 4) {
+    return false;
   }
-  const code = new Set<number>();
-  for (const token of md.parse(text, {})) {
-    if (
-      token.map &&
-      (token.type === 'fence' ||
-        token.type === 'code_block' ||
-        token.type === 'html_block')
-    ) {
-      for (let line = token.map[0]; line < token.map[1]; line++) {
-        code.add(line);
-      }
-    }
+  const start = (state.bMarks[startLine] ?? 0) + (state.tShift[startLine] ?? 0);
+  const line = state.src.slice(start, state.eMarks[startLine]);
+  const marker = FOOTNOTE_DEFINITION.exec(line);
+  if (!marker) {
+    return false;
   }
-  return text
-    .split('\n')
-    .map((line, index) =>
-      code.has(index) ? line : line.replace(FOOTNOTE_DEFINITION, ''),
-    )
-    .join('\n');
+  if (silent) {
+    return true;
+  }
+  let next = startLine + 1;
+  while (next < endLine && !state.isEmpty(next)) {
+    next++;
+  }
+  const rest = state.getLines(startLine + 1, next, state.blkIndent, false);
+  const map: [number, number] = [startLine, next];
+  state.push('paragraph_open', 'p', 1).map = map;
+  const inline = state.push('inline', '', 0);
+  inline.content = `${line.slice(marker[0].length)}\n${rest}`.trim();
+  inline.map = map;
+  inline.children = [];
+  state.push('paragraph_close', 'p', -1);
+  state.line = next;
+  return true;
+}
+
+/** Inline markup that can hide or change words: HTML, entities, code, links. */
+const INLINE_RISK = /[<&`[\\]/;
+
+/**
+ * Inline tokens for `content`, as markdown-it's own inline step makes them
+ * (with `env`'s reference definitions), or the plain text when nothing in it
+ * can be markup that changes the words.
+ */
+function inlineTokens(content: string, env: object): Token[] {
+  if (!INLINE_RISK.test(content)) {
+    const text = new Token('text', '', 0);
+    text.content = content;
+    return [text];
+  }
+  const children: Token[] = [];
+  md.inline.parse(content, md, env, children);
+  return children;
 }
 
 /** The text a reader sees, in document order, markdown syntax taken out. */
-function visibleText(tokens: Token[]): string {
+function visibleText(tokens: Token[], env: object): string {
   const out: string[] = [];
   tokens.forEach((token, index) => {
     switch (token.type) {
@@ -125,7 +207,7 @@ function visibleText(tokens: Token[]): string {
         const task =
           tokens[index - 1]?.type === 'paragraph_open' &&
           tokens[index - 2]?.type === 'list_item_open';
-        inlineText(token.children ?? [], out, task);
+        inlineText(inlineTokens(token.content, env), out, task);
         out.push('\n');
         return;
       }
@@ -141,7 +223,9 @@ function visibleText(tokens: Token[]): string {
 function inlineText(children: Token[], out: string[], task: boolean): void {
   children.forEach((child, index) => {
     switch (child.type) {
-      case 'text': {
+      // text_special: an escaped character or an entity, decoded.
+      case 'text':
+      case 'text_special': {
         let text = child.content.replace(/\[\^[^\]]+\]/g, '');
         if (task && index === 0) {
           text = text.replace(/^\[[ xX]\](?=\s|$)/, '');

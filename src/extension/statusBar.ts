@@ -6,7 +6,7 @@ import {
   sessionWords,
   statusBarText,
 } from '../core/session';
-import { countWords } from '../core/wordcount';
+import { ScrollWordCount } from '../core/composite';
 import { formatPercent, formatWords, progress } from '../core/words';
 import {
   compositeLabel,
@@ -78,6 +78,8 @@ export class WordCountStatusBar implements vscode.Disposable {
   );
   private readonly disposables: vscode.Disposable[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** The words of the Scroll shown last, kept per scribble between counts. */
+  private scroll: { uri: string; count: ScrollWordCount } | undefined;
   /** Whether the item is shown (a StatusBarItem cannot tell). */
   visible = false;
 
@@ -174,7 +176,7 @@ export class WordCountStatusBar implements vscode.Disposable {
         ? {
             project,
             title: `${compositeLabel(uri)} (Scroll)`,
-            words: countWords(document.getText()),
+            words: this.scrollWords(uri, document.getText()),
             target: undefined,
           }
         : undefined;
@@ -189,6 +191,14 @@ export class WordCountStatusBar implements vscode.Disposable {
           target: scribble.meta.target,
         }
       : undefined;
+  }
+
+  /** The Scroll's words, counting only the scribbles that changed. */
+  private scrollWords(uri: vscode.Uri, text: string): number {
+    if (this.scroll?.uri !== uri.toString()) {
+      this.scroll = { uri: uri.toString(), count: new ScrollWordCount() };
+    }
+    return this.scroll.count.words(text);
   }
 
   update(): void {

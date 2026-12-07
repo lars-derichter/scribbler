@@ -97,6 +97,8 @@ and this project adheres to
   comment without its closing `-->` no longer hides the words after it, as
   pandoc shows them. Chinese, Japanese and Thai text is split into words instead
   of counting as one word per run.
+- **Word counts** are quick again for plain prose, and the status bar of a long
+  Scroll counts again only the scribbles you change while you type.
 
 ## [0.1.0] - 2026-12-07
 

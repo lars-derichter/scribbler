@@ -32,6 +32,7 @@ import { BOM } from './encoding';
 import { replaceBody, splitFrontMatter } from './frontmatter';
 import type { Manifest, ScribbleNode } from './manifest/types';
 import { detectEol } from './util';
+import { countWords } from './wordcount';
 
 /** A scribble to show in a composite. */
 export interface CompositeInput {
@@ -880,4 +881,41 @@ export function compositeMembers(
     }
   }
   return { ids, unknown };
+}
+
+/**
+ * The words of a Scroll as you type: the sum of its scribbles' words, each
+ * counted on its own (as the outline counts them), and a scribble whose
+ * text is the same as at the last count is not counted again. Keep one per
+ * Scroll.
+ */
+export class ScrollWordCount {
+  /** Words per scribble text, from the last count. */
+  private known = new Map<string, number>();
+
+  constructor(private readonly count: (text: string) => number = countWords) {}
+
+  words(text: string): number {
+    const segments: string[] = [];
+    let current: string[] = [];
+    for (const line of normalizeEol(text).split('\n')) {
+      if (markerId(line) === undefined) {
+        current.push(line);
+      } else {
+        segments.push(current.join('\n'));
+        current = [];
+      }
+    }
+    segments.push(current.join('\n'));
+    const next = new Map<string, number>();
+    let total = 0;
+    for (const segment of segments) {
+      const words =
+        next.get(segment) ?? this.known.get(segment) ?? this.count(segment);
+      next.set(segment, words);
+      total += words;
+    }
+    this.known = next;
+    return total;
+  }
 }

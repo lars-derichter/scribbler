@@ -16,9 +16,11 @@ import {
   segmentAt,
   boundaryMoves,
   sameIgnoringTrailingBreaks,
+  ScrollWordCount,
   segmentRanges,
   serializeComposite,
 } from './composite';
+import { countWords } from './wordcount';
 
 function fixture(name: string): string {
   return readFileSync(join(__dirname, '__fixtures__/composite', name), 'utf8');
@@ -948,5 +950,43 @@ describe('compositeMembers', () => {
       ids: [],
       unknown: ['gone'],
     });
+  });
+});
+
+describe('ScrollWordCount', () => {
+  const chapter = readFileSync(
+    join(
+      __dirname,
+      '..',
+      '..',
+      'test',
+      'e2e',
+      'goldens',
+      'composite-chapter.md',
+    ),
+    'utf8',
+  );
+
+  it('counts a Scroll as its scribbles, the markers left out', () => {
+    expect(new ScrollWordCount().words(chapter)).toBe(countWords(chapter));
+  });
+
+  it('counts again only the scribbles whose text changed', () => {
+    const counted: string[] = [];
+    const scroll = new ScrollWordCount((text) => {
+      counted.push(text);
+      return countWords(text);
+    });
+    const before = scroll.words(chapter);
+    const segments = counted.length;
+    counted.length = 0;
+    const edited = chapter.replace('rocked', 'rocked hard');
+    expect(scroll.words(edited)).toBe(before + 1);
+    expect(counted).toHaveLength(1);
+    expect(counted[0]).toContain('rocked hard');
+    expect(segments).toBeGreaterThan(2);
+    counted.length = 0;
+    expect(scroll.words(edited)).toBe(before + 1);
+    expect(counted).toEqual([]);
   });
 });
