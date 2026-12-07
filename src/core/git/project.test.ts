@@ -271,17 +271,24 @@ describe('keeping the files in the history before a delete', () => {
     expect(git(root, 'status', '--porcelain', '--', 'book')).toBe('');
   });
 
-  it('makes the entry even when the last commit holds everything', async () => {
+  it('replaces the autosaves directly below it, as a save point does', async () => {
     const project = await novelInCode();
     writeFileSync(book('draft/two.md'), '# Two\n\nAutosaved.\n');
     await project.autosave();
     const kept = await project.keepInHistory('2 scribbles');
     expect(kept).toBe(git(root, 'rev-parse', 'HEAD'));
-    expect(subjects()).toEqual([
-      'Before deleting 2 scribbles',
-      'Autosave',
-      'First',
-    ]);
+    expect(subjects()).toEqual(['Before deleting 2 scribbles', 'First']);
+    expect(git(root, 'show', `${kept}:book/draft/two.md`)).toBe(
+      '# Two\n\nAutosaved.',
+    );
+  });
+
+  it('makes the entry even when nothing changed since the last commit', async () => {
+    const project = await novelInCode();
+    await project.savePoint('A', '');
+    const kept = await project.keepInHistory("'Two'");
+    expect(kept).toBe(git(root, 'rev-parse', 'HEAD'));
+    expect(subjects()).toEqual(["Before deleting 'Two'", 'A', 'First']);
   });
 
   it('keeps the text through the next save point, restorable', async () => {
@@ -300,13 +307,7 @@ describe('keeping the files in the history before a delete', () => {
     const result = await project.savePoint('B', '');
 
     expect(result.squashed).toBe(1);
-    expect(subjects()).toEqual([
-      'B',
-      "Before deleting 'Storm'",
-      'Autosave',
-      'A',
-      'First',
-    ]);
+    expect(subjects()).toEqual(['B', "Before deleting 'Storm'", 'A', 'First']);
     expect(
       git(root, 'rev-list', '--first-parent', 'HEAD').split('\n'),
     ).toContain(kept);
@@ -323,10 +324,22 @@ describe('keeping the files in the history before a delete', () => {
       name: "Before deleting 'Storm'",
       description: '',
     });
-    expect(entry?.autosaves.map((a) => a.kind)).toEqual(['autosave']);
+    expect(entry?.autosaves).toEqual([]);
     expect(
       history.entries.filter((e) => e.kind === 'savePoint').map((e) => e.name),
     ).toEqual(['B', 'A']);
+
+    // Later save points fold their own autosaves; none stays pinned.
+    writeFileSync(book('draft/one.md'), '# One\n\nLater.\n');
+    await project.autosave();
+    await project.savePoint('C', '');
+    expect(subjects()).toEqual([
+      'C',
+      'B',
+      "Before deleting 'Storm'",
+      'A',
+      'First',
+    ]);
 
     await project.restoreTo(kept, "Restored before deleting 'Storm'");
     expect(read(book('draft/storm.md'))).toBe('# Storm\n\nThe last words.\n');

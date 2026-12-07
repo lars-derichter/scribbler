@@ -810,18 +810,21 @@ export class GitProject {
    * change nothing can undo (a permanent delete of `what`: `'Storm'`, `3
    * scribbles`). Always makes a commit of its own, `Before deleting <what>`
    * with the `Scribbler-Before-Delete` trailer, even when nothing changed
-   * since HEAD: HEAD may be an autosave the next save point replaces, and
-   * a save point never replaces this commit (`squashRun` stops at it).
-   * Returns the commit. Refused, like an autosave, when git cannot write.
+   * since HEAD. Like a save point it replaces the unpushed autosaves
+   * directly below it, and no later save point replaces it (`squashRun`
+   * stops at it). Returns the commit. Refused, like an autosave, when git cannot write.
    */
   async keepInHistory(what: string): Promise<string> {
     const context = await this.prepareWrite();
     await this.refuseIgnoredFiles(context.location);
     const { head } = context;
+    // Like a save point, it replaces the autosaves directly below it: its
+    // tree holds the whole project, so their changes are in it.
+    const run = await this.squashRun(head, context.location);
     const sha = await this.withTempIndex(async (env) =>
       this.commitTree(
         await this.captureTree(head, env),
-        [head],
+        [run.parent],
         beforeDeleteMessage(what, context.location.projectPath),
       ),
     );
