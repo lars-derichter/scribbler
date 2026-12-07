@@ -8,6 +8,50 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Show Older Save Points** at the end of the Save Points view when the history
+  goes back further than the view reads at once (1000 commits). The status bar,
+  autosave, Go Back and the Restore and Compare pickers find your save points
+  however far back they are.
+- **Delete Without a Copy.** When git refuses the copy Scribbler keeps before a
+  permanent delete, the message says why and offers to delete anyway, after a
+  second confirmation.
+
+### Changed
+
+- **The copy before a permanent delete** is an entry of its own in the Save
+  Points view, `Before deleting '<title>'`, with a trash icon and its own
+  **Restore Project to This Copy**. No later save point replaces it. Nothing is
+  written before you confirm the delete, and the confirmation says when no copy
+  can be kept, and why.
+- **Sending save points** sends the save point you made, not whatever the branch
+  holds by then, to the push address the question showed. In a project inside a
+  larger repository, Scribbler asks once more for each address and branch it
+  sends to, including once after this update.
+- **.markdown files** count as markdown everywhere: unlisted files, drag and
+  drop, Locate File and rename.
+
+### Fixed
+
+- **YAML that reads as a reference** (`title: *Storm*`) is reported as a front
+  matter or `scribbler.yaml` error with a hint to quote it, instead of failing
+  to load the project.
+- **Exports that would hold nothing** write nothing and leave the previous
+  output as it was, saying why. Preset exports leave scribbles in the Trash out.
+- **Outline edits** stop when `scribbler.yaml` changed on disk meanwhile, a
+  rollback leaves files alone that changed after Scribbler wrote them, and a
+  file that appears where an edit creates one is left as it is.
+- **Rename** stops when the new title cannot be saved, and the title goes below
+  front matter that ends the file.
+- **Import** checks unsaved sources again when you confirm, and asks again when
+  the plan changed while you looked at it.
+- **A failed restore** that cannot be rolled back completely says where things
+  stand and which entry holds your text.
+- **Getting the latest changes** stops before changing files when an editor got
+  unsaved changes during the download, also on open, and when the branch moved
+  during the download.
+
 ## [0.1.0] - 2026-12-07
 
 The first release.
