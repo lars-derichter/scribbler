@@ -106,6 +106,20 @@ suite('Reordering', () => {
     assert.doesNotMatch(read(file('scribbler.yaml')), /trashedFrom/);
   });
 
+  test('dragging scribbles to another project is refused', async () => {
+    const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    assert.ok(root && root !== dir, 'no second project');
+    const before = outline();
+    await api.drop(element('draft'), [api.element(root, 'calm')]);
+    const message = api.messages.at(-1);
+    assert.equal(message?.level, 'warning');
+    assert.equal(
+      message?.text,
+      'Scribbles can only be moved within their own project. Copy the files in the Explorer instead.',
+    );
+    assert.equal(outline(), before);
+  });
+
   test('dropping files from the Explorer adds them', async () => {
     fs.writeFileSync(file('loose.md'), '# Loose\n');
     const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-drop-'));

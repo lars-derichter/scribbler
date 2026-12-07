@@ -119,7 +119,7 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
   ): Promise<void> {
     if (elements.some((element) => element.projectKey !== project.key)) {
       throw new UserError(
-        'Scribbler can only be moved within their own project. Copy the files in the Explorer instead.',
+        'Scribbles can only be moved within their own project. Copy the files in the Explorer instead.',
       );
     }
     const ids = elements.map((element) => element.nodeId);
