@@ -7,7 +7,12 @@ import type { OutlineView } from '../outline/outlineView';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
-import { projectState, scribblesState } from './inspectorState';
+import {
+  crossProjectMessage,
+  explainLeftOut,
+  projectState,
+  scribblesState,
+} from './inspectorState';
 import { parseWebviewMessage } from '../../core/inspectorMessages';
 import {
   type ExtensionMessage,
@@ -66,7 +71,7 @@ export class InspectorView
       vscode.window.registerWebviewViewProvider(INSPECTOR_VIEW, this),
       manager.onDidChange(() => this.update()),
       manager.onDidChangeWords(() => this.update()),
-      outline.treeView.onDidChangeSelection(() => this.update()),
+      outline.onDidChangeSelection(() => this.update()),
       outline.treeView.onDidChangeVisibility(() => this.update()),
       vscode.window.onDidChangeActiveTextEditor(() => this.update()),
     );
@@ -135,12 +140,14 @@ export class InspectorView
     );
     let project: Project | undefined;
     let ids: string[] = [];
+    let projects = 1;
     if (scribbles.length > 0) {
       const [first] = scribbles;
       project = first && this.outline.provider.project(first);
       ids = scribbles
         .filter((element) => element.projectKey === first?.projectKey)
         .map((element) => element.nodeId);
+      projects = new Set(scribbles.map((element) => element.projectKey)).size;
     } else if (selection.length > 0) {
       const [first] = selection;
       project = first && this.outline.provider.project(first);
@@ -160,15 +167,28 @@ export class InspectorView
       };
     }
     const live = ids.filter((id) => project.scribbles.get(id)?.exists);
+    const leftOut = {
+      selected: Math.max(scribbles.length, ids.length),
+      missing: ids.length - live.length,
+      otherProject: scribbles.length - ids.length,
+      projects,
+    };
     let state: InspectorState | undefined;
-    if (ids.length > 0 && live.length === 0) {
+    if (live.length === 0 && leftOut.otherProject > 0) {
+      state = { kind: 'empty', message: crossProjectMessage(projects) };
+    } else if (ids.length > 0 && live.length === 0) {
       state = {
         kind: 'empty',
         message:
-          'The file of this scribble is missing. Use Locate File… in the outline to point it to the file.',
+          ids.length === 1
+            ? 'The file of this scribble is missing. Use Locate File… in the outline to point it to the file.'
+            : 'The files of these scribbles are missing. Use Locate File… in the outline to point them to their files.',
       };
     } else if (live.length > 0) {
       state = scribblesState(project, live, locale);
+      if (state) {
+        explainLeftOut(state, leftOut, locale);
+      }
     } else {
       state = projectState(project, locale);
     }
@@ -193,10 +213,17 @@ export class InspectorView
           }
         : undefined;
     });
-    if (!parsed.ok) {
+    const disabled =
+      parsed.ok && this.state.kind === 'scribbles' && 'ids' in parsed.message
+        ? this.state.disabled
+        : undefined;
+    if (!parsed.ok || disabled) {
       // Never written: the webview sent something it should not.
-      this.dropped.push(parsed.reason);
-      this.log.warn(`Dropped an Inspector message: ${parsed.reason}`);
+      const reason = parsed.ok
+        ? `the Inspector changes nothing now: ${disabled}`
+        : parsed.reason;
+      this.dropped.push(reason);
+      this.log.warn(`Dropped an Inspector message: ${reason}`);
     } else if (parsed.message.type === 'draftSynopsis') {
       this.scheduleDraft(parsed.message);
       return;

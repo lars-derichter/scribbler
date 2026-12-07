@@ -300,3 +300,59 @@ export function projectState(
   }
   return state;
 }
+
+/** Why the Inspector changes nothing for a selection across projects. */
+export function crossProjectMessage(projects: number): string {
+  return `The selection spans ${projects} projects. Select scribbles of one project to change their metadata here.`;
+}
+
+/** The scribbles of a selection the Inspector shows no fields for. */
+export interface LeftOut {
+  /** Scribbles selected in all. */
+  selected: number;
+  /** Of these, how many have no file on disk. */
+  missing: number;
+  /** Of these, how many are in another project than the first one. */
+  otherProject: number;
+  /** How many projects the selection spans. */
+  projects: number;
+}
+
+/**
+ * Says in `state` which selected scribbles it leaves out, and why: an edit
+ * must never look as if it changes the whole selection while it changes a
+ * part. With scribbles left out the title counts them ("2 of 5
+ * scribbles") and cannot be edited, even for one scribble left; across
+ * projects every control is off.
+ */
+export function explainLeftOut(
+  state: ScribblesState,
+  leftOut: LeftOut,
+  locale: string,
+): void {
+  const shown = state.ids.length;
+  if (leftOut.selected <= shown) {
+    return;
+  }
+  const count = (n: number) => formatNumber(n, locale);
+  state.title = `${count(shown)} of ${count(leftOut.selected)} scribbles`;
+  state.titleEditable = false;
+  const notes: string[] = [];
+  const of = `of the ${count(leftOut.selected)} selected scribbles`;
+  if (leftOut.otherProject > 0) {
+    const n = leftOut.otherProject;
+    notes.push(
+      `${count(n)} ${of} ${n === 1 ? 'is' : 'are'} left out: ${n === 1 ? 'it belongs' : 'they belong'} to ${leftOut.projects > 2 ? 'other projects' : 'another project'}.`,
+    );
+  }
+  if (leftOut.missing > 0) {
+    const n = leftOut.missing;
+    notes.push(
+      `${count(n)} ${of} ${n === 1 ? 'is' : 'are'} left out: ${n === 1 ? 'its file is' : 'their files are'} missing.`,
+    );
+  }
+  state.warnings.unshift(...notes);
+  if (leftOut.otherProject > 0) {
+    state.disabled = crossProjectMessage(leftOut.projects);
+  }
+}

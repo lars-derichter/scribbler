@@ -66,6 +66,10 @@ and this project adheres to
   saved preset no longer fails on its next run because of its output path.
 - **The output channel** no longer holds the whole document when a pandoc step
   writes to standard output, only its size in bytes.
+- **The Inspector** says which selected scribbles it leaves out (a missing file,
+  another project) and counts them in its title. Across projects it changes
+  nothing and says why, instead of editing the scribbles of the first project
+  only.
 
 ## [0.1.0] - 2026-12-07
 

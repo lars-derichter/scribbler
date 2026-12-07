@@ -42,9 +42,15 @@ export interface ScribblesState {
   kind: 'scribbles';
   projectKey: string;
   ids: string[];
-  /** The title, or "3 scribbles" for a multi-selection. */
+  /**
+   * The title, "3 scribbles" for a multi-selection, or "2 of 3 scribbles"
+   * when some selected scribbles are left out.
+   */
   title: string;
-  /** False for a multi-selection: titles are renamed one at a time. */
+  /**
+   * False for a multi-selection (titles are renamed one at a time), also
+   * when one scribble is left of it.
+   */
   titleEditable: boolean;
   /** `null` when the selected scribbles have different synopses. */
   synopsis: string | null;
@@ -58,8 +64,16 @@ export interface ScribblesState {
   /** Words including children, when any selected scribble has children. */
   totalWords?: string;
   progress?: ProgressInfo;
-  /** Problems to show above the fields, such as unknown status ids. */
+  /**
+   * Problems to show above the fields, such as unknown status ids or
+   * selected scribbles the fields leave out.
+   */
   warnings: string[];
+  /**
+   * Set when nothing may be changed here (a selection across projects):
+   * why. Every control is disabled and the extension drops edits.
+   */
+  disabled?: string;
 }
 
 /** Nothing selected: the project overview. */

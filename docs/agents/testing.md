@@ -77,7 +77,10 @@ the e2e tsconfig does not include `src/`. Change both together.
   why refused messages were dropped; `inspector.resolved()` says whether VS Code
   created the webview (run `scribbler.inspector.focus` first).
 - `select(folder, id)` selects a section too; `list.expandSelectionDown` then
-  extends the selection, for multi-select tests.
+  extends the selection, for multi-select tests. That needs the window's focus;
+  `selectMany([[folder, id], ...])` sets a multi-selection (across projects too)
+  without it, for what reads the selection (the Inspector, `targets()`), though
+  the view does not show it.
 - `idle()`: waits until queued loads, reloads and save handling have finished.
   Call it after changing files on disk or saving a document, before asserting.
 - `changes()`: how often the model fired `onDidChange` (`all`) and

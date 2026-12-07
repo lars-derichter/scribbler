@@ -133,6 +133,7 @@ export interface TestApi {
   failWrites(fail: ((path: string) => boolean) | undefined): void;
   importLimits(limits: Record<string, number> | undefined): void;
   select(folder: string, id: string): Promise<void>;
+  selectMany(items: [string, string][]): void;
   selectQuietly(folder: string, id: string): Promise<boolean>;
   outlineVisible(): boolean;
   selectionFlags(): Record<string, boolean>;
@@ -212,6 +213,7 @@ export interface InspectorState {
   totalWords?: string;
   progress?: { text: string; fraction: number };
   warnings?: string[];
+  disabled?: string;
   projectTarget?: number;
   projectProgress?: { text: string; fraction: number };
   sessionTarget?: number;

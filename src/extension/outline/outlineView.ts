@@ -31,6 +31,9 @@ export class OutlineView implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [];
   private published = '';
   private selected: readonly OutlineElement[] = [];
+  private readonly selectionChanged = new vscode.EventEmitter<void>();
+  /** Fires after the selection changed (`selection` is the new one). */
+  readonly onDidChangeSelection = this.selectionChanged.event;
 
   constructor(
     private readonly manager: ProjectManager,
@@ -48,7 +51,9 @@ export class OutlineView implements vscode.Disposable {
       this.treeView.onDidChangeSelection(({ selection }) => {
         this.selected = selection;
         this.publishSelection();
+        this.selectionChanged.fire();
       }),
+      this.selectionChanged,
       this.treeView.onDidChangeVisibility(() => this.publishSelection()),
       manager.onDidChange(() => {
         // Deleted elements stay selected in VS Code's eyes until the next
@@ -75,6 +80,18 @@ export class OutlineView implements vscode.Disposable {
    */
   get selection(): readonly OutlineElement[] {
     return this.selected;
+  }
+
+  /**
+   * Test hook (e2e only): makes `elements` the selection, as a
+   * multi-selection in the view would. VS Code's tree view API selects one
+   * element at a time, and extending a selection with the keyboard needs
+   * the window's focus.
+   */
+  setSelectionForTest(elements: readonly OutlineElement[]): void {
+    this.selected = elements;
+    this.publishSelection();
+    this.selectionChanged.fire();
   }
 
   /**

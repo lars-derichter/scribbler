@@ -117,6 +117,12 @@ export interface TestApi {
   /** Selects a scribble or section in the Scribbler view, as a click would. */
   select(folder: string, id: string): Promise<void>;
   /**
+   * Makes these scribbles and sections (`[folder, id]`) the outline's
+   * selection, as a multi-selection in the view would, without the
+   * keyboard; the view itself does not show it.
+   */
+  selectMany(items: [string, string][]): void;
+  /**
    * Selects a scribble as a split or merge does afterwards: quietly, only
    * while the view is visible. Resolves to whether the selection held.
    */
@@ -463,6 +469,20 @@ export function createTestApi(
         return;
       }
       await outline.select(project, id, { reveal: true });
+    },
+    selectMany: (items) => {
+      outline.setSelectionForTest(
+        items.map(([folder, id]) => {
+          const project = manager.get(vscode.Uri.file(folder).toString());
+          if (!project) {
+            throw new Error(`No project in ${folder}`);
+          }
+          return project.section(id)
+            ? provider.sectionElement(project, id)
+            : provider.scribbleElement(project, id);
+        }),
+      );
+      inspector.update();
     },
     selectQuietly: async (folder, id) => {
       const project = manager.get(vscode.Uri.file(folder).toString());

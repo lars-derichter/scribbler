@@ -7,6 +7,7 @@ import {
   closeAllEditors,
   copyFixture,
   getApi,
+  projectAt,
   type InspectorState,
   read,
   removeFolder,
@@ -176,6 +177,66 @@ suite('Inspector', () => {
     await post({ type: 'setMeta', field: 'target', value: 100 });
     assert.equal(state().target, 100);
     assert.equal(state().progress?.text, '13 / 200 words (6%)');
+  });
+
+  test('says which selected scribbles it leaves out: a missing file', async () => {
+    const away = file('scene-2.away');
+    fs.renameSync(file('draft', 'scene-2.md'), away);
+    const sc2Exists = async (exists: boolean) =>
+      waitFor(async () => {
+        await api.idle();
+        return (
+          projectAt(api, dir)?.sections[0]?.children[0]?.children.find(
+            (node) => node.id === 'sc2',
+          )?.exists === exists
+        );
+      });
+    try {
+      await sc2Exists(false);
+      api.selectMany([
+        [dir, 'sc1'],
+        [dir, 'sc2'],
+      ]);
+      const shown = await showing('sc1');
+      // One scribble left of two: not a plain single selection.
+      assert.equal(shown.title, '1 of 2 scribbles');
+      assert.equal(shown.titleEditable, false);
+      assert.equal(shown.disabled, undefined);
+      assert.equal(
+        shown.warnings?.[0],
+        '1 of the 2 selected scribbles is left out: its file is missing.',
+      );
+    } finally {
+      fs.renameSync(away, file('draft', 'scene-2.md'));
+      await sc2Exists(true);
+    }
+  });
+
+  test('a selection across projects changes nothing and says why', async () => {
+    const basic = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
+    const before = scene(1);
+    api.selectMany([
+      [dir, 'sc1'],
+      [basic, 'calm'],
+    ]);
+    const shown = await showing('sc1');
+    assert.equal(shown.title, '1 of 2 scribbles');
+    assert.equal(shown.titleEditable, false);
+    assert.equal(
+      shown.disabled,
+      'The selection spans 2 projects. Select scribbles of one project to change their metadata here.',
+    );
+    assert.equal(
+      shown.warnings?.[0],
+      '1 of the 2 selected scribbles is left out: it belongs to another project.',
+    );
+    const dropped = api.inspector.dropped().length;
+    await post({ type: 'setMeta', field: 'status', value: 'final' });
+    assert.equal(scene(1), before);
+    assert.match(
+      api.inspector.dropped()[dropped] ?? '',
+      /^the Inspector changes nothing now: The selection spans 2 projects/,
+    );
   });
 
   test('with no scribble selected: the project overview', async () => {

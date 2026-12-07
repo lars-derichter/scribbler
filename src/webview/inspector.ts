@@ -206,18 +206,33 @@ function setText(
 }
 
 function renderScribbles(next: ScribblesState, sameSelection: boolean): void {
+  const warnings =
+    next.disabled === undefined
+      ? next.warnings
+      : [next.disabled, ...next.warnings];
   fields.warnings.replaceChildren(
-    ...next.warnings.map((text) => {
+    ...warnings.map((text) => {
       const item = document.createElement('li');
       item.textContent = text;
       return item;
     }),
   );
-  fields.warnings.hidden = next.warnings.length === 0;
+  fields.warnings.hidden = warnings.length === 0;
 
   setText(fields.title, next.title, sameSelection);
-  fields.title.disabled = !next.titleEditable;
+  fields.title.disabled = !next.titleEditable || next.disabled !== undefined;
   fields.titleNote.hidden = next.titleEditable;
+  // Across projects nothing can be changed here: every control is off.
+  for (const control of [
+    fields.synopsis,
+    fields.status,
+    fields.label,
+    fields.newLabel,
+    fields.include,
+    fields.target,
+  ]) {
+    control.disabled = next.disabled !== undefined;
+  }
 
   setText(fields.synopsis, next.synopsis ?? '', sameSelection);
   fields.synopsis.placeholder = next.synopsis === null ? 'Mixed' : '';

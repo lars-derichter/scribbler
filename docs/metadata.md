@@ -58,6 +58,12 @@ With several scribbles selected, the Inspector shows the values they share and
 **Mixed** for the others. A change applies to all of them; the title can only be
 changed for one scribble at a time.
 
+A scribble whose file is missing has no metadata to change. The Inspector then
+shows the others, says at the top how many it leaves out and why, and counts
+them in the title (**2 of 3 scribbles**), even when one is left. A selection
+that spans several projects changes nothing: the fields are off and the
+Inspector says why. Select scribbles of one project instead.
+
 With no scribble selected (for example a section), the Inspector shows the
 project: its title, the words in all sections except the Trash, and the project
 and session targets, which you can set there.
