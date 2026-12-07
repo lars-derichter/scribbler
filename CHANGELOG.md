@@ -70,6 +70,9 @@ and this project adheres to
   another project) and counts them in its title. Across projects it changes
   nothing and says why, instead of editing the scribbles of the first project
   only.
+- **The Inspector's pickers** no longer write every value the arrow keys pass on
+  Windows and Linux. A keyboard choice applies on Enter or when you move on;
+  Escape goes back.
 
 ## [0.1.0] - 2026-12-07
 

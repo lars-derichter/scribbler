@@ -267,6 +267,12 @@ function renderScribbles(next: ScribblesState, sameSelection: boolean): void {
 /** What each select was last drawn from, to skip drawing it again. */
 const drawn = new WeakMap<HTMLSelectElement, string>();
 
+/**
+ * The value a select's last write sent, until the next state draws it:
+ * leaving the select right after a mouse choice must not send it again.
+ */
+const sent = new WeakMap<HTMLSelectElement, string>();
+
 function renderSelect(
   select: HTMLSelectElement,
   note: HTMLElement,
@@ -279,6 +285,7 @@ function renderSelect(
     return;
   }
   drawn.set(select, key);
+  sent.delete(select);
   const options = field.options.map(({ value, label }) => {
     const option = document.createElement('option');
     option.value = value;
@@ -472,18 +479,53 @@ fields.synopsis.addEventListener('input', () => {
 });
 fields.synopsis.addEventListener('blur', commitSynopsis);
 
+/**
+ * A select writes a choice only when it is made: a mouse choice at once,
+ * a keyboard choice on Enter or when the writer leaves the select with a
+ * changed value. On Windows and Linux every arrow key on a closed select
+ * changes its value and fires `change`; writing each of those would write
+ * every option on the way. Escape goes back to the current value.
+ */
 for (const [select, field] of [
   [fields.status, 'status'],
   [fields.label, 'label'],
   [fields.include, 'include'],
 ] as const) {
-  select.addEventListener('change', () => {
+  /** True after a key that moves through the options. */
+  let browsing = false;
+  const current = () =>
+    state.kind === 'scribbles' ? (state[field].value ?? MIXED) : MIXED;
+  const commit = () => {
+    browsing = false;
+    const value = select.value;
+    if (value === MIXED || value === current() || value === sent.get(select)) {
+      return;
+    }
+    sent.set(select, value);
     // Draw the next state whatever it is: it shows what was applied.
     drawn.delete(select);
-    if (select.value !== MIXED) {
-      setMeta(field, select.value === INHERIT_VALUE ? null : select.value);
+    setMeta(field, value === INHERIT_VALUE ? null : value);
+  };
+  select.addEventListener('pointerdown', () => {
+    browsing = false;
+  });
+  select.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      commit();
+    } else if (event.key === 'Escape') {
+      browsing = false;
+      select.value = current();
+    } else if (event.key !== 'Tab') {
+      browsing = true;
     }
   });
+  select.addEventListener('change', () => {
+    if (!browsing) {
+      commit();
+    }
+  });
+  select.addEventListener('blur', commit);
 }
 
 fields.newLabel.addEventListener('click', () => {

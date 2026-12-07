@@ -5,6 +5,13 @@
 - Live next to the code: `src/core/foo.ts` → `src/core/foo.test.ts`.
 - Only for `src/core/`, which has no `vscode` dependency. If a test needs
   `vscode`, the logic belongs in core or the test belongs in e2e.
+- The Inspector webview (`src/webview/inspector.ts`) is browser code without
+  `vscode` too: `src/webview/inspector.test.ts` loads the real script in
+  [happy-dom](https://github.com/capricorn86/happy-dom) (a
+  `// @vitest-environment happy-dom` comment at the top of the file) with a
+  stand-in `acquireVsCodeApi`, pushes states as the extension does and drives it
+  with keyboard, pointer and focus events. The e2e suite cannot: its
+  `inspector.post` skips the webview.
 - The scripts in `scripts/` (plain `.mjs`, run by the workflows) have their
   tests next to them too: `scripts/foo.mjs` → `scripts/foo.test.mjs`.
 - Coverage target for `src/core/`: 90% lines. Check with `npm run coverage`.

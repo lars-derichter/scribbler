@@ -7,19 +7,19 @@ export to one pandoc-ready markdown file, and git save points. Full plan:
 
 ## Commands
 
-| Task                | Command                                         |
-| ------------------- | ----------------------------------------------- |
-| Install             | `npm ci`                                        |
-| Build               | `npm run build` (esbuild → `dist/extension.js`) |
-| Watch               | `npm run watch`                                 |
-| Lint + format check | `npm run lint` · `npm run format:check`         |
-| Fix formatting      | `npm run format` (prettier --write)             |
-| Typecheck           | `npm run typecheck`                             |
-| Unit tests          | `npm test` (Vitest, `src/core/`, `scripts/`)    |
-| Coverage            | `npm run coverage` (`src/core/`, 90% lines)     |
-| E2E tests           | `npm run test:e2e` (real VS Code, `test/e2e/`)  |
-| Package             | `npm run package` (VSIX)                        |
-| Render icon         | `npm run icon` (`media/icon.svg` → `icon.png`)  |
+| Task                | Command                                                      |
+| ------------------- | ------------------------------------------------------------ |
+| Install             | `npm ci`                                                     |
+| Build               | `npm run build` (esbuild → `dist/extension.js`)              |
+| Watch               | `npm run watch`                                              |
+| Lint + format check | `npm run lint` · `npm run format:check`                      |
+| Fix formatting      | `npm run format` (prettier --write)                          |
+| Typecheck           | `npm run typecheck`                                          |
+| Unit tests          | `npm test` (Vitest, `src/core/`, `src/webview/`, `scripts/`) |
+| Coverage            | `npm run coverage` (`src/core/`, 90% lines)                  |
+| E2E tests           | `npm run test:e2e` (real VS Code, `test/e2e/`)               |
+| Package             | `npm run package` (VSIX)                                     |
+| Render icon         | `npm run icon` (`media/icon.svg` → `icon.png`)               |
 
 Run lint, typecheck, unit and e2e before every commit that touches code.
 
