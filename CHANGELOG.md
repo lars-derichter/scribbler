@@ -83,6 +83,9 @@ and this project adheres to
   the document pandoc makes from it come from the same export.
 - **Typing in a long Scroll** stays quick: checking its markers takes time in
   step with the number of scribbles, not with its square.
+- **Open Scrolls** reload only when one of their own scribbles or
+  `scribbler.yaml` changes on disk, not after every export or a change to
+  another scribble.
 
 ## [0.1.0] - 2026-12-07
 

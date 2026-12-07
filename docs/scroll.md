@@ -157,8 +157,10 @@ you changed, and refuses a scribble that changed on disk too.
 
 Without unsaved changes, a Scroll follows the files: when a scribble changes on
 disk, after a save in another editor, a restored save point or a pull, the view
-reloads. Restoring a save point or getting the latest changes first saves any
-Scroll with unsaved changes, so nothing you wrote there is lost.
+reloads. Changes to other files, such as an export or a scribble the view
+doesn't hold, leave it alone. Restoring a save point or getting the latest
+changes first saves any Scroll with unsaved changes, so nothing you wrote there
+is lost.
 
 ## What the Scroll does not do
 

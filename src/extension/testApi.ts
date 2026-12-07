@@ -191,6 +191,15 @@ export interface TestApi {
     forgetClosed(): void;
     /** Whether the file system keeps state for a view. */
     knows(uri: vscode.Uri): boolean;
+    /**
+     * The last changes on disk seen, as paths; for the view of `uri` the
+     * files read so far and the last changes that refreshed it.
+     */
+    activity(uri: vscode.Uri): {
+      seen: string[];
+      reads: number;
+      refreshed: string[];
+    };
   };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
@@ -445,6 +454,7 @@ export function createTestApi(
       forgetBase: (uri) => composites.files.forgetBase(uri),
       forgetClosed: () => composites.files.forgetClosed(),
       knows: (uri) => composites.files.knows(uri),
+      activity: (uri) => composites.files.activityOf(uri),
       folding: (uri) => {
         const document = vscode.workspace.textDocuments.find(
           (candidate) => candidate.uri.toString() === uri.toString(),

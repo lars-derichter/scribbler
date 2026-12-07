@@ -223,21 +223,24 @@ every text it served or saved, and takes as the base of the next save the newest
 one, once the editor holds it without unsaved changes (an undo back to an older
 text never makes that the base). That state is per view; it is dropped 30
 seconds after no tab shows the view and VS Code no longer holds its document,
-and changes on disk are passed on only to views still open. `writeFile` parses,
-plans and writes only the changed scribbles in one `applyEdit` transaction
-inside `project.run`; every refusal is a `UserError` with buttons, and VS Code
-keeps the editor dirty. `compositeDecorations.ts` draws the markers (dimmed,
-with the title and metadata after them) and provides their hover and folding.
-`compositeGuard.ts` parses a view while you type (debounced) against the
-segments `writeFile` would use as its base, turns the parse errors into
-diagnostics, and offers their `fix` as a Restore marker quick fix. A view
-without a known base (unsaved text restored by hot exit) is refused before
-parsing, with a way to copy its text out. `segmentUnderCursor` in
-`compositeCommands.ts` maps a cursor to a scribble with `segmentAt` (only the
-ids the view shows); Open Scribble at Cursor, the split redirect in
-`splitCommands.ts`, and the outline follow in `openCommands.ts` use it. The
-follow remembers, per view, the scribble and document version at the last cursor
-move, so a cursor moved by an edit never moves the outline selection.
+and changes on disk are passed on only to views still open, and only to the
+views they concern: a change to `scribbler.yaml`, to the file of one of the
+view's scribbles or to a folder holding one. `render` reads at most eight files
+at a time (`mapLimited`). `writeFile` parses, plans and writes only the changed
+scribbles in one `applyEdit` transaction inside `project.run`; every refusal is
+a `UserError` with buttons, and VS Code keeps the editor dirty.
+`compositeDecorations.ts` draws the markers (dimmed, with the title and metadata
+after them) and provides their hover and folding. `compositeGuard.ts` parses a
+view while you type (debounced) against the segments `writeFile` would use as
+its base, turns the parse errors into diagnostics, and offers their `fix` as a
+Restore marker quick fix. A view without a known base (unsaved text restored by
+hot exit) is refused before parsing, with a way to copy its text out.
+`segmentUnderCursor` in `compositeCommands.ts` maps a cursor to a scribble with
+`segmentAt` (only the ids the view shows); Open Scribble at Cursor, the split
+redirect in `splitCommands.ts`, and the outline follow in `openCommands.ts` use
+it. The follow remembers, per view, the scribble and document version at the
+last cursor move, so a cursor moved by an edit never moves the outline
+selection.
 
 Import (`src/extension/commands/importCommands.ts`) reads the picked files with
 `readSources` (`src/extension/import/reader.ts`), which never follows links,

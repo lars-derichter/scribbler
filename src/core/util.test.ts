@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectEol, displaySafe } from './util';
+import { detectEol, displaySafe, mapLimited } from './util';
 
 describe('detectEol', () => {
   it('prefers CRLF, then LF, then CR, and defaults to LF', () => {
@@ -45,5 +45,43 @@ describe('displaySafe', () => {
     ]) {
       expect(`[ok] ${displaySafe(name)}`).not.toMatch(link);
     }
+  });
+});
+
+describe('mapLimited', () => {
+  it('keeps the order and never runs more than the limit at once', async () => {
+    let running = 0;
+    let most = 0;
+    const items = Array.from({ length: 30 }, (_, index) => index);
+    const results = await mapLimited(items, 8, async (item) => {
+      running++;
+      most = Math.max(most, running);
+      await new Promise((resolve) => setTimeout(resolve, (item * 7) % 5));
+      running--;
+      return item * 2;
+    });
+    expect(results).toEqual(items.map((item) => item * 2));
+    expect(most).toBe(8);
+  });
+
+  it('handles no items and a limit above their number', async () => {
+    expect(await mapLimited([], 8, () => Promise.resolve(1))).toEqual([]);
+    expect(await mapLimited(['a'], 8, (item) => Promise.resolve(item))).toEqual(
+      ['a'],
+    );
+  });
+
+  it('rejects with the first error and starts nothing after it', async () => {
+    const started: number[] = [];
+    await expect(
+      mapLimited([0, 1, 2, 3], 1, async (item) => {
+        started.push(item);
+        if (item === 1) {
+          throw new Error('no');
+        }
+        return Promise.resolve(item);
+      }),
+    ).rejects.toThrow('no');
+    expect(started).toEqual([0, 1]);
   });
 });

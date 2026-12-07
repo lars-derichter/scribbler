@@ -18,6 +18,7 @@ import { splitFrontMatter } from '../../core/frontmatter';
 import type { Manifest } from '../../core/manifest';
 import { autoRenameTarget, explicitTitle } from '../../core/naming';
 import { findNode, findSection, updateNode } from '../../core/tree';
+import { mapLimited } from '../../core/util';
 import type { ScribbleActions } from '../commands/scribbleCommands';
 import { openFile } from '../editors';
 import { baseName, isInside, isTempFile } from '../fsUtil';
@@ -101,6 +102,9 @@ interface CompositeState {
 /** How many served texts a composite remembers. */
 const SERVED_LIMIT = 8;
 
+/** How many scribble files a Scroll reads at once. */
+const READ_LIMIT = 8;
+
 /**
  * How long a view's state outlives its last tab: VS Code may report a
  * close after it opened the same uri again.
@@ -130,6 +134,15 @@ export class CompositeFileSystem
   >();
   private readonly disposables: vscode.Disposable[] = [];
   private forgetTimer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Test hook: the last changes on disk seen, as paths; per view (by
+   * `viewKey`) the files read and the last changes that refreshed it.
+   */
+  private readonly activity = {
+    seen: [] as string[],
+    reads: new Map<string, number>(),
+    refreshed: new Map<string, string[]>(),
+  };
 
   constructor(
     private readonly manager: ProjectManager,
@@ -221,6 +234,21 @@ export class CompositeFileSystem
     }
   }
 
+  /** Test hook: what the file system did for the view of `uri`. */
+  activityOf(uri: vscode.Uri): {
+    seen: string[];
+    reads: number;
+    refreshed: string[];
+  } {
+    const key = parseCompositeUri(uri);
+    const view = key ? viewKey(key) : '';
+    return {
+      seen: [...this.activity.seen],
+      reads: this.activity.reads.get(view) ?? 0,
+      refreshed: [...(this.activity.refreshed.get(view) ?? [])],
+    };
+  }
+
   /** Test hook: whether the file system keeps state for a view. */
   knows(uri: vscode.Uri): boolean {
     return this.states.has(compositeKey(uri));
@@ -247,24 +275,23 @@ export class CompositeFileSystem
       return { kind: 'gone' };
     }
     const { ids } = compositeMembers(manifest.sections, key.roots);
-    const read = await Promise.all(
-      ids.map(async (id) => {
-        const location = project.locate(id);
-        const section = location && project.section(location.sectionId);
-        if (!location || !section) {
-          return undefined;
-        }
-        const uri = project.fileUri(section, location.node.file);
-        try {
-          const bytes = await vscode.workspace.fs.readFile(uri);
-          // Shown as read; a file that is not UTF-8 is refused on writing.
-          const text = decodeUtf8(bytes)?.text ?? lossy.decode(bytes);
-          return { id, text: compositeBody(text) };
-        } catch {
-          return { id, missing: true as const };
-        }
-      }),
-    );
+    // A bounded number at a time: a Scroll may hold thousands.
+    const read = await mapLimited(ids, READ_LIMIT, async (id) => {
+      const uri = memberUri(project, id);
+      if (!uri) {
+        return undefined;
+      }
+      try {
+        const view = viewKey(key);
+        this.activity.reads.set(view, (this.activity.reads.get(view) ?? 0) + 1);
+        const bytes = await vscode.workspace.fs.readFile(uri);
+        // Shown as read; a file that is not UTF-8 is refused on writing.
+        const text = decodeUtf8(bytes)?.text ?? lossy.decode(bytes);
+        return { id, text: compositeBody(text) };
+      } catch {
+        return { id, missing: true as const };
+      }
+    });
     const inputs: { id: string; title: string; text: string }[] = [];
     const missing: string[] = [];
     for (const entry of read) {
@@ -442,12 +469,22 @@ export class CompositeFileSystem
     if (isTempFile(baseName(uri)) || /\/\.git(\/|$)/.test(uri.path)) {
       return;
     }
+    note(this.activity.seen, uri.path);
     // Only for views a tab shows: a closed one reads the files when it
     // opens again.
     const open = this.openKeys();
     for (const [key, state] of this.states) {
       const project = this.manager.get(state.key.projectKey);
-      if (open.has(key) && project && isInside(uri, project.folder.uri)) {
+      if (
+        open.has(key) &&
+        project &&
+        isInside(uri, project.folder.uri) &&
+        concerns(project, state.key, uri)
+      ) {
+        const view = viewKey(state.key);
+        const refreshed = this.activity.refreshed.get(view) ?? [];
+        this.activity.refreshed.set(view, refreshed);
+        note(refreshed, uri.path);
         this.queueChange(state);
       }
     }
@@ -891,6 +928,60 @@ export async function bodyStartLine(uri: vscode.Uri): Promise<number> {
 }
 
 /** A scribble's title for messages. */
+/** A view's project and selection, as one string. */
+function viewKey(key: CompositeKey): string {
+  return JSON.stringify([key.projectKey, key.roots]);
+}
+
+/** Adds `entry` to a test hook's list, keeping the last 100. */
+function note(list: string[], entry: string): void {
+  list.push(entry);
+  if (list.length > 100) {
+    list.shift();
+  }
+}
+
+/** The file of a scribble in the outline, if it has a section. */
+function memberUri(project: Project, id: string): vscode.Uri | undefined {
+  const location = project.locate(id);
+  const section = location && project.section(location.sectionId);
+  return location && section
+    ? project.fileUri(section, location.node.file)
+    : undefined;
+}
+
+/**
+ * Whether a change on disk at `uri` can change the Scroll of `key`: a
+ * change to the manifest (which says what the Scroll holds), to the file
+ * of one of its scribbles, or to a folder holding one. Export output and
+ * the files of other scribbles leave it alone.
+ */
+function concerns(
+  project: Project,
+  key: CompositeKey,
+  uri: vscode.Uri,
+): boolean {
+  const manifest = project.manifest;
+  const changed = foldCase(uri);
+  if (!manifest || isInside(foldCase(project.manifestUri), changed)) {
+    return true;
+  }
+  return compositeMembers(manifest.sections, key.roots).ids.some((id) => {
+    const file = memberUri(project, id);
+    return file !== undefined && isInside(foldCase(file), changed);
+  });
+}
+
+/**
+ * `uri` in lower case where file names ignore case, so a watcher event in
+ * the letter case on disk matches the name in the manifest.
+ */
+function foldCase(uri: vscode.Uri): vscode.Uri {
+  return process.platform === 'darwin' || process.platform === 'win32'
+    ? uri.with({ path: uri.path.toLowerCase() })
+    : uri;
+}
+
 export function titleOf(project: Project, id: string): string {
   return project.scribbles.get(id)?.title ?? id;
 }

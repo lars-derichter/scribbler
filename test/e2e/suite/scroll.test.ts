@@ -465,6 +465,72 @@ suite('The Scroll', () => {
     assert.equal(editor.document.isDirty, false);
   });
 
+  test('a change outside the view reads nothing', async () => {
+    const editor = await open('ch01');
+    const activity = () => api.scroll.activity(editor.document.uri);
+    /** Waits until the view reads nothing for a moment. */
+    const quiet = async () => {
+      let last = -1;
+      await waitFor(
+        () => {
+          const same = activity().reads === last;
+          last = activity().reads;
+          return same;
+        },
+        5000,
+        300,
+      );
+    };
+    const posix = (...parts: string[]) => vscode.Uri.file(file(...parts)).path;
+    const kept = [
+      file('draft', 'chapter-two.md'),
+      file('draft', 'the-storm.md'),
+      file('notes', 'characters.md'),
+    ].map((path) => ({ path, text: read(path) }));
+    try {
+      // VS Code reads a view it opens more than once.
+      await quiet();
+      const before = activity();
+      // Export output, and the files of scribbles the view doesn't hold.
+      fs.mkdirSync(file('build'), { recursive: true });
+      fs.writeFileSync(file('build', 'manuscript.md'), '# Exported\n');
+      fs.writeFileSync(
+        file('draft', 'chapter-two.md'),
+        '# Chapter Two\n\nLater.\n',
+      );
+      fs.appendFileSync(file('notes', 'characters.md'), '\nA new name.\n');
+      const unrelated = [
+        posix('build', 'manuscript.md'),
+        posix('draft', 'chapter-two.md'),
+        posix('notes', 'characters.md'),
+      ];
+      await waitFor(() =>
+        unrelated.every((path) => activity().seen.includes(path)),
+      );
+      await quiet();
+      const after = activity();
+      assert.deepEqual(after.refreshed, before.refreshed);
+      assert.equal(after.reads, before.reads);
+      // A scribble of the view still refreshes it.
+      fs.writeFileSync(
+        file('draft', 'the-storm.md'),
+        '# The Storm\n\nRain on the deck.\n',
+      );
+      await waitFor(() =>
+        editor.document.getText().includes('Rain on the deck.'),
+      );
+      assert.ok(activity().reads > after.reads);
+    } finally {
+      for (const { path, text } of kept) {
+        fs.writeFileSync(path, text);
+      }
+      fs.rmSync(file('build'), { recursive: true, force: true });
+      await waitFor(
+        () => !editor.document.getText().includes('Rain on the deck.'),
+      );
+    }
+  });
+
   test('refuses a scribble changed in the view and on disk', async () => {
     const editor = await open('ch01');
     await replace(editor, 'The mast held.', 'The mast creaked.');

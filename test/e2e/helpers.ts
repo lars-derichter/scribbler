@@ -168,6 +168,11 @@ export interface TestApi {
     forgetBase(uri: vscode.Uri): void;
     forgetClosed(): void;
     knows(uri: vscode.Uri): boolean;
+    activity(uri: vscode.Uri): {
+      seen: string[];
+      reads: number;
+      refreshed: string[];
+    };
   };
   inspector: {
     state(): InspectorState;

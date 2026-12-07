@@ -96,3 +96,35 @@ export function markdownExtension(
     ? (`.${match[1]?.toLowerCase()}` as '.md' | '.markdown')
     : undefined;
 }
+
+/**
+ * `Promise.all(items.map(work))` with at most `limit` calls of `work` in
+ * flight at once; results in the order of `items`. Rejects with the first
+ * error, after which no new call starts.
+ */
+export async function mapLimited<T, R>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  let failed = false;
+  const worker = async (): Promise<void> => {
+    while (!failed && next < items.length) {
+      const index = next++;
+      try {
+        results[index] = await work(items[index] as T, index);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    }
+  };
+  const workers = Array.from(
+    { length: Math.max(1, Math.min(limit, items.length)) },
+    worker,
+  );
+  await Promise.all(workers);
+  return results;
+}
