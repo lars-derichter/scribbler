@@ -10,7 +10,11 @@ import {
 } from '../../core/compile';
 import { decodeUtf8 } from '../../core/encoding';
 import type { Manifest } from '../../core/manifest';
-import { outputProblem } from '../../core/exportPaths';
+import {
+  normalizeOutput,
+  outputProblem,
+  presetOutputProblem,
+} from '../../core/exportPaths';
 import {
   addPreset,
   builtInFormat,
@@ -20,7 +24,12 @@ import {
   presetFor,
   presetNameProblem,
 } from '../../core/exportPresets';
-import { commandLine, pandocArgs, pandocStep } from '../../core/pandoc';
+import {
+  commandLine,
+  pandocArgs,
+  pandocOutputProblem,
+  pandocStep,
+} from '../../core/pandoc';
 import { walk } from '../../core/tree';
 import { openFile } from '../editors';
 import { baseName, checkWrite, renameOver, writeTextAtomic } from '../fsUtil';
@@ -209,7 +218,7 @@ export async function runExport(
             vscode.commands.executeCommand('revealInExplorer', request.output),
         },
         ...detailsAction,
-        ...(request.presetName === undefined && request.relative !== undefined
+        ...(presetOutput(request) !== undefined
           ? [
               {
                 title: 'Save as Preset…',
@@ -535,14 +544,37 @@ function logOutcome(
   return result.warnings.length > 0 || result.stats.skipped.length > 0;
 }
 
-/** Saves an ad hoc export as a preset in the manifest. */
+/**
+ * The output a preset made from an ad hoc export would have: its path in
+ * the project, when a preset may write there (`presetOutputProblem`: a
+ * markdown file, no folder or file whose name starts with a dot). Undefined
+ * for a preset's own export, or an output a preset could not replay.
+ */
+function presetOutput(request: ExportRequest): string | undefined {
+  if (request.presetName !== undefined || request.relative === undefined) {
+    return undefined;
+  }
+  const output = normalizeOutput(request.relative);
+  return output !== undefined && !presetOutputProblem('', output)
+    ? output
+    : undefined;
+}
+
+/**
+ * Saves an ad hoc export as a preset in the manifest. Its output and the
+ * pandoc step it gets pass the checks a preset's run makes, so the preset
+ * can run again.
+ */
 export async function saveAsPreset(
   services: Services,
   project: Project,
   request: ExportRequest,
 ): Promise<void> {
-  if (request.relative === undefined) {
-    return;
+  const output = presetOutput(request);
+  if (output === undefined) {
+    throw new UserError(
+      `A preset can't write to ${request.relative ?? request.output.fsPath}: its output must be a markdown file in the project folder, not in a folder or file whose name starts with a dot. Export to a path such as build/book.md, then save that as a preset.`,
+    );
   }
   const name = await services.prompter.input({
     title: 'Save as Preset',
@@ -555,7 +587,6 @@ export async function saveAsPreset(
   if (name === undefined) {
     return;
   }
-  const output = request.relative;
   const format = await services.prompter.pick(
     [
       { id: MARKDOWN_ONLY, label: 'Markdown only', description: output },
@@ -581,6 +612,12 @@ export async function saveAsPreset(
   });
   if (pandocFormat) {
     preset.pandoc = formatStep(output, pandocFormat.id);
+    const problem =
+      project.manifest &&
+      pandocOutputProblem(preset.pandoc.args, project.manifest);
+    if (problem) {
+      throw new UserError(problem);
+    }
   }
   const saved = await project.run(() =>
     applyEdit(services.manager, project, ({ manifest }) => {

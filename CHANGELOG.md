@@ -62,6 +62,8 @@ and this project adheres to
 - **Getting the latest changes** stops before changing files when an editor got
   unsaved changes during the download, also on open, and when the branch moved
   during the download.
+- **Save as Preset…** appears only for an export a preset can run again, so a
+  saved preset no longer fails on its next run because of its output path.
 
 ## [0.1.0] - 2026-12-07
 

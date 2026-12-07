@@ -300,6 +300,35 @@ suite('Export', () => {
     );
   });
 
+  test('Save as Preset is offered only for an output a preset can replay', async () => {
+    fs.rmSync(file('out'), { recursive: true, force: true });
+    for (const name of [['.drafts', 'selection.md'], ['selection.txt']]) {
+      api.prompter.queue(vscode.Uri.file(file('out', ...name)));
+      await run('exportSelection', element('ch2'), [element('ch2')]);
+      assert.ok(fs.existsSync(file('out', ...name)));
+      assert.deepEqual(lastMessage()?.actions, [
+        'Open',
+        'Reveal in Explorer View',
+      ]);
+    }
+
+    // Saved, then run again from the Export quick pick.
+    api.prompter.queue(vscode.Uri.file(file('out', 'replay.md')));
+    await run('exportSelection', element('ch2'), [element('ch2')]);
+    api.prompter.queue('Replay', 'markdown');
+    await api.pressMessageButton('Save as Preset…');
+    assert.equal(api.prompter.pending(), 0);
+    await api.idle();
+    fs.rmSync(file('out', 'replay.md'));
+    await exportWith('preset:Replay');
+    assert.ok(fs.existsSync(file('out', 'replay.md')));
+    assert.equal(
+      lastMessage()?.text,
+      'Exported 1 scribble (6 words) to out/replay.md',
+    );
+    fs.rmSync(file('out'), { recursive: true, force: true });
+  });
+
   test('Export Sections preselects Draft', async () => {
     clearBuild();
     const output = vscode.Uri.file(file('build', 'sections.md'));
