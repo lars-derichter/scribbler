@@ -163,7 +163,7 @@ export const REFUSALS = {
     'Save points need git, which Scribbles could not find. Install git, then reload the window.',
   tooOld: (version: string) =>
     `Save points need git ${MIN_GIT_VERSION.join('.')} or newer; this computer has git ${version}.`,
-  notRepo: 'This project has no history yet. Start tracking its history first.',
+  notRepo: 'This project keeps no history yet. Turn on save points first.',
   alreadyRepo:
     'This project already has a history, so Scribbles did not start a new one.',
   detached:

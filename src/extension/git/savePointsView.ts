@@ -36,7 +36,7 @@ function notice(
   switch (git.state.kind) {
     case 'noRepo':
       return {
-        text: 'No history yet: start tracking it',
+        text: 'No save points yet: turn them on',
         command: 'scribbles.startTrackingHistory',
       };
     case 'disabled':

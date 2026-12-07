@@ -5,19 +5,18 @@ available, so you can see what changed and go back to an earlier version of one
 scene or of the whole project. You don't need to know git to use it; Scribbles
 uses git underneath and never asks you for git commands.
 
-## Turn on history
+## Turn on save points
 
 Open the **Save Points** view in the Scribbles sidebar, below the Inspector
-(click its title to expand it). A project without a history shows **Start
-Tracking History**. Click it, and Scribbles:
+(click its title to expand it). A project without a history shows **Turn On Save
+Points**. Click it, and Scribbles:
 
 - starts a history (a git repository) in the project folder,
 - writes a `.gitignore` that leaves out `build/` (where exports go) and
   `.DS_Store`, unless the folder has a `.gitignore` already,
 - makes a first save point called 'Start' with the project as it is now.
 
-The command is also in the Command Palette: **Scribbles: Start Tracking
-History**.
+The command is also in the Command Palette: **Scribbles: Turn On Save Points**.
 
 Save points need git on your computer. If Scribbles can't find it, the view says
 so, with a link to download it.
@@ -51,7 +50,7 @@ folder without asking. Scribbles remembers a yes for this workspace.
   hold only the project's files, and going back to a save point only changes
   files in the project folder. Your other files, and changes you have staged for
   them, stay exactly as they are.
-- **No**: the project has no history yet. **Start Tracking History** then starts
+- **No**: the project has no history yet. **Turn On Save Points** then starts
   one in the project folder itself, separate from the repository around it. Say
   no, for example, when the repository around the project keeps the settings in
   your home folder.
@@ -284,7 +283,7 @@ wrote yourself with the trailer is never replaced.
 
 | In Scribbles                   | In git                                                                                                                       |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Start Tracking History         | `git init`, a `.gitignore`, the first commit                                                                                 |
+| Turn On Save Points            | `git init`, a `.gitignore`, the first commit                                                                                 |
 | Autosave                       | a commit of the project folder only, when it changed                                                                         |
 | Create Save Point…             | a commit; the run of unpushed autosaves right below it, if any, is replaced by it (one `update-ref`, no rebase)              |
 | Restore Project / Undo         | an autosave of the current state, then a commit whose project tree is the old one; files updated with `read-tree -m -u`      |

@@ -65,7 +65,7 @@ export async function readyGit(
     case 'noRepo':
       throw new UserError('This project has no history yet.', [
         {
-          title: 'Start Tracking History',
+          title: 'Turn On Save Points',
           run: () =>
             vscode.commands.executeCommand(
               'scribbles.startTrackingHistory',
@@ -119,7 +119,7 @@ function notReady(services: Services, git: ProjectGit): UserError {
 }
 
 /**
- * Start Tracking History: a new repository in the project folder, a
+ * Turn On Save Points: a new repository in the project folder, a
  * `.gitignore` when there is none, and a first save point "Start". Never
  * inside an existing repository. When git doesn't know the writer's name
  * and email, asks for them first; `identity` is what the writer entered,

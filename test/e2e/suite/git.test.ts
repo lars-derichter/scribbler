@@ -37,7 +37,7 @@ suite('Save points: starting a history', () => {
     assert.equal(fs.existsSync(path.join(dir, '.git')), false);
   });
 
-  test('Start Tracking History makes a repository and a first save point', async () => {
+  test('Turn On Save Points makes a repository and a first save point', async () => {
     await vscode.commands.executeCommand(
       'scribbles.startTrackingHistory',
       key(),
@@ -106,7 +106,7 @@ suite('Save points: a name and email for git', () => {
     await removeFolder(dir);
   });
 
-  test('Start Tracking History asks for them, for this project only', async () => {
+  test('Turn On Save Points asks for them, for this project only', async () => {
     forgetIdentity();
     await waitFor(() => api.git.state(dir)?.kind === 'noRepo');
     await vscode.commands.executeCommand(

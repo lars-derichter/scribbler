@@ -303,7 +303,7 @@
       },
       {
         "command": "scribbles.startTrackingHistory",
-        "title": "Start Tracking History",
+        "title": "Turn On Save Points",
         "category": "Scribbles",
         "icon": "$(history)"
       },
@@ -410,7 +410,7 @@
       {
         "view": "scribbles.savePoints",
         "when": "scribbles.git.state == noRepo",
-        "contents": "This project has no history yet. Scribbles can keep save points of the whole project, so you can see what changed and go back to any earlier version.\n[Start Tracking History](command:scribbles.startTrackingHistory)\n[Read about save points](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/git-save-points.md)"
+        "contents": "This project has no history yet. Scribbles can keep save points of the whole project, so you can see what changed and go back to any earlier version.\n[Turn On Save Points](command:scribbles.startTrackingHistory)\n[Read about save points](https://github.com/lars-derichter/vscode-scribbles/blob/main/docs/git-save-points.md)"
       },
       {
         "view": "scribbles.savePoints",

@@ -46,7 +46,7 @@ export function gitUserError(
       case 'notRepo':
         return new UserError(error.message, [
           {
-            title: 'Start Tracking History',
+            title: 'Turn On Save Points',
             run: () =>
               vscode.commands.executeCommand(
                 'scribbles.startTrackingHistory',
