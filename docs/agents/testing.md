@@ -31,6 +31,10 @@
 ## E2E tests (`@vscode/test-cli` + Mocha)
 
 - Suites in `test/e2e/suite/*.test.ts`, run in a downloaded VS Code.
+- `@vscode/test-cli` 0.0.15 asks for mocha 11, whose `serialize-javascript` has
+  a security advisory (GHSA-5c6j-r48x-rmvq). An `overrides` entry in
+  `package.json` gives it the top-level mocha 12 instead. Remove the entry once
+  a test-cli release accepts mocha 12.
 - Fixture projects in `test/e2e/fixtures/`. **Copy a fixture to a temp dir
   before a test mutates it**; never write into the fixture folder.
 - Drive the extension through `vscode.commands.executeCommand`, then assert on
