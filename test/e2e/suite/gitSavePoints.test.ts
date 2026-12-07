@@ -203,7 +203,7 @@ suite('Save points: a permanent delete', () => {
     assert.equal(api.prompter.pending(), 0);
     assert.equal(
       api.prompter.details.at(-1),
-      "This deletes its file from disk. Scribbler first keeps its text in the history as 'Before deleting 'Calm'': to get it back, compare that entry with now or restore it in the Save Points view.",
+      "This deletes its file from disk. Scribbler first keeps a copy from before deleting 'Calm' in the history: to get its text back, compare that copy with now or restore it in the Save Points view.",
     );
     assert.equal(fs.existsSync(file('trash', 'calm.md')), false);
     assert.equal(subjects()[0], "Before deleting 'Calm'");

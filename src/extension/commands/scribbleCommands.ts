@@ -818,7 +818,7 @@ async function deleteNodes(
     message: `Delete ${plural(files.length)} permanently?`,
     detail: `This deletes ${one ? 'its file' : 'their files'} from disk. ${
       noCopy === undefined
-        ? `Scribbler first keeps ${one ? 'its' : 'their'} text in the history as 'Before deleting ${what}': to get ${one ? 'it' : 'them'} back, compare that entry with now or restore it in the Save Points view.`
+        ? `Scribbler first keeps a copy from before deleting ${what} in the history: to get ${one ? 'its' : 'their'} text back, compare that copy with now or restore it in the Save Points view.`
         : `${noCopy}, so Scribbler keeps no copy. You cannot undo this.`
     }`,
     action: 'Delete Permanently',
