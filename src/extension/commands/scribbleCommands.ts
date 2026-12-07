@@ -31,6 +31,7 @@ import { openFile } from '../editors';
 import { assertInsideProject, assertSafeToSave } from '../fsUtil';
 import { saveAction, showStatus, showWarning, UserError } from '../notify';
 import { keepCopyPause } from '../../core/git/status';
+import { gitUserError } from '../git/gitErrors';
 import type {
   OutlineElement,
   ScribbleElement,
@@ -789,6 +790,41 @@ function refuseUnsaved(
 }
 
 /**
+ * Why the copy before a permanent delete failed, in git's words, with a
+ * way to delete without one (behind a second confirmation).
+ */
+function copyFailed(
+  services: Services,
+  project: Project,
+  ids: readonly string[],
+  error: unknown,
+): UserError {
+  const shown = gitUserError(error, services.log, {
+    projectKey: project.key,
+    failed: 'Git could not make the commit.',
+  });
+  const reason =
+    shown instanceof UserError
+      ? // The refusal's own ending ("Scribbler saved nothing.") is said here.
+        shown.message.replace(
+          /[;.]\s*Scribbler (saved|changed) nothing\.$/,
+          '.',
+        )
+      : 'See the output for details.';
+  return new UserError(
+    `Scribbler could not keep a copy in the history, so it deleted nothing. ${reason}`,
+    [
+      {
+        title: 'Delete Without a Copy',
+        run: () => deleteNodes(services, project, ids, { withoutCopy: true }),
+      },
+      ...(shown instanceof UserError ? shown.actions : []),
+    ],
+    shown instanceof UserError ? shown.level : 'warning',
+  );
+}
+
+/**
  * Deletes trashed scribbles and their files, after a modal confirmation.
  * With save points on (and allowed to write, as for autosave), the history
  * first gets the project as it is in a `Before deleting <what>` entry, so
@@ -800,12 +836,13 @@ async function deleteNodes(
   services: Services,
   project: Project,
   ids: readonly string[],
+  { withoutCopy = false }: { withoutCopy?: boolean } = {},
 ): Promise<void> {
   const manifest = project.manifest as Manifest;
   const files = deletedFiles(manifest.sections, ids);
   refuseUnsaved(project, files);
 
-  const git = services.git.get(project);
+  const git = withoutCopy ? undefined : services.git.get(project);
   await git?.refresh();
   const noCopy = git
     ? git.keepCopyPause()
@@ -814,15 +851,23 @@ async function deleteNodes(
     files.map(({ id }) => project.scribbles.get(id)?.title ?? id),
   );
   const one = files.length === 1;
-  const confirmed = await services.prompter.confirm({
-    message: `Delete ${plural(files.length)} permanently?`,
-    detail: `This deletes ${one ? 'its file' : 'their files'} from disk. ${
-      noCopy === undefined
-        ? `Scribbler first keeps a copy from before deleting ${what} in the history: to get ${one ? 'its' : 'their'} text back, compare that copy with now or restore it in the Save Points view.`
-        : `${noCopy}, so Scribbler keeps no copy. You cannot undo this.`
-    }`,
-    action: 'Delete Permanently',
-  });
+  const confirmed = await services.prompter.confirm(
+    withoutCopy
+      ? {
+          message: `Delete ${plural(files.length)} without a copy?`,
+          detail: `Scribbler could not keep a copy in the history, so the text of ${what} cannot be recovered from it after this. You cannot undo this.`,
+          action: 'Delete Without a Copy',
+        }
+      : {
+          message: `Delete ${plural(files.length)} permanently?`,
+          detail: `This deletes ${one ? 'its file' : 'their files'} from disk. ${
+            noCopy === undefined
+              ? `Scribbler first keeps a copy from before deleting ${what} in the history: to get ${one ? 'its' : 'their'} text back, compare that copy with now or restore it in the Save Points view.`
+              : `${noCopy}, so Scribbler keeps no copy. You cannot undo this.`
+          }`,
+          action: 'Delete Permanently',
+        },
+  );
   if (!confirmed) {
     return;
   }
@@ -850,10 +895,7 @@ async function deleteNodes(
             services.log.warn(
               `Could not keep the project in the history before deleting: ${error instanceof Error ? error.message : String(error)}`,
             );
-            throw new UserError(
-              'Scribbler could not keep a copy in the history, so it deleted nothing. See the output for details.',
-              [{ title: 'Show Output', run: () => services.log.show() }],
-            );
+            throw copyFailed(services, project, ids, error);
           }
         }
         const result = removeNodes(sections, ids);

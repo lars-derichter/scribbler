@@ -177,7 +177,11 @@ In the Trash:
   `autosave: false`, because it is not an autosave. It follows the other rules
   of autosave, though: in a project without save points, before the first save
   point in a repository Scribbler did not start, or while git cannot write,
-  Scribbler keeps no copy, and the confirmation says which of these it is.
+  Scribbler keeps no copy, and the confirmation says which of these it is. When
+  git refuses the copy after you confirm (a `.gitignore` that leaves out the
+  Trash, say), Scribbler deletes nothing and says why. **Delete Without a Copy**
+  in that message deletes anyway, after a second confirmation that says the text
+  cannot be recovered from the history.
 - Cancel changes nothing, not even the history. When the Trash changes while the
   confirmation is open (you restore one of the scribbles, say), Scribbler
   deletes nothing and says so: look at the Trash and delete again.

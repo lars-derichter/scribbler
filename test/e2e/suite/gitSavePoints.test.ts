@@ -255,4 +255,55 @@ suite('Save points: a permanent delete', () => {
       "Restored the copy from before deleting 'Calm'",
     );
   });
+
+  test('a copy git refuses says why, and deleting without one asks again', async () => {
+    await vscode.commands.executeCommand(
+      'scribbler.moveToTrash',
+      api.element(dir, 'char'),
+    );
+    await api.idle();
+    fs.appendFileSync(file('.gitignore'), 'trash/\n');
+    const head = git(dir, 'rev-parse', 'HEAD');
+    try {
+      api.prompter.queue(true);
+      await vscode.commands.executeCommand(
+        'scribbler.deletePermanently',
+        api.element(dir, 'char'),
+      );
+      await api.idle();
+      const message = api.messages.at(-1);
+      assert.match(
+        message?.text ?? '',
+        /^Scribbler could not keep a copy in the history, so it deleted nothing\. 'trash\/[a-z-]+\.md'.* ignored by git/,
+      );
+      assert.doesNotMatch(message?.text ?? '', /saved nothing/);
+      assert.deepEqual(message?.actions, ['Delete Without a Copy']);
+      assert.ok(fs.existsSync(file('trash', 'characters.md')));
+      assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
+
+      // The second question says plainly what is lost; No keeps the file.
+      api.prompter.queue(false);
+      await api.pressMessageButton('Delete Without a Copy');
+      await api.idle();
+      assert.equal(
+        api.prompter.asked.at(-1),
+        'Delete 1 scribble without a copy?',
+      );
+      assert.equal(
+        api.prompter.details.at(-1),
+        "Scribbler could not keep a copy in the history, so the text of 'Characters' cannot be recovered from it after this. You cannot undo this.",
+      );
+      assert.ok(fs.existsSync(file('trash', 'characters.md')));
+
+      api.prompter.queue(true);
+      await api.pressMessageButton('Delete Without a Copy');
+      await api.idle();
+      assert.equal(api.prompter.pending(), 0);
+      assert.equal(fs.existsSync(file('trash', 'characters.md')), false);
+      assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
+    } finally {
+      const ignore = fs.readFileSync(file('.gitignore'), 'utf8');
+      fs.writeFileSync(file('.gitignore'), ignore.replace('trash/\n', ''));
+    }
+  });
 });
