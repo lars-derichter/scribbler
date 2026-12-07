@@ -190,7 +190,7 @@ suite('Export', () => {
       'Save as Preset…',
     ]);
 
-    api.prompter.queue('Two scenes');
+    api.prompter.queue('Two scenes', 'markdown');
     await api.pressMessageButton('Save as Preset…');
     assert.equal(api.prompter.pending(), 0);
     await api.idle();
@@ -198,8 +198,29 @@ suite('Export', () => {
       read(file('scribbles.yaml')),
       /\n {2}- \{ name: Two scenes, select: \[ch2, sc2\], output: out\/selection\.md \}\n/,
     );
+    const formats = lastPick();
+    assert.equal(formats?.title, "Save as Preset 'Two scenes'");
+    assert.deepEqual(
+      formats?.choices.map((choice) => [choice.label, choice.description]),
+      [
+        ['Markdown only', 'out/selection.md'],
+        ['Word document', 'out/selection.docx'],
+        ['EPUB e-book', 'out/selection.epub'],
+        ['PDF', 'out/selection.pdf'],
+      ],
+    );
+
+    // A preset can make a Word document with pandoc right away.
+    api.prompter.queue('Two scenes (Word)', 'docx');
+    await api.pressMessageButton('Save as Preset…');
+    assert.equal(api.prompter.pending(), 0);
+    await api.idle();
+    assert.match(
+      read(file('scribbles.yaml')),
+      /name: Two scenes \(Word\)[\s\S]*pandoc: \{ args: \[-o, out\/selection\.docx\] \}/,
+    );
     await exportWith(undefined);
-    assert.equal(lastPick()?.choices[0]?.description, 'Two scenes');
+    assert.equal(lastPick()?.choices[0]?.description, 'Two scenes (Word)');
     assert.ok(
       lastPick()?.choices.some((choice) => choice.id === 'preset:Two scenes'),
     );

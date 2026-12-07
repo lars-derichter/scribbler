@@ -119,3 +119,35 @@ export function describeSelection(
   const rest = names.length - shown.length;
   return rest > 0 ? `${shown.join(', ')} and ${rest} more` : shown.join(', ');
 }
+
+/** The formats Save as Preset offers to make with pandoc. */
+export const PANDOC_FORMATS = [
+  { id: 'docx', label: 'Word document' },
+  { id: 'epub', label: 'EPUB e-book' },
+  {
+    id: 'pdf',
+    label: 'PDF',
+    detail: 'Needs a LaTeX installation such as TeX Live',
+  },
+] as const;
+
+export type PandocFormat = (typeof PANDOC_FORMATS)[number]['id'];
+
+/**
+ * Where pandoc writes a format: next to the exported markdown, with the
+ * format's extension (`build/manuscript.md` gives `build/manuscript.docx`).
+ */
+export function formatOutput(output: string, format: PandocFormat): string {
+  const slash = output.lastIndexOf('/');
+  const dot = output.lastIndexOf('.');
+  const stem = dot > slash + 1 ? output.slice(0, dot) : output;
+  return `${stem}.${format}`;
+}
+
+/** A preset's `pandoc` step that makes `format` from its markdown. */
+export function formatStep(
+  output: string,
+  format: PandocFormat,
+): { args: string[] } {
+  return { args: ['-o', formatOutput(output, format)] };
+}

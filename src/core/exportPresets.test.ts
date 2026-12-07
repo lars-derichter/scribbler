@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   addPreset,
   describeSelection,
+  formatOutput,
+  formatStep,
   presetFor,
   presetNameProblem,
   presetOptions,
@@ -154,5 +156,21 @@ describe('describeSelection', () => {
       describeSelection(manifest, ['draft', 'notes', 'ch1', 's1'], title),
     ).toBe('Draft, Notes and 2 more');
     expect(describeSelection(manifest, [], title)).toBe('Nothing selected');
+  });
+});
+
+describe('pandoc steps for Save as Preset', () => {
+  it('writes the format next to the markdown', () => {
+    expect(formatOutput('build/manuscript.md', 'docx')).toBe(
+      'build/manuscript.docx',
+    );
+    expect(formatOutput('out/v1.2/book.markdown', 'epub')).toBe(
+      'out/v1.2/book.epub',
+    );
+    expect(formatOutput('build/.hidden', 'pdf')).toBe('build/.hidden.pdf');
+    expect(formatOutput('book', 'pdf')).toBe('book.pdf');
+    expect(formatStep('build/novel.md', 'pdf')).toEqual({
+      args: ['-o', 'build/novel.pdf'],
+    });
   });
 });

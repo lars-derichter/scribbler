@@ -11,6 +11,9 @@ import { decodeUtf8 } from '../../core/encoding';
 import { outputProblem } from '../../core/exportPaths';
 import {
   addPreset,
+  formatOutput,
+  formatStep,
+  PANDOC_FORMATS,
   presetFor,
   presetNameProblem,
 } from '../../core/exportPresets';
@@ -470,12 +473,33 @@ export async function saveAsPreset(
   if (name === undefined) {
     return;
   }
+  const output = request.relative;
+  const format = await services.prompter.pick(
+    [
+      { id: MARKDOWN_ONLY, label: 'Markdown only', description: output },
+      ...PANDOC_FORMATS.map((entry) => ({
+        ...entry,
+        description: formatOutput(output, entry.id),
+      })),
+    ],
+    {
+      title: `Save as Preset '${name.trim()}'`,
+      placeHolder: 'Also turn the markdown into another format with pandoc?',
+    },
+  );
+  if (!format) {
+    return;
+  }
+  const pandocFormat = PANDOC_FORMATS.find((entry) => entry.id === format.id);
   const preset = presetFor({
     name,
     select: request.select,
-    output: request.relative,
+    output,
     options: request.options,
   });
+  if (pandocFormat) {
+    preset.pandoc = formatStep(output, pandocFormat.id);
+  }
   const saved = await project.run(() =>
     applyEdit(services.manager, project, ({ manifest }) => {
       const added = addPreset(manifest, preset);
@@ -494,6 +518,9 @@ export async function saveAsPreset(
     showStatus(`Saved the export preset '${preset.name}' in ${MANIFEST_FILE}`);
   }
 }
+
+/** The Save as Preset choice that adds no pandoc step. */
+const MARKDOWN_ONLY = 'markdown';
 
 /** The last export of each project this session, by project key. */
 const lastExports = new Map<string, ExportRequest>();

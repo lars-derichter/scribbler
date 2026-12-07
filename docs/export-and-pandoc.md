@@ -23,7 +23,13 @@ Export Selection and Export Sections ask where to write the file, suggesting
 `build/<project-name>.md` in the project folder. When the export is done, a
 notification says how many scribbles and words went in, with buttons to open the
 file or reveal it in the Explorer view. **Save as Preset…** in that notification
-saves what you just did as a preset, so that next time it is one click.
+saves what you just did as a preset, so that next time it is one click. After
+the preset's name it asks whether pandoc should also turn the markdown into
+another format: **Markdown only**, **Word document**, **EPUB e-book** or **PDF**
+(which needs a LaTeX installation such as TeX Live). A format adds a
+[pandoc step](#run-pandoc-after-the-export) that writes, for example,
+`build/manuscript.docx` next to `build/manuscript.md`. Pandoc has to be
+installed for that step to run.
 
 Export uses the text as it is in your editors: unsaved changes go into the
 export, without saving them.
