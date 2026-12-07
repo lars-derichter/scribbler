@@ -78,3 +78,23 @@ jobs:
 
       - run: npm ci
       - run: npm test
+
+  unit-windows:
+    runs-on: windows-latest
+    steps:
+      # The runner checks out with CRLF line endings by default; the
+      # fixtures and golden files are compared byte for byte, in LF.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

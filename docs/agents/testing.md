@@ -16,6 +16,9 @@
   tests next to them too: `scripts/foo.mjs` → `scripts/foo.test.mjs`.
 - Coverage target for `src/core/`: 90% lines. Check with `npm run coverage`; the
   Linux CI job runs it, so a drop below the threshold fails CI.
+- CI runs the unit tests on Linux, macOS and Windows (Windows also builds), with
+  LF line endings checked out everywhere. Build paths with `node:path` or
+  `path.posix` on purpose, never by gluing `/` onto an OS path.
 - Filesystem tests use a fresh temp dir (`fs.mkdtemp(os.tmpdir() + ...)`),
   removed in `afterEach`.
 - Git tests create real temporary repos. Set `GIT_AUTHOR_NAME`,
