@@ -28,13 +28,13 @@ git and an empty project use a new folder, e.g. `~/scribbler-try/novel`.
 ## 1. First run
 
 - [ ] Open an empty folder: the Scribbler icon is in the activity bar; the
-      welcome view offers Create Project… and Import Markdown Folder….
+      welcome view offers Create Scribbler Project and Import Markdown Folder….
 - [ ] Palette "Welcome: Open Walkthrough…" → "Get Started with Scribbler": click
       through all 7 steps. Each button does what it says. A step gets its tick
       when you do it, also when you do it another way (from the outline instead
       of the button). The Inspector step does not tick on its own.
-- [ ] Create Project… → Draft, Notes, Trash and a first scribble, open and ready
-      to type.
+- [ ] Create Scribbler Project → Draft, Notes, Trash and a first scribble, open
+      and ready to type.
 - [ ] Icon in the Extensions view and on the details page, in a light, a dark
       and a high-contrast theme.
 
@@ -102,7 +102,8 @@ git and an empty project use a new folder, e.g. `~/scribbler-try/novel`.
 - [ ] Edit two scenes, Cmd+S → only those two files change (`git diff` or Finder
       dates); front matter intact.
 - [ ] Delete a marker line → red squiggle and a Problems entry; the light bulb
-      offers Restore marker and Revert; Cmd+S is refused, nothing written.
+      offers Restore marker and Revert Scroll; Cmd+S is refused, nothing
+      written.
 - [ ] Backspace at the start of a scene heading (joins it onto the marker) →
       Restore marker puts the heading back on its own line, nothing lost.
 - [ ] Change a scene in its own tab without saving, edit it in the Scroll and
