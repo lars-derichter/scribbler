@@ -69,7 +69,9 @@ document. It returns the markdown, what it counted and skipped, and warnings.
 **`exportPaths.ts`** decides where an export may write: inside the project, not
 over the manifest or a scribble, not into a section folder.
 **`exportPresets.ts`** turns a preset from the manifest into compile options and
-back, describes what a preset selects, and adds a preset to the manifest.
+back, describes what a preset selects, and adds a preset to the manifest;
+`PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps that Save as
+Preset offers.
 
 **`composite.ts`** is Scrivenings: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the
@@ -88,7 +90,9 @@ wiki links, lines that look like Scrivenings markers). `describeImport` and
 `IMPORT_LIMITS` caps what the extension reads.
 
 **`wordcount.ts`** counts words in markdown prose; **`words.ts`** adds them up
-over subtrees and sections and formats counts and progress.
+over subtrees and sections, formats counts and progress, and builds the
+accessible name a screenreader reads for an outline item
+(`scribbleAccessibleLabel`: title, status, label, words, excluded).
 
 **`git/`** is the git core. It never spawns a process: every command goes
 through an injected runner (`GitRunner` in `runner.ts`), which the extension
@@ -103,12 +107,38 @@ and builds every commit with plumbing in a temporary index (`read-tree`,
 `update-ref` and the old value, so a branch that moved meanwhile refuses the
 change instead of losing a commit. The user's own index is only brought in line
 for the project's paths, and files outside the project folder are never touched.
-`history.ts` turns the commits into the history the Save Points view shows.
+`init` and `setIdentity` write the name and email git needs, globally or for the
+repository only, as the writer chooses. `history.ts` turns the commits into the
+history the Save Points view shows.
 
 **`metadata.ts`** and **`choices.ts`** are the metadata UI's logic: unknown
 status and label ids, the cascade over a whole project (`MetaResolver`), phrases
 that say where an inherited value comes from, and what the metadata pickers
 offer.
+
+## Commands, selection and context keys
+
+A command run from a menu gets its target as an argument. Run from the palette
+or a key without one, `OutlineView.targets()` uses the outline's selection only
+while the outline is visible, and otherwise the scribble in the active editor,
+so a command never acts on a selection the writer cannot see. The
+`scribbles.selection.*` context keys come from the visible selection too.
+
+Context keys the extension sets, for `when` clauses in `package.json`:
+`scribbles.ready` (activated), `scribbles.hasProject`,
+`scribbles.activeEditorIsScribble`, `scribbles.scribbleFiles` (every scribble's
+uri, for `resource in scribbles.scribbleFiles` in editor tab menus),
+`scribbles.selection.*` (what the outline selection holds),
+`scribbles.git.state` and `scribbles.git.ready` (save points),
+`scribbles.versionDiff` (an earlier version is open in a diff). The palette
+shows a command only where it can work; see
+[agents/ux-conventions.md](agents/ux-conventions.md).
+
+Messages go through `src/extension/notify.ts`: a `UserError` thrown by a command
+becomes a message with buttons, and `saveAction` adds Save or Save All when
+unsaved changes block an edit. Save points need a git identity first:
+`src/extension/git/identity.ts` asks for the name and email and whether they are
+for all projects or this one, then retries the command.
 
 ## The Inspector webview
 
@@ -211,3 +241,14 @@ which the diff and multi-file changes editors use. Push and pull
 in the status bar, never block activation, and turn git's errors into plain
 messages; `GIT_TERMINAL_PROMPT=0` makes a missing credential an error instead of
 a hanging prompt.
+
+## Walkthrough, packaging and release
+
+The walkthrough is `contributes.walkthroughs` in `package.json`, with a markdown
+page per step in `media/walkthrough/`; an e2e test checks that every command it
+names exists. `npm run package` builds the VSIX from the allowlist in
+`.vscodeignore`, and `npm run icon` renders `media/icon.png` from
+`media/icon.svg`. CI packages on every push to main;
+`.github/workflows/release.yml` releases a `v*.*.*` tag with the CHANGELOG
+section that `scripts/changelog-section.mjs` extracts. Details in
+[agents/release.md](agents/release.md).
