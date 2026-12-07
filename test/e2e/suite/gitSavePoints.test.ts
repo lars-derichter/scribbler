@@ -235,8 +235,25 @@ suite('Save points: a permanent delete', () => {
       ],
     );
 
+    // The copy has its own menu title; the save point's is not offered.
+    const menu = (
+      vscode.extensions.getExtension('lars-derichter.scribbler')
+        ?.packageJSON as {
+        contributes: {
+          menus: Record<string, { command: string; when?: string }[]>;
+        };
+      }
+    ).contributes.menus['view/item/context'];
+    const offered = (command: string) =>
+      new RegExp(
+        /viewItem =~ \/(.*)\//.exec(
+          menu?.find((item) => item.command === command)?.when ?? '',
+        )?.[1] ?? '^$',
+      ).test('beforeDelete');
+    assert.equal(offered('scribbler.restoreCopy'), true);
+    assert.equal(offered('scribbler.restoreSavePoint'), false);
     api.prompter.queue(true);
-    await vscode.commands.executeCommand('scribbler.restoreSavePoint', {
+    await vscode.commands.executeCommand('scribbler.restoreCopy', {
       projectKey: vscode.Uri.file(dir).toString(),
       sha: kept,
     });

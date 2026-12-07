@@ -35,6 +35,11 @@ export function registerSavePointCommands(services: Services): void {
   registerCommand(services, 'scribbler.restoreSavePoint', (arg) =>
     restoreSavePoint(services, arg),
   );
+  // The same for a before-delete copy, under a title that does not call
+  // it a save point.
+  registerCommand(services, 'scribbler.restoreCopy', (arg) =>
+    restoreSavePoint(services, arg),
+  );
   registerCommand(services, 'scribbler.showSavePointChanges', (arg) =>
     showSavePointChanges(services, arg),
   );

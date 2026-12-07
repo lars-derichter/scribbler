@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isAutosave,
   displayUrl,
+  sendConsentKey,
   remoteHost,
   serverName,
   autosaveMessage,
@@ -266,6 +267,32 @@ describe('displayUrl', () => {
     [' /Users/writer/remote.git\n', '/Users/writer/remote.git'],
   ])('shows %s without credentials', (url, shown) => {
     expect(displayUrl(url)).toBe(shown);
+  });
+});
+
+describe('sendConsentKey', () => {
+  it('keeps no credentials, and changes with the address and branch', () => {
+    const key = sendConsentKey(
+      'file:///book',
+      'https://writer:secret-token@github.com/w/novel.git',
+      'refs/heads/main',
+    );
+    expect(key).not.toContain('secret-token');
+    expect(key).toContain('https://github.com/w/novel.git');
+    expect(key).not.toBe(
+      sendConsentKey(
+        'file:///book',
+        'https://github.com/w/other.git',
+        'refs/heads/main',
+      ),
+    );
+    expect(key).not.toBe(
+      sendConsentKey(
+        'file:///book',
+        'https://github.com/w/novel.git',
+        'refs/heads/draft',
+      ),
+    );
   });
 });
 

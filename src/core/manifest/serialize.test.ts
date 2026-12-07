@@ -53,7 +53,7 @@ describe('updateManifestDocument', () => {
     }
     const broken = parseDocument(`note: *Storm*\n${fixture}`);
     expect(() => updateManifestDocument(broken, result.manifest)).toThrow(
-      /^Cannot update scribbler\.yaml: a value starts with \*/,
+      /^Cannot update scribbler\.yaml: a value, '\*[^']*', starts with \*/,
     );
   });
 

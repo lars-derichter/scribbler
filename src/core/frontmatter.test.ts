@@ -116,7 +116,7 @@ describe('splitFrontMatter', () => {
     expect(result.body).toBe('Body');
     expect(result.errorKind).toBe('invalid');
     expect(result.error).toMatch(
-      /^Invalid front matter: a value starts with \*/,
+      /^Invalid front matter: a value, '\*Storm\*', starts with \*/,
     );
     expect(result.error).toContain('Put quotes around a value');
   });

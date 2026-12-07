@@ -174,15 +174,17 @@ export function convertYaml(document: Document): Converted {
 const QUOTE_HINT =
   'Put quotes around a value that starts with * or &, as in "*Storm*".';
 
-function conversionMessage(error: unknown): string {
+/** Why `toJS()` threw; the quoting hint only for errors about aliases. */
+export function conversionMessage(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   const alias = /^Unresolved alias[^:]*:\s*(.*)$/.exec(text);
   if (alias) {
-    return `a value starts with *, which YAML reads as a reference to an anchor '${alias[1] ?? ''}' that does not exist. ${QUOTE_HINT}`;
+    // The parser names the alias without its `*`; the writer typed it.
+    return `a value, '*${alias[1] ?? ''}', starts with *, which YAML reads as a reference to an anchor that does not exist. ${QUOTE_HINT}`;
   }
   if (/alias count/i.test(text)) {
     return `it repeats YAML references (values that start with *) too often to be read safely. ${QUOTE_HINT}`;
   }
   const firstLine = text.split('\n')[0] ?? text;
-  return `${firstLine.replace(/\.$/, '')}. ${QUOTE_HINT}`;
+  return `${firstLine.replace(/\.$/, '')}.`;
 }

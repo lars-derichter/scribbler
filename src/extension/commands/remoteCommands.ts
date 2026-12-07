@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import {
   displayUrl,
   type RemoteProblem,
+  sendConsentKey,
   serverName,
 } from '../../core/git/parse';
 import { GitSpawnError } from '../../core/git/runner';
@@ -13,9 +14,6 @@ import type { Project } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import { gitProject, readyGit } from './gitCommands';
 import { unsavedInProject } from './savePointCommands';
-
-/** Where the answer to "send the whole repository?" is kept. */
-const SEND_APPROVED = 'scribbler.git.sendWholeRepository';
 
 export function registerRemoteCommands(services: Services): void {
   registerCommand(services, 'scribbler.getLatestChanges', async (arg) => {
@@ -131,7 +129,11 @@ async function sendSavePoint(
   const remote = serverName(upstream.pushUrl);
   if (!(await git.core.isWholeRepo())) {
     // A different address or branch is a different question.
-    const key = `${SEND_APPROVED}:${JSON.stringify([project.key, upstream.pushUrl, upstream.remoteRef])}`;
+    const key = sendConsentKey(
+      project.key,
+      upstream.pushUrl,
+      upstream.remoteRef,
+    );
     if (!services.context.workspaceState.get<boolean>(key)) {
       const approved = await services.prompter.confirm({
         message: `Send the save points of ${project.title} to ${remote}?`,

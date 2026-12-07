@@ -279,7 +279,7 @@ ${MINIMAL}`),
       const alias = errors(`title: *Storm*\n${MINIMAL}`);
       expect(alias).toHaveLength(1);
       expect(alias[0]?.message).toMatch(
-        /^YAML error: a value starts with \*.*Put quotes around/,
+        /^YAML error: a value, '\*[^']*', starts with \*.*Put quotes around/,
       );
       const bomb = [
         'a: &a [x, x, x, x, x, x, x, x, x, x]',

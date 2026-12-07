@@ -345,7 +345,7 @@ export class SavePointsProvider
       case 'entry':
         return this.entryItem(element, git);
       case 'older': {
-        const item = new vscode.TreeItem('Show Older…');
+        const item = new vscode.TreeItem('Show Older Save Points');
         item.id = element.key;
         item.iconPath = new vscode.ThemeIcon('history');
         item.tooltip =

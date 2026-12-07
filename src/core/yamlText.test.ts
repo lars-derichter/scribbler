@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type Scalar, type YAMLMap } from 'yaml';
-import { parseYaml, stringifyYaml } from './yamlText';
+import {
+  conversionMessage,
+  convertYaml,
+  parseYaml,
+  stringifyYaml,
+} from './yamlText';
 
 const LONG =
   'This is a very long abstract that goes on and on and on past the eighty column limit for sure yes';
@@ -74,6 +79,23 @@ describe('stringifyYaml', () => {
   it('uses prettier flow spacing', () => {
     expect(touch('a: { x: 1 }\nb: [1, 2]\n')).toBe(
       'a: { x: 1 }\nb: [1, 2]\ntouched: true\n',
+    );
+  });
+});
+
+describe('convertYaml', () => {
+  it('quotes the value of an alias without an anchor as written', () => {
+    const converted = convertYaml(parseYaml('title: *Storm*\n'));
+    expect(converted).toEqual({
+      ok: false,
+      message:
+        'a value, \'*Storm*\', starts with *, which YAML reads as a reference to an anchor that does not exist. Put quotes around a value that starts with * or &, as in "*Storm*".',
+    });
+  });
+
+  it('gives other conversion errors without the quoting hint', () => {
+    expect(conversionMessage(new Error('Something else went wrong.'))).toBe(
+      'Something else went wrong.',
     );
   });
 });

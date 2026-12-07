@@ -225,7 +225,7 @@ suite('Save points: a history longer than the view reads', () => {
       ['older'],
     );
     const older = all[0];
-    assert.equal(older?.label, 'Show Older…');
+    assert.equal(older?.label, 'Show Older Save Points');
     assert.equal(older?.command, 'scribbler.showOlderSavePoints');
 
     await vscode.commands.executeCommand(

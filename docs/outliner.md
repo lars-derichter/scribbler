@@ -172,16 +172,16 @@ In the Trash:
   saved word. No later save point replaces that entry. To get the text back,
   right-click the entry in the Save Points view and choose **Compare with
   Current**, which shows the deleted file next to now so you can copy from it,
-  or **Restore Project to This Save Point**, which brings back the whole project
-  as it was right before the delete. The copy is kept even with
-  `autosave: false`, because it is not an autosave. It follows the other rules
-  of autosave, though: in a project without save points, before the first save
-  point in a repository Scribbler did not start, or while git cannot write,
-  Scribbler keeps no copy, and the confirmation says which of these it is. When
-  git refuses the copy after you confirm (a `.gitignore` that leaves out the
-  Trash, say), Scribbler deletes nothing and says why. **Delete Without a Copy**
-  in that message deletes anyway, after a second confirmation that says the text
-  cannot be recovered from the history.
+  or **Restore Project to This Copy**, which brings back the whole project as it
+  was right before the delete. The copy is kept even with `autosave: false`,
+  because it is not an autosave. It follows the other rules of autosave, though:
+  in a project without save points, before the first save point in a repository
+  Scribbler did not start, or while git cannot write, Scribbler keeps no copy,
+  and the confirmation says which of these it is. When git refuses the copy
+  after you confirm (a `.gitignore` that leaves out the Trash, say), Scribbler
+  deletes nothing and says why. **Delete Without a Copy** in that message
+  deletes anyway, after a second confirmation that says the text cannot be
+  recovered from the history.
 - Cancel changes nothing, not even the history. When the Trash changes while the
   confirmation is open (you restore one of the scribbles, say), Scribbler
   deletes nothing and says so: look at the Trash and delete again.

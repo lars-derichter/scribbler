@@ -351,6 +351,11 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.restoreCopy",
+        "title": "Restore Project to This Copy",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.showSavePointChanges",
         "title": "Show Changes",
         "category": "Scribbler"
@@ -794,6 +799,10 @@
           "when": "false"
         },
         {
+          "command": "scribbler.restoreCopy",
+          "when": "false"
+        },
+        {
           "command": "scribbler.showSavePointChanges",
           "when": "false"
         },
@@ -1074,7 +1083,12 @@
         },
         {
           "command": "scribbler.restoreSavePoint",
-          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|beforeDelete|autosave)$/",
+          "when": "view == scribbler.savePoints && viewItem =~ /^(savePoint|autosave)$/",
+          "group": "2_restore@1"
+        },
+        {
+          "command": "scribbler.restoreCopy",
+          "when": "view == scribbler.savePoints && viewItem =~ /^beforeDelete$/",
           "group": "2_restore@1"
         }
       ],

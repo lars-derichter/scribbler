@@ -435,6 +435,18 @@ export function displayUrl(url: string): string {
     : trimmed;
 }
 
+/**
+ * The workspace-state key that remembers "yes, send" for a project, a push
+ * address (without credentials) and a remote branch.
+ */
+export function sendConsentKey(
+  projectKey: string,
+  pushUrl: string,
+  remoteRef: string,
+): string {
+  return `scribbler.git.sendWholeRepository:${JSON.stringify([projectKey, displayUrl(pushUrl), remoteRef])}`;
+}
+
 /** What a remote is called in messages: its host, else "the server". */
 export function serverName(url: string): string {
   return remoteHost(url) ?? 'the server';
