@@ -142,6 +142,38 @@ export function withoutFrontMatterFence(text: string, eol: string): string {
 }
 
 /**
+ * `text` with `body` in place of its body: everything after its front
+ * matter, or after its byte order mark when it has none. The byte order
+ * mark and the front matter (either closing fence) stay byte for byte;
+ * `body` is written as given, so it must have the line endings wanted.
+ * When the closing fence ends the text without a line break, a body starts
+ * on the line below it, with the text's line ending. Without front matter,
+ * a body that would open with a `---` fence gets a blank line in front of
+ * it, so it stays text. One function for every writer of bodies: rename,
+ * import and the Scroll.
+ */
+export function replaceBody(text: string, body: string): string {
+  const bom = text.startsWith('\uFEFF') ? '\uFEFF' : '';
+  const rest = text.slice(bom.length);
+  const current = splitFrontMatter(rest).body;
+  const prefix = rest.slice(0, rest.length - current.length);
+  const eol = detectEol(rest);
+  if (prefix === '') {
+    return bom + withoutFrontMatterFence(body, eol === '\r' ? '\n' : eol);
+  }
+  if (body !== '' && !/[\r\n]$/.test(prefix)) {
+    return bom + prefix + eol + body;
+  }
+  return bom + prefix + body;
+}
+
+/** The body of `text`: what follows its byte order mark and front matter. */
+export function bodyOf(text: string): string {
+  return splitFrontMatter(text.startsWith('\uFEFF') ? text.slice(1) : text)
+    .body;
+}
+
+/**
  * Splits a markdown text into front matter and body. Only a block at the very
  * start counts. Never throws: malformed YAML gives `data: {}` and `error`, an
  * opening fence without a closing one gives the whole text as body and

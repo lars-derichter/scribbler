@@ -20,7 +20,7 @@ import {
 import { newId, type RandomSource } from './ids';
 import { normalizePath, relativeDestinations } from './links';
 import type { ScribbleNode, TitleMode } from './manifest/types';
-import { getTitleHeading, setTitle } from './markdown';
+import { getTitleHeading, withTitleHeading } from './markdown';
 import { newScribbleText } from './project';
 import { FileNameSet, slugify, uniqueFileName } from './slug';
 import { deepEqual, detectEol, displaySafe } from './util';
@@ -572,7 +572,7 @@ function scanText(
     // The heading is written; the front matter stays as it is.
     title = headingTitle ?? own ?? nameTitle;
     if (!headingTitle) {
-      result = withTitleHeading(content, split.body, title);
+      result = withTitleHeading(content, title);
     }
   } else {
     title = own ?? headingTitle ?? nameTitle;
@@ -609,26 +609,6 @@ function scanText(
     broken: brokenLinks(body, parentPath(entry.path), scan.folderPath),
     markerCandidates,
   };
-}
-
-/**
- * `content` with a title heading for `title` at the top of its body (after
- * any front matter), in the file's own line endings.
- */
-function withTitleHeading(
-  content: string,
-  body: string,
-  title: string,
-): string {
-  const prefix = content.slice(0, content.length - body.length);
-  if (body !== '') {
-    return prefix + setTitle(body, title);
-  }
-  // Front matter only: the heading takes the file's line ending, and goes
-  // on a line of its own when the closing fence has none after it.
-  const eol = detectEol(content);
-  const fenceEnd = prefix === '' || /[\r\n]$/.test(prefix) ? '' : eol;
-  return prefix + fenceEnd + setTitle('', title).replace(/\n$/, eol);
 }
 
 /**

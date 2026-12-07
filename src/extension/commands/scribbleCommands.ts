@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { setFrontMatter, splitFrontMatter } from '../../core/frontmatter';
 import { newId } from '../../core/ids';
 import type { Manifest, ScribbleNode, Section } from '../../core/manifest';
-import { setTitle } from '../../core/markdown';
+import { withTitleHeading } from '../../core/markdown';
 import {
   autoRenameTarget,
   explicitTitle,
@@ -260,8 +260,7 @@ function withTitle(
       );
     }
   }
-  const { body } = splitFrontMatter(text);
-  return text.slice(0, text.length - body.length) + setTitle(body, title);
+  return withTitleHeading(text, title);
 }
 
 async function renameScribble(

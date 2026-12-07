@@ -29,7 +29,7 @@
  */
 import { selectionRoots } from './compile';
 import { BOM } from './encoding';
-import { splitFrontMatter, withoutFrontMatterFence } from './frontmatter';
+import { replaceBody, splitFrontMatter } from './frontmatter';
 import type { Manifest, ScribbleNode } from './manifest/types';
 import { detectEol } from './util';
 
@@ -631,26 +631,17 @@ export function planCompositeSave(
  * starts on a line of its own.
  */
 export function restoreFile(fileText: string, body: string): string {
-  const bom = fileText.startsWith(BOM) ? BOM : '';
-  const text = fileText.slice(bom.length);
-  const split = splitFrontMatter(text);
-  const prefix = text.slice(0, text.length - split.body.length);
   // A file without any line break gets `\n`, as `detectEol` says.
-  const eol = detectEol(text);
+  const eol = detectEol(
+    fileText.startsWith(BOM) ? fileText.slice(1) : fileText,
+  );
   // The end as in the view: the view shows a body's last line breaks as
   // they are, so a line break typed there is the writer's.
   let next = normalizeEol(body);
   if (eol !== '\n') {
     next = next.replace(/\n/g, eol);
   }
-  if (prefix === '') {
-    next = withoutFrontMatterFence(next, eol === '\r' ? '\n' : eol);
-  } else if (next !== '' && !/[\r\n]$/.test(prefix)) {
-    // Front matter that ends the file without a line break: the body
-    // starts on the line below its closing fence.
-    next = eol + next;
-  }
-  return bom + prefix + next;
+  return replaceBody(fileText, next);
 }
 
 /** Text that moved from one scribble into the next or the one before. */

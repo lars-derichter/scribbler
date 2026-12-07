@@ -6,7 +6,7 @@
  * alone, unless a function takes `nested: true`. Lines are 0-based.
  */
 import MarkdownIt from 'markdown-it';
-import { readScribbleMeta } from './frontmatter';
+import { bodyOf, readScribbleMeta, replaceBody } from './frontmatter';
 import type { TitleMode } from './manifest/types';
 import { detectEol } from './util';
 
@@ -123,6 +123,22 @@ export function setTitle(body: string, title: string): string {
     text ? `${hashes} ${text}` : hashes,
   );
   return joinLines(lines);
+}
+
+/**
+ * A whole file's text with its title heading set to `title`, inserted at
+ * the top of the body when it has none; the byte order mark, the front
+ * matter and the line endings stay as they are (see `replaceBody`).
+ */
+export function withTitleHeading(text: string, title: string): string {
+  const body = bodyOf(text);
+  const eol = detectEol(text.startsWith('\uFEFF') ? text.slice(1) : text);
+  return replaceBody(
+    text,
+    body === ''
+      ? setTitle('', title).replace(/\n$/, eol)
+      : setTitle(body, title),
+  );
 }
 
 /**

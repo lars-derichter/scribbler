@@ -117,6 +117,19 @@ suite('Scribble commands', () => {
     );
   });
 
+  test('Rename puts the title below front matter that ends the file', async () => {
+    await closeAllEditors();
+    const storm = file('draft', 'the-big-storm.md');
+    const text = read(storm);
+    fs.writeFileSync(storm, '---\nstatus: draft\n---');
+    await api.idle();
+    api.prompter.queue('The Big Storm');
+    await run('renameScribble', element('stor'));
+    assert.equal(read(storm), '---\nstatus: draft\n---\n# The Big Storm\n');
+    fs.writeFileSync(storm, text);
+    await api.idle();
+  });
+
   test('Rename keeps unsaved changes unsaved and moves them along', async () => {
     const editor = await vscode.window.showTextDocument(
       vscode.Uri.file(file('draft', 'calm.md')),

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bodyOf,
   FrontMatterError,
   frontMatterKeyLines,
   readScribbleMeta,
+  replaceBody,
   setFrontMatter,
   splitFrontMatter,
 } from './frontmatter';
@@ -131,6 +133,29 @@ describe('splitFrontMatter', () => {
     expect(result.data).toEqual({});
     expect(result.error).toBe('Front matter must be a map of keys and values');
     expect(result.errorKind).toBe('notMap');
+  });
+});
+
+describe('replaceBody', () => {
+  it.each([
+    ['---\na: 1\n---\nOld\n', 'New\n', '---\na: 1\n---\nNew\n'],
+    ['---\na: 1\n---', 'New\n', '---\na: 1\n---\nNew\n'],
+    ['---\na: 1\n---', '', '---\na: 1\n---'],
+    ['---\r\na: 1\r\n---', 'New\r\n', '---\r\na: 1\r\n---\r\nNew\r\n'],
+    ['---\na: 1\n...\nOld', 'New', '---\na: 1\n...\nNew'],
+    ['\uFEFF---\na: 1\n---\nOld', 'New', '\uFEFF---\na: 1\n---\nNew'],
+    ['\uFEFFOld\n', 'New\n', '\uFEFFNew\n'],
+    ['Old\n', 'New\n', 'New\n'],
+    // A body that would open with front matter stays text.
+    ['Old\n', '---\na: 1\n---\n', '\n---\na: 1\n---\n'],
+    ['Old\r\n', '---\r\na\r\n---\r\n', '\r\n---\r\na\r\n---\r\n'],
+  ])('replaces the body of %j', (text, body, expected) => {
+    expect(replaceBody(text, body)).toBe(expected);
+  });
+
+  it('reads the body after a byte order mark and front matter', () => {
+    expect(bodyOf('\uFEFF---\na: 1\n---\nBody\n')).toBe('Body\n');
+    expect(bodyOf('\uFEFFBody')).toBe('Body');
   });
 });
 

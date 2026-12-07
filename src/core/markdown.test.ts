@@ -13,6 +13,7 @@ import {
   setTitle,
   shiftHeadings,
   titleFromFileName,
+  withTitleHeading,
 } from './markdown';
 
 function fixture(name: string): string {
@@ -96,6 +97,29 @@ describe('getTitleHeading', () => {
     expect(getTitleHeading('Intro.\n\n# Later\n')).toBeUndefined();
     expect(getTitleHeading('```\n# code\n```\n# Later\n')).toBeUndefined();
     expect(getTitleHeading('')).toBeUndefined();
+  });
+});
+
+describe('withTitleHeading', () => {
+  it.each([
+    // Front matter whose closing fence ends the file without a newline.
+    ['---\ntitle: x\n---', '---\ntitle: x\n---\n# Storm\n'],
+    ['---\r\ntitle: x\r\n---', '---\r\ntitle: x\r\n---\r\n# Storm\r\n'],
+    ['---\ntitle: x\n...', '---\ntitle: x\n...\n# Storm\n'],
+    ['---\ntitle: x\n...\n', '---\ntitle: x\n...\n# Storm\n'],
+    ['\uFEFF---\na: 1\n---', '\uFEFF---\na: 1\n---\n# Storm\n'],
+    ['\uFEFF# Old\r\n\r\nText\r\n', '\uFEFF# Storm\r\n\r\nText\r\n'],
+    ['---\na: 1\n---\n# Old\n\nText\n', '---\na: 1\n---\n# Storm\n\nText\n'],
+    [
+      '---\r\na: 1\r\n---\r\nText\r\n',
+      '---\r\na: 1\r\n---\r\n# Storm\r\n\r\nText\r\n',
+    ],
+    // No front matter.
+    ['', '# Storm\n'],
+    ['Text\n', '# Storm\n\nText\n'],
+    ['# Old\n', '# Storm\n'],
+  ])('sets the title in %j', (text, expected) => {
+    expect(withTitleHeading(text, 'Storm')).toBe(expected);
   });
 });
 
