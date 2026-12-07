@@ -218,7 +218,7 @@ suite('Save points: getting the latest changes on open', () => {
       message?.text,
       "'Calm' got unsaved changes while Scribbler was getting the latest changes from the server, so it changed no files. Save it, then get the latest changes again.",
     );
-    assert.deepEqual(message?.actions, ['Save']);
+    assert.deepEqual(message?.actions, ['Save', 'Get Latest Changes']);
     assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
     assert.equal(read(calm), before);
     assert.equal(
@@ -234,6 +234,63 @@ suite('Save points: getting the latest changes on open', () => {
     await api.idle();
     assert.equal(git(dir, 'log', '-1', '--format=%s'), 'Downloading');
     assert.equal(read(calm), '# Calm\n\nWhile downloading.\n');
+  });
+
+  test('an editor changed while downloading on open says so', async () => {
+    changeElsewhere(other, '# Calm\n\nOn open.\n', 'On open');
+    const base = path.dirname(dir);
+    const third = path.join(base, 'third');
+    git(base, 'clone', '-q', path.join(base, 'remote.git'), third);
+    git(third, 'reset', '-q', '--hard', 'HEAD~1');
+    const started = path.join(base, 'open-started');
+    const go = path.join(base, 'open-go');
+    git(
+      third,
+      'config',
+      'remote.origin.uploadpack',
+      `touch '${started}'; while [ ! -e '${go}' ]; do sleep 0.1; done; git-upload-pack`,
+    );
+    const calm = path.join(third, 'draft', 'calm.md');
+    const before = read(calm);
+    const head = git(third, 'rev-parse', 'HEAD');
+    api.messages.length = 0;
+    try {
+      // Adding waits until Scribbler is idle, which the download is not.
+      const adding = addFolder(third);
+      await waitFor(() => fs.existsSync(started));
+      const editor = await vscode.window.showTextDocument(
+        vscode.Uri.file(calm),
+      );
+      await editor.edit((edit) =>
+        edit.insert(
+          new vscode.Position(editor.document.lineCount, 0),
+          'Typed on open.\n',
+        ),
+      );
+      fs.writeFileSync(go, '');
+      await adding;
+      await waitFor(() =>
+        api.messages.some((message) =>
+          /got unsaved changes/.test(message.text),
+        ),
+      );
+      const message = api.messages.find((candidate) =>
+        /got unsaved changes/.test(candidate.text),
+      );
+      assert.equal(message?.level, 'warning');
+      assert.equal(
+        message?.text,
+        "'Calm' got unsaved changes while Scribbler was getting the latest changes from the server, so it changed no files. Save it, then get the latest changes again.",
+      );
+      assert.deepEqual(message?.actions, ['Save', 'Get Latest Changes']);
+      assert.equal(git(third, 'rev-parse', 'HEAD'), head);
+      assert.equal(read(calm), before);
+      await vscode.commands.executeCommand('workbench.action.files.revert');
+    } finally {
+      git(third, 'config', '--unset', 'remote.origin.uploadpack');
+      await closeAllEditors();
+      await removeFolder(third);
+    }
   });
 
   test('diverged histories change nothing and say why', async () => {

@@ -234,13 +234,21 @@ async function getLatestChanges(
       services.log.info(
         `${project.title}: ${names} got unsaved changes while the latest changes from ${remote} were downloading, so no files changed; the next Get Latest Changes applies them.`,
       );
-      if (onOpen) {
-        return;
-      }
+      // On open too: the writer is typing and expects the latest text.
       const one = unsaved.length === 1;
       throw new UserError(
         `${names.replace(/^a /, 'A ')} got unsaved changes while Scribbler was getting the latest changes from ${remote}, so it changed no files. Save ${one ? 'it' : 'them'}, then get the latest changes again.`,
-        [saveAction(unsaved)],
+        [
+          saveAction(unsaved),
+          {
+            title: 'Get Latest Changes',
+            run: () =>
+              vscode.commands.executeCommand(
+                'scribbler.getLatestChanges',
+                project.key,
+              ),
+          },
+        ],
       );
     }
     case 'fastForwarded':

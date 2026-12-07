@@ -259,7 +259,9 @@ git:
   on your computer until the next save point takes them along.
 - With `pullOnOpen`, opening the project gets what the other computer sent and
   brings your files up to date, as long as this computer has nothing the server
-  doesn't have. If you have unsaved editors when the project opens, it waits.
+  doesn't have. If you have unsaved editors when the project opens, it waits. If
+  you start typing while it downloads, it changes no files and says so, with
+  buttons to save and to get the latest changes again.
 - **Scribbler: Get Latest Changes**, in the Command Palette or the Save Points
   view's **…** menu, does the same whenever you like.
 
