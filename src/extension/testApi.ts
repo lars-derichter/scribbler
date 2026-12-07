@@ -152,8 +152,13 @@ export interface TestApi {
     idle(): Promise<void>;
     /** Runs one tick of the project's autosave timer, now. */
     autosave(folder: string): Promise<AutosaveOutcome>;
-    /** The save point status bar item. */
-    statusBar(): { visible: boolean; text: string; tooltip: string };
+    /** The save point status bar item, and the command a click runs. */
+    statusBar(): {
+      visible: boolean;
+      text: string;
+      tooltip: string;
+      command?: string;
+    };
   };
   readonly scrivenings: {
     /** The markers last drawn in a Scrivenings view: title text, colour. */
@@ -363,6 +368,10 @@ export function createTestApi(
         return {
           visible: gitStatusBar.visible,
           text: gitStatusBar.item.text,
+          command:
+            typeof gitStatusBar.item.command === 'object'
+              ? gitStatusBar.item.command.command
+              : gitStatusBar.item.command,
           tooltip:
             tooltip instanceof vscode.MarkdownString
               ? tooltip.value

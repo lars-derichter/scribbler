@@ -110,5 +110,7 @@ suite('Save points: named save points', () => {
     );
     const bar = api.git.statusBar();
     assert.match(bar.tooltip, /Click to create a save point/);
+    assert.equal(bar.command, 'scribbles.createSavePoint');
+    assert.match(bar.text, /^\$\(history\) Save point: /);
   });
 });

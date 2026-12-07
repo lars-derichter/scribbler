@@ -16,7 +16,9 @@ Points**. Click it, and Scribbles:
   `.DS_Store`, unless the folder has a `.gitignore` already,
 - makes a first save point called 'Start' with the project as it is now.
 
-The command is also in the Command Palette: **Scribbles: Turn On Save Points**.
+The command is also in the Command Palette (**Scribbles: Turn On Save Points**),
+and the status bar shows `No save points` for a project without a history: click
+it to do the same.
 
 Save points need git on your computer. If Scribbles can't find it, the view says
 so, with a link to download it.
@@ -81,7 +83,7 @@ A save point is a version of the whole project with a name you choose, such as
 "Finished chapter 3". Make one whenever you reach a point you might want to come
 back to:
 
-- click the `Saved …` item in the status bar,
+- click the `Save point: …` item in the status bar,
 - click **+** in the Save Points view's title bar, or
 - run **Scribbles: Create Save Point…** from the Command Palette.
 
@@ -108,11 +110,12 @@ Autosaves that already went to another computer (see
 [Working on two computers](#working-on-two-computers)) are never replaced. They
 stay in the history as they are.
 
-The status bar shows when the project was last saved in its history, for example
-`Saved 4 min ago`. Hover over it to see your last save point, whether there are
-changes that are not in the history yet, and whether autosave runs. When
-autosave can't run, for example because git doesn't know your name and email
-yet, it pauses and the tooltip says why. Make a save point to enter them.
+The status bar shows when the project was last saved in its history:
+`Save point: 4 min ago` after a save point, `Autosave: 4 min ago` after an
+autosave. Hover over it to see your last save point, whether there are changes
+that are not in the history yet, and whether autosave runs. When autosave can't
+run, for example because git doesn't know your name and email yet, it pauses and
+the tooltip says why. Make a save point to enter them.
 
 In a project inside a repository that Scribbles did not start, autosave waits
 until you make your first save point there, so Scribbles never adds history to a

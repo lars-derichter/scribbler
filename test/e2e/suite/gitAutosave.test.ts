@@ -90,7 +90,8 @@ suite('Save points: autosave', () => {
     );
     const bar = api.git.statusBar();
     assert.equal(bar.visible, true);
-    assert.equal(bar.text, '$(history) Saved just now');
+    assert.equal(bar.text, '$(history) Autosave: just now');
+    assert.equal(bar.command, 'scribbles.createSavePoint');
     assert.match(bar.tooltip, /Last save point: 'Start'/);
     assert.match(bar.tooltip, /Last autosave: just now/);
     assert.match(bar.tooltip, /Autosave runs every 10 min/);

@@ -145,7 +145,12 @@ export interface TestApi {
     autosave(
       folder: string,
     ): Promise<{ kind: string; sha?: string; reason?: string }>;
-    statusBar(): { visible: boolean; text: string; tooltip: string };
+    statusBar(): {
+      visible: boolean;
+      text: string;
+      tooltip: string;
+      command?: string;
+    };
   };
   scrivenings: {
     markers(

@@ -35,6 +35,14 @@ suite('Save points: starting a history', () => {
   test('a project without a repository has no history yet', async () => {
     await waitFor(() => api.git.state(dir)?.kind === 'noRepo');
     assert.equal(fs.existsSync(path.join(dir, '.git')), false);
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(path.join(dir, 'draft', 'calm.md')),
+    );
+    const bar = api.git.statusBar();
+    assert.equal(bar.visible, true);
+    assert.equal(bar.text, '$(history) No save points');
+    assert.match(bar.tooltip, /Click to turn on save points\./);
+    assert.equal(bar.command, 'scribbles.startTrackingHistory');
   });
 
   test('Turn On Save Points makes a repository and a first save point', async () => {

@@ -6,14 +6,15 @@ import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import type { GitFeature } from './gitFeature';
 
-/** How often the "Saved 4 min ago" text is brought up to date. */
+/** How often the "Save point: 4 min ago" text is brought up to date. */
 const TICK_MS = 30_000;
 
 /**
- * `$(history) Saved 4 min ago`: when the project of the active editor (or
- * the only project) was last saved in its history, by an autosave or a
- * save point. The tooltip says what is not in the history yet and whether
- * autosave runs, and if not, why.
+ * `$(history) Save point: 4 min ago` (or `Autosave: …`): when the project
+ * of the active editor (or the only project) was last saved in its
+ * history, by a save point or an autosave. The tooltip says what is not
+ * in the history yet and whether autosave runs, and if not, why. A
+ * project without a history shows `No save points`, to turn them on.
  */
 export class GitStatusBar implements vscode.Disposable {
   readonly item = vscode.window.createStatusBarItem(
@@ -69,6 +70,20 @@ export class GitStatusBar implements vscode.Disposable {
   update(): void {
     const project = this.project();
     const git = project && this.git.get(project);
+    if (project && git?.state.kind === 'noRepo') {
+      this.item.text = '$(history) No save points';
+      this.item.tooltip = new vscode.MarkdownString(
+        `**${escapeMarkdown(project.title)}**  \nThis project keeps no history yet. Click to turn on save points.`,
+      );
+      this.item.command = {
+        command: 'scribbles.startTrackingHistory',
+        title: 'Turn On Save Points',
+        arguments: [project.key],
+      };
+      this.item.show();
+      this.visible = true;
+      return;
+    }
     if (!project || !git || git.state.kind !== 'ready') {
       this.item.hide();
       this.visible = false;
@@ -79,7 +94,7 @@ export class GitStatusBar implements vscode.Disposable {
     const { history, changes } = git.state;
     const lastSaved = history?.lastSaved;
     this.item.text = lastSaved
-      ? `$(history) Saved ${relativeTime(lastSaved.time * 1000, now, locale)}`
+      ? `$(history) ${lastSaved.kind === 'autosave' ? 'Autosave' : 'Save point'}: ${relativeTime(lastSaved.time * 1000, now, locale)}`
       : '$(history) No save points';
 
     const lines: string[] = [`**${escapeMarkdown(project.title)}**`];
