@@ -151,3 +151,38 @@ function verbatim(
   }
   return text;
 }
+
+/** The plain value of a parsed document, or why it cannot be converted. */
+export type Converted =
+  { ok: true; value: unknown } | { ok: false; message: string };
+
+/**
+ * `document.toJS()` without the throw. The parser accepts an alias whose
+ * anchor does not exist (`title: *Storm*`, an italic title written the
+ * markdown way) and an alias bomb without reporting an error; the conversion
+ * then throws. The message says what went wrong in the writer's terms, after
+ * a lead-in such as "Invalid front matter: ".
+ */
+export function convertYaml(document: Document): Converted {
+  try {
+    return { ok: true, value: document.toJS() };
+  } catch (error) {
+    return { ok: false, message: conversionMessage(error) };
+  }
+}
+
+const QUOTE_HINT =
+  'Put quotes around a value that starts with * or &, as in "*Storm*".';
+
+function conversionMessage(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  const alias = /^Unresolved alias[^:]*:\s*(.*)$/.exec(text);
+  if (alias) {
+    return `a value starts with *, which YAML reads as a reference to an anchor '${alias[1] ?? ''}' that does not exist. ${QUOTE_HINT}`;
+  }
+  if (/alias count/i.test(text)) {
+    return `it repeats YAML references (values that start with *) too often to be read safely. ${QUOTE_HINT}`;
+  }
+  const firstLine = text.split('\n')[0] ?? text;
+  return `${firstLine.replace(/\.$/, '')}. ${QUOTE_HINT}`;
+}

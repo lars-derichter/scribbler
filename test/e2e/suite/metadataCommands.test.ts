@@ -8,6 +8,7 @@ import {
   copyFixture,
   findNode,
   getApi,
+  projectAt,
   read,
   removeFolder,
   type TestApi,
@@ -358,5 +359,56 @@ suite('Metadata commands', () => {
     );
     assert.equal(vscode.window.activeTextEditor?.selection.active.line, 5);
     await closeAllEditors();
+  });
+});
+
+suite('Front matter YAML that cannot be converted', () => {
+  let api: TestApi;
+  let dir: string;
+  const broken = '---\ntitle: *Storm*\n---\n\n# Scene 2\n\nThe harbour.\n';
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('metadata');
+    // An italic title written the markdown way: YAML reads it as an alias.
+    fs.writeFileSync(path.join(dir, 'draft', 'scene-2.md'), broken);
+    await addFolder(dir);
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  teardown(() => {
+    assert.equal(api.prompter.pending(), 0, 'unused test answers');
+  });
+
+  test('the project loads with the scribble and its siblings', async () => {
+    await api.idle();
+    const project = projectAt(api, dir);
+    assert.ok(project, 'project did not load');
+    assert.deepEqual(project.errors, []);
+    for (const [id, title] of [
+      ['sc1', 'Scene 1'],
+      ['sc2', 'Scene 2'],
+      ['sc3', 'Scene 3'],
+    ] as const) {
+      const node = await findNode(api, dir, id);
+      assert.equal(node?.label, title);
+    }
+  });
+
+  test('a metadata edit is refused like other invalid front matter', async () => {
+    api.prompter.queue('final');
+    const element = api.element(dir, 'sc2');
+    await vscode.commands.executeCommand('scribbler.setStatus', element, [
+      element,
+    ]);
+    assert.equal(read(path.join(dir, 'draft', 'scene-2.md')), broken);
+    const last = api.messages[api.messages.length - 1];
+    assert.equal(last?.level, 'warning');
+    assert.match(last?.text ?? '', /scene-2\.md is not valid YAML/);
+    assert.match(last?.text ?? '', /starts with \*.*Put quotes around/);
   });
 });

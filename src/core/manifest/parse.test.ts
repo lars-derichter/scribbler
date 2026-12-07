@@ -275,6 +275,24 @@ ${MINIMAL}`),
       expect(result[0]?.line).toBe(2);
     });
 
+    it('reports YAML that cannot be converted instead of throwing', () => {
+      const alias = errors(`title: *Storm*\n${MINIMAL}`);
+      expect(alias).toHaveLength(1);
+      expect(alias[0]?.message).toMatch(
+        /^YAML error: a value starts with \*.*Put quotes around/,
+      );
+      const bomb = [
+        'a: &a [x, x, x, x, x, x, x, x, x, x]',
+        'b: &b [*a, *a, *a, *a, *a, *a, *a, *a, *a, *a]',
+        'c: &c [*b, *b, *b, *b, *b, *b, *b, *b, *b, *b]',
+        'd: &d [*c, *c, *c, *c, *c, *c, *c, *c, *c, *c]',
+        'e: [*d, *d, *d, *d, *d, *d, *d, *d, *d, *d]',
+      ].join('\n');
+      expect(messages(`${bomb}\n${MINIMAL}`)[0]).toMatch(
+        /^YAML error: it repeats YAML references/,
+      );
+    });
+
     it('rejects an empty file', () => {
       expect(messages('')).toContain('The manifest is empty');
     });

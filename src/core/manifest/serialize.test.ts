@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parseDocument } from 'yaml';
 import { parseManifest } from './parse';
 import { createManifest, updateManifestDocument } from './serialize';
 import type { Manifest, Section } from './types';
@@ -45,6 +46,17 @@ function replaceOnce(text: string, search: string, replacement: string) {
 }
 
 describe('updateManifestDocument', () => {
+  it('throws a clear error for a document it cannot convert', () => {
+    const result = parseManifest(fixture);
+    if (!result.ok) {
+      throw new Error(JSON.stringify(result.errors));
+    }
+    const broken = parseDocument(`note: *Storm*\n${fixture}`);
+    expect(() => updateManifestDocument(broken, result.manifest)).toThrow(
+      /^Cannot update scribbler\.yaml: a value starts with \*/,
+    );
+  });
+
   it('leaves an unchanged manifest byte for byte', () => {
     expect(edit(fixture, () => {})).toBe(fixture);
   });

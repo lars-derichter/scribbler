@@ -9,7 +9,7 @@ import {
   type YAMLSeq,
 } from 'yaml';
 import { deepEqual, isPlainObject } from '../util';
-import { stringifyYaml } from '../yamlText';
+import { convertYaml, stringifyYaml } from '../yamlText';
 import { documentLocator, KNOWN_KEYS, manifestFromValue } from './parse';
 import type { Manifest, ScribbleNode, Section } from './types';
 
@@ -36,9 +36,13 @@ export function updateManifestDocument(
   document: Document,
   manifest: Manifest,
 ): string {
+  const converted = convertYaml(document);
+  if (!converted.ok) {
+    throw new Error(`Cannot update scribbler.yaml: ${converted.message}`);
+  }
   // Same locator as parseManifest, so `id: 0012` reads as "0012" here too.
   const { manifest: current } = manifestFromValue(
-    document.toJS(),
+    converted.value,
     documentLocator(document),
   );
   const before = manifestToValue(current);

@@ -1,6 +1,6 @@
 import { type Document, isScalar, LineCounter } from 'yaml';
 import { isPlainObject } from '../util';
-import { parseYaml } from '../yamlText';
+import { convertYaml, parseYaml } from '../yamlText';
 import {
   type CascadingMeta,
   DEFAULT_GIT_SETTINGS,
@@ -85,8 +85,15 @@ export function parseManifest(text: string): ParseResult {
     };
   }
 
+  const converted = convertYaml(document);
+  if (!converted.ok) {
+    return {
+      ok: false,
+      errors: [{ message: `YAML error: ${converted.message}` }],
+    };
+  }
   const locator = documentLocator(document, lineCounter);
-  const { manifest, errors } = manifestFromValue(document.toJS(), locator);
+  const { manifest, errors } = manifestFromValue(converted.value, locator);
   return errors.length > 0
     ? { ok: false, errors }
     : { ok: true, manifest, document };

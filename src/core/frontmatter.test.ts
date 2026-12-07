@@ -7,6 +7,14 @@ import {
   splitFrontMatter,
 } from './frontmatter';
 
+const ALIAS_BOMB = [
+  'a: &a [x, x, x, x, x, x, x, x, x, x]',
+  'b: &b [*a, *a, *a, *a, *a, *a, *a, *a, *a, *a]',
+  'c: &c [*b, *b, *b, *b, *b, *b, *b, *b, *b, *b]',
+  'd: &d [*c, *c, *c, *c, *c, *c, *c, *c, *c, *c]',
+  'e: [*d, *d, *d, *d, *d, *d, *d, *d, *d, *d]',
+].join('\n');
+
 describe('splitFrontMatter', () => {
   it('returns the whole text as body without front matter', () => {
     expect(splitFrontMatter('# Title\n\nText.\n')).toEqual({
@@ -98,6 +106,24 @@ describe('splitFrontMatter', () => {
     expect(result.body).toBe('Body');
     expect(result.error).toMatch(/^Invalid front matter: /);
     expect(result.errorKind).toBe('invalid');
+  });
+
+  it('reports an alias without an anchor without throwing', () => {
+    const result = splitFrontMatter('---\ntitle: *Storm*\n---\nBody');
+    expect(result.data).toEqual({});
+    expect(result.body).toBe('Body');
+    expect(result.errorKind).toBe('invalid');
+    expect(result.error).toMatch(
+      /^Invalid front matter: a value starts with \*/,
+    );
+    expect(result.error).toContain('Put quotes around a value');
+  });
+
+  it('reports an alias bomb without throwing', () => {
+    const result = splitFrontMatter(`---\n${ALIAS_BOMB}\n---\nBody`);
+    expect(result.data).toEqual({});
+    expect(result.errorKind).toBe('invalid');
+    expect(result.error).toMatch(/^Invalid front matter: it repeats YAML/);
   });
 
   it('reports a block that is not a map', () => {
@@ -301,6 +327,23 @@ describe('setFrontMatter', () => {
     expect(() => setFrontMatter('---\n- a\n---\nBody', { a: 1 })).toThrow(
       'Cannot update front matter: it is not a map of keys and values',
     );
+  });
+
+  it('throws a FrontMatterError for YAML that cannot be converted', () => {
+    for (const raw of ['title: *Storm*', ALIAS_BOMB]) {
+      let caught: unknown;
+      try {
+        setFrontMatter(`---\n${raw}\n---\nBody`, { status: 'final' });
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(FrontMatterError);
+      expect((caught as FrontMatterError).reason).toBe('invalid');
+      expect((caught as Error).message).toMatch(
+        /^Cannot update front matter: .*Put quotes around/,
+      );
+      expect((caught as FrontMatterError).detail).toMatch(/^(a value|it)/);
+    }
   });
 });
 

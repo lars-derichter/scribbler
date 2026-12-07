@@ -1,6 +1,6 @@
 import { Document, isMap, isScalar, LineCounter } from 'yaml';
 import { deepEqual, detectEol, isPlainObject } from './util';
-import { parseYaml, stringifyYaml } from './yamlText';
+import { convertYaml, parseYaml, stringifyYaml } from './yamlText';
 
 /** A markdown file split into its YAML front matter and its body. */
 export interface FrontMatter {
@@ -45,9 +45,14 @@ interface Block {
 
 /** Why front matter cannot be edited. */
 export class FrontMatterError extends Error {
+  /**
+   * @param detail what is wrong and how to fix it, in the writer's terms,
+   *   when the YAML parses but cannot be read (`title: *Storm*`).
+   */
   constructor(
     readonly reason: 'unclosed' | 'invalid',
     message: string,
+    readonly detail?: string,
   ) {
     super(message);
   }
@@ -170,7 +175,13 @@ export function splitFrontMatter(text: string): FrontMatter {
     result.errorKind = 'invalid';
     return result;
   }
-  const data: unknown = document.toJS();
+  const converted = convertYaml(document);
+  if (!converted.ok) {
+    result.error = `Invalid front matter: ${converted.message}`;
+    result.errorKind = 'invalid';
+    return result;
+  }
+  const data = converted.value;
   if (data === null || data === undefined) {
     return result;
   }
@@ -240,7 +251,15 @@ export function setFrontMatter(
     );
   }
 
-  const current = document.toJS() as Record<string, unknown>;
+  const converted = convertYaml(document);
+  if (!converted.ok) {
+    throw new FrontMatterError(
+      'invalid',
+      `Cannot update front matter: ${converted.message}`,
+      converted.message,
+    );
+  }
+  const current = converted.value as Record<string, unknown>;
   let changed = false;
   for (const [key, value] of Object.entries(changes)) {
     if (value === undefined) {

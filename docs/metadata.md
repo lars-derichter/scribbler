@@ -166,6 +166,12 @@ from the file.
 When the front matter itself is not valid YAML, Scribbler does not change the
 file. Fix it first; the warning has an **Open File** button.
 
+A common case is a value that starts with `*` or `&`, such as an italic title
+written the markdown way: `title: *Storm*`. YAML reads `*` and `&` at the start
+of a value as references, not text. Put quotes around the value:
+`title: "*Storm*"`. Scribbler still loads the rest of the project and shows the
+scribble with the title from its heading or file name.
+
 Scribbler only rewrites files saved as UTF-8 (with or without a byte order mark,
 which it keeps). It refuses to change the metadata or title of a file in another
 encoding, because rewriting it would garble its special characters. Convert the
