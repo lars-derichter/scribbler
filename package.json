@@ -447,7 +447,7 @@
       "commandPalette": [
         {
           "command": "scribbles.createProject",
-          "when": "workbenchState != empty"
+          "when": "workbenchState != empty && (!scribbles.hasProject || workspaceFolderCount > 1)"
         },
         {
           "command": "scribbles.refreshOutline",
@@ -643,7 +643,7 @@
         },
         {
           "command": "scribbles.startTrackingHistory",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && (scribbles.git.state == noRepo || scribbles.git.state == multi)"
         },
         {
           "command": "scribbles.showOutput",
@@ -651,11 +651,11 @@
         },
         {
           "command": "scribbles.createSavePoint",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.git.ready"
         },
         {
           "command": "scribbles.undoLastSavePoint",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.git.ready"
         },
         {
           "command": "scribbles.restoreSavePoint",
@@ -671,11 +671,11 @@
         },
         {
           "command": "scribbles.refreshSavePoints",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.git.ready"
         },
         {
           "command": "scribbles.getLatestChanges",
-          "when": "scribbles.hasProject"
+          "when": "scribbles.hasProject && scribbles.git.ready"
         },
         {
           "command": "scribbles.showEarlierVersions",
@@ -684,6 +684,10 @@
         {
           "command": "scribbles.restoreThisVersion",
           "when": "scribbles.versionDiff"
+        },
+        {
+          "command": "scribbles.hello",
+          "when": "false"
         }
       ],
       "view/title": [
