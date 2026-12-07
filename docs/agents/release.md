@@ -31,6 +31,9 @@ for real; see "Public repository and Marketplace" in
   tag can't change what runs. Look a SHA up with
   `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (an annotated tag points at a
   tag object: follow it to the commit).
+- Dependabot (`.github/dependabot.yml`) opens weekly pull requests for the
+  actions and for npm, minor and patch updates grouped. It leaves
+  `@types/vscode` at the minor of `engines.vscode`: raise both together.
 
 ## Cutting a release
 
