@@ -117,9 +117,12 @@ export async function readForCopy(uri: vscode.Uri): Promise<Uint8Array> {
   return vscode.workspace.fs.readFile(uri);
 }
 
-/** True for the temporary files `writeTextAtomic` leaves while it writes. */
+/**
+ * True for the temporary files `writeTextAtomic` (and a pandoc step that
+ * keeps its extension) leaves while it writes.
+ */
 export function isTempFile(name: string): boolean {
-  return /^\..+\.scribbler-tmp$/.test(name);
+  return /^\..+\.scribbler-tmp(?:\.[A-Za-z0-9]+)?$/.test(name);
 }
 
 /**
@@ -156,15 +159,26 @@ export async function writeTextAtomic(
   );
   try {
     await vscode.workspace.fs.writeFile(temp, encoder.encode(text));
-    if (uri.scheme === 'file' && temp.scheme === 'file') {
-      // POSIX rename(2) and Windows MoveFileEx replace the target atomically.
-      await fs.rename(temp.fsPath, uri.fsPath);
-    } else {
-      await vscode.workspace.fs.rename(temp, uri, { overwrite: true });
-    }
+    await renameOver(temp, uri);
   } catch (error) {
     await vscode.workspace.fs.delete(temp).then(undefined, () => undefined);
     throw error;
+  }
+}
+
+/**
+ * Renames `from` over `to` in one step: on disk node's rename, since POSIX
+ * rename(2) and Windows MoveFileEx replace the target atomically (and
+ * replace a link there instead of following it).
+ */
+export async function renameOver(
+  from: vscode.Uri,
+  to: vscode.Uri,
+): Promise<void> {
+  if (from.scheme === 'file' && to.scheme === 'file') {
+    await fs.rename(from.fsPath, to.fsPath);
+  } else {
+    await vscode.workspace.fs.rename(from, to, { overwrite: true });
   }
 }
 
@@ -239,26 +253,6 @@ function realInside(child: string, parent: string): boolean {
     relative === '' ||
     (!relative.startsWith('..') && !path.isAbsolute(relative))
   );
-}
-
-/**
- * Whether `target` (a file to write) stays inside `folder` once links are
- * resolved: a committed symlink to a folder elsewhere would carry writes
- * outside the project. Checks the target's folder, or its nearest existing
- * ancestor when the folder does not exist yet.
- */
-export async function isInsideReally(
-  target: vscode.Uri,
-  folder: vscode.Uri,
-): Promise<boolean> {
-  if (target.scheme !== 'file' || folder.scheme !== 'file') {
-    return isInside(target, folder);
-  }
-  const [real, base] = await Promise.all([
-    realPathOf(path.dirname(target.fsPath)),
-    realPathOf(folder.fsPath),
-  ]);
-  return realInside(real, base);
 }
 
 /**

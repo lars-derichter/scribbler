@@ -151,3 +151,20 @@ export function formatStep(
 ): { args: string[] } {
   return { args: ['-o', formatOutput(output, format)] };
 }
+
+/**
+ * The format of a pandoc step that `formatStep` made for `output` (as Save
+ * as Preset does), or undefined for any other step. Scribbler runs such a
+ * step to a temporary file and moves the result into place.
+ */
+export function builtInFormat(
+  output: string,
+  args: readonly string[],
+): PandocFormat | undefined {
+  if (args.length !== 2 || args[0] !== '-o') {
+    return undefined;
+  }
+  return PANDOC_FORMATS.find(
+    (format) => formatOutput(output, format.id) === args[1],
+  )?.id;
+}

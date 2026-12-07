@@ -52,3 +52,19 @@ exports:
     select: [draft]
     output: build/over.md
     pandoc: { args: [-o, scribbler.yaml] }
+  - name: Book docx
+    select: [draft]
+    output: build/book.md
+    pandoc: { args: [-o, build/book.docx] }
+  - name: Pandoc defaults into the draft
+    select: [draft]
+    output: build/defaults.md
+    pandoc: { args: [-d, pandoc/into-draft] }
+  - name: Pandoc defaults missing
+    select: [draft]
+    output: build/defaults.md
+    pandoc: { args: [--defaults=pandoc/nowhere.yaml] }
+  - name: Pandoc log into git
+    select: [draft]
+    output: build/log.md
+    pandoc: { args: [-so, build/log.html, --log=.git/pandoc.json] }

@@ -1,0 +1,2 @@
+# Pandoc options for the export e2e tests.
+output-file: draft/book.docx

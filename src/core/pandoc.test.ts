@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   commandLine,
+  defaultsFileWrites,
   pandocArgs,
+  pandocArgWrites,
   pandocOutput,
   pandocOutputProblem,
   pandocOutputs,
@@ -128,7 +130,7 @@ describe('pandocOutputProblem', () => {
 
   it('refuses outputs a preset could not write either', () => {
     expect(pandocOutputProblem(['-o', 'scribbler.yaml'], manifest)).toMatch(
-      /^Pandoc's output: The export would overwrite scribbler\.yaml/,
+      /^Pandoc's output scribbler\.yaml \(-o\): The export would overwrite scribbler\.yaml/,
     );
     expect(pandocOutputProblem(['--output=draft/a.md'], manifest)).toMatch(
       /overwrite the scribble draft\/a\.md/,
@@ -137,7 +139,7 @@ describe('pandocOutputProblem', () => {
       /can't go into draft\//,
     );
     expect(pandocOutputProblem(['-o', '../x.docx'], manifest)).toBe(
-      "Pandoc's output ../x.docx must be a path inside the project folder, such as build/book.docx.",
+      "Pandoc's output ../x.docx (-o) must be a path inside the project folder, such as build/book.docx.",
     );
     expect(pandocOutputProblem(['-o', '/tmp/x.docx'], manifest)).toMatch(
       /inside the project folder/,
@@ -145,5 +147,141 @@ describe('pandocOutputProblem', () => {
     expect(
       pandocOutputProblem(['-o', 'build/ok.docx', '-o.git/config'], manifest),
     ).toMatch(/starts with a dot/);
+  });
+});
+
+// Every spelling below was tried with pandoc 3.14: the comment says what
+// pandoc wrote.
+describe('pandocArgWrites', () => {
+  const outputs = (...args: string[]) =>
+    pandocArgWrites(args).map((arg) => `${arg.kind}:${arg.path}`);
+
+  it('reads abbreviated long options as pandoc does', () => {
+    expect(outputs('--out=a.html')).toEqual(['output:a.html']);
+    expect(outputs('--outp', 'a.html')).toEqual(['output:a.html']);
+    expect(outputs('--o=a.html')).toEqual(['output:a.html']);
+    // Ambiguous (--lof, --lot, --log...): pandoc stops with an error.
+    expect(outputs('--lo=l.json')).toEqual([]);
+    // --def could be --defaults or --default-image-extension.
+    expect(outputs('--def', 'd.yaml')).toEqual([]);
+  });
+
+  it('reads bundled short options as pandoc does', () => {
+    expect(outputs('-so', 'a.html')).toEqual(['output:a.html']);
+    // -s, then -o with the rest of the cluster: pandoc wrote ut.html.
+    expect(outputs('-sout.html')).toEqual(['output:ut.html']);
+    expect(outputs('-sNo', 'a.html')).toEqual(['output:a.html']);
+    // -o takes the rest of the cluster, = included: pandoc wrote =a.html.
+    expect(outputs('-o=a.html')).toEqual(['output:=a.html']);
+    // -M and -t take the rest as their value: no output.
+    expect(outputs('-Mo', 'x.html')).toEqual([]);
+    expect(outputs('-to', 'x.html')).toEqual([]);
+    expect(outputs('-Mfoo=o')).toEqual([]);
+    // -strue is -s with the value true.
+    expect(outputs('-strue')).toEqual([]);
+    expect(outputs('-sd', 'd.yaml')).toEqual(['defaults:d.yaml']);
+  });
+
+  it('takes an optional value only after =', () => {
+    // pandoc read x.html as an input file.
+    expect(outputs('--toc', 'x.html')).toEqual([]);
+    expect(outputs('--toc=true', '-o', 'y.html')).toEqual(['output:y.html']);
+  });
+
+  it('finds logs, media folders and defaults files', () => {
+    expect(
+      pandocArgWrites([
+        '--log',
+        'l.json',
+        '--extract-media=m',
+        '-d',
+        'd',
+        '-dd2.yaml',
+        '--defaults=d3.yaml',
+        '--ex=m2',
+      ]),
+    ).toEqual([
+      { kind: 'log', path: 'l.json', source: '--log' },
+      { kind: 'extract-media', path: 'm', source: '--extract-media' },
+      { kind: 'defaults', path: 'd' },
+      { kind: 'defaults', path: 'd2.yaml' },
+      { kind: 'defaults', path: 'd3.yaml' },
+      { kind: 'extract-media', path: 'm2', source: '--extract-media' },
+    ]);
+  });
+
+  it('stops at -- and skips standard output', () => {
+    expect(outputs('--', '-o', 'x.html')).toEqual([]);
+    expect(outputs('-o', '-', '--output', '-')).toEqual([]);
+    expect(outputs('--table-of-contents', '--read', 'markdown')).toEqual([]);
+    expect(outputs('--no-such-option', '-o', 'a.html')).toEqual([
+      'output:a.html',
+    ]);
+  });
+});
+
+describe('defaultsFileWrites', () => {
+  it('reads what a defaults file writes and pulls in, in order', () => {
+    expect(
+      defaultsFileWrites(
+        'output-file: build/a.html\nlog-file: ${.}/log.json\nextract-media: media\ndefaults: [more, other.yaml]\nstandalone: true\n',
+        'presets/d.yaml',
+      ),
+    ).toEqual({
+      ok: true,
+      args: [
+        {
+          kind: 'output',
+          path: 'build/a.html',
+          source: 'defaults file presets/d.yaml',
+        },
+        {
+          kind: 'log',
+          path: 'presets/log.json',
+          source: 'defaults file presets/d.yaml',
+        },
+        {
+          kind: 'extract-media',
+          path: 'media',
+          source: 'defaults file presets/d.yaml',
+        },
+        { kind: 'defaults', path: 'more' },
+        { kind: 'defaults', path: 'other.yaml' },
+      ],
+    });
+    expect(defaultsFileWrites('defaults: inner\n', 'd.yaml')).toEqual({
+      ok: true,
+      args: [{ kind: 'defaults', path: 'inner' }],
+    });
+    expect(
+      defaultsFileWrites('output-file: ${.}/a.html\n', 'd.yaml'),
+    ).toMatchObject({ ok: true, args: [{ path: './a.html' }] });
+    expect(defaultsFileWrites('', 'd.yaml')).toEqual({ ok: true, args: [] });
+    expect(defaultsFileWrites('output-file:\n', 'd.yaml')).toEqual({
+      ok: true,
+      args: [],
+    });
+  });
+
+  it('refuses what it cannot check', () => {
+    expect(defaultsFileWrites('[1, 2]\n', 'd.yaml')).toEqual({
+      ok: false,
+      error: 'it is not a map of options',
+    });
+    expect(defaultsFileWrites('output-file: [a]\n', 'd.yaml')).toEqual({
+      ok: false,
+      error: 'its output-file is not text',
+    });
+    expect(
+      defaultsFileWrites('output-file: ${HOME}/a.html\n', 'd.yaml'),
+    ).toEqual({
+      ok: false,
+      error:
+        "its output-file uses a variable Scribbler can't check (${HOME}/a.html)",
+    });
+    const invalid = defaultsFileWrites('a: [\n', 'd.yaml');
+    expect(invalid.ok ? '' : invalid.error).toMatch(/^it is not valid YAML/);
+    const alias = defaultsFileWrites('a: *nope\n', 'd.yaml');
+    expect(alias.ok ? '' : alias.error).toMatch(/^it can't be read: /);
   });
 });

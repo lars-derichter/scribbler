@@ -453,10 +453,109 @@ suite('Export', () => {
       await exportWith('preset:Pandoc over the manifest');
       assert.match(
         lastMessage()?.text ?? '',
-        /^Pandoc's output: The export would overwrite scribbler\.yaml/,
+        /^Pandoc's output scribbler\.yaml \(-o\): The export would overwrite scribbler\.yaml/,
       );
       assert.equal(read(file('scribbler.yaml')), manifest);
       assert.equal(fs.existsSync(file('build', 'over.md')), false);
+    });
+
+    test("pandoc's output may not follow a link out of the project", async function () {
+      if (process.platform === 'win32') {
+        this.skip();
+      }
+      clearBuild();
+      const outside = fs.mkdtempSync(
+        path.join(os.tmpdir(), 'scribbler-outside-'),
+      );
+      fs.mkdirSync(file('build'));
+      fs.symlinkSync(
+        path.join(outside, 'manuscript.docx'),
+        file('build', 'manuscript.docx'),
+      );
+      try {
+        await exportWith('preset:Manuscript docx');
+        assert.equal(
+          lastMessage()?.text,
+          "Pandoc's output build/manuscript.docx (-o) leads outside the project folder through a link. Choose a folder inside the project, such as build/ (export preset 'Manuscript docx').",
+        );
+        assert.deepEqual(fs.readdirSync(outside), []);
+      } finally {
+        clearBuild();
+        fs.rmSync(outside, { recursive: true, force: true });
+      }
+    });
+
+    test("a defaults file's output-file follows the same rules", async () => {
+      await exportWith('preset:Pandoc defaults into the draft');
+      assert.match(
+        lastMessage()?.text ?? '',
+        /^Pandoc's output draft\/book\.docx \(defaults file pandoc\/into-draft\.yaml\): The export can't go into draft\//,
+      );
+      assert.equal(fs.existsSync(file('build', 'defaults.md')), false);
+    });
+
+    test('a defaults file Scribbler cannot read is refused', async () => {
+      await exportWith('preset:Pandoc defaults missing');
+      assert.equal(
+        lastMessage()?.text,
+        "Scribbler can't read the pandoc defaults file pandoc/nowhere.yaml in the project folder, so it can't check what pandoc writes. Keep defaults files in the project folder (export preset 'Pandoc defaults missing').",
+      );
+    });
+
+    test("pandoc's log file follows the same rules", async () => {
+      await exportWith('preset:Pandoc log into git');
+      assert.match(
+        lastMessage()?.text ?? '',
+        /^Pandoc's log file \.git\/pandoc\.json \(--log\) can't be in a folder or file whose name starts with a dot/,
+      );
+    });
+
+    test('a failed built-in format step leaves the previous document', async function () {
+      if (process.platform === 'win32') {
+        this.skip();
+      }
+      // A pandoc that writes half a document to -o, then fails.
+      const fake = path.join(
+        fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-pandoc-')),
+        'pandoc',
+      );
+      fs.writeFileSync(
+        fake,
+        '#!/bin/sh\nwhile [ "$1" != "-o" ]; do shift; done\nprintf half > "$2"\nexit 1\n',
+        { mode: 0o755 },
+      );
+      await setPandoc(fake);
+      clearBuild();
+      fs.mkdirSync(file('build'));
+      fs.writeFileSync(file('build', 'book.docx'), 'previous');
+      await exportWith('preset:Book docx');
+      assert.match(lastMessage()?.text ?? '', /^Pandoc failed \(exit code 1\)/);
+      assert.equal(read(file('build', 'book.docx')), 'previous');
+      assert.deepEqual(fs.readdirSync(file('build')).sort(), [
+        'book.docx',
+        'book.md',
+      ]);
+      fs.rmSync(path.dirname(fake), { recursive: true, force: true });
+    });
+
+    test('a built-in format step moves the document into place', async function () {
+      const pandoc = findPandoc();
+      if (!pandoc) {
+        this.skip();
+      }
+      await setPandoc(pandoc);
+      clearBuild();
+      await exportWith('preset:Book docx');
+      assert.equal(
+        lastMessage()?.text,
+        'Exported 5 scribbles (44 words) to build/book.md; pandoc wrote build/book.docx',
+      );
+      const docx = fs.readFileSync(file('build', 'book.docx'));
+      assert.equal(docx.subarray(0, 2).toString(), 'PK', 'not a zip file');
+      assert.deepEqual(fs.readdirSync(file('build')).sort(), [
+        'book.docx',
+        'book.md',
+      ]);
     });
 
     test('a missing pandoc says how to fix it', async () => {

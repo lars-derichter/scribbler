@@ -13,28 +13,17 @@ import type { Manifest } from '../../core/manifest';
 import { outputProblem } from '../../core/exportPaths';
 import {
   addPreset,
+  builtInFormat,
   formatOutput,
   formatStep,
   PANDOC_FORMATS,
   presetFor,
   presetNameProblem,
 } from '../../core/exportPresets';
-import {
-  commandLine,
-  pandocArgs,
-  pandocOutput,
-  pandocOutputProblem,
-  pandocOutputs,
-  pandocStep,
-} from '../../core/pandoc';
+import { commandLine, pandocArgs, pandocStep } from '../../core/pandoc';
 import { walk } from '../../core/tree';
 import { openFile } from '../editors';
-import {
-  baseName,
-  checkWrite,
-  isInsideReally,
-  writeTextAtomic,
-} from '../fsUtil';
+import { baseName, checkWrite, renameOver, writeTextAtomic } from '../fsUtil';
 import {
   showError,
   showInfo,
@@ -47,6 +36,7 @@ import { openManifest } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
 import type { Services } from '../services';
 import { runPandoc } from './pandoc';
+import { checkPandocWrites } from './pandocPaths';
 
 /** One export to run: what, where and how. */
 export interface ExportRequest {
@@ -167,19 +157,28 @@ export async function runExport(
           );
           return outcome;
         }
-        await checkPandocOutputs(project, request);
+        const { output: target } = await checkPandocOutputs(project, request);
         progress.report({ message: 'Running pandoc…' });
-        const ran = await pandoc(
-          services,
-          project,
-          request.relative,
-          step.args,
-          token,
-        );
+        const format = builtInFormat(request.relative, step.args);
+        const ran =
+          format && target !== undefined
+            ? await pandocToTemp(
+                services,
+                project,
+                request.relative,
+                target,
+                token,
+              )
+            : await pandoc(
+                services,
+                project,
+                request.relative,
+                step.args,
+                token,
+              );
         if (!ran) {
           return outcome;
         }
-        const target = pandocOutput(step.args);
         if (target !== undefined) {
           const targetUri = vscode.Uri.file(
             path.resolve(project.folder.uri.fsPath, target),
@@ -287,36 +286,56 @@ async function checkNotAFolder(request: ExportRequest): Promise<void> {
 }
 
 /**
- * Refuses a pandoc step whose -o/--output would write where a preset may
- * not: outside the project (also through a link), under a dot folder, over
- * the manifest or a scribble, or into a section folder.
+ * Refuses a pandoc step that would write where a preset may not (see
+ * `checkPandocWrites`). Returns the file pandoc's output ends up in.
  */
 async function checkPandocOutputs(
   project: Project,
   request: ExportRequest,
-): Promise<void> {
+): Promise<{ output?: string }> {
   const manifest = project.manifest;
   if (!request.pandoc || !manifest || !vscode.workspace.isTrusted) {
-    return;
+    return {};
   }
-  const problem = pandocOutputProblem(request.pandoc.args, manifest);
-  const actions = [
-    { title: 'Open scribbler.yaml', run: () => openManifest(project) },
-  ];
-  if (problem) {
-    throw new UserError(
-      `${problem} (export preset '${request.label}')`,
-      actions,
-    );
-  }
-  for (const output of pandocOutputs(request.pandoc.args)) {
-    const uri = vscode.Uri.joinPath(project.folder.uri, ...output.split('/'));
-    if (!(await isInsideReally(uri, project.folder.uri))) {
-      throw new UserError(
-        `Pandoc's output ${output} leads outside the project folder through a link (export preset '${request.label}'). Choose a folder inside the project, such as build/.`,
-        actions,
-      );
+  return checkPandocWrites(
+    project,
+    manifest,
+    request.pandoc.args,
+    request.label,
+  );
+}
+
+/**
+ * Runs a built-in format step (see `builtInFormat`) to a temporary file
+ * next to `target`, then renames it over `target`: readers never see a
+ * half-written document, and a failed or cancelled run leaves the previous
+ * one as it was. The temporary name keeps the extension, from which pandoc
+ * picks the format.
+ */
+async function pandocToTemp(
+  services: Services,
+  project: Project,
+  input: string,
+  target: string,
+  token: vscode.CancellationToken,
+): Promise<boolean> {
+  const slash = target.lastIndexOf('/');
+  const folder = target.slice(0, slash + 1);
+  const name = target.slice(slash + 1);
+  const dot = name.lastIndexOf('.');
+  const random = Math.random().toString(36).slice(2, 10);
+  const temp = `${folder}.${name.slice(0, dot)}.${random}.scribbler-tmp${name.slice(dot)}`;
+  const root = project.folder.uri;
+  const tempUri = vscode.Uri.joinPath(root, ...temp.split('/'));
+  const targetUri = vscode.Uri.joinPath(root, ...target.split('/'));
+  try {
+    const ran = await pandoc(services, project, input, ['-o', temp], token);
+    if (ran) {
+      await renameOver(tempUri, targetUri);
     }
+    return ran;
+  } finally {
+    await vscode.workspace.fs.delete(tempUri).then(undefined, () => undefined);
   }
 }
 

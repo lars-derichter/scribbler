@@ -193,6 +193,13 @@ the sections the selection touches, unsaved editor text first, hands it to
 feature through `Services.log`. A preset's pandoc step (`src/core/pandoc.ts`
 decides whether it runs, `src/extension/export/pandoc.ts` runs it) goes through
 `execFile` without a shell, in the project folder, only in a trusted workspace.
+Before it runs, `checkPandocWrites` (`src/extension/export/pandocPaths.ts`)
+checks every file it writes: `pandocArgWrites` parses the arguments the way
+pandoc's getopt does (abbreviated long options, bundled short ones),
+`defaultsFileWrites` reads `-d` defaults files, and each path goes through the
+preset output rules and `checkWrite` in `follow` mode. A step that `formatStep`
+made (`builtInFormat`) writes to a temporary file that `renameOver` moves into
+place.
 
 The Scroll (`src/extension/composite/`) is a `FileSystemProvider` for the
 `scribbler-scroll` scheme, so VS Code handles the view as a file: dirty state,

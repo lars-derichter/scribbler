@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addPreset,
+  builtInFormat,
   describeSelection,
   formatOutput,
   formatStep,
@@ -172,5 +173,25 @@ describe('pandoc steps for Save as Preset', () => {
     expect(formatStep('build/novel.md', 'pdf')).toEqual({
       args: ['-o', 'build/novel.pdf'],
     });
+  });
+});
+
+describe('builtInFormat', () => {
+  it('recognizes the steps Save as Preset makes', () => {
+    expect(builtInFormat('build/a.md', ['-o', 'build/a.docx'])).toBe('docx');
+    expect(
+      builtInFormat('build/a.md', formatStep('build/a.md', 'epub').args),
+    ).toBe('epub');
+  });
+
+  it('leaves every other step alone', () => {
+    expect(builtInFormat('build/a.md', ['-o', 'build/b.docx'])).toBeUndefined();
+    expect(builtInFormat('build/a.md', ['-o', 'build/a.html'])).toBeUndefined();
+    expect(
+      builtInFormat('build/a.md', ['-o', 'build/a.docx', '--toc']),
+    ).toBeUndefined();
+    expect(
+      builtInFormat('build/a.md', ['--output=build/a.docx']),
+    ).toBeUndefined();
   });
 });

@@ -214,11 +214,29 @@ argument reach pandoc as they are. A notification shows the progress; cancel it
 to stop pandoc. The full command line and pandoc's messages go to the
 **Scribbler** output channel.
 
-Pandoc's `-o` or `--output` follows the rules of a preset's output, except that
-any file type is fine: inside the project folder, not under a folder whose name
-starts with a dot, not through a link out of the project, not over a scribble or
-`scribbler.yaml`, not into a section folder. Scribbler refuses the export before
-writing anything otherwise.
+Before pandoc runs, Scribbler checks every file and folder the arguments make it
+write:
+
+- the output: `-o` or `--output`, in every spelling pandoc accepts (`-o FILE`,
+  `-oFILE`, bundled as in `-so FILE`, `--output FILE`, `--output=FILE`, and
+  abbreviations such as `--out=FILE`);
+- the log file of `--log` and the media folder of `--extract-media`;
+- the `output-file`, `log-file` and `extract-media` of every defaults file (`-d`
+  or `--defaults`), and of the defaults files those pull in. Scribbler reads
+  them from the project folder; a defaults file it can't read there (one that
+  pandoc would find in its user data folder, say) stops the export.
+
+Each follows the rules of a preset's output, except that any file type is fine:
+inside the project folder, not under a folder whose name starts with a dot, not
+over a scribble or `scribbler.yaml`, not into a section folder. The same holds
+for where the path leads once links are resolved, the file itself included:
+pandoc writes through a link there. Scribbler refuses the export before writing
+anything otherwise.
+
+A pandoc step made by **Save as Preset…** (only `-o` and the file next to the
+markdown) writes to a temporary file in the same folder first. Scribbler moves
+it into place when pandoc succeeds, so a failed or cancelled run leaves the
+previous document as it was.
 
 Pandoc looks for images relative to its working directory, so Scribbler adds
 `--resource-path=build:.` (the export's folder, then the project folder; `;`
@@ -260,10 +278,13 @@ at every level 1 heading, in Word, PDF and EPUB alike.
 ### Trust
 
 A preset can run pandoc with any arguments, and pandoc filters (`--filter`,
-`--lua-filter`) run code. Running the export preset of a project you got from
-someone else is like running its build script. Scribbler therefore runs pandoc
-steps only from presets in the project's own `scribbler.yaml`, and only in a
-workspace you trust (VS Code's
+`--lua-filter`), a PDF engine and its options (`--pdf-engine-opt`) run code that
+can write anywhere. Scribbler checks the outputs listed above, but it can't
+confine what a filter or another program does: a pandoc step is a build step you
+trust. Running the export preset of a project you got from someone else is like
+running its build script. Scribbler therefore runs pandoc steps only from
+presets in the project's own `scribbler.yaml`, and only in a workspace you trust
+(VS Code's
 [Workspace Trust](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)).
 What a preset can do without trust is limited to writing its markdown file, and
 only where an export belongs: a `.md` or `.markdown` file inside the project

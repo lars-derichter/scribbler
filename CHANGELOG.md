@@ -34,6 +34,12 @@ and this project adheres to
   to a section folder, no longer carries a status change, rename, merge, Delete
   Section or export there. A link Scribbler can't follow (a loop) stops the
   change with a message.
+- **Pandoc steps** are checked on every file they write: the output in every
+  spelling pandoc accepts (`-so FILE`, `--out=FILE`), `--log`, `--extract-media`
+  and the outputs of defaults files (`-d`), also through a link at the file
+  itself. A defaults file Scribbler can't read stops the export. A step made by
+  Save as Preset writes to a temporary file first and leaves the previous
+  document when pandoc fails.
 - **.markdown files** count as markdown everywhere: unlisted files, drag and
   drop, Locate File and rename.
 
