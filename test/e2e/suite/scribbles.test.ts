@@ -359,6 +359,51 @@ suite('Scribble commands', () => {
     await closeAllEditors();
   });
 
+  test('a section selected in the outline keeps palette commands off the editor', async () => {
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+    await waitFor(() => api.outlineVisible());
+    const [open] = section('draft');
+    assert.ok(open);
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', open.file)),
+      { preserveFocus: true },
+    );
+    await api.select(dir, 'draft');
+    await waitFor(() => api.selectionFlags().section === true);
+    // What the palette's when clauses read: something is selected, so the
+    // active editor's scribble does not count.
+    assert.equal(api.selectionFlags().any, true);
+    assert.equal(api.editorFlags().isScribble, true);
+
+    const text = read(file('draft', open.file));
+    const manifest = read(file('scribbles.yaml'));
+    await run('setStatus');
+    assert.equal(read(file('draft', open.file)), text);
+    assert.match(lastMessage() ?? '', /^Select scribbles in the outline/);
+    await run('indent');
+    assert.equal(read(file('scribbles.yaml')), manifest);
+    assert.equal(api.prompter.pending(), 0);
+    await closeAllEditors();
+  });
+
+  test('with nothing selected, a trashed scribble in the editor can be restored from the palette', async () => {
+    const [victim] = section('draft');
+    assert.ok(victim);
+    await run('moveToTrash', element(victim.id));
+    await vscode.commands.executeCommand('workbench.action.closeSidebar');
+    await waitFor(() => api.selectionFlags().any === false);
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('trash', victim.file)),
+    );
+    await waitFor(() => api.editorFlags().inTrash === true);
+
+    await run('restoreFromTrash');
+    assert.ok(section('draft').some((node) => node.id === victim.id));
+    await waitFor(() => api.editorFlags().inTrash === false);
+    await closeAllEditors();
+    await vscode.commands.executeCommand('scribbles.outline.focus');
+  });
+
   test('the outline keys act on nothing when nothing is selected, never on the editor', async () => {
     const settings = vscode.workspace.getConfiguration('scribbles.outline');
     await settings.update(

@@ -6,6 +6,7 @@ import { readLimits } from './import/reader';
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
 import { exportOutcomes } from './export/exporter';
+import { activeEditorFlags } from './commands/openCommands';
 import { pressMessageButton, shownMessages } from './notify';
 import type { InspectorState } from '../core/inspectorProtocol';
 import type { InspectorView } from './inspector/inspectorView';
@@ -122,6 +123,8 @@ export interface TestApi {
   outlineVisible(): boolean;
   /** The selection facts behind the `scribbles.selection.*` context keys. */
   selectionFlags(): Record<string, boolean>;
+  /** The facts behind the `scribbles.activeEditor*` context keys. */
+  editorFlags(): { isScribble: boolean; inTrash: boolean };
   /** Replaces the clock of click detection; undefined restores it. */
   setClock(now: (() => number) | undefined): void;
   /**
@@ -431,6 +434,7 @@ export function createTestApi(
     },
     outlineVisible: () => outline.treeView.visible,
     selectionFlags: () => ({ ...outline.selectionFlags() }),
+    editorFlags: () => activeEditorFlags(manager),
     drop: async (target, sources) => {
       const dataTransfer = new vscode.DataTransfer();
       const uris = sources.filter((source) => source instanceof vscode.Uri);

@@ -134,6 +134,7 @@ export interface TestApi {
   selectQuietly(folder: string, id: string): Promise<boolean>;
   outlineVisible(): boolean;
   selectionFlags(): Record<string, boolean>;
+  editorFlags(): { isScribble: boolean; inTrash: boolean };
   statusBar(): { visible: boolean; text: string; tooltip: string };
   git: {
     state(folder: string): PlainGitState | undefined;

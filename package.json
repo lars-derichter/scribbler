@@ -590,23 +590,23 @@
         },
         {
           "command": "scribbles.newChildScribble",
-          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble && !scribbles.activeEditorInTrash))"
         },
         {
           "command": "scribbles.renameScribble",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
         },
         {
           "command": "scribbles.moveToTrash",
-          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.liveScribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble && !scribbles.activeEditorInTrash))"
         },
         {
           "command": "scribbles.restoreFromTrash",
-          "when": "scribbles.hasProject && scribbles.selection.trashed"
+          "when": "scribbles.hasProject && (scribbles.selection.trashed || (!scribbles.selection.any && scribbles.activeEditorInTrash))"
         },
         {
           "command": "scribbles.deletePermanently",
-          "when": "scribbles.hasProject && scribbles.selection.trashed"
+          "when": "scribbles.hasProject && (scribbles.selection.trashed || (!scribbles.selection.any && scribbles.activeEditorInTrash))"
         },
         {
           "command": "scribbles.emptyTrash",
@@ -614,19 +614,19 @@
         },
         {
           "command": "scribbles.moveUp",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
         },
         {
           "command": "scribbles.moveDown",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.selection.section || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
         },
         {
           "command": "scribbles.indent",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
         },
         {
           "command": "scribbles.outdent",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
         },
         {
           "command": "scribbles.addSection",
@@ -662,23 +662,23 @@
         },
         {
           "command": "scribbles.setStatus",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
         },
         {
           "command": "scribbles.setLabel",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
         },
         {
           "command": "scribbles.toggleInclude",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
         },
         {
           "command": "scribbles.editSynopsis",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
         },
         {
           "command": "scribbles.setTarget",
-          "when": "scribbles.hasProject && (scribbles.selection.scribble || scribbles.activeEditorIsScribble)"
+          "when": "scribbles.hasProject && (scribbles.selection.scribble || (!scribbles.selection.any && scribbles.activeEditorIsScribble))"
         },
         {
           "command": "scribbles.newLabel",

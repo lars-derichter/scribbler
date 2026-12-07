@@ -112,27 +112,17 @@ function metaTargets(
   arg: unknown,
   args: unknown,
 ): MetaTargets {
-  const elements =
-    arg === undefined && !services.outline.treeView.visible
-      ? []
-      : services.outline.scribbleTargets(arg, args);
+  // The same targets as every outline command: the visible selection, and
+  // the active editor's scribble only when nothing is selected there.
+  const elements = services.outline.scribbleTargets(arg, args);
   const [first] = elements;
-  const fromOutline = first && services.outline.provider.project(first);
-  if (first && fromOutline?.manifest) {
+  const project = first && services.outline.provider.project(first);
+  if (first && project?.manifest) {
     return {
-      project: fromOutline as MetaTargets['project'],
+      project: project as MetaTargets['project'],
       ids: elements
         .filter((element) => element.projectKey === first.projectKey)
         .map((element) => element.nodeId),
-    };
-  }
-  const uri = vscode.window.activeTextEditor?.document.uri;
-  const project = uri && services.manager.projectFor(uri);
-  const scribble = uri && project?.findByUri(uri);
-  if (project?.manifest && scribble) {
-    return {
-      project: project as MetaTargets['project'],
-      ids: [scribble.id],
     };
   }
   throw new UserError(

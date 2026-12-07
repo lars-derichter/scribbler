@@ -11,6 +11,11 @@ describe('selectionFlags', () => {
     ).toBe(true);
   });
 
+  it('says whether anything is selected', () => {
+    expect(selectionFlags([]).any).toBe(false);
+    expect(selectionFlags([{ kind: 'section' }]).any).toBe(true);
+  });
+
   it('is not in the trash for empty or mixed selections', () => {
     expect(selectionFlags([]).inTrash).toBe(false);
     expect(
@@ -30,6 +35,7 @@ describe('selectionFlags', () => {
         { kind: 'unlistedFile' },
       ]),
     ).toEqual({
+      any: true,
       inTrash: false,
       scribble: true,
       multipleScribbles: false,
@@ -42,6 +48,7 @@ describe('selectionFlags', () => {
     expect(
       selectionFlags([{ kind: 'scribble' }, { kind: 'section', trash: true }]),
     ).toEqual({
+      any: true,
       inTrash: false,
       scribble: true,
       multipleScribbles: false,

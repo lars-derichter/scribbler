@@ -13,6 +13,11 @@ export interface SelectedItem {
 }
 
 export interface SelectionFlags {
+  /**
+   * Anything is selected. Without a selection, palette commands act on the
+   * active editor's scribble instead.
+   */
+  any: boolean;
   /** Something is selected and all of it is scribbles in the trash. */
   inTrash: boolean;
   /** At least one scribble is selected. */
@@ -34,6 +39,7 @@ export interface SelectionFlags {
 export function selectionFlags(items: readonly SelectedItem[]): SelectionFlags {
   const scribbles = items.filter((item) => item.kind === 'scribble');
   return {
+    any: items.length > 0,
     inTrash:
       items.length > 0 &&
       items.every((item) => item.kind === 'scribble' && item.trash === true),

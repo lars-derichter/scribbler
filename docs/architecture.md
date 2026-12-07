@@ -126,12 +126,15 @@ so a command never acts on a selection the writer cannot see. The
 
 Context keys the extension sets, for `when` clauses in `package.json`:
 `scribbles.ready` (activated), `scribbles.hasProject`,
-`scribbles.activeEditorIsScribble`, `scribbles.scribbleFiles` (every scribble's
-uri, for `resource in scribbles.scribbleFiles` in editor tab menus),
-`scribbles.selection.*` (what the outline selection holds),
-`scribbles.git.state` and `scribbles.git.ready` (save points),
-`scribbles.versionDiff` (an earlier version is open in a diff). The palette
-shows a command only where it can work; see
+`scribbles.activeEditorIsScribble`, `scribbles.activeEditorInTrash`,
+`scribbles.scribbleFiles` (every scribble's uri, for
+`resource in scribbles.scribbleFiles` in editor tab menus),
+`scribbles.selection.*` (what the visible outline selection holds;
+`scribbles.selection.any` when anything is selected), `scribbles.git.state` and
+`scribbles.git.ready` (save points), `scribbles.versionDiff` (an earlier version
+is open in a diff). A palette clause counts the active editor only when nothing
+is selected (`!scribbles.selection.any && scribbles.activeEditorIsScribble`), as
+`targets()` does. The palette shows a command only where it can work; see
 [agents/ux-conventions.md](agents/ux-conventions.md).
 
 Messages go through `src/extension/notify.ts`: a `UserError` thrown by a command

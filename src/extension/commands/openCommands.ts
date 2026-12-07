@@ -5,6 +5,7 @@ import { openFile } from '../editors';
 import { UserError } from '../notify';
 import type { ScribbleElement } from '../outline/outlineProvider';
 import type { Project } from '../project/project';
+import type { ProjectManager } from '../project/projectManager';
 import { registerCommand, type Services } from '../services';
 
 export function registerOpenCommands(
@@ -48,12 +49,18 @@ export function registerOpenCommands(
   // selection; edits and reloads never do, so typing does not make the
   // outline jump.
   const updateContextKey = () => {
-    const uri = vscode.window.activeTextEditor?.document.uri;
-    const isScribble = !!uri && !!manager.projectFor(uri)?.findByUri(uri);
+    const { isScribble, inTrash } = activeEditorFlags(manager);
     void vscode.commands.executeCommand(
       'setContext',
       'scribbles.activeEditorIsScribble',
       isScribble,
+    );
+    // For palette commands that work on trashed scribbles only (Restore,
+    // Delete Permanently) or never on them (Move to Trash, New Child).
+    void vscode.commands.executeCommand(
+      'setContext',
+      'scribbles.activeEditorInTrash',
+      inTrash,
     );
   };
   // Every scribble file, for `resource in scribbles.scribbleFiles`: menus
@@ -104,6 +111,25 @@ export function registerOpenCommands(
       }
     }),
   );
+}
+
+/**
+ * What the active editor holds, for the `scribbles.activeEditorIsScribble`
+ * and `scribbles.activeEditorInTrash` context keys.
+ */
+export function activeEditorFlags(manager: ProjectManager): {
+  isScribble: boolean;
+  inTrash: boolean;
+} {
+  const uri = vscode.window.activeTextEditor?.document.uri;
+  const project = uri && manager.projectFor(uri);
+  const scribble = uri && project?.findByUri(uri);
+  const sectionId = scribble && project?.locate(scribble.id)?.sectionId;
+  const inTrash =
+    sectionId !== undefined &&
+    project?.manifest?.sections.find((section) => section.id === sectionId)
+      ?.kind === 'trash';
+  return { isScribble: !!scribble, inTrash };
 }
 
 /** Counts follow requests, so a slow retry yields to a newer one. */
