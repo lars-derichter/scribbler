@@ -809,7 +809,7 @@ async function deleteNodes(
   await git?.refresh();
   const noCopy = git
     ? git.keepCopyPause()
-    : keepCopyPause({ ready: false, hasSavePoint: false });
+    : keepCopyPause({ state: 'noRepo', hasSavePoint: false });
   const what = deletedWhat(
     files.map(({ id }) => project.scribbles.get(id)?.title ?? id),
   );

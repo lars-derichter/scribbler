@@ -9,13 +9,13 @@ import { GitRefusal } from '../../core/git/runner';
 import {
   autosaveIntervalMs,
   autosavePause,
+  type HistoryStateKind,
   keepCopyPause,
 } from '../../core/git/status';
 import { DEFAULT_GIT_SETTINGS, type GitSettings } from '../../core/manifest';
 import { MANIFEST_FILE, type Project } from '../project/project';
 
-export type GitStateKind =
-  'disabled' | 'untrusted' | 'loading' | 'noGit' | 'noRepo' | 'error' | 'ready';
+export type GitStateKind = HistoryStateKind;
 
 /** What Scribbler knows about a project's history, as of the last refresh. */
 export interface GitState {
@@ -251,7 +251,7 @@ export class ProjectGit implements vscode.Disposable {
   keepCopyPause(): string | undefined {
     const { state } = this;
     return keepCopyPause({
-      ready: state.kind === 'ready',
+      state: state.kind,
       hasSavePoint: state.history?.lastSavePoint !== undefined,
       ...(state.blocked ? { blocked: state.blocked.reason } : {}),
     });

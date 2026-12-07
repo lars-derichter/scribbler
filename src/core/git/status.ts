@@ -36,19 +36,31 @@ export function autosavePause(input: AutosaveInput): string | undefined {
   if (!input.hasSavePoint) {
     return 'Autosave starts after your first save point.';
   }
-  switch (input.blocked) {
-    case undefined:
-      return undefined;
+  if (input.blocked === undefined) {
+    return undefined;
+  }
+  const extra =
+    input.blocked === 'noIdentity' ? ' Create a save point to enter them.' : '';
+  return `Autosave is paused: ${blockedText(input.blocked)}.${extra}`;
+}
+
+/** Why git refuses to write, as the end of a sentence. */
+function blockedText(reason: RefusalReason): string {
+  switch (reason) {
     case 'noIdentity':
-      return "Autosave is paused: git doesn't know your name and email yet. Create a save point to enter them.";
+      return "git doesn't know your name and email yet";
     case 'detached':
-      return "Autosave is paused: the project's history is showing an earlier version.";
+      return "the project's history is showing an earlier version";
     case 'inProgress':
-      return 'Autosave is paused: another git tool is in the middle of combining changes.';
+      return 'another git tool is in the middle of combining changes';
     default:
-      return 'Autosave is paused: Scribbler cannot write to the history right now.';
+      return 'Scribbler cannot write to the history right now';
   }
 }
+
+/** The state of a project's history, as the extension tracks it. */
+export type HistoryStateKind =
+  'disabled' | 'untrusted' | 'loading' | 'noGit' | 'noRepo' | 'error' | 'ready';
 
 /**
  * Why Scribbler keeps no copy in the history before a permanent delete, as
@@ -56,17 +68,33 @@ export function autosavePause(input: AutosaveInput): string | undefined {
  * autosave, except its setting (the copy is no autosave): a project inside
  * someone's existing repository gets no commit before its first save point.
  */
-export function keepCopyPause(
-  input: Omit<AutosaveInput, 'settings'>,
-): string | undefined {
-  if (!input.ready) {
-    return 'Save points are off for this project';
+export function keepCopyPause(input: {
+  state: HistoryStateKind;
+  hasSavePoint: boolean;
+  blocked?: RefusalReason;
+}): string | undefined {
+  switch (input.state) {
+    case 'noRepo':
+      return 'This project keeps no history yet';
+    case 'disabled':
+      return 'Save points are turned off in your settings';
+    case 'untrusted':
+      return 'Save points are off in an untrusted workspace';
+    case 'noGit':
+      return 'Save points need git, which Scribbler could not find';
+    case 'error':
+      return "Scribbler can't read this project's history";
+    case 'loading':
+      return 'Scribbler is still reading the history';
+    case 'ready':
+      break;
   }
   if (!input.hasSavePoint) {
     return 'This project has no save point yet';
   }
   if (input.blocked) {
-    return 'Scribbler cannot write to the history right now';
+    const text = blockedText(input.blocked);
+    return text.charAt(0).toUpperCase() + text.slice(1);
   }
   return undefined;
 }

@@ -8,21 +8,43 @@ import {
 } from './status';
 
 describe('keepCopyPause', () => {
+  const ready = { state: 'ready', hasSavePoint: true } as const;
+
   it('keeps a copy when ready, after the first save point and not blocked', () => {
-    expect(keepCopyPause({ ready: true, hasSavePoint: true })).toBeUndefined();
+    expect(keepCopyPause(ready)).toBeUndefined();
   });
 
-  it('says why it keeps none, whatever the autosave setting', () => {
-    expect(keepCopyPause({ ready: false, hasSavePoint: false })).toBe(
-      'Save points are off for this project',
-    );
+  it('says why it keeps none, from the state of the history', () => {
+    const cases: [Parameters<typeof keepCopyPause>[0]['state'], string][] = [
+      ['noRepo', 'This project keeps no history yet'],
+      ['disabled', 'Save points are turned off in your settings'],
+      ['untrusted', 'Save points are off in an untrusted workspace'],
+      ['noGit', 'Save points need git, which Scribbler could not find'],
+      ['error', "Scribbler can't read this project's history"],
+      ['loading', 'Scribbler is still reading the history'],
+    ];
+    for (const [state, reason] of cases) {
+      expect(keepCopyPause({ state, hasSavePoint: false })).toBe(reason);
+    }
     // An outer repository before the first save point gets no commit.
-    expect(keepCopyPause({ ready: true, hasSavePoint: false })).toBe(
+    expect(keepCopyPause({ state: 'ready', hasSavePoint: false })).toBe(
       'This project has no save point yet',
     );
-    expect(
-      keepCopyPause({ ready: true, hasSavePoint: true, blocked: 'detached' }),
-    ).toBe('Scribbler cannot write to the history right now');
+  });
+
+  it('says why git refuses to write, as autosave does', () => {
+    expect(keepCopyPause({ ...ready, blocked: 'noIdentity' })).toBe(
+      "Git doesn't know your name and email yet",
+    );
+    expect(keepCopyPause({ ...ready, blocked: 'detached' })).toBe(
+      "The project's history is showing an earlier version",
+    );
+    expect(keepCopyPause({ ...ready, blocked: 'inProgress' })).toBe(
+      'Another git tool is in the middle of combining changes',
+    );
+    expect(keepCopyPause({ ...ready, blocked: 'busy' })).toBe(
+      'Scribbler cannot write to the history right now',
+    );
   });
 });
 
