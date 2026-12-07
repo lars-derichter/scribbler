@@ -4,6 +4,10 @@ Scribbles turns a folder of markdown files into a writing project. Every
 scribble is one `.md` file; the order and nesting of the scribbles live in a
 small manifest, `scribbles.yaml`, at the root of the folder.
 
+Prefer to learn by doing? VS Code's Welcome page has a walkthrough, **Get
+Started with Scribbles**, with a button for each step: run **Welcome: Open
+Walkthrough…** from the Command Palette and pick it.
+
 ## Create a project
 
 1. Open the folder that should hold the project (**File > Open Folder…**). It

@@ -458,6 +458,94 @@
         "contents": "No save points yet. A save point keeps the whole project as it is now, under a name you choose.\n[Create Save Point](command:scribbles.createSavePoint)"
       }
     ],
+    "walkthroughs": [
+      {
+        "id": "gettingStarted",
+        "title": "Get Started with Scribbles",
+        "description": "Set up a writing project and find your way around the outline, the Inspector, Scrivenings, save points and export.",
+        "steps": [
+          {
+            "id": "createProject",
+            "title": "Create a project",
+            "description": "Turn the open folder into a writing project with Draft, Notes and Trash, and start in a first scribble.\n[Create Project…](command:scribbles.createProject)\nNo folder open yet? [Open a folder](command:vscode.openFolder) first.",
+            "media": {
+              "markdown": "media/walkthrough/create-project.md"
+            },
+            "completionEvents": [
+              "onContext:scribbles.hasProject"
+            ]
+          },
+          {
+            "id": "import",
+            "title": "Bring in the notes you have",
+            "description": "Import markdown files or a folder of them as scribbles. Files from outside the project stay as they are.\n[Import Markdown…](command:scribbles.importMarkdown)\nNo project yet? [Import Markdown Folder…](command:scribbles.importMarkdownFolder) makes one from your notes.",
+            "media": {
+              "markdown": "media/walkthrough/import.md"
+            },
+            "completionEvents": [
+              "onCommand:scribbles.importMarkdown",
+              "onCommand:scribbles.importMarkdownFolder"
+            ]
+          },
+          {
+            "id": "outline",
+            "title": "Add, arrange and split scribbles",
+            "description": "Add with +, nest with Alt+Right and Alt+Left, reorder with Alt+Up and Alt+Down or by dragging, and split a long scribble at the cursor.\n[New Scribble…](command:scribbles.newScribble)",
+            "media": {
+              "markdown": "media/walkthrough/outline.md"
+            },
+            "completionEvents": [
+              "onCommand:scribbles.newScribble",
+              "onCommand:scribbles.newChildScribble"
+            ]
+          },
+          {
+            "id": "inspector",
+            "title": "Track status, labels and word targets",
+            "description": "Set them in the Inspector. A chapter passes its status and label on to its scenes.\n[Show the Inspector](command:scribbles.inspector.focus)",
+            "media": {
+              "markdown": "media/walkthrough/inspector.md"
+            },
+            "completionEvents": [
+              "onView:scribbles.inspector"
+            ]
+          },
+          {
+            "id": "scrivenings",
+            "title": "Read a chapter as one text",
+            "description": "Open a chapter or a section as Scrivenings, edit across scenes and save each change back to its own file.\n[Open as Scrivenings](command:scribbles.openScrivenings)",
+            "media": {
+              "markdown": "media/walkthrough/scrivenings.md"
+            },
+            "completionEvents": [
+              "onCommand:scribbles.openScrivenings"
+            ]
+          },
+          {
+            "id": "savePoints",
+            "title": "Keep save points",
+            "description": "Keep every version of the project and go back to any of them. No git knowledge needed.\n[Turn On Save Points](command:scribbles.startTrackingHistory)",
+            "media": {
+              "markdown": "media/walkthrough/save-points.md"
+            },
+            "completionEvents": [
+              "onContext:scribbles.git.ready"
+            ]
+          },
+          {
+            "id": "export",
+            "title": "Export your manuscript",
+            "description": "Export the Draft to one markdown file with headings that follow the outline, ready for pandoc to make a Word document, EPUB or PDF.\n[Export…](command:scribbles.export)",
+            "media": {
+              "markdown": "media/walkthrough/export.md"
+            },
+            "completionEvents": [
+              "onCommand:scribbles.export"
+            ]
+          }
+        ]
+      }
+    ],
     "menus": {
       "commandPalette": [
         {
