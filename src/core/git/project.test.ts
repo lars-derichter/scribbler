@@ -1688,6 +1688,50 @@ describe('beyond the history window', () => {
     }
   }
 
+  it.each(['book', 'a[b]*.^$'])(
+    'looks further than one page of matching trailers (%s)',
+    async (dir) => {
+      const project = await repoWith(
+        root,
+        {
+          [`${dir}/scribbler.yaml`]: manifest([]),
+          [`${dir}/draft/a.md`]: 'a\n',
+          'code/main.c': '1\n',
+        },
+        dir,
+      );
+      project.historyLimit = 3;
+      const mine = await project.savePoint('Mine', '');
+      // More text matches than one page holds, none of them this project's.
+      for (let i = 0; i < 120; i++) {
+        git(
+          root,
+          'commit',
+          '-q',
+          '--allow-empty',
+          '-m',
+          `Other ${i}\n\nScribbler-Save-Point: ${dir}/old`,
+        );
+      }
+      git(
+        root,
+        'commit',
+        '-q',
+        '--allow-empty',
+        '-m',
+        `In the body\n\nScribbler-Save-Point: ${dir}\nnot a trailer line`,
+      );
+      codeCommits(5);
+      const history = await project.history();
+      expect(history.truncated).toBe(true);
+      expect(history.lastSavePoint).toMatchObject({
+        sha: mine.sha,
+        name: 'Mine',
+      });
+    },
+    60_000,
+  );
+
   it('finds the last save point behind more commits than it reads', async () => {
     const project = await novelInCode();
     project.historyLimit = 5;

@@ -471,6 +471,102 @@ suite('Import markdown', () => {
     }
   });
 
+  test('asks again when the plan changed while it was shown', async () => {
+    const elsewhere = emptyFolder('taken');
+    const idea = path.join(elsewhere, 'idea.md');
+    fs.writeFileSync(idea, '# Idea\n\nMine.\n');
+    api.prompter.queue(
+      [vscode.Uri.file(idea)],
+      'Show Plan',
+      () => {
+        // Another program takes the planned name while the plan is open.
+        fs.writeFileSync(file('draft', 'idea.md'), '# Taken\n');
+        return 'Import';
+      },
+      'Import',
+    );
+    try {
+      await vscode.commands.executeCommand(
+        'scribbler.importMarkdownHere',
+        api.element(dir, 'draft'),
+      );
+      await api.idle();
+      assert.equal(api.prompter.pending(), 0);
+      assert.match(
+        api.prompter.details.at(-1) ?? '',
+        /^The plan changed since you saw it: check it again\. Scribbler writes new files/,
+      );
+      assert.equal(read(file('draft', 'idea.md')), '# Taken\n');
+      const added = section('draft').slice(2);
+      assert.deepEqual(
+        added.map((node) => node.title),
+        ['Idea'],
+      );
+      assert.notEqual(added[0]?.file, 'idea.md');
+      assert.equal(
+        read(file('draft', added[0]?.file ?? '')),
+        '# Idea\n\nMine.\n',
+      );
+      await api.pressMessageButton('Undo');
+      await api.idle();
+    } finally {
+      fs.rmSync(file('draft', 'idea.md'), { force: true });
+    }
+    assert.equal(section('draft').length, 2);
+  });
+
+  test('copies instead of moving when the source joined a section meanwhile', async () => {
+    const inbox = file('inbox2');
+    fs.mkdirSync(inbox);
+    const note = path.join(inbox, 'loose.md');
+    fs.writeFileSync(note, '# Loose\n\nText.\n');
+    const manifest = file('scribbler.yaml');
+    const before = read(manifest);
+    api.prompter.queue(
+      [vscode.Uri.file(note)],
+      'move',
+      'Show Plan',
+      async () => {
+        // The writer makes the source's folder a section meanwhile.
+        fs.writeFileSync(
+          manifest,
+          before.replace(
+            '  - { id: trash,',
+            '  - { id: box, title: Box, folder: inbox2, children: [] }\n  - { id: trash,',
+          ),
+        );
+        await api.idle();
+        return 'Import';
+      },
+      'Import',
+    );
+    try {
+      await vscode.commands.executeCommand(
+        'scribbler.importMarkdownHere',
+        api.element(dir, 'draft'),
+      );
+      await api.idle();
+      assert.equal(api.prompter.pending(), 0);
+      assert.match(
+        api.prompter.details.at(-1) ?? '',
+        /^The plan changed since you saw it: check it again\. Scribbler writes new files .* leaves the originals unchanged/,
+      );
+      assert.equal(read(note), '# Loose\n\nText.\n', 'the source stays');
+      const added = section('draft').slice(2);
+      assert.deepEqual(
+        added.map((node) => [node.title, node.file]),
+        [['Loose', 'loose.md']],
+      );
+      await api.pressMessageButton('Undo');
+      await api.idle();
+    } finally {
+      fs.writeFileSync(manifest, before);
+      await api.idle();
+      fs.rmSync(inbox, { recursive: true, force: true });
+    }
+    assert.equal(section('draft').length, 2);
+  });
+
   test('reads a hidden folder that was picked', async () => {
     const hidden = emptyFolder('.notes');
     fs.writeFileSync(path.join(hidden, 'idea.md'), '# Idea\n');

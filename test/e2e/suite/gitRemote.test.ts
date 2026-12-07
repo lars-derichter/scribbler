@@ -412,4 +412,31 @@ suite('Save points: sending from a project inside a larger repository', () => {
       fs.rmSync(elsewhere, { recursive: true, force: true });
     }
   });
+
+  test('sends nothing when the address changes while it asks', async () => {
+    const repo = path.dirname(dir);
+    const first = `${repo}-first.git`;
+    const second = `${repo}-second.git`;
+    git(repo, 'init', '-q', '--bare', '-b', 'main', first);
+    git(repo, 'init', '-q', '--bare', '-b', 'main', second);
+    git(repo, 'remote', 'set-url', '--push', 'origin', first);
+    try {
+      await save('Sixth', () => {
+        // Another tool points the remote elsewhere while the question is open.
+        git(repo, 'remote', 'set-url', '--push', 'origin', second);
+        return true;
+      });
+      assert.equal(
+        api.messages.at(-1)?.text,
+        'Where Basic sends its save points changed while Scribbler was getting ready to send, so the save point was not sent. It is safe on this computer; it goes along with the next save point.',
+      );
+      for (const bare of [first, second]) {
+        assert.equal(git(bare, 'rev-list', '--all'), '');
+      }
+    } finally {
+      git(repo, 'config', '--unset-all', 'remote.origin.pushurl');
+      fs.rmSync(first, { recursive: true, force: true });
+      fs.rmSync(second, { recursive: true, force: true });
+    }
+  });
 });
