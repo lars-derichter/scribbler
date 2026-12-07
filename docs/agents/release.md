@@ -2,6 +2,12 @@
 
 Distribution is a VSIX attached to a GitHub release. No marketplace publishing.
 
+The repository is private for now: the release and the documentation links in
+the extension (welcome views, README) work only for people with access. Going
+public and publishing to the Marketplace wait until Lars has used the extension
+for real; see "Public repository and Marketplace" in
+[../backlog.md](../backlog.md).
+
 ## Packaging
 
 - `npm run package` runs `vsce package` (production build first, through
