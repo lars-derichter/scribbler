@@ -314,6 +314,10 @@ suite('Scribble commands', () => {
     assert.match(
       api.prompter.asked.at(-1) ?? '',
       /Delete 1 scribble permanently/,
+    ); // No save points in this project: nothing keeps the file.
+    assert.equal(
+      api.prompter.details.at(-1),
+      'This deletes its file from disk. You cannot undo this.',
     );
   });
 

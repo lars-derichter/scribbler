@@ -715,6 +715,30 @@ async function emptyTrash(services: Services, arg: unknown): Promise<void> {
   );
 }
 
+/**
+ * With save points on, commits the project's files as they are now, so a
+ * permanent delete loses nothing the history doesn't hold. False when save
+ * points are off or the commit could not be made.
+ */
+async function keepInHistory(
+  services: Services,
+  project: Project,
+): Promise<boolean> {
+  const git = services.git.get(project);
+  if (git?.state.kind !== 'ready') {
+    return false;
+  }
+  try {
+    await git.write((core) => core.keepInHistory());
+    return true;
+  } catch (error) {
+    services.log.warn(
+      `Could not keep the project in the history before deleting: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return false;
+  }
+}
+
 /** Deletes trashed scribbles and their files, after a modal confirmation. */
 async function deleteNodes(
   services: Services,
@@ -752,11 +776,15 @@ async function deleteNodes(
     );
   }
 
+  // With save points on, the history gets the files as they are now, so
+  // the text written since the last autosave is not lost with them.
+  const kept = await keepInHistory(services, project);
+  const one = files.length === 1;
   const confirmed = await services.prompter.confirm({
     message: `Delete ${plural(files.length)} permanently?`,
-    detail: `This deletes ${files.length === 1 ? 'its file' : 'their files'} from disk. ${
-      services.git.get(project)?.state.kind === 'ready'
-        ? `Save points made before keep ${files.length === 1 ? 'it' : 'them'}.`
+    detail: `This deletes ${one ? 'its file' : 'their files'} from disk. ${
+      kept
+        ? `${one ? 'Its' : 'Their'} text stays in the history: to get ${one ? 'it' : 'them'} back, restore the project to the last autosave or save point before the delete in the Save Points view.`
         : 'You cannot undo this.'
     }`,
     action: 'Delete Permanently',

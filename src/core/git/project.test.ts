@@ -245,6 +245,38 @@ describe('autosave', () => {
   });
 });
 
+describe('keeping the files in the history before a delete', () => {
+  it('commits unsaved-in-history text as an autosave and returns it', async () => {
+    const project = await novelInCode();
+    writeFileSync(
+      book('draft/two.md'),
+      '# Two\n\nWritten after the save point.\n',
+    );
+    const kept = await project.keepInHistory();
+    expect(kept).toBe(git(root, 'rev-parse', 'HEAD'));
+    expect(subjects()).toEqual(['Autosave', 'First']);
+    expect(git(root, 'show', `${kept}:book/draft/two.md`)).toBe(
+      '# Two\n\nWritten after the save point.',
+    );
+  });
+
+  it('returns the last commit when it holds everything already', async () => {
+    const project = await novelInCode();
+    expect(await project.keepInHistory()).toBe(git(root, 'rev-parse', 'HEAD'));
+    expect(subjects()).toEqual(['First']);
+  });
+
+  it('is refused when git cannot write', async () => {
+    const project = await novelInCode();
+    writeFileSync(book('draft/two.md'), 'changed\n');
+    writeFileSync(
+      join(root, '.git/MERGE_HEAD'),
+      git(root, 'rev-parse', 'HEAD'),
+    );
+    await expect(project.keepInHistory()).rejects.toBeInstanceOf(GitRefusal);
+  });
+});
+
 describe('save points', () => {
   it('replaces a run of autosaves with one save point', async () => {
     const project = await novelInCode();

@@ -114,3 +114,56 @@ suite('Save points: named save points', () => {
     assert.match(bar.text, /^\$\(history\) Save point: /);
   });
 });
+
+suite('Save points: a permanent delete', () => {
+  let api: TestApi;
+  let dir: string;
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const subjects = () => git(dir, 'log', '--format=%s').split('\n');
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    await addFolder(dir);
+    await vscode.commands.executeCommand(
+      'scribbles.startTrackingHistory',
+      vscode.Uri.file(dir).toString(),
+    );
+    await api.idle();
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('keeps the text written since the last save point in the history first', async () => {
+    await vscode.commands.executeCommand(
+      'scribbles.moveToTrash',
+      api.element(dir, 'calm'),
+    );
+    await api.idle();
+    fs.writeFileSync(
+      file('trash', 'calm.md'),
+      '# Calm\n\nWritten after the last save point.\n',
+    );
+    await api.idle();
+
+    api.prompter.queue(true);
+    await vscode.commands.executeCommand(
+      'scribbles.deletePermanently',
+      api.element(dir, 'calm'),
+    );
+    assert.equal(api.prompter.pending(), 0);
+    assert.equal(
+      api.prompter.details.at(-1),
+      'This deletes its file from disk. Its text stays in the history: to get it back, restore the project to the last autosave or save point before the delete in the Save Points view.',
+    );
+    assert.equal(fs.existsSync(file('trash', 'calm.md')), false);
+    assert.equal(subjects()[0], 'Autosave');
+    assert.equal(
+      git(dir, 'show', 'HEAD:trash/calm.md'),
+      '# Calm\n\nWritten after the last save point.',
+    );
+  });
+});

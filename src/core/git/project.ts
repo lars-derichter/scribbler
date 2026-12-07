@@ -732,6 +732,22 @@ export class GitProject {
   }
 
   /**
+   * Makes sure the history holds the project's files as they are on disk
+   * now, before a change nothing can undo (a permanent delete): commits the
+   * changes as an autosave when there are any. Returns the commit that holds
+   * the files. Refused, like an autosave, when git cannot write now or the
+   * project has no history yet.
+   */
+  async keepInHistory(): Promise<string> {
+    const saved = await this.autosave();
+    const head = saved?.sha ?? (await this.head());
+    if (!head) {
+      throw new GitRefusal('unbornHead', REFUSALS.unbornHead);
+    }
+    return head;
+  }
+
+  /**
    * The autosaves a save point may replace: the longest run of commits
    * directly below `head` (first parents) that are this project's
    * autosaves, are no merges, and are on no remote. An autosave is a
