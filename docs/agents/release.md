@@ -26,6 +26,11 @@ for real; see "Public repository and Marketplace" in
 - CI packages on every push to main and uploads the VSIX as the workflow
   artifact `scribbler-vsix`. Its checkouts keep no token
   (`persist-credentials: false`); the workflows only read the repository.
+- Every `uses:` in the workflows names an action by its full commit SHA, with
+  the version tag in a comment (`actions/checkout@<sha> # v7.0.1`), so a moved
+  tag can't change what runs. Look a SHA up with
+  `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (an annotated tag points at a
+  tag object: follow it to the commit).
 
 ## Cutting a release
 
