@@ -1076,6 +1076,18 @@
     },
     "keybindings": [
       {
+        "command": "scribbles.newScribble",
+        "key": "ctrl+n",
+        "mac": "cmd+n",
+        "when": "focusedView == scribbles.outline && !inputFocus"
+      },
+      {
+        "command": "scribbles.newChildScribble",
+        "key": "ctrl+alt+n",
+        "mac": "cmd+alt+n",
+        "when": "focusedView == scribbles.outline && !inputFocus"
+      },
+      {
         "command": "scribbles.renameScribble",
         "key": "f2",
         "when": "focusedView == scribbles.outline && !inputFocus"

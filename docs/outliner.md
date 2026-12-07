@@ -179,10 +179,14 @@ updates by itself.
 
 ## Keyboard shortcuts
 
-These work while the outline has the focus.
+These work while the outline has the focus. To put the focus there from the
+keyboard, run **Scribbles: Focus on Outline View** from the Command Palette.
 
 | Key                             | Action                                          |
 | ------------------------------- | ----------------------------------------------- |
+| Enter                           | Open the scribble                               |
+| Cmd+N (macOS), Ctrl+N           | New Scribble…                                   |
+| Cmd+Alt+N (macOS), Ctrl+Alt+N   | New Child Scribble…                             |
 | Alt+Up                          | Move Up (scribbles and sections)                |
 | Alt+Down                        | Move Down (scribbles and sections)              |
 | Alt+Right                       | Indent                                          |
@@ -192,8 +196,9 @@ These work while the outline has the focus.
 | Ctrl+Backspace (Windows, Linux) | Move to Trash; in the Trash: Delete Permanently |
 
 On Windows and Linux, Alt+Left and Alt+Right normally mean Go Back and Go
-Forward. In the outline they indent and outdent instead; everywhere else they
-keep their usual meaning.
+Forward, and Cmd+N (Ctrl+N) normally makes a new text file. In the outline they
+indent, outdent and add a scribble instead; everywhere else they keep their
+usual meaning.
 
 Commands that act on the selection in the outline, such as Indent or Locate
 File…, appear in the Command Palette only while that selection fits them. The
