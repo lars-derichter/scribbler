@@ -18,7 +18,8 @@ Distribution is a VSIX attached to a GitHub release. No marketplace publishing.
   `raw/HEAD`). They resolve only while the repository is public or the reader is
   signed in to GitHub with access.
 - CI packages on every push to main and uploads the VSIX as the workflow
-  artifact `scribbles-vsix`.
+  artifact `scribbles-vsix`. Its checkouts keep no token
+  (`persist-credentials: false`); the workflows only read the repository.
 
 ## Cutting a release
 
@@ -26,15 +27,19 @@ Distribution is a VSIX attached to a GitHub release. No marketplace publishing.
    `## [X.Y.Z] - YYYY-MM-DD` section, keep an empty `[Unreleased]` above it, and
    bump `version` in `package.json` (semver).
 2. Commit: `Release vX.Y.Z`.
-3. Tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` then:
-   - fails unless the tag is `v` + the package.json version;
-   - takes the release notes from the `[X.Y.Z]` section of CHANGELOG.md
-     (`node scripts/changelog-section.mjs X.Y.Z`; fails when it is missing or
-     empty);
-   - runs lint, format check, typecheck, unit tests and the e2e suite (with
-     pandoc, under xvfb);
-   - runs `npm run package` and creates the GitHub release with `gh` and the
-     VSIX attached. A tag with a hyphen (`v1.0.0-beta.1`) makes a prerelease.
+3. Tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` runs two jobs:
+   - **build**, with a read-only token that the checkout does not keep
+     (`persist-credentials: false`): it fails unless the tag is `v` + the
+     package.json version, takes the release notes from the `[X.Y.Z]` section of
+     CHANGELOG.md (`node scripts/changelog-section.mjs X.Y.Z`; fails when it is
+     missing or empty), both before `npm ci`; then runs lint, format check,
+     typecheck, unit tests and the e2e suite (with pandoc, under xvfb), runs
+     `npm run package` and uploads the VSIX and the notes as the artifact
+     `release`;
+   - **release**, the only job with `contents: write`: it checks out nothing and
+     runs no project code. It downloads the artifact and creates the GitHub
+     release with `gh release create --verify-tag` and the VSIX attached. A tag
+     with a hyphen (`v1.0.0-beta.1`) makes a prerelease.
 4. Verify without touching your own VS Code setup:
    `code --user-data-dir <tmp> --extensions-dir <tmp> --install-extension scribbles-X.Y.Z.vsix`,
    then `--list-extensions --show-versions` with the same two options. Open a

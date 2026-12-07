@@ -4,18 +4,23 @@ on:
   push:
     tags: ["v*.*.*"]
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release:
+  # Everything that runs the project's code, with a read-only token that is
+  # not left in the checkout.
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -32,10 +37,11 @@ jobs:
             exit 1
           fi
 
+      # Outside the checkout, so format:check and the VSIX never see it.
       - name: Extract the release notes from CHANGELOG.md
-        run:
-          node scripts/changelog-section.mjs "${GITHUB_REF_NAME#v}" >
-          "$RUNNER_TEMP/release-notes.md"
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          node scripts/changelog-section.mjs "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/release/release-notes.md"
 
       - run: npm ci
       - run: npm run lint
@@ -64,6 +70,28 @@ jobs:
 
       - run: npm run package
 
+      - run: cp scribbles-*.vsix "$RUNNER_TEMP/release/"
+
+      - name: Upload the VSIX and the release notes
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+
+  # Only this job can write to the repository. It checks out nothing and
+  # runs no project code: it publishes what the build job made.
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the VSIX and the release notes
+        uses: actions/download-artifact@v8
+        with:
+          name: release
+
       # gh is preinstalled on GitHub's runners. A tag with a hyphen
       # (v1.0.0-beta.1) makes a prerelease.
       - name: Create the GitHub release
@@ -74,7 +102,8 @@ jobs:
           prerelease=()
           if [[ "$version" == *-* ]]; then prerelease=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" "scribbles-$version.vsix" \
+            --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "Scribbles $version" \
-            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --notes-file release-notes.md \
             "${prerelease[@]}"
