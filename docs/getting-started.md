@@ -53,7 +53,7 @@ them.
 You can edit `scribbles.yaml` by hand. Scribbles keeps your comments outside the
 `sections` list. When the file has an error, Scribbles shows it in the Problems
 panel and keeps showing the last valid outline until you fix it. The format is
-described in [the manifest schema](agents/manifest-schema.md).
+described in the [project file reference](manifest-reference.md).
 
 Next: [The outliner](outliner.md) explains how to add, reorder, rename and
 recover scribbles.
