@@ -56,10 +56,34 @@ export function registerOpenCommands(
       isScribble,
     );
   };
+  // Every scribble file, for `resource in scribbles.scribbleFiles`: menus
+  // of an editor tab that may not be the active editor.
+  let publishedFiles = '';
+  const updateScribbleFiles = () => {
+    const files = manager
+      .list()
+      .flatMap((project) =>
+        [...project.scribbles.values()].map((scribble) =>
+          scribble.uri.toString(),
+        ),
+      );
+    const signature = files.join('\n');
+    if (signature === publishedFiles) {
+      return;
+    }
+    publishedFiles = signature;
+    void vscode.commands.executeCommand(
+      'setContext',
+      'scribbles.scribbleFiles',
+      files,
+    );
+  };
+  updateScribbleFiles();
   updateContextKey();
   context.subscriptions.push(
     manager.onDidChange(() => {
       updateContextKey();
+      updateScribbleFiles();
       // An editor that opened before its file was loaded (a rename, a new
       // scribble) becomes a scribble only now: finish that one follow.
       const editor = vscode.window.activeTextEditor;

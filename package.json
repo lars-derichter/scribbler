@@ -987,12 +987,12 @@
       "editor/title/context": [
         {
           "command": "scribbles.revealInOutline",
-          "when": "scribbles.hasProject && resourceExtname == .md",
+          "when": "resourceScheme == file && resource in scribbles.scribbleFiles",
           "group": "2_files@90"
         },
         {
           "command": "scribbles.showEarlierVersions",
-          "when": "scribbles.hasProject && resourceExtname == .md && resourceScheme == file",
+          "when": "resourceScheme == file && resource in scribbles.scribbleFiles",
           "group": "2_files@91"
         }
       ],
