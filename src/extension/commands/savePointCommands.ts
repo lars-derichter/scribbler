@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import {
   formatDate,
   formatWordDelta,
+  relativeTime,
   savePoints,
 } from '../../core/git/history';
 import { cleanName } from '../../core/git/parse';
@@ -35,10 +36,67 @@ export function registerSavePointCommands(services: Services): void {
   registerCommand(services, 'scribbles.compareWithCurrent', (arg) =>
     compareWithCurrent(services, arg),
   );
+  // The palette's way to the two commands above, which need a save point
+  // from the Save Points view: a quick pick of the save points first.
+  registerCommand(services, 'scribbles.restoreToSavePoint', async (arg) => {
+    const element = await pickSavePoint(services, arg, {
+      title: 'Restore Project to Save Point',
+      placeHolder: 'Pick the save point to restore the project to',
+    });
+    return element && restoreSavePoint(services, element);
+  });
+  registerCommand(services, 'scribbles.compareSavePoint', async (arg) => {
+    const element = await pickSavePoint(services, arg, {
+      title: 'Compare Save Point with Current',
+      placeHolder: 'Pick the save point to compare with the files now',
+    });
+    return element && compareWithCurrent(services, element);
+  });
   registerCommand(services, 'scribbles.refreshSavePoints', () => {
     services.git.refreshAll();
     return services.git.idle();
   });
+}
+
+/**
+ * A quick pick of the project's save points, newest first, as the Save
+ * Points view element a command expects; undefined when cancelled.
+ */
+async function pickSavePoint(
+  services: Services,
+  arg: unknown,
+  options: { title: string; placeHolder: string },
+): Promise<{ projectKey: string; kind: string; sha: string } | undefined> {
+  const project = await gitProject(services, arg);
+  const git = await readyGit(services, project);
+  const points = git.state.history ? savePoints(git.state.history) : [];
+  if (points.length === 0) {
+    throw new UserError(REFUSALS.unbornHead, [
+      {
+        title: 'Create Save Point…',
+        run: () =>
+          vscode.commands.executeCommand(
+            'scribbles.createSavePoint',
+            project.key,
+          ),
+      },
+    ]);
+  }
+  const locale = vscode.env.language;
+  const now = Date.now();
+  const picked = await services.prompter.pick(
+    points.map((point) => ({
+      id: point.sha,
+      label: point.name,
+      description: relativeTime(point.time * 1000, now, locale),
+      detail: formatDate(point.time * 1000, locale),
+      icon: 'history',
+    })),
+    options,
+  );
+  return picked
+    ? { projectKey: project.key, kind: 'savePoint', sha: picked.id }
+    : undefined;
 }
 
 /** The Save Points view element a command got, if it is one. */

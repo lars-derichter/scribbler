@@ -340,6 +340,16 @@
         "category": "Scribbles"
       },
       {
+        "command": "scribbles.restoreToSavePoint",
+        "title": "Restore Project to Save Point…",
+        "category": "Scribbles"
+      },
+      {
+        "command": "scribbles.compareSavePoint",
+        "title": "Compare Save Point with Current…",
+        "category": "Scribbles"
+      },
+      {
         "command": "scribbles.getLatestChanges",
         "title": "Get Latest Changes",
         "category": "Scribbles",
@@ -668,6 +678,14 @@
         {
           "command": "scribbles.compareWithCurrent",
           "when": "false"
+        },
+        {
+          "command": "scribbles.restoreToSavePoint",
+          "when": "scribbles.hasProject && scribbles.git.ready"
+        },
+        {
+          "command": "scribbles.compareSavePoint",
+          "when": "scribbles.hasProject && scribbles.git.ready"
         },
         {
           "command": "scribbles.refreshSavePoints",

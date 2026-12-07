@@ -149,7 +149,8 @@ Click a save point to see what it changed: one editor opens with a diff for each
 changed file, the save point before it on the left and this one on the right.
 Clicking **Changes since…** compares the last save point with your files now. To
 compare any save point with your files now, right-click it and choose **Compare
-with Current**. The earlier versions are read-only.
+with Current**, or run **Scribbles: Compare Save Point with Current…** and pick
+the save point. The earlier versions are read-only.
 
 The refresh button in the view's title bar reads the history again, for example
 after you changed it with another program while VS Code was in the background.
@@ -179,11 +180,13 @@ since, because the outline gives each scribble a fixed id.
 ### The whole project
 
 Right-click a save point in the Save Points view and choose **Restore Project to
-This Save Point**. After you confirm, every scribble and the outline go back to
-how they were at that save point: files added since are removed, deleted files
-come back. Scribbles first saves your open editors and keeps your current text
-in the history as an autosave, and the restore itself becomes a new save point
-called `Restored '<name>'`. Changing your mind is one more restore away.
+This Save Point**, or run **Scribbles: Restore Project to Save Point…** from the
+Command Palette and pick the save point. After you confirm, every scribble and
+the outline go back to how they were at that save point: files added since are
+removed, deleted files come back. Scribbles first saves your open editors and
+keeps your current text in the history as an autosave, and the restore itself
+becomes a new save point called `Restored '<name>'`. Changing your mind is one
+more restore away.
 
 Files that git ignores, such as your exports in `build/`, are in no save point,
 so a restore leaves them alone. If the save point you go back to has a file

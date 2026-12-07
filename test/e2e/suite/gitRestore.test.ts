@@ -166,6 +166,21 @@ suite('Save points: restore and undo', () => {
     );
   });
 
+  test('from the palette, Restore Project to Save Point picks one first', async () => {
+    const head = git(dir, 'rev-parse', 'HEAD');
+    api.prompter.queue(start, false);
+    await vscode.commands.executeCommand(
+      'scribbles.restoreToSavePoint',
+      vscode.Uri.file(dir).toString(),
+    );
+    assert.equal(api.prompter.pending(), 0);
+    const pick = api.prompter.picks.at(-1);
+    assert.equal(pick?.title, 'Restore Project to Save Point');
+    assert.ok(pick?.choices.some((choice) => choice.label === 'Start'));
+    assert.equal(api.prompter.asked.at(-1), "Restore the project to 'Start'?");
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
+  });
+
   test('Go Back to Previous Save Point goes back to the save point before', async () => {
     api.prompter.queue(true);
     await vscode.commands.executeCommand(

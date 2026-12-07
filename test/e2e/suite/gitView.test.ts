@@ -146,6 +146,17 @@ suite('Save points: the Save Points view', () => {
       '# Characters\n\nAnna, the captain.\n',
     );
   });
+
+  test('from the palette, Compare Save Point with Current picks one first', async () => {
+    api.prompter.queue(sha('Start'));
+    await vscode.commands.executeCommand('scribbles.compareSavePoint', key());
+    assert.equal(api.prompter.pending(), 0);
+    assert.deepEqual(
+      api.prompter.picks.at(-1)?.choices.map((choice) => choice.label),
+      ['More calm', 'Start'],
+    );
+    assert.equal(lastShown()?.title, "'Start' ↔ Now");
+  });
 });
 
 suite('Save points: a project that moved inside its repository', () => {
