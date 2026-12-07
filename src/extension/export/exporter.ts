@@ -9,6 +9,7 @@ import {
   exportSummary,
 } from '../../core/compile';
 import { decodeUtf8 } from '../../core/encoding';
+import type { Manifest } from '../../core/manifest';
 import { outputProblem } from '../../core/exportPaths';
 import {
   addPreset,
@@ -28,7 +29,12 @@ import {
 } from '../../core/pandoc';
 import { walk } from '../../core/tree';
 import { openFile } from '../editors';
-import { baseName, isInsideReally, writeTextAtomic } from '../fsUtil';
+import {
+  baseName,
+  checkWrite,
+  isInsideReally,
+  writeTextAtomic,
+} from '../fsUtil';
 import {
   showError,
   showInfo,
@@ -97,7 +103,7 @@ export async function runExport(
   if (problem) {
     throw new UserError(problem);
   }
-  await checkReallyInside(project, request);
+  await checkReallyInside(project, manifest, request);
   await checkPandocOutputs(project, request);
   await checkNotAFolder(request);
   const step = pandocStep(request, vscode.workspace.isTrusted);
@@ -134,7 +140,7 @@ export async function runExport(
       await vscode.workspace.fs.createDirectory(
         vscode.Uri.joinPath(request.output, '..'),
       );
-      await checkReallyInside(project, request);
+      await checkReallyInside(project, manifest, request);
       // A preset's output must stay in the project; an ad hoc output goes
       // where the user chose in the save dialog.
       await writeTextAtomic(
@@ -231,20 +237,38 @@ export async function runExport(
 }
 
 /**
- * Refuses a preset's output whose folder, with links resolved, lies outside
- * the project folder: a committed link to a folder elsewhere must not carry
- * an untrusted preset's text there. Ad hoc exports go where the user chose.
+ * Refuses a preset's output that, links resolved, lands where the preset
+ * may not write by name: outside the project, in a hidden folder, on the
+ * manifest or a scribble, or in a section folder. A committed link (`build`
+ * to `draft`, a folder to somewhere else) must not carry an untrusted
+ * preset's text there. An atomic write replaces a link at the output
+ * itself, so only the folders on the way are resolved. Ad hoc exports go
+ * where the user chose.
  */
 async function checkReallyInside(
   project: Project,
+  manifest: Manifest,
   request: ExportRequest,
 ): Promise<void> {
   if (request.presetName === undefined) {
     return;
   }
-  if (!(await isInsideReally(request.output, project.folder.uri))) {
+  const declared = request.relative ?? request.output.fsPath;
+  const checked = await checkWrite(
+    request.output,
+    project.folder.uri,
+    'replace',
+  );
+  if (!checked.ok) {
     throw new UserError(
-      `The output of the export preset '${request.presetName}' (${request.relative ?? request.output.fsPath}) leads outside the project folder through a link. Choose a folder inside the project, such as build/.`,
+      `The output of the export preset '${request.presetName}' (${declared}) ${checked.reason.replace(/^it /, '')}. Choose a folder inside the project, such as build/.`,
+    );
+  }
+  const real = checked.real;
+  const problem = outputProblem(real, manifest);
+  if (problem) {
+    throw new UserError(
+      `The output of the export preset '${request.presetName}' (${declared}) leads to ${real} through a link. ${problem}`,
     );
   }
 }

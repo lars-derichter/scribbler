@@ -100,8 +100,10 @@ strings. Unknown keys on a preset are kept. `presetOptions` and `presetFor`
 `addPreset` appends one (Save as Preset). The output path is checked when the
 export runs, not when the manifest is parsed: a `.md` or `.markdown` file inside
 the project folder, no segment starting with `.`, not through a link out of the
-project (`presetOutputProblem`, `isInsideReally`), not over the manifest, a
-scribble or into a section folder (`outputProblem`).
+project (`presetOutputProblem`, `checkWrite`), not over the manifest, a scribble
+or into a section folder (`outputProblem`). The last rules apply to the declared
+path and again to where it lands with links resolved, so `build` linked to
+`draft` does not carry an export into the Draft folder.
 
 ### Validation
 
@@ -183,9 +185,18 @@ defaults) as `excludedVia`.
   are never wrapped. Parse with `parseYaml` and print with `stringifyYaml` for
   this to work; it applies to the manifest and to front matter.
 - Writes are atomic: write to a temp file in the same folder, then rename.
-- Every write stays in the project folder once links are resolved
-  (`assertInsideProject` in `src/extension/fsUtil.ts`): a section folder that is
-  a symlink to a folder elsewhere is read, but `writeTextAtomic`,
-  `writeNewFile`, `applyEdit` (folders, new files, rewrites, moves, deletes) and
-  saving an open scribble refuse to write through it. `applyEdit` checks every
-  target before it writes anything.
+- Every write is judged on where it lands once links are resolved
+  (`assertWritable`/`checkWrite` in `src/extension/fsUtil.ts`, rules in
+  `writeProblem`, `src/core/writePolicy.ts`): inside the project folder, in no
+  folder whose name starts with a dot, and not on the manifest unless it is the
+  manifest write. A section folder that is a symlink to a folder elsewhere, or
+  to `.git` in the project, is read, but `writeTextAtomic`, `writeNewFile`,
+  `applyEdit` (folders, new files, rewrites, moves, deletes), saving an open
+  scribble and Delete Section's folder cleanup refuse to write through it.
+  `applyEdit` checks every target before it writes anything. A write that
+  replaces a directory entry (atomic rename, exclusive create, move, delete:
+  mode `replace`) resolves only the folders on the way, so a link at the path
+  itself is replaced, not followed; one that follows it (saving an editor,
+  creating a folder: mode `follow`) resolves the whole path. A link whose
+  destination does not exist yet counts as that destination. When a link cannot
+  be resolved (a loop, no permission) the write is refused with the error code.

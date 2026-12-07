@@ -3,7 +3,7 @@ import { FrontMatterError, setFrontMatter } from '../../core/frontmatter';
 import { minimalChange } from '../../core/textEdit';
 import { openFile } from '../editors';
 import {
-  assertInsideProject,
+  assertWritable,
   baseName,
   readTextToRewrite,
   writeTextAtomic,
@@ -144,7 +144,7 @@ async function apply(
     return;
   }
   // Saving the editor writes through a link at the file, too.
-  await assertInsideProject(uri, root, { itself: true });
+  await assertWritable(uri, root, 'follow');
   const wasDirty = document.isDirty;
   const change = minimalChange(before, after);
   if (change) {

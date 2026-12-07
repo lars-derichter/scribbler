@@ -79,7 +79,9 @@ values and targets.
 ### Sections
 
 Each section has an `id`, a `title`, the `folder` that holds its files (relative
-to the project folder, without a leading dot) and its `children`. A section can
+to the project folder, without a leading dot) and its `children`. A folder may
+be a link, but Scribbler writes only where the link leads inside the project and
+not into a folder whose name starts with a dot, such as `.git`. A section can
 have `defaults` of its own; `defaults: { include: false }` keeps a Notes or
 Research section out of every export. The Trash has `kind: trash`.
 

@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { decodeUtf8, type Utf8Text } from '../core/encoding';
+import { type WriteMode, writeProblem } from '../core/writePolicy';
 import { openFile } from './editors';
 import { saveAction, UserError } from './notify';
 
@@ -59,14 +60,14 @@ export async function exists(uri: vscode.Uri): Promise<boolean> {
  * overwritten. On disk the file is created exclusively (`wx`), so a file
  * another program creates at the same moment is not overwritten either.
  * `root` is the project folder the file must stay in (see
- * `assertInsideProject`), or null for a place the user chose.
+ * `assertWritable`), or null for a place the user chose.
  */
 export async function writeNewFile(
   uri: vscode.Uri,
   content: string | Uint8Array,
   root: vscode.Uri | null,
 ): Promise<void> {
-  await assertInsideProject(uri, root);
+  await assertWritable(uri, root);
   if (writeFaults.check?.(uri)) {
     throw new Error(`Could not write ${baseName(uri)}`);
   }
@@ -135,14 +136,14 @@ export const writeFaults: { check?: (uri: vscode.Uri) => boolean } = {};
  * `overwrite` deletes the target first (VS Code's file service does that
  * before every overwriting move), which leaves a moment without the file.
  * `root` is the project folder the file must stay in (see
- * `assertInsideProject`), or null for a place the user chose.
+ * `assertWritable`), or null for a place the user chose.
  */
 export async function writeTextAtomic(
   uri: vscode.Uri,
   text: string,
   root: vscode.Uri | null,
 ): Promise<void> {
-  await assertInsideProject(uri, root);
+  await assertWritable(uri, root);
   if (writeFaults.check?.(uri)) {
     throw new Error(`Could not write ${baseName(uri)}`);
   }
@@ -194,27 +195,41 @@ export function isInside(child: vscode.Uri, parent: vscode.Uri): boolean {
   return child.path === parent.path || child.path.startsWith(base);
 }
 
+/** Links followed before a path counts as a loop. */
+const MAX_LINKS = 40;
+
 /**
  * The real path of `fsPath` with links resolved and letter case as on disk:
  * of the path itself, or, when it does not exist yet, of its nearest
- * existing ancestor with the rest appended.
+ * existing ancestor with the rest appended. A link whose destination does
+ * not exist yet resolves to that destination, since writing through it
+ * would create the file there. Errors other than a missing path (a link
+ * loop, no permission) are thrown: never guess where a path leads.
  */
-export async function realPathOf(fsPath: string): Promise<string> {
-  let existing = path.resolve(fsPath);
-  const rest: string[] = [];
-  for (;;) {
-    try {
-      const real = await fs.realpath(existing);
-      return rest.length > 0 ? path.join(real, ...rest.reverse()) : real;
-    } catch {
-      const parent = path.dirname(existing);
-      if (parent === existing) {
-        return path.resolve(fsPath);
-      }
-      rest.push(path.basename(existing));
-      existing = parent;
+export async function realPathOf(fsPath: string, hops = 0): Promise<string> {
+  const full = path.resolve(fsPath);
+  try {
+    return await fs.realpath(full);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
     }
   }
+  const parent = path.dirname(full);
+  if (parent === full) {
+    return full;
+  }
+  const link = await fs.readlink(full).catch(() => undefined);
+  const realParent = await realPathOf(parent, hops);
+  if (link === undefined) {
+    return path.join(realParent, path.basename(full));
+  }
+  if (hops >= MAX_LINKS) {
+    throw Object.assign(new Error(`Too many links: ${full}`), {
+      code: 'ELOOP',
+    });
+  }
+  return realPathOf(path.resolve(realParent, link), hops + 1);
 }
 
 /** True when real path `child` is `parent` or inside it. */
@@ -272,28 +287,90 @@ export async function realRelative(
 }
 
 /**
- * Refuses to write `target` when, links resolved, it would land outside
- * `root`, the project folder: a section folder can be a committed symlink
- * to a folder elsewhere, and an untrusted project must not carry ordinary
- * actions (set a status, rename, split) there. Checks the target's folder;
- * with `itself`, the target's own real path, for writes that follow a link
- * at the target too (saving an editor). A null `root` checks nothing.
+ * Refuses to write `target` when, links resolved, the write would land
+ * outside `root`, the project folder, or where Scribbler never writes by
+ * name (see `writeProblem`): a section folder can be a committed link to a
+ * folder elsewhere, or to `.git` in the project, and an untrusted project
+ * must not carry ordinary actions (set a status, rename, split) there.
+ * `mode` says whether the write replaces a link at the target itself or
+ * follows it (see `WriteMode`). Returns where the write lands, relative to
+ * `root`; a null `root` (a place the user chose) checks nothing.
  */
-export async function assertInsideProject(
+export async function assertWritable(
   target: vscode.Uri,
   root: vscode.Uri | null,
-  { itself = false }: { itself?: boolean } = {},
-): Promise<void> {
+  mode: WriteMode = 'replace',
+): Promise<string | undefined> {
   if (root === null) {
-    return;
+    return undefined;
   }
-  // The real folder of a child is the real path of the target itself.
-  const probe = itself ? vscode.Uri.joinPath(target, 'child') : target;
-  if (!(await isInsideReally(probe, root))) {
+  const checked = await checkWrite(target, root, mode);
+  if (!checked.ok) {
     throw new UserError(
-      `Scribbler won't write ${vscode.workspace.asRelativePath(target, false)}: it leads outside the project folder through a link.`,
+      `Scribbler won't write ${vscode.workspace.asRelativePath(target, false)}: ${checked.reason}.`,
       [],
       'error',
     );
   }
+  return checked.real;
+}
+
+/**
+ * Where a write to `target` lands, relative to `root`, or why it may not
+ * (a reason that starts with "it", such as "it leads outside the project
+ * folder through a link"). See `assertWritable`.
+ */
+export async function checkWrite(
+  target: vscode.Uri,
+  root: vscode.Uri,
+  mode: WriteMode,
+): Promise<{ ok: true; real: string } | { ok: false; reason: string }> {
+  let real: string | undefined;
+  try {
+    real = await landing(target, root, mode);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return {
+      ok: false,
+      reason: `it goes through links Scribbler can't follow${code ? ` (${code})` : ''}`,
+    };
+  }
+  if (real === undefined) {
+    return {
+      ok: false,
+      reason: 'it leads outside the project folder through a link',
+    };
+  }
+  const problem = writeProblem(relativePath(target, root), real, mode);
+  return problem ? { ok: false, reason: problem } : { ok: true, real };
+}
+
+/**
+ * Where a write to `target` lands, relative to `root` with `/` between
+ * segments ('' for `root` itself), or undefined when it lands outside.
+ */
+async function landing(
+  target: vscode.Uri,
+  root: vscode.Uri,
+  mode: WriteMode,
+): Promise<string | undefined> {
+  if (target.scheme !== 'file' || root.scheme !== 'file') {
+    return isInside(target, root) ? relativePath(target, root) : undefined;
+  }
+  const [real, base] = await Promise.all([
+    mode === 'follow'
+      ? realPathOf(target.fsPath)
+      : realPathOf(path.dirname(target.fsPath)).then((folder) =>
+          path.join(folder, path.basename(target.fsPath)),
+        ),
+    realPathOf(root.fsPath),
+  ]);
+  return realInside(real, base)
+    ? path.relative(base, real).split(path.sep).join('/')
+    : undefined;
+}
+
+/** `target` relative to `root` as declared, links not resolved. */
+function relativePath(target: vscode.Uri, root: vscode.Uri): string {
+  return path.posix.relative(root.path, target.path);
 }

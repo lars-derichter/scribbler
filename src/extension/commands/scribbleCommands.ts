@@ -28,7 +28,7 @@ import {
   updateNode,
 } from '../../core/tree';
 import { openFile } from '../editors';
-import { assertInsideProject, assertSafeToSave } from '../fsUtil';
+import { assertSafeToSave, assertWritable } from '../fsUtil';
 import { saveAction, showStatus, showWarning, UserError } from '../notify';
 import { keepCopyPause } from '../../core/git/status';
 import { gitUserError } from '../git/gitErrors';
@@ -325,9 +325,7 @@ async function renameScribbleTo(
     const manifest = parsed.manifest;
     const document = await vscode.workspace.openTextDocument(scribble.uri);
     // Saving the editor writes through links: keep it in the project.
-    await assertInsideProject(scribble.uri, project.folder.uri, {
-      itself: true,
-    });
+    await assertWritable(scribble.uri, project.folder.uri, 'follow');
     await assertSafeToSave(document);
     const wasDirty = document.isDirty;
     const before = document.getText();

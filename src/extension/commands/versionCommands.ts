@@ -9,7 +9,7 @@ import {
 import { minimalChange } from '../../core/textEdit';
 import { countWords } from '../../core/wordcount';
 import {
-  assertInsideProject,
+  assertWritable,
   readText,
   readTextToRewrite,
   writeTextAtomic,
@@ -188,7 +188,7 @@ async function restoreThisVersion(services: Services): Promise<void> {
     (candidate) => candidate.uri.toString() === modified.toString(),
   );
   if (document) {
-    await assertInsideProject(modified, project.folder.uri, { itself: true });
+    await assertWritable(modified, project.folder.uri, 'follow');
     const change = minimalChange(document.getText(), text);
     if (change) {
       const edit = new vscode.WorkspaceEdit();

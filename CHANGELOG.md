@@ -29,6 +29,11 @@ and this project adheres to
   holds by then, to the push address the question showed. In a project inside a
   larger repository, Scribbler asks once more for each address and branch it
   sends to, including once after this update.
+- **Links inside the project** are judged by where they lead. A section folder
+  that links to `.git` or another hidden folder, or a `build` folder that links
+  to a section folder, no longer carries a status change, rename, merge, Delete
+  Section or export there. A link Scribbler can't follow (a loop) stops the
+  change with a message.
 - **.markdown files** count as markdown everywhere: unlisted files, drag and
   drop, Locate File and rename.
 

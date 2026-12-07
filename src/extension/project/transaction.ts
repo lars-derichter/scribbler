@@ -7,7 +7,7 @@ import {
 } from '../../core/manifest';
 import { type SectionChange, sectionFiles } from '../../core/tree';
 import {
-  assertInsideProject,
+  assertWritable,
   exists,
   listFiles,
   readTextToRewrite,
@@ -162,11 +162,14 @@ export async function applyEdit(
     return false;
   }
 
-  // Nothing is written when any target leads out of the project through a
-  // link, so a refused edit leaves no half-done state behind.
+  // Nothing is written when any target leads, links resolved, out of the
+  // project or where Scribbler never writes (a hidden folder, the
+  // manifest), so a refused edit leaves no half-done state behind. Moves,
+  // deletes and atomic writes replace a link at the path itself; creating a
+  // folder follows it.
   const root = project.folder.uri;
   for (const folder of plan.folders ?? []) {
-    await assertInsideProject(folder, root, { itself: true });
+    await assertWritable(folder, root, 'follow');
   }
   for (const uri of [
     ...(plan.creates ?? []).map((create) => create.uri),
@@ -174,7 +177,7 @@ export async function applyEdit(
     ...(plan.moves ?? []).flatMap((move) => [move.from, move.to]),
     ...(plan.deletes ?? []),
   ]) {
-    await assertInsideProject(uri, root);
+    await assertWritable(uri, root);
   }
 
   for (const folder of plan.folders ?? []) {

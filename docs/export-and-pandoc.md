@@ -268,8 +268,11 @@ workspace you trust (VS Code's
 What a preset can do without trust is limited to writing its markdown file, and
 only where an export belongs: a `.md` or `.markdown` file inside the project
 folder, not in a folder or file whose name starts with a dot (`.git`,
-`.vscode`), not through a link that leads out of the project, and never over a
-scribble or `scribbler.yaml`. Scribbler checks this for every preset, trusted or
-not. In restricted mode the export writes that file, says that the pandoc step
-did not run, and offers to manage workspace trust; `scribbler.pandoc.path` from
-the workspace's settings is ignored there too.
+`.vscode`), and never over a scribble or `scribbler.yaml`. The same rules hold
+for where the path leads once links are resolved: a link out of the project, or
+a `build` folder that links to `draft`, does not carry the export there. A link
+at the output file itself is replaced by the export, not followed. Scribbler
+checks this for every preset, trusted or not. In restricted mode the export
+writes that file, says that the pandoc step did not run, and offers to manage
+workspace trust; `scribbler.pandoc.path` from the workspace's settings is
+ignored there too.

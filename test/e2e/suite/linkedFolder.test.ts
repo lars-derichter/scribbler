@@ -8,6 +8,7 @@ import {
   closeAllEditors,
   copyFixture,
   getApi,
+  projectAt,
   read,
   removeFolder,
   type TestApi,
@@ -101,6 +102,129 @@ suite('A section folder linked out of the project', () => {
     await run('moveToTrash', element('idea'), [element('idea')]);
     refused();
     assert.equal(fs.existsSync(file('trash', 'ideas.md')), false);
+  });
+
+  test('a section folder in the project is still written', async () => {
+    api.prompter.queue('final');
+    await run('setStatus', element('sc1'), [element('sc1')]);
+    assert.match(read(file('draft', 'scene-1.md')), /status: final/);
+  });
+});
+
+// A link that stays inside the project but leads somewhere Scribbler never
+// writes by name: a section folder linked to .git, a folder on the way to a
+// section linked to a hidden folder. Git can't carry links portably, so the
+// suite makes them itself.
+suite('A section folder linked to a hidden folder in the project', () => {
+  let api: TestApi;
+  let dir: string;
+
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const element = (id: string) => api.element(dir, id);
+  const run = (command: string, ...args: unknown[]) =>
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
+  const lastMessage = () => api.messages[api.messages.length - 1];
+  const config = '[core]\n\trepositoryformatversion = 0\n';
+  const refused = () => {
+    const message = lastMessage();
+    assert.equal(message?.level, 'error');
+    assert.match(
+      message?.text ?? '',
+      /^Scribbler won't write notes(\/.*)?: it leads into \.git\/ through a link, and Scribbler doesn't write in a folder whose name starts with a dot\.$/,
+    );
+  };
+
+  suiteSetup(async function () {
+    if (process.platform === 'win32') {
+      this.skip(); // Symlinks need extra rights on Windows.
+    }
+    api = await getApi();
+    dir = copyFixture('metadata');
+    fs.mkdirSync(file('.git'));
+    fs.writeFileSync(file('.git', 'config'), config);
+    fs.rmSync(file('notes'), { recursive: true, force: true });
+    fs.symlinkSync('.git', file('notes'), 'dir');
+    // A section whose folder lies behind a link to a hidden folder.
+    fs.mkdirSync(file('.hidden', 'empty'), { recursive: true });
+    fs.symlinkSync('.hidden', file('deep'), 'dir');
+    const manifest = read(file('scribbler.yaml'))
+      .replace('{ id: idea, file: ideas.md }', '{ id: idea, file: config }')
+      .replace(
+        '  - { id: trash,',
+        '  - { id: deep, title: Deep, folder: deep/empty, children: [] }\n  - { id: trash,',
+      );
+    fs.writeFileSync(file('scribbler.yaml'), manifest);
+    await addFolder(dir);
+  });
+
+  suiteTeardown(async () => {
+    if (dir === undefined) {
+      return;
+    }
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  setup(async () => {
+    await closeAllEditors();
+    api.messages.length = 0;
+  });
+
+  teardown(() => {
+    assert.equal(api.prompter.pending(), 0, 'unused test answers');
+    assert.equal(read(file('.git', 'config')), config);
+    assert.deepEqual(fs.readdirSync(file('.git')), ['config']);
+  });
+
+  test('Set Status is refused for a closed file', async () => {
+    api.prompter.queue('final');
+    await run('setStatus', element('idea'), [element('idea')]);
+    refused();
+  });
+
+  test('Set Status is refused for a file open in an editor', async () => {
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('notes', 'config')),
+    );
+    api.prompter.queue('final');
+    await run('setStatus', element('idea'), [element('idea')]);
+    refused();
+  });
+
+  test('Rename is refused', async () => {
+    api.prompter.queue('Settings');
+    await run('renameScribble', element('idea'));
+    refused();
+  });
+
+  test('Move to Trash is refused', async () => {
+    await run('moveToTrash', element('idea'), [element('idea')]);
+    refused();
+    assert.equal(fs.existsSync(file('trash', 'config')), false);
+  });
+
+  test('Merge into it is refused', async () => {
+    const scene = read(file('draft', 'scene-3.md'));
+    api.prompter.queue('keep');
+    await run('mergeScribbles', element('idea'), [
+      element('idea'),
+      element('sc3'),
+    ]);
+    refused();
+    assert.equal(read(file('draft', 'scene-3.md')), scene);
+  });
+
+  test('Delete Section leaves a folder behind a link to a hidden folder', async () => {
+    await run('deleteSection', element('deep'));
+    assert.equal(
+      projectAt(api, dir)?.sections.some((section) => section.id === 'deep'),
+      false,
+    );
+    assert.ok(fs.existsSync(file('.hidden', 'empty')));
+    assert.match(
+      lastMessage()?.text ?? '',
+      /^Scribbler won't write deep\/empty: it leads into \.hidden\/ through a link, /,
+    );
   });
 
   test('a section folder in the project is still written', async () => {

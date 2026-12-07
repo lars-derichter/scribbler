@@ -152,6 +152,80 @@ suite('Export', () => {
     }
   });
 
+  test('a preset cannot write into a section folder through a link', async function () {
+    if (process.platform === 'win32') {
+      this.skip();
+    }
+    clearBuild();
+    fs.symlinkSync('draft', file('build'), 'dir');
+    try {
+      await exportWith('preset:Manuscript');
+      assert.equal(
+        lastMessage()?.text,
+        "The output of the export preset 'Manuscript' (build/manuscript.md) leads to draft/manuscript.md through a link. The export can't go into draft/, the folder of the section Draft: it would show up there as an unlisted scribble. Choose another output path, such as build/export.md.",
+      );
+      assert.equal(fs.existsSync(file('draft', 'manuscript.md')), false);
+    } finally {
+      fs.rmSync(file('build'));
+    }
+  });
+
+  test('a link to a folder that does not exist yet counts where it leads', async function () {
+    if (process.platform === 'win32') {
+      this.skip();
+    }
+    clearBuild();
+    const outside = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'scribbler-outside-'),
+    );
+    fs.symlinkSync(path.join(outside, 'later'), file('build'), 'dir');
+    try {
+      await exportWith('preset:Manuscript');
+      assert.match(
+        lastMessage()?.text ?? '',
+        /leads outside the project folder through a link/,
+      );
+      assert.deepEqual(fs.readdirSync(outside), []);
+    } finally {
+      fs.rmSync(file('build'));
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  test('a link loop on the way is refused with a message', async function () {
+    if (process.platform === 'win32') {
+      this.skip();
+    }
+    clearBuild();
+    fs.symlinkSync('build', file('build'), 'dir');
+    try {
+      await exportWith('preset:Manuscript');
+      assert.equal(
+        lastMessage()?.text,
+        "The output of the export preset 'Manuscript' (build/manuscript.md) goes through links Scribbler can't follow (ELOOP). Choose a folder inside the project, such as build/.",
+      );
+    } finally {
+      fs.rmSync(file('build'));
+    }
+  });
+
+  test('a preset replaces a link at its output, not what it leads to', async function () {
+    if (process.platform === 'win32') {
+      this.skip();
+    }
+    clearBuild();
+    fs.mkdirSync(file('build'));
+    const scene = read(file('draft', 'the-boat.md'));
+    fs.symlinkSync(
+      path.join('..', 'draft', 'the-boat.md'),
+      file('build', 'manuscript.md'),
+    );
+    await exportWith('preset:Manuscript');
+    assert.equal(read(file('draft', 'the-boat.md')), scene);
+    assert.equal(fs.lstatSync(file('build', 'manuscript.md')).isFile(), true);
+    assert.equal(read(file('build', 'manuscript.md')), golden('manuscript.md'));
+  });
+
   test('Export Selection exports the selection and saves it as a preset', async () => {
     fs.rmSync(file('out'), { recursive: true, force: true });
     const output = vscode.Uri.file(file('out', 'selection.md'));

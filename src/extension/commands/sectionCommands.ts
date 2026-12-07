@@ -7,7 +7,7 @@ import {
   renameSection,
 } from '../../core/sections';
 import { isMarkdownName } from '../../core/util';
-import { listFiles } from '../fsUtil';
+import { assertWritable, listFiles } from '../fsUtil';
 import { UserError } from '../notify';
 import type { SectionElement } from '../outline/outlineProvider';
 import type { Project } from '../project/project';
@@ -138,30 +138,41 @@ async function deleteSectionCommand(
 ): Promise<void> {
   const { project, section } = targetSection(services, arg);
   const folder = project.sectionUri(section);
-  await project.run(() =>
-    applyEdit(services.manager, project, async (state) => {
-      const result = removeSection(state.manifest.sections, section.id);
-      if (!result.ok) {
-        throw new UserError(result.error);
-      }
-      const files = await listFiles(folder);
-      if (files.some(isMarkdownName)) {
-        throw new UserError(
-          `The folder ${section.folder}/ still holds markdown files that are not in the outline. Add them to the outline or move them away first.`,
-        );
-      }
-      return { manifest: { ...state.manifest, sections: result.sections } };
-    }),
-  );
-  // Only an empty folder goes; a folder with other files stays on disk.
-  await vscode.workspace.fs
-    .readDirectory(folder)
-    .then(async (entries) => {
-      if (entries.length === 0) {
-        await vscode.workspace.fs.delete(folder, { recursive: false });
-      }
-    })
-    .then(undefined, () => undefined);
+  await project.run(async () => {
+    const removed = await applyEdit(
+      services.manager,
+      project,
+      async (state) => {
+        const result = removeSection(state.manifest.sections, section.id);
+        if (!result.ok) {
+          throw new UserError(result.error);
+        }
+        const files = await listFiles(folder);
+        if (files.some(isMarkdownName)) {
+          throw new UserError(
+            `The folder ${section.folder}/ still holds markdown files that are not in the outline. Add them to the outline or move them away first.`,
+          );
+        }
+        return { manifest: { ...state.manifest, sections: result.sections } };
+      },
+    );
+    if (!removed) {
+      return;
+    }
+    // Only an empty folder goes; a folder with other files stays on disk.
+    // The same check as every write: links on the way must not lead the
+    // delete out of the project or into a hidden folder.
+    const entries = await vscode.workspace.fs
+      .readDirectory(folder)
+      .then(undefined, () => undefined);
+    if (entries?.length !== 0) {
+      return;
+    }
+    await assertWritable(folder, project.folder.uri);
+    await vscode.workspace.fs
+      .delete(folder, { recursive: false })
+      .then(undefined, () => undefined);
+  });
 }
 
 async function moveSectionCommand(
