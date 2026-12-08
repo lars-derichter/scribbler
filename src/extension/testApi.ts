@@ -6,6 +6,7 @@ import { readLimits } from './import/reader';
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
 import { exportHooks, exportOutcomes } from './export/exporter';
+import { linkHooks } from './links/linkUpkeep';
 import { activeEditorFlags } from './commands/openCommands';
 import { pressMessageButton, shownMessages } from './notify';
 import type { InspectorState } from '../core/inspectorProtocol';
@@ -102,6 +103,11 @@ export interface TestApi {
    * compiles; undefined removes it.
    */
   exportHook(hook: (() => Promise<void>) | undefined): void;
+  /**
+   * Runs `hook` in every link update and its Undo after the edits are
+   * planned and before they are applied; undefined removes it.
+   */
+  linkHook(hook: (() => Promise<void>) | undefined): void;
   /** Waits until pending loads and reloads have finished. */
   idle(): Promise<void>;
   /** How often the model fired a whole change and a words-only change. */
@@ -363,6 +369,9 @@ export function createTestApi(
     log: () => [...logLines],
     exportHook: (hook) => {
       exportHooks.afterSnapshot = hook;
+    },
+    linkHook: (hook) => {
+      linkHooks.beforeApply = hook;
     },
     idle,
     changes: () => ({ ...changes }),

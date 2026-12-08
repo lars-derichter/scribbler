@@ -577,7 +577,9 @@ export function inverseEdits(
 
 /**
  * Splits `edits` into those whose range in `text` still holds `expected`
- * (what an earlier edit wrote there) and those that changed since.
+ * (what an earlier edit wrote there) and those that changed since. Text
+ * typed earlier on the line moves what was written: then the nearest
+ * place on the same line that holds it, and no other edit's, is used.
  */
 export function editsStillApplying(
   text: string,
@@ -586,12 +588,41 @@ export function editsStillApplying(
   const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
   const apply: LineEdit[] = [];
   let changed = 0;
+  const taken = (line: number, start: number, end: number) =>
+    apply.some(
+      (other) => other.line === line && start < other.end && other.start < end,
+    );
+  const exact = edits.filter(
+    ({ edit, expected }) =>
+      (lines[edit.line] ?? '').slice(edit.start, edit.end) === expected,
+  );
+  apply.push(...exact.map(({ edit }) => edit));
   for (const { edit, expected } of edits) {
-    if ((lines[edit.line] ?? '').slice(edit.start, edit.end) === expected) {
-      apply.push(edit);
-    } else {
+    if (exact.some((found) => found.edit === edit)) {
+      continue;
+    }
+    const line = lines[edit.line] ?? '';
+    let best: number | undefined;
+    for (
+      let at = expected === '' ? -1 : line.indexOf(expected);
+      at >= 0;
+      at = line.indexOf(expected, at + 1)
+    ) {
+      const fits = !taken(edit.line, at, at + expected.length);
+      if (
+        fits &&
+        (best === undefined ||
+          Math.abs(at - edit.start) < Math.abs(best - edit.start))
+      ) {
+        best = at;
+      }
+    }
+    if (best === undefined) {
       changed++;
+    } else {
+      apply.push({ ...edit, start: best, end: best + expected.length });
     }
   }
+  apply.sort((a, b) => a.line - b.line || a.start - b.start);
   return { apply, changed };
 }

@@ -45,7 +45,23 @@ interface FileEdits {
   /** Lines of the text the edits were made on. */
   lines: string[];
   edits: LineEdit[];
+  /** The editor's version when the text was read; undefined: from disk. */
+  version: number | undefined;
+  /** The edits for a text of this file, to plan them again. */
+  plan: (text: string) => LineEdit[];
 }
+
+/** A text read for a link update, and the editor's version it had. */
+interface ReadText {
+  text: string;
+  version: number | undefined;
+}
+
+/**
+ * For tests: runs after the edits are planned and before they are
+ * applied, to type into a document in between.
+ */
+export const linkHooks: { beforeApply?: () => Promise<void> } = {};
 
 /** What a link update did, to report it and undo it. */
 interface Applied {
@@ -127,28 +143,34 @@ export class LinkUpkeep {
       const retitle = retitled(scribble);
       const path = projectPath(project, scribble.uri);
       const from = path === undefined ? undefined : movedFrom.get(fold(path));
-      const text = texts[index];
-      if (text === undefined) {
+      const read = texts[index];
+      if (read === undefined) {
         // Any file might link to a moved one; only these are known to.
         if (retitle || from !== undefined) {
           unreadable.push(scribble);
         }
         continue;
       }
-      let edits = retitle
-        ? retitleEdits(findWikilinks(text), before, retitles)
-        : [];
-      let lost = 0;
-      if (path !== undefined && moves.length > 0) {
+      const planFor = (text: string) => {
+        const edits = retitle
+          ? retitleEdits(findWikilinks(text), before, retitles)
+          : [];
+        if (path === undefined || moves.length === 0) {
+          return { edits, lost: 0 };
+        }
         const relinked = relinkEdits(
           text,
           { from: from ?? path, to: path },
           moves,
           { foldCase },
         );
-        edits = merged(edits, relinked.edits);
-        lost = relinked.unlocated;
-      }
+        return {
+          edits: merged(edits, relinked.edits),
+          lost: relinked.unlocated,
+        };
+      };
+      const { text, version } = read;
+      const { edits, lost } = planFor(text);
       if (edits.length === 0 && lost === 0) {
         continue;
       }
@@ -160,7 +182,13 @@ export class LinkUpkeep {
         unlocated.push({ scribble, count: lost });
       }
       if (edits.length > 0) {
-        planned.push({ scribble, lines: text.split(/\r\n|\r|\n/), edits });
+        planned.push({
+          scribble,
+          lines: splitLines(text),
+          edits,
+          version,
+          plan: (now) => planFor(now).edits,
+        });
       }
     }
     // Saving writes through links: a file to change must stay in the
@@ -281,7 +309,21 @@ export class LinkUpkeep {
     planned: readonly FileEdits[],
     notes: readonly string[],
   ): Promise<vscode.Uri[]> {
-    const count = planned.reduce((sum, file) => sum + file.edits.length, 0);
+    await linkHooks.beforeApply?.();
+    // No await from here to applyEdit: an editor typed into since its text
+    // was read gets its edits planned again on its text now, so no range
+    // lands on other characters.
+    const files = planned
+      .map((file) => {
+        const document = openDocument(file.scribble.uri);
+        if (!document || document.version === file.version) {
+          return file;
+        }
+        const text = document.getText();
+        return { ...file, lines: splitLines(text), edits: file.plan(text) };
+      })
+      .filter((file) => file.edits.length > 0);
+    const count = files.reduce((sum, file) => sum + file.edits.length, 0);
     if (count === 0) {
       if (notes.length > 0) {
         showWarning(notes.join(' '));
@@ -290,7 +332,7 @@ export class LinkUpkeep {
     }
     const edit = new vscode.WorkspaceEdit();
     const applied: Applied[] = [];
-    for (const file of planned) {
+    for (const file of files) {
       for (const change of file.edits) {
         edit.replace(file.scribble.uri, rangeOf(change), change.text);
       }
@@ -299,7 +341,7 @@ export class LinkUpkeep {
         undo: inverseEdits(file.edits, (line) => file.lines[line] ?? ''),
       });
     }
-    const uris = planned.map((file) => file.scribble.uri);
+    const uris = files.map((file) => file.scribble.uri);
     const problems = await applyAndSave(edit, uris);
     if (problems === 'refused') {
       showWarning(
@@ -307,9 +349,8 @@ export class LinkUpkeep {
       );
       return [];
     }
-    const scribbles = planned.length;
     const text = [
-      `Updated ${plural(count, 'link')} in ${plural(scribbles, 'scribble')}.`,
+      `Updated ${plural(count, 'link')} in ${plural(files.length, 'scribble')}.`,
       ...notes,
       ...(problems.length > 0
         ? [
@@ -328,17 +369,23 @@ export class LinkUpkeep {
 
   /** Takes back a link update where its text is still as it left it. */
   private async undo(applied: readonly Applied[]): Promise<void> {
+    const reads = await mapLimited(applied, READ_LIMIT, (file) =>
+      readText(file.uri),
+    );
+    await linkHooks.beforeApply?.();
+    // No await from here to applyEdit, as in `apply`.
     const edit = new vscode.WorkspaceEdit();
     const uris: vscode.Uri[] = [];
     let undone = 0;
     let changed = 0;
-    for (const file of applied) {
-      let text: string;
-      try {
-        text =
-          openDocument(file.uri)?.getText() ??
-          (await readTextToRewrite(file.uri)).text;
-      } catch {
+    for (const [index, file] of applied.entries()) {
+      const document = openDocument(file.uri);
+      const read = reads[index];
+      const text =
+        document && document.version !== read?.version
+          ? document.getText()
+          : read?.text;
+      if (text === undefined) {
         changed += file.undo.length;
         continue;
       }
@@ -379,16 +426,20 @@ const READ_LIMIT = 8;
  * The text of a scribble's file: its editor's, unsaved changes included,
  * else what is on disk. Undefined when it cannot be read as UTF-8.
  */
-async function readText(uri: vscode.Uri): Promise<string | undefined> {
+async function readText(uri: vscode.Uri): Promise<ReadText | undefined> {
   const open = openDocument(uri);
   if (open) {
-    return open.getText();
+    return { text: open.getText(), version: open.version };
   }
   try {
-    return (await readTextToRewrite(uri)).text;
+    return { text: (await readTextToRewrite(uri)).text, version: undefined };
   } catch {
     return undefined;
   }
+}
+
+function splitLines(text: string): string[] {
+  return text.split(/\r\n|\r|\n/);
 }
 
 /**

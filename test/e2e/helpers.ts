@@ -131,6 +131,7 @@ export interface TestApi {
   /** Every line written to the Scribbler output channel, as `level: text`. */
   log(): string[];
   exportHook(hook: (() => Promise<void>) | undefined): void;
+  linkHook(hook: (() => Promise<void>) | undefined): void;
   lastExport():
     | {
         output: string;

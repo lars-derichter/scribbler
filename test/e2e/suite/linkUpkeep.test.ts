@@ -127,6 +127,47 @@ suite('Links follow renamed scribbles', () => {
     assert.ok(fs.existsSync(file('draft', 'the-storm.md')));
   });
 
+  test('typing between planning and applying moves no edit onto other text', async () => {
+    const calm = await open('draft', 'calm.md');
+    const typeAtLineStart = async (words: string) => {
+      const edit = new vscode.WorkspaceEdit();
+      edit.insert(calm.document.uri, new vscode.Position(2, 0), words);
+      assert.ok(await vscode.workspace.applyEdit(edit));
+    };
+    api.linkHook(() => typeAtLineStart('Long '));
+    try {
+      api.prompter.queue('The Tempest');
+      await vscode.commands.executeCommand(
+        'scribbler.renameScribble',
+        api.element(dir, 'stor'),
+      );
+      await api.idle();
+      assert.match(
+        calm.document.getText(),
+        /^Long After \[\[The Tempest\|the storm\]\] it was quiet/m,
+      );
+      // Undo plans again on the text it finds, too.
+      api.linkHook(() => typeAtLineStart('So '));
+      await api.pressMessageButton('Undo');
+      await api.idle();
+      assert.match(
+        calm.document.getText(),
+        /^So Long After \[\[the storm\|the storm\]\] it was quiet/m,
+      );
+    } finally {
+      api.linkHook(undefined);
+    }
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    await closeAllEditors();
+    api.prompter.queue('The Storm');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'stor'),
+    );
+    await api.idle();
+    assert.ok(fs.existsSync(file('draft', 'the-storm.md')));
+  });
+
   test('a title typed in the heading and saved rewrites links', async () => {
     const editor = await open('draft', 'opening.md');
     await replace(editor, '# Opening', '# The Opening');

@@ -428,4 +428,18 @@ describe('inverseEdits and editsStillApplying', () => {
       changed: 1,
     });
   });
+  it('finds what the edit wrote when typing moved it along the line', () => {
+    const text = 'a [[x]] b [[x]]';
+    const edits = retargetEdits(findWikilinks(text), () => 'longer');
+    const after = applyLineEdits(text, edits);
+    const inverse = inverseEdits(edits, () => text);
+    const typed = `So ${after.replace(' b ', ' and b ')}`;
+    const result = editsStillApplying(typed, inverse);
+    expect(result.changed).toBe(0);
+    expect(applyLineEdits(typed, result.apply)).toBe('So a [[x]] and b [[x]]');
+    // Gone from the line: left, and counted.
+    expect(editsStillApplying('a [[y]] b [[longer]]', inverse)).toMatchObject({
+      changed: 1,
+    });
+  });
 });
