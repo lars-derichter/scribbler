@@ -9,6 +9,7 @@ wikilinks, as in Obsidian and Foam, so notes you import from there keep working.
 Type `[[` in a scribble or in the Scroll. Scribbler suggests the titles of the
 project, with the section and the scribble above each one, so two scenes with
 similar names are easy to tell apart. Pick one and the link is closed for you.
+Inside a link that is there already, the title you pick replaces the old one.
 Scribbles in the Trash are not suggested.
 
 - `[[Title]]` links to the scribble called Title and shows its title.

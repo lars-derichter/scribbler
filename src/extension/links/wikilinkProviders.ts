@@ -63,13 +63,16 @@ export class WikilinkProviders
       return undefined;
     }
     const start = position.character - (typed[1] ?? '').length;
-    // The editor may have closed the brackets already: `[[|]]`.
-    const closed = line.slice(position.character).startsWith(']]');
+    // The editor may have closed the brackets already (`[[|]]`), or the
+    // cursor is inside a title (`[[The St|orm]]`, `[[The St|orm|shown]]`):
+    // the pick replaces the rest of it, up to the `]]` or the `|`.
+    const rest = /^([^[\]|]*)(\]\]|\|)/.exec(line.slice(position.character));
+    const closed = rest !== null;
     const range = new vscode.Range(
       position.line,
       start,
       position.line,
-      position.character,
+      position.character + (rest?.[1]?.length ?? 0),
     );
     const { project } = where;
     const trash = new Set(

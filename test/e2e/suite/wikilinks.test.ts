@@ -189,6 +189,23 @@ suite('Wikilinks', () => {
       open2.find((item) => label(item) === 'The Storm')?.insertText,
       'The Storm]]',
     );
+    // Picked inside a title, the title is replaced up to `]]` or `|`.
+    await editor.edit((edit) =>
+      edit.insert(new vscode.Position(4, 21), ' [[The Storm]] [[Calm|shown]]'),
+    );
+    const inside = await complete(editor, new vscode.Position(4, 28));
+    const within = inside.find((item) => label(item) === 'The Storm');
+    assert.equal(within?.insertText, 'The Storm');
+    assert.deepEqual(
+      within?.range,
+      new vscode.Range(4, 24, 4, 33),
+      'from after [[ to before ]]',
+    );
+    const shown = await complete(editor, new vscode.Position(4, 39));
+    assert.deepEqual(
+      shown.find((item) => label(item) === 'Calm')?.range,
+      new vscode.Range(4, 38, 4, 42),
+    );
     // Not after a single bracket, an embed or in code.
     await editor.edit((edit) =>
       edit.insert(new vscode.Position(5, 0), '\n[x ![[\n\n```\n[[\n```\n'),
