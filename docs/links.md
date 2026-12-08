@@ -25,7 +25,9 @@ A link is written on one line. Scribbler leaves these alone:
 - text in code (`` `[[x]]` ``, fenced or indented code blocks) and in HTML;
 - the front matter at the top of a scribble;
 - `![[...]]`, which Obsidian uses to embed a file;
-- `\[[...]]`, escaped on purpose.
+- `\[[...]]`, escaped on purpose;
+- `[[...]](file.md)`, which markdown reads as an ordinary link with the text
+  `[...]`.
 
 A title with `|`, `[[`, `]]` or a line break in it cannot be linked to: rename
 the scribble first.

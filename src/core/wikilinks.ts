@@ -7,7 +7,9 @@
  * neither does an image's alt text. `![[…]]` (an Obsidian embed) and an
  * escaped `\[[` are not links. Links are found through markdown-it, as
  * headings and link destinations are elsewhere, with an inline rule of
- * their own, so they bind before markdown links do.
+ * their own, so they bind before markdown links do, except where
+ * CommonMark reads a markdown link: `[[A]](a.md)` is a link with the text
+ * `[A]`, and `[see [[A]]](a.md)` holds a wikilink in its text.
  */
 import MarkdownIt, { type StateInline, type Token } from 'markdown-it';
 import { splitFrontMatter } from './frontmatter';
@@ -27,6 +29,8 @@ export interface Wikilink {
   targetEnd: number;
   /** The text after `|`, as typed; undefined without one. */
   shown?: string;
+  /** True inside the text of a markdown link: `[see [[A]]](a.md)`. */
+  inLink?: boolean;
 }
 
 /** A replacement of `[start, end)` on one line. */
@@ -55,6 +59,12 @@ interface WikilinkMeta extends Record<string, unknown> {
  */
 function wikilinkRule(state: StateInline, silent: boolean): boolean {
   const { src, pos, posMax } = state;
+  // Silent is how markdown-it skips a token while it looks for the end of
+  // a link's text. Skipped as a whole, a wikilink would end that link;
+  // CommonMark reads `[see [[A]]](a.md)` as a link with a `[[A]]` in it.
+  if (silent) {
+    return false;
+  }
   if (src.charCodeAt(pos) !== 0x5b || src.charCodeAt(pos + 1) !== 0x5b) {
     return false;
   }
@@ -90,23 +100,37 @@ function wikilinkRule(state: StateInline, silent: boolean): boolean {
   if (close < 0) {
     return false;
   }
-  const inner = src.slice(pos + 2, close);
-  if (!silent) {
-    const token = state.push('wikilink', '', 0);
-    token.content = inner;
-    const embed =
-      pos > 0 &&
-      src.charCodeAt(pos - 1) === 0x21 &&
-      src.charCodeAt(pos - 2) !== 0x5c;
-    const meta: WikilinkMeta = {
-      offset: pos,
-      inner,
-      embed,
-    };
-    token.meta = meta;
+  // `[[A]](a.md)` is a markdown link with the text `[A]`, as CommonMark
+  // reads it.
+  if (src.charCodeAt(close + 2) === 0x28 && markdownLinkAt(state)) {
+    return false;
   }
+  const inner = src.slice(pos + 2, close);
+  const token = state.push('wikilink', '', 0);
+  token.content = inner;
+  const embed =
+    pos > 0 &&
+    src.charCodeAt(pos - 1) === 0x21 &&
+    src.charCodeAt(pos - 2) !== 0x5c;
+  const meta: WikilinkMeta = {
+    offset: pos,
+    inner,
+    embed,
+  };
+  token.meta = meta;
   state.pos = close + 2;
   return true;
+}
+
+/** Whether markdown-it's own link rule reads a link at `state.pos`. */
+function markdownLinkAt(state: StateInline): boolean {
+  const rule = state.md.inline.ruler.__rules__.find(
+    ({ name }) => name === 'link',
+  );
+  const { pos } = state;
+  const found = rule?.fn(state, true) ?? false;
+  state.pos = pos;
+  return found;
 }
 
 /** Where a code span opened by `length` backticks ends, if it does. */
@@ -260,7 +284,13 @@ function scan(lines: readonly string[], offset: number): Wikilink[] {
         lineStarts.push(k + 1);
       }
     }
+    let linkDepth = 0;
     for (const child of token.children) {
+      if (child.type === 'link_open') {
+        linkDepth++;
+      } else if (child.type === 'link_close') {
+        linkDepth--;
+      }
       if (child.type !== 'wikilink') {
         continue;
       }
@@ -305,6 +335,9 @@ function scan(lines: readonly string[], offset: number): Wikilink[] {
       };
       if (parts.shown !== undefined) {
         link.shown = parts.shown;
+      }
+      if (linkDepth > 0) {
+        link.inLink = true;
       }
       links.push(link);
     }

@@ -98,8 +98,10 @@ with **Edit Export Presets** for a preset and **Show Details** for the warnings.
   text, its shown text or the title as typed, when its scribble is not in this
   export, is exported without its title heading, is in the Trash, or when no
   scribble or several have that title. The details say how many links became
-  plain text and why. Wikilinks in code stay as written. With `links: text` in a
-  preset, every wikilink becomes plain text and no heading gets an id.
+  plain text and why. A wikilink in the text of a markdown link
+  (`[see [[The Storm]]](notes.md)`) becomes plain text as well, since a link
+  cannot hold another. Wikilinks in code stay as written. With `links: text` in
+  a preset, every wikilink becomes plain text and no heading gets an id.
 - Front matter and Scroll markers are removed. Other HTML comments stay (pandoc
   leaves them out of most formats).
 - Each scribble is separated from the next by one blank line, and every heading

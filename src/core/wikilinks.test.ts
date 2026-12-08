@@ -163,13 +163,22 @@ describe('findWikilinks', () => {
     expect(targets(text, links)).toEqual(['X', 'X', 'Y']);
   });
 
-  it('skips image alt text; a link in link text ends that link', () => {
-    const text = '[see [[A]]](url) and ![alt [[B]]](img.png)';
-    expect(show(findWikilinks(text))).toEqual(['0:5-10 A']);
+  it('skips image alt text; marks a link in the text of a markdown link', () => {
+    const text = '[see [[A]]](url) and ![alt [[B]]](img.png), [[C]]';
+    const links = findWikilinks(text);
+    expect(show(links)).toEqual(['0:5-10 A', '0:44-49 C']);
+    expect(links.map((link) => link.inLink)).toEqual([true, undefined]);
   });
 
-  it('wins over a markdown link that starts at the same bracket', () => {
-    expect(show(findWikilinks('[[A]](b.md)'))).toEqual(['0:0-5 A']);
+  it('gives way to a markdown link that starts at the same bracket', () => {
+    // CommonMark: a link with the text `[A]`.
+    expect(show(findWikilinks('[[A]](b.md)'))).toEqual([]);
+    expect(show(findWikilinks('[[A]](<b c.md> "title")'))).toEqual([]);
+    expect(show(findWikilinks('[[A]]()'))).toEqual([]);
+    // Not a link destination: the wikilink stays.
+    expect(show(findWikilinks('[[A]] (b.md)'))).toEqual(['0:0-5 A']);
+    expect(show(findWikilinks('[[A]](b.md'))).toEqual(['0:0-5 A']);
+    expect(show(findWikilinks('[[A]](b c.md)'))).toEqual(['0:0-5 A']);
   });
 
   it('finds the same link twice on one line', () => {

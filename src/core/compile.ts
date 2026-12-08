@@ -539,7 +539,8 @@ function wikilinksAsText(body: string): string {
 /** What a wikilink becomes in the export. */
 function exportLink(link: Wikilink, plan: LinkPlan): string {
   const shown = escapeBrackets(link.shown ?? link.target);
-  if (plan.mode === 'text') {
+  // A link in a link's text is not a link in pandoc either.
+  if (plan.mode === 'text' || link.inLink) {
     return shown;
   }
   const resolved = plan.index.resolve(link.target);
@@ -565,8 +566,12 @@ function exportLink(link: Wikilink, plan: LinkPlan): string {
   return `[${shown}](#${anchor})`;
 }
 
+/**
+ * `text` with its brackets escaped, and a backslash before a bracket or
+ * at the end too: `a \` must not escape the `]` that closes the link.
+ */
 function escapeBrackets(text: string): string {
-  return text.replace(/[[\]]/g, '\\$&');
+  return text.replace(/\\(?=[[\]]|$)/g, '\\\\').replace(/[[\]]/g, '\\$&');
 }
 
 /** A warning per reason why wikilinks became plain text, with a count. */
