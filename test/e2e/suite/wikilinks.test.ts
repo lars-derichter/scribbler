@@ -436,4 +436,33 @@ suite('Wikilinks', () => {
       explain: () => api.links.targets(dir, 'char'),
     });
   });
+
+  test('ids go into an attribute block the heading has, for pandoc', async function () {
+    const pandoc = findPandoc();
+    if (!pandoc) {
+      console.log('      pandoc is not installed: skipping the HTML check');
+      this.skip();
+    }
+    fs.writeFileSync(
+      file('draft', 'calm.md'),
+      '# Calm {.unnumbered}\n\nQuiet.\n',
+    );
+    fs.writeFileSync(
+      file('draft', 'opening.md'),
+      '# Opening\n\nSee [[Calm {.unnumbered}|the calm]].\n',
+    );
+    await waitFor(() => api.links.backlinks(dir, 'calm').join() === 'open', {
+      explain: () => api.links.targets(dir, 'open'),
+    });
+    api.prompter.queue('preset:Book');
+    await vscode.commands.executeCommand('scribbler.export');
+    assert.equal(api.prompter.pending(), 0, 'unused answers');
+    const output = file('build', 'book.md');
+    assert.match(read(output), /^# Calm \{\.unnumbered #calm\}$/m);
+    const html = execFileSync(pandoc, [output, '-t', 'html'], {
+      encoding: 'utf8',
+    });
+    assert.match(html, /<h1 class="unnumbered" id="calm">Calm<\/h1>/);
+    assert.match(html, / href="#calm"/);
+  });
 });

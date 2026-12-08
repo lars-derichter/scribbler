@@ -371,7 +371,7 @@ function planLinks(
       data: part.data,
       fileName: node.file,
     });
-    let slug = slugify(title);
+    let slug = slugify(withoutAttributes(title));
     // Pandoc wants an identifier to start with a letter.
     if (!/^[a-z]/.test(slug)) {
       slug = `scribble-${slug}`;
@@ -835,8 +835,33 @@ function withAnchor(
     found.kind === 'atx'
       ? line.replace(/[ \t]+#+[ \t]*$/, '').replace(/[ \t]+$/, '')
       : line.replace(/[ \t]+$/, '');
-  lines[at] = `${bare} {#${anchor}}`;
+  // A second attribute block would be text to pandoc: the id goes into
+  // the one there is (`{.unnumbered #appendix}`), unless it has an id.
+  const block = ATTRIBUTE_BLOCK.exec(bare);
+  if (block) {
+    const inside = block[1]?.trim() ?? '';
+    if (/(?:^|\s)#[^\s}]/.test(inside)) {
+      return text;
+    }
+    lines[at] = `${bare.slice(0, block.index)}{${inside} #${anchor}}`;
+  } else {
+    lines[at] = `${bare} {#${anchor}}`;
+  }
   return lines.join('\n');
+}
+
+/** One attribute of a pandoc attribute block: `#id`, `.class`, `-`, `k=v`. */
+const ATTRIBUTE = String.raw`(?:#[^\s{}]+|\.[^\s{}]+|-|[A-Za-z_][\w.:-]*=(?:"[^"]*"|'[^']*'|[^\s"'{}]+))`;
+
+/** A pandoc attribute block at the end of a heading line: `{.unnumbered}`. */
+const ATTRIBUTE_BLOCK = new RegExp(
+  String.raw`\{([ \t]*${ATTRIBUTE}(?:[ \t]+${ATTRIBUTE})*[ \t]*)\}$`,
+);
+
+/** A heading's text without the attribute block at its end. */
+function withoutAttributes(text: string): string {
+  const block = ATTRIBUTE_BLOCK.exec(text);
+  return block ? text.slice(0, block.index).trimEnd() : text;
 }
 
 /** An ATX heading at `level` (clamped to 1..6) for plain-text `title`. */

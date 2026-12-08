@@ -672,6 +672,45 @@ describe('wikilinks in an export', () => {
     expect(result.markdown).toContain('Back to [the start](#chapter-one).');
   });
 
+  it('puts the id into an attribute block the title heading has', () => {
+    const files = new Map<string, CompileFile>([
+      [
+        'a',
+        {
+          text: '# Credits {-}\n\nSee [[B {.unnumbered #given}|B]].\n',
+          exists: true,
+        },
+      ],
+      [
+        'b',
+        {
+          text: '# B {.unnumbered #given}\n\nBack to [[Credits {-}]].\n',
+          exists: true,
+        },
+      ],
+    ]);
+    const sections: Manifest['sections'] = [
+      {
+        id: 'd',
+        title: 'Draft',
+        folder: 'draft',
+        children: [
+          { id: 'a', file: 'a.md' },
+          { id: 'b', file: 'b.md' },
+        ],
+      },
+    ];
+    const { manifest } = project('links');
+    const result = compile({
+      manifest: { ...manifest, sections },
+      files,
+      selection: ['d'],
+    });
+    expect(result.markdown).toBe(
+      '# Credits {- #credits}\n\nSee [B](#given).\n\n# B {.unnumbered #given}\n\nBack to [Credits {-}](#credits).\n',
+    );
+  });
+
   it('keeps an id the title heading has, and adds one in frontmatter mode', () => {
     const files = new Map<string, CompileFile>([
       ['a', { text: '# Given {#mine} #\n\nSee [[B]].\n', exists: true }],

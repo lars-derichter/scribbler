@@ -14,6 +14,7 @@ sections:
           - { id: scene2, file: scene-again.md }
       - { id: twin1, file: twin.md }
       - { id: hidden, file: hidden.md }
+      - { id: appendix, file: appendix.md }
   - id: notes
     title: Notes
     folder: notes
