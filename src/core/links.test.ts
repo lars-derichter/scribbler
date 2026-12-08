@@ -264,6 +264,42 @@ describe('relinkEdits', () => {
     );
   });
 
+  it('fixes links in footnotes, which markdown-it reads as definitions', () => {
+    const text =
+      'Text.[^1] More.[^long]\n\n[^1]: [c](calm.md) and [o](other.md).\n[^long]: First.\n\n    Then [c](calm.md#after).\n\nAfter [c](calm.md).\n';
+    const moves = [{ from: 'draft/calm.md', to: 'notes/calm.md' }];
+    const { edits, unlocated } = relinkEdits(text, stay('draft/x.md'), moves);
+    expect(unlocated).toBe(0);
+    expect(applied(text, edits)).toBe(
+      'Text.[^1] More.[^long]\n\n[^1]: [c](../notes/calm.md) and [o](other.md).\n[^long]: First.\n\n    Then [c](../notes/calm.md#after).\n\nAfter [c](../notes/calm.md).\n',
+    );
+    // The footnote's own text, not its marker, says where it leads.
+    const moved = { from: 'draft/x.md', to: 'notes/x.md' };
+    expect(
+      applied(text, relinkEdits(text, moved, [moved]).edits).split('\n')[0],
+    ).toBe('Text.[^1] More.[^long]');
+  });
+
+  it('counts a footnote link it cannot tell from code', () => {
+    const text = 'A.[^1]\n\n[^1]: `[c](calm.md)` and [c](calm.md).\n';
+    const moves = [{ from: 'draft/calm.md', to: 'notes/calm.md' }];
+    expect(relinkEdits(text, stay('draft/x.md'), moves)).toEqual({
+      edits: [],
+      unlocated: 1,
+    });
+  });
+
+  it('reads backslash-escaped parentheses in a destination', () => {
+    const text = '[c](calm\\(1\\).md) and [d](draft\\(2\\).md#x)\n';
+    const moves = [
+      { from: 'draft/calm(1).md', to: 'notes/calm(1).md' },
+      { from: 'draft/draft(2).md', to: 'draft/draft(2).md' },
+    ];
+    expect(
+      applied(text, relinkEdits(text, stay('draft/x.md'), moves).edits),
+    ).toBe('[c](../notes/calm%281%29.md) and [d](draft\\(2\\).md#x)\n');
+  });
+
   it('counts the links it could not tell apart and needed a change', () => {
     const text =
       '[c](calm.md) and `[c](calm.md)`, [o](other.md) `[o](other.md)`\n';

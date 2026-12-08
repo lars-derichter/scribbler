@@ -127,17 +127,33 @@ export function linkEdits(
   const lines = body.split('\n');
   const edits: LinkEdit[] = [];
   const unlocated = new Set<string>();
+  // Without a footnote plugin markdown-it reads `[^1]: [c](calm.md)` as a
+  // reference definition with the destination `[c](calm.md)`, and `[^1]`
+  // in the text as a link to it. Pandoc reads a footnote: its links are
+  // found below, line by line.
+  const definitions = Object.entries(env.references ?? {});
+  const footnotes = new Set(
+    definitions
+      .filter(([label]) => label.startsWith('^'))
+      .map(([, reference]) => reference.href),
+  );
   const references = new Set(
-    Object.values(env.references ?? {})
-      .map((reference) => reference.href)
+    definitions
+      .filter(([label]) => !label.startsWith('^'))
+      .map(([, reference]) => reference.href)
       .filter(isRelativeDestination),
   );
 
   const covered = new Set<number>();
+  /** Lines of indented code: a footnote's further paragraphs to pandoc. */
+  const indented = new Set<number>();
   for (const token of tokens) {
     if (token.map) {
       for (let line = token.map[0]; line < token.map[1]; line++) {
         covered.add(line);
+        if (token.type === 'code_block') {
+          indented.add(line);
+        }
       }
     }
     if (token.type !== 'inline') {
@@ -147,7 +163,11 @@ export function linkEdits(
     const codes: string[] = [];
     for (const child of token.children ?? []) {
       const href = destinationOf(child);
-      if (href !== null && isRelativeDestination(href)) {
+      if (
+        href !== null &&
+        isRelativeDestination(href) &&
+        !footnotes.has(href)
+      ) {
         counts.set(href, (counts.get(href) ?? 0) + 1);
       }
       if (child.type === 'code_inline') {
@@ -164,19 +184,10 @@ export function linkEdits(
     }
     const found = new Map<string, LinkEdit[]>();
     for (let line = token.map[0]; line < token.map[1]; line++) {
-      const text = lines[line] ?? '';
-      const pattern =
-        /\]\([ \t]*(<[^<>\n]*>|[^\s()<>]*(?:\([^\s()]*\)[^\s()<>]*)*)/g;
-      for (const match of text.matchAll(pattern)) {
-        const raw = match[1] ?? '';
-        const dest = raw.startsWith('<') ? raw.slice(1, -1) : raw;
-        const href = md.normalizeLink(dest);
-        if (!counts.has(href)) {
-          continue;
+      for (const { href, edit } of destinationsIn(lines[line] ?? '', line)) {
+        if (counts.has(href)) {
+          found.set(href, [...(found.get(href) ?? []), edit]);
         }
-        const start = (match.index ?? 0) + match[0].length - raw.length;
-        const edit = { line, start, end: start + raw.length, text: raw };
-        found.set(href, [...(found.get(href) ?? []), edit]);
       }
     }
     for (const [href, count] of counts) {
@@ -210,7 +221,7 @@ export function linkEdits(
       return;
     }
     const raw = match[2] ?? '';
-    const href = md.normalizeLink(raw.startsWith('<') ? raw.slice(1, -1) : raw);
+    const href = hrefOf(raw);
     if (!references.has(href)) {
       return;
     }
@@ -228,6 +239,41 @@ export function linkEdits(
       unlocated.add(href);
     }
   }
+
+  // Footnotes: the definition line, unless markdown-it made it a paragraph
+  // (then the inline pass had it), and the indented paragraphs below it.
+  let inFootnote = false;
+  lines.forEach((text, line) => {
+    const definition = /^ {0,3}\[\^[^\]\s]+\]:/.exec(text);
+    let from: number | undefined;
+    if (definition) {
+      inFootnote = true;
+      from = covered.has(line) ? undefined : definition[0].length;
+    } else if (inFootnote && text.trim() !== '') {
+      inFootnote = indented.has(line);
+      from = inFootnote ? 0 : undefined;
+    }
+    if (from === undefined) {
+      return;
+    }
+    const rest = text.slice(from);
+    for (const { href, edit } of destinationsIn(rest, line)) {
+      if (!isRelativeDestination(href)) {
+        continue;
+      }
+      if (rest.includes('`')) {
+        // A code span may hold it: not told apart here.
+        unlocated.add(href);
+        continue;
+      }
+      edits.push({
+        ...edit,
+        start: edit.start + from,
+        end: edit.end + from,
+        text: rewrite(edit.text, rebase),
+      });
+    }
+  });
 
   return {
     edits: edits
@@ -309,14 +355,16 @@ function mentionsAny(text: string, moves: readonly PathMove[]): boolean {
   if (!/\]\(|\]:/.test(text)) {
     return false;
   }
-  // Hex digits in `%c3%a9` may be written in either case.
-  const lower = text.toLowerCase();
+  // Hex digits in `%c3%a9` may be written in either case, and `\(` for `(`.
+  const lower = [text, unescapePunctuation(text)].map((form) =>
+    form.toLowerCase(),
+  );
   return moves.some((move) => {
     const name = move.from.split('/').pop() ?? '';
     return (
       name !== '' &&
       [name, encodePath(name, true), encodePath(name, false)].some((form) =>
-        lower.includes(form.toLowerCase()),
+        lower.some((written) => written.includes(form.toLowerCase())),
       )
     );
   });
@@ -359,13 +407,51 @@ function encodePath(path: string, encoded: boolean): string {
   );
 }
 
-/** A raw destination (maybe in `<>`) with its path part rebased. */
+/**
+ * The inline link and image destinations written in `text` (`](dest`),
+ * with what markdown-it makes of each and an edit that keeps it.
+ */
+function destinationsIn(
+  text: string,
+  line: number,
+): { href: string; edit: LinkEdit }[] {
+  const pattern =
+    /\]\([ \t]*(<[^<>\n]*>|[^\s()<>]*(?:\([^\s()]*\)[^\s()<>]*)*)/g;
+  return [...text.matchAll(pattern)].map((match) => {
+    const raw = match[1] ?? '';
+    const start = (match.index ?? 0) + match[0].length - raw.length;
+    return {
+      href: hrefOf(raw),
+      edit: { line, start, end: start + raw.length, text: raw },
+    };
+  });
+}
+
+/** A destination as written (maybe in `<>`) as markdown-it reads it. */
+function hrefOf(raw: string): string {
+  const dest = raw.startsWith('<') ? raw.slice(1, -1) : raw;
+  return md.normalizeLink(unescapePunctuation(dest));
+}
+
+/** `calm\(1\).md` as `calm(1).md`: backslash escapes taken out. */
+function unescapePunctuation(text: string): string {
+  return text.replace(/\\([!-/:-@[-`{-~])/g, '$1');
+}
+
+/**
+ * A raw destination (maybe in `<>`) with its path part rebased; as written
+ * when `rebase` keeps the path. `rebase` gets the path without backslash
+ * escapes.
+ */
 function rewrite(raw: string, rebase: (path: string) => string): string {
   const bracketed = raw.startsWith('<');
   const dest = bracketed ? raw.slice(1, -1) : raw;
   const cut = dest.search(/[?#]/);
-  const path = cut < 0 ? dest : dest.slice(0, cut);
+  const path = unescapePunctuation(cut < 0 ? dest : dest.slice(0, cut));
   const suffix = cut < 0 ? '' : dest.slice(cut);
-  const rebased = rebase(path) + suffix;
-  return bracketed ? `<${rebased}>` : rebased;
+  const next = rebase(path);
+  if (next === path) {
+    return raw;
+  }
+  return bracketed ? `<${next}${suffix}>` : `${next}${suffix}`;
 }
