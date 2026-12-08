@@ -39,3 +39,6 @@ exports:
     select: [draft]
     output: build/book-docx.md
     pandoc: { args: [-o, build/book.docx] }
+  - name: Plain
+    select: [plain]
+    output: build/plain.md

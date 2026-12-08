@@ -137,6 +137,7 @@ describe('compile in heading mode', () => {
       scribbles: 0,
       words: 0,
       skipped: [{ id: 'ch3', reason: 'excluded' }],
+      critic: { changes: 0, comments: 0, broken: 0 },
     });
   });
 
@@ -624,6 +625,73 @@ describe('exportSummary', () => {
     expect(exportSummary({ scribbles: 0, words: 0 }, 'a.md', 'en')).toBe(
       'Exported 0 scribbles (0 words) to a.md',
     );
+  });
+});
+
+describe('CriticMarkup in an export', () => {
+  const chapter =
+    '## Chapter {~~Two~>Deux~~}\n\nThe night was {++very ++}dark and {--quite --}cold.{>>check<<} She saw {==the light==}{>>@Ed: Which?<<}.\n';
+  const scene = '# Scene Three\n\nThe end.\n';
+  const one = (text: string, options?: CompileOptions) => {
+    const { manifest } = project('novel');
+    const files = new Map<string, CompileFile>([
+      ['ch2', { text, exists: true }],
+      ['s3', { text: scene, exists: true }],
+    ]);
+    return compile({
+      manifest: { ...manifest, metadata: {} },
+      files,
+      selection: ['ch2'],
+      options,
+    });
+  };
+
+  it('keeps the marks as written by default, and counts them', () => {
+    const result = one(chapter);
+    expect(result.markdown).toBe(
+      '# Chapter {~~Two~>Deux~~}\n\nThe night was {++very ++}dark and {--quite --}cold.{>>check<<} She saw {==the light==}{>>@Ed: Which?<<}.\n\n## Scene Three\n\nThe end.\n',
+    );
+    expect(result.stats.critic).toEqual({ changes: 3, comments: 2, broken: 0 });
+    expect(one(chapter, { critic: 'keep' }).markdown).toBe(result.markdown);
+  });
+
+  it('accepts every change and drops comments, keeping highlighted text', () => {
+    const result = one(chapter, { critic: 'accept' });
+    expect(result.markdown).toBe(
+      '# Chapter Deux\n\nThe night was very dark and cold. She saw the light.\n\n## Scene Three\n\nThe end.\n',
+    );
+    // Counted as written, whatever the export made of them.
+    expect(result.stats.critic).toEqual({ changes: 3, comments: 2, broken: 0 });
+  });
+
+  it('rejects every change and drops comments', () => {
+    expect(one(chapter, { critic: 'reject' }).markdown).toBe(
+      '# Chapter Two\n\nThe night was dark and quite cold. She saw the light.\n\n## Scene Three\n\nThe end.\n',
+    );
+  });
+
+  it('reads links from the text the marks leave', () => {
+    const text = '## Chapter Two\n\nOn to {++[[Scene Three]]++}.\n';
+    const accepted = one(text, { critic: 'accept' });
+    expect(accepted.markdown).toContain('On to [Scene Three](#scene-three).');
+    expect(accepted.markdown).toContain('## Scene Three {#scene-three}');
+    const rejected = one(text, { critic: 'reject' });
+    expect(rejected.markdown).toContain('On to.');
+    expect(rejected.markdown).not.toContain('{#scene-three}');
+  });
+
+  it('warns about marks that are not marks, and exports them as written', () => {
+    const result = one(
+      '## Chapter Two\n\nAn {++open mark.\n\nA {++fine++} one.\n',
+      {
+        critic: 'accept',
+      },
+    );
+    expect(result.markdown).toContain('An {++open mark.\n\nA fine one.');
+    expect(result.stats.critic).toEqual({ changes: 1, comments: 0, broken: 1 });
+    expect(result.warnings).toEqual([
+      '1 CriticMarkup mark is not closed or holds another mark, so it was exported as written',
+    ]);
   });
 });
 

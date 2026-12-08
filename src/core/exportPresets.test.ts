@@ -8,6 +8,7 @@ import {
   presetFor,
   presetNameProblem,
   presetOptions,
+  setPresetCritic,
 } from './exportPresets';
 import {
   type Manifest,
@@ -49,6 +50,7 @@ describe('presetOptions', () => {
         headings: { baseLevel: 2, emit: { 3: false }, sectionTitles: true },
         yamlHeader: false,
         links: 'text',
+        critic: 'accept',
         metadata: { lang: 'en' },
         pandoc: { args: [] },
       }),
@@ -58,6 +60,7 @@ describe('presetOptions', () => {
       sectionTitles: true,
       yamlHeader: false,
       links: 'text',
+      critic: 'accept',
       metadata: { lang: 'en' },
     });
     expect(presetOptions({ name: 'a', select: [], output: 'o.md' })).toEqual(
@@ -77,6 +80,7 @@ describe('presetFor', () => {
       sectionTitles: false,
       yamlHeader: true,
       links: 'text' as const,
+      critic: 'reject' as const,
       metadata: { toc: true },
     };
     const preset = presetFor({
@@ -139,6 +143,35 @@ describe('addPreset', () => {
     expect(twice).toEqual({
       ok: false,
       error: "A preset called 'A' already exists. Pick another name.",
+    });
+  });
+});
+
+describe('setPresetCritic', () => {
+  it('sets critic on the named preset, which the serializer writes back', () => {
+    const { manifest, document } = parsed();
+    const added = addPreset(manifest, {
+      name: 'Book',
+      select: ['draft'],
+      output: 'build/book.md',
+    });
+    const set = added.ok && setPresetCritic(added.manifest, 'Book', 'reject');
+    expect(set && set.ok).toBe(true);
+    const text = updateManifestDocument(
+      document,
+      (set as { manifest: Manifest }).manifest,
+    );
+    expect(text).toContain(
+      '  - { name: Book, select: [draft], output: build/book.md, critic: reject }\n',
+    );
+  });
+
+  it('refuses a preset that is gone', () => {
+    const { manifest } = parsed();
+    expect(setPresetCritic(manifest, 'Book', 'keep')).toEqual({
+      ok: false,
+      error:
+        "There is no export preset 'Book' in scribbler.yaml anymore, so Scribbler saved nothing.",
     });
   });
 });

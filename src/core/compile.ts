@@ -3,8 +3,20 @@
  * with heading levels that follow the outline. See docs/export-and-pandoc.md.
  */
 import { stringify } from 'yaml';
+import {
+  applyMarks,
+  countMarks,
+  exportResult,
+  findMarks,
+  mayHoldMarks,
+} from './critic';
 import { readScribbleMeta, splitFrontMatter } from './frontmatter';
-import type { CascadingMeta, Manifest, ScribbleNode } from './manifest/types';
+import type {
+  CascadingMeta,
+  CriticExport,
+  Manifest,
+  ScribbleNode,
+} from './manifest/types';
 import {
   blankBeforeHeadings,
   deriveTitle,
@@ -61,6 +73,12 @@ export interface CompileOptions {
    * text.
    */
   links?: 'crossref' | 'text';
+  /**
+   * What CriticMarkup becomes: `accept` or `reject` every change (and
+   * drop comments, keeping highlighted text), or `keep` it as written,
+   * the default.
+   */
+  critic?: CriticExport;
 }
 
 /**
@@ -78,6 +96,12 @@ export interface CompileResult {
     words: number;
     /** Scribbles in the selection that were left out, in outline order. */
     skipped: { id: string; reason: SkipReason }[];
+    /**
+     * The CriticMarkup in the exported scribbles as written, whatever the
+     * export made of it: changes, comments (highlights included), and
+     * marks that are not marks (not closed, nested), written as text.
+     */
+    critic: { changes: number; comments: number; broken: number };
   };
   warnings: string[];
 }
@@ -137,7 +161,12 @@ export function compile(input: CompileInput): CompileResult {
   const baseLevel = options.baseLevel ?? 1;
   const result: CompileResult = {
     markdown: '',
-    stats: { scribbles: 0, words: 0, skipped: [] },
+    stats: {
+      scribbles: 0,
+      words: 0,
+      skipped: [],
+      critic: { changes: 0, comments: 0, broken: 0 },
+    },
     warnings: [],
   };
 
@@ -216,6 +245,7 @@ export function compile(input: CompileInput): CompileResult {
     }
   }
 
+  criticPass(items, options.critic ?? 'keep', result);
   const links = planLinks(input, items, parts);
   const blocks: string[] = [];
   /** A section title, written once its section exports something. */
@@ -272,6 +302,51 @@ export function compile(input: CompileInput): CompileResult {
   }
   result.markdown = blocks.length > 0 ? `${blocks.join('\n\n')}\n` : '';
   return result;
+}
+
+/**
+ * Counts the CriticMarkup of the exported scribbles in `result.stats`,
+ * warns about marks that are not marks, and gives each item the body
+ * `mode` makes of it, before links or headings are read from it.
+ */
+function criticPass(
+  items: Item[],
+  mode: CriticExport,
+  result: CompileResult,
+): void {
+  const { critic } = result.stats;
+  items.forEach((item, index) => {
+    if (item.kind !== 'node') {
+      return;
+    }
+    const { body } = item.part;
+    if (!mayHoldMarks(body)) {
+      return;
+    }
+    const scan = findMarks(body, { frontMatter: false });
+    const counts = countMarks(scan.marks);
+    critic.changes += counts.changes;
+    critic.comments += counts.comments;
+    critic.broken += scan.broken.length;
+    if (mode !== 'keep' && scan.marks.length > 0) {
+      items[index] = {
+        ...item,
+        part: {
+          ...item.part,
+          body: applyMarks(body, scan.marks, (mark) =>
+            exportResult(mark, mode),
+          ),
+        },
+      };
+    }
+  });
+  if (critic.broken > 0) {
+    result.warnings.push(
+      critic.broken === 1
+        ? '1 CriticMarkup mark is not closed or holds another mark, so it was exported as written'
+        : `${critic.broken} CriticMarkup marks are not closed or hold another mark, so they were exported as written`,
+    );
+  }
 }
 
 /** What goes into an export, in order, before its text is written. */
@@ -715,7 +790,7 @@ interface EmptyCauses {
 function emptyCauses(
   sections: Manifest['sections'],
   selection: readonly string[],
-  stats: CompileResult['stats'],
+  stats: Pick<CompileResult['stats'], 'scribbles' | 'skipped'>,
 ): EmptyCauses {
   const roots = selectionRoots(sections, selection);
   const count = (reason: SkipReason) =>
@@ -732,7 +807,7 @@ function emptyCauses(
 export function emptyExport(
   sections: Manifest['sections'],
   selection: readonly string[],
-  stats: CompileResult['stats'],
+  stats: Pick<CompileResult['stats'], 'scribbles' | 'skipped'>,
 ): EmptyExport | undefined {
   if (stats.scribbles > 0) {
     return undefined;
@@ -765,7 +840,7 @@ export function emptyExport(
 export function emptyExportReason(
   sections: Manifest['sections'],
   selection: readonly string[],
-  stats: CompileResult['stats'],
+  stats: Pick<CompileResult['stats'], 'scribbles' | 'skipped'>,
 ): string | undefined {
   const why = emptyExport(sections, selection, stats);
   switch (why) {

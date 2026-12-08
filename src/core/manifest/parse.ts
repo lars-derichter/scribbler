@@ -3,6 +3,7 @@ import { isPlainObject } from '../util';
 import { convertYaml, parseYaml } from '../yamlText';
 import {
   type CascadingMeta,
+  CRITIC_EXPORTS,
   DEFAULT_GIT_SETTINGS,
   DEFAULT_LABEL_COLOR,
   DEFAULT_STATUS_ICON,
@@ -776,6 +777,17 @@ class Reader {
             this.fail(
               [...path, 'links'],
               `Export preset '${name}' has an invalid links value; expected crossref or text`,
+            );
+          }
+        }
+        if (item.critic !== undefined && item.critic !== null) {
+          const critic = CRITIC_EXPORTS.find((mode) => mode === item.critic);
+          if (critic) {
+            preset.critic = critic;
+          } else {
+            this.fail(
+              [...path, 'critic'],
+              `Export preset '${name}' has an invalid critic value; expected ${CRITIC_EXPORTS.join(', ')}`,
             );
           }
         }

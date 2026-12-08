@@ -9,7 +9,7 @@ import {
   exportSummary,
 } from '../../core/compile';
 import { decodeUtf8 } from '../../core/encoding';
-import type { Manifest } from '../../core/manifest';
+import type { CriticExport, Manifest } from '../../core/manifest';
 import {
   normalizeOutput,
   outputProblem,
@@ -23,6 +23,7 @@ import {
   PANDOC_FORMATS,
   presetFor,
   presetNameProblem,
+  setPresetCritic,
 } from '../../core/exportPresets';
 import {
   commandLine,
@@ -148,6 +149,15 @@ async function checkAndPublish(
   await checkReallyInside(project, manifest, request);
   await checkPandocOutputs(project, request);
   await checkNotAFolder(request);
+  if (request.options.critic === undefined) {
+    const critic = await askCritic(services, project, request, snapshot);
+    if (critic === 'cancel') {
+      return undefined;
+    }
+    if (critic !== undefined) {
+      request.options = { ...request.options, critic };
+    }
+  }
   const step = pandocStep(request, vscode.workspace.isTrusted);
 
   await (
@@ -175,16 +185,11 @@ function publish(
       cancellable: step.kind === 'run',
     },
     async (progress, token) => {
-      const result = compile({
+      const result = compileSnapshot(project, request, {
         manifest,
-        files,
-        selection: request.select,
-        options: request.options,
         titles,
-        paths: {
-          project: project.folder.uri.path,
-          output: path.posix.dirname(request.output.path),
-        },
+        files,
+        warnings,
       });
       result.warnings.unshift(...warnings);
       const shownPath = request.relative ?? request.output.fsPath;
@@ -214,7 +219,13 @@ function publish(
         shownPath,
         vscode.env.language,
       );
-      const details = logOutcome(services, project, summary, result);
+      const details = logOutcome(
+        services,
+        project,
+        summary,
+        result,
+        request.options,
+      );
       const detailsAction = details
         ? [{ title: 'Show Details', run: () => services.log.show(true) }]
         : [];
@@ -310,6 +321,134 @@ interface Snapshot {
   files: Map<string, CompileFile>;
   warnings: string[];
 }
+
+function compileSnapshot(
+  project: Project,
+  request: ExportRequest,
+  { manifest, titles, files }: Snapshot,
+): CompileResult {
+  return compile({
+    manifest,
+    files,
+    selection: request.select,
+    options: request.options,
+    titles,
+    paths: {
+      project: project.folder.uri.path,
+      output: path.posix.dirname(request.output.path),
+    },
+  });
+}
+
+/** `3 suggested changes and 1 comment`. */
+function criticCounts({
+  changes,
+  comments,
+}: CompileResult['stats']['critic']): string {
+  return [
+    changes > 0
+      ? `${changes} suggested ${changes === 1 ? 'change' : 'changes'}`
+      : '',
+    comments > 0
+      ? `${comments} ${comments === 1 ? 'comment' : 'comments'}`
+      : '',
+  ]
+    .filter((part) => part !== '')
+    .join(' and ');
+}
+
+/** How the export question names each choice. */
+const CRITIC_CHOICES: Record<CriticExport, { label: string; detail: string }> =
+  {
+    accept: {
+      label: 'Accept all changes',
+      detail:
+        'Export the text as if every change was accepted, without comments',
+    },
+    reject: {
+      label: 'Reject all changes',
+      detail:
+        'Export the text as if every change was rejected, without comments',
+    },
+    keep: {
+      label: 'Keep the marks',
+      detail: 'Export the CriticMarkup as written',
+    },
+  };
+
+/**
+ * For an export that does not say what to make of CriticMarkup: when the
+ * exported text holds marks, asks, and for a preset offers to save the
+ * answer in it (`critic`). Undefined when there are no marks, so nothing
+ * was asked; `cancel` when the writer cancelled the export.
+ */
+async function askCritic(
+  services: Services,
+  project: Project,
+  request: ExportRequest,
+  snapshot: Snapshot,
+): Promise<CriticExport | 'cancel' | undefined> {
+  const { critic: found } = compileSnapshot(project, request, snapshot).stats;
+  if (found.changes + found.comments === 0) {
+    return undefined;
+  }
+  const title = `Export ${request.presetName === undefined ? request.label : `'${request.presetName}'`}`;
+  const choice = await services.prompter.pick(
+    (Object.keys(CRITIC_CHOICES) as CriticExport[]).map((id) => ({
+      id,
+      ...CRITIC_CHOICES[id],
+    })),
+    {
+      title,
+      placeHolder: `The text holds ${criticCounts(found)}. What should the export make of them?`,
+    },
+  );
+  if (!choice) {
+    return 'cancel';
+  }
+  const critic = choice.id as CriticExport;
+  const { presetName } = request;
+  if (presetName === undefined) {
+    return critic;
+  }
+  const save = await services.prompter.pick(
+    [
+      {
+        id: SAVE_IN_PRESET,
+        label: 'Save in the preset',
+        description: `critic: ${critic} in ${MANIFEST_FILE}`,
+        detail: 'Export this way from now on, without asking',
+      },
+      {
+        id: ONLY_THIS_TIME,
+        label: 'Only this time',
+        detail: 'Ask again at the next export',
+      },
+    ],
+    {
+      title,
+      placeHolder: `${CRITIC_CHOICES[critic].label}: save this choice in the preset '${presetName}'?`,
+    },
+  );
+  if (!save) {
+    return 'cancel';
+  }
+  if (save.id === SAVE_IN_PRESET) {
+    await project.run(() =>
+      applyEdit(services.manager, project, ({ manifest }) => {
+        const set = setPresetCritic(manifest, presetName, critic);
+        if (!set.ok) {
+          throw new UserError(set.error);
+        }
+        return { manifest: set.manifest };
+      }),
+    );
+  }
+  return critic;
+}
+
+const SAVE_IN_PRESET = 'save';
+const ONLY_THIS_TIME = 'once';
 
 /**
  * The end of each output's queue, by `outputKey`: settles when the export
@@ -681,9 +820,14 @@ function logOutcome(
   project: Project,
   summary: string,
   result: CompileResult,
+  options: CompileOptions,
 ): boolean {
   const { log } = services;
   log.info(summary);
+  const marks = criticCounts(result.stats.critic);
+  if (marks !== '') {
+    log.info(criticOutcome(result.stats.critic, options.critic ?? 'keep'));
+  }
   for (const warning of result.warnings) {
     log.warn(warning);
   }
@@ -694,6 +838,29 @@ function logOutcome(
     }
   }
   return result.warnings.length > 0 || result.stats.skipped.length > 0;
+}
+
+/**
+ * What the export made of the CriticMarkup it held: "Accepted 3 suggested
+ * changes and left out 1 comment".
+ */
+function criticOutcome(
+  found: CompileResult['stats']['critic'],
+  mode: CriticExport,
+): string {
+  const one = found.changes === 1;
+  const changes = `${found.changes} suggested ${one ? 'change' : 'changes'}`;
+  const comments = `${found.comments} ${found.comments === 1 ? 'comment' : 'comments'}`;
+  if (mode === 'keep') {
+    return `Kept ${criticCounts(found)} as CriticMarkup`;
+  }
+  const done = mode === 'accept' ? 'Accepted' : 'Rejected';
+  if (found.comments === 0) {
+    return `${done} ${changes}`;
+  }
+  return found.changes === 0
+    ? `Left out ${comments}`
+    : `${done} ${changes} and left out ${comments}`;
 }
 
 /**

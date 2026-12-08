@@ -69,6 +69,16 @@ export interface ExportHeadings {
   sectionTitles?: boolean;
 }
 
+/** What an export makes of CriticMarkup. */
+export type CriticExport = 'accept' | 'reject' | 'keep';
+
+/** The values of `critic`, in the order the export offers them. */
+export const CRITIC_EXPORTS: readonly CriticExport[] = [
+  'accept',
+  'reject',
+  'keep',
+];
+
 export interface ExportPreset {
   name: string;
   /** Section or node ids, exported in outline order. */
@@ -86,6 +96,12 @@ export interface ExportPreset {
    * the title heading of their scribble, `text` keeps only their text.
    */
   links?: 'crossref' | 'text';
+  /**
+   * What CriticMarkup becomes: `accept` or `reject` all changes (comments
+   * dropped, highlighted text kept), or `keep` the marks as written.
+   * Unset: the export asks when the text holds marks.
+   */
+  critic?: CriticExport;
   /** Merged over the manifest's `metadata`, key by key, for this export. */
   metadata?: Record<string, unknown>;
   /** Runs pandoc on the output with these arguments after the export. */

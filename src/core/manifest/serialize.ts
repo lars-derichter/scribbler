@@ -79,6 +79,7 @@ export function manifestToValue(manifest: Manifest): Record<string, unknown> {
       headings: preset.headings,
       yamlHeader: preset.yamlHeader,
       links: preset.links,
+      critic: preset.critic,
       metadata: preset.metadata,
       pandoc: preset.pandoc,
     })),

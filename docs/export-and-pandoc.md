@@ -102,6 +102,18 @@ with **Edit Export Presets** for a preset and **Show Details** for the warnings.
   (`[see [[The Storm]]](notes.md)`) becomes plain text as well, since a link
   cannot hold another. Wikilinks in code stay as written. With `links: text` in
   a preset, every wikilink becomes plain text and no heading gets an id.
+- [CriticMarkup](review.md) (suggested changes and comments) becomes what the
+  preset's `critic` says: `accept` exports the text as if you had accepted every
+  change, `reject` as if you had rejected every change, and both leave out the
+  comments and keep highlighted text; `keep` exports the marks as written. When
+  a preset does not say and the exported text holds marks, the export asks, then
+  offers to save your answer in the preset (**Save in the preset**) or to ask
+  again next time (**Only this time**). Pressing Escape at either question
+  cancels the export. An export without a preset asks too, and keeps the answer
+  for **Run Last Export Again** and **Save as Preset…**. An export without marks
+  never asks. The details always say how many changes and comments the text held
+  and what became of them, and warn about marks that are not closed, which are
+  exported as written. Wikilinks in a mark the export keeps stay links.
 - Front matter and Scroll markers are removed. Other HTML comments stay (pandoc
   leaves them out of most formats).
 - Each scribble is separated from the next by one blank line, and every heading
@@ -210,6 +222,7 @@ exports:
       sectionTitles: false # a heading for each selected section
     yamlHeader: true # true: always, false: never, unset: when there is metadata
     links: crossref # wikilinks: crossref (the default) or text
+    critic: accept # CriticMarkup: accept, reject or keep; unset: ask
     metadata: # merged over the project's metadata, for this preset
       subtitle: Second draft
 ```

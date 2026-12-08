@@ -44,7 +44,9 @@ and this project adheres to
   Comments** on a selection, a scribble, the Scroll, or several scribbles
   selected in the Scribbler view, with Undo. The **Review** view lists the open
   changes and comments per scribble: click one to go to it, or accept, reject or
-  resolve it there. Word counts leave out deleted text and comments. See
+  resolve it there. An export accepts or rejects every change, or keeps the
+  marks, as the preset's `critic` says, and asks when it does not. Word counts
+  leave out deleted text and comments. See
   [Revising and commenting](docs/review.md).
 
 - **Show Older Save Points** at the end of the Save Points view when the history

@@ -281,6 +281,32 @@ ${MINIMAL}`);
     );
   });
 
+  it('reads what a preset makes of CriticMarkup', () => {
+    for (const critic of ['accept', 'reject', 'keep'] as const) {
+      const manifest = ok(
+        parseManifest(`exports:
+  - name: Book
+    select: [draft]
+    output: build/book.md
+    critic: ${critic}
+${MINIMAL}`),
+      );
+      expect(manifest.exports[0]?.critic).toBe(critic);
+    }
+  });
+
+  it('refuses a critic value it does not know', () => {
+    const result = errors(`exports:
+  - name: Book
+    select: [draft]
+    output: build/book.md
+    critic: yes
+${MINIMAL}`);
+    expect(result.map((error) => error.message)).toContain(
+      "Export preset 'Book' has an invalid critic value; expected accept, reject, keep",
+    );
+  });
+
   describe('errors', () => {
     it('reports YAML syntax errors with a line', () => {
       const result = errors('title: a\ntitle: b\nsections: []\n');

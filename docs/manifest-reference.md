@@ -70,7 +70,7 @@ until you fix it.
 | `labels`    | The labels you can pick, each with an `id`, a `label` and a `color` (a theme colour such as `charts.red`).                                                           |
 | `targets`   | `project`: words for the whole project (all sections except the Trash); `session`: words to add per day.                                                             |
 | `sections`  | The outline: the sections and the scribbles in them, in order and nested.                                                                                            |
-| `exports`   | Export presets, wikilinks as links or as plain text included. See [Export](export-and-pandoc.md#presets).                                                            |
+| `exports`   | Export presets, wikilinks as links or as plain text and what becomes of CriticMarkup included. See [Export](export-and-pandoc.md#presets).                           |
 | `git`       | Save point options. See [Save points](git-save-points.md#autosave).                                                                                                  |
 
 [Metadata](metadata.md) explains statuses, labels, include in export, inherited

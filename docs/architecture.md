@@ -70,7 +70,10 @@ every title and body heading to the level its depth in the outline asks for. It
 first lists what goes in (`Item`s), so `planLinks` knows which scribbles the
 export holds before any text is written: wikilinks become links to their
 target's title heading, which gets a unique `{#id}` (`links: crossref`), or
-plain text, counted per reason in the warnings. The extension passes the
+plain text, counted per reason in the warnings. Before that, `criticPass` counts
+the CriticMarkup of each exported body (`stats.critic`) and, for
+`critic: accept` or `reject`, replaces the body with the text the marks leave,
+so links and headings are read from what is exported. The extension passes the
 project's titles (`CompileInput.titles`) so links resolve as in the editor. A
 pandoc YAML metadata block from the manifest's `metadata` opens the document. It
 returns the markdown, what it counted and skipped, and warnings.

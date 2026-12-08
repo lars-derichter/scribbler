@@ -3,7 +3,7 @@
  * words, and adding a preset to the manifest (Save as Preset).
  */
 import type { CompileOptions } from './compile';
-import type { ExportPreset, Manifest } from './manifest/types';
+import type { CriticExport, ExportPreset, Manifest } from './manifest/types';
 import { findNode } from './tree';
 
 /** The compile options a preset asks for. */
@@ -24,6 +24,9 @@ export function presetOptions(preset: ExportPreset): CompileOptions {
   }
   if (preset.links !== undefined) {
     options.links = preset.links;
+  }
+  if (preset.critic !== undefined) {
+    options.critic = preset.critic;
   }
   if (preset.metadata !== undefined) {
     options.metadata = preset.metadata;
@@ -63,10 +66,39 @@ export function presetFor(input: {
   if (options.links !== undefined) {
     preset.links = options.links;
   }
+  if (options.critic !== undefined) {
+    preset.critic = options.critic;
+  }
   if (options.metadata !== undefined) {
     preset.metadata = { ...options.metadata };
   }
   return preset;
+}
+
+/**
+ * The manifest with the preset `name` set to make `critic` of
+ * CriticMarkup, as an export saves the writer's answer.
+ */
+export function setPresetCritic(
+  manifest: Manifest,
+  name: string,
+  critic: CriticExport,
+): { ok: true; manifest: Manifest } | { ok: false; error: string } {
+  if (!manifest.exports.some((preset) => preset.name === name)) {
+    return {
+      ok: false,
+      error: `There is no export preset '${name}' in scribbler.yaml anymore, so Scribbler saved nothing.`,
+    };
+  }
+  return {
+    ok: true,
+    manifest: {
+      ...manifest,
+      exports: manifest.exports.map((preset) =>
+        preset.name === name ? { ...preset, critic } : preset,
+      ),
+    },
+  };
 }
 
 /** Why `name` cannot name a new preset, or undefined when it can. */

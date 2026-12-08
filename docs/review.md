@@ -120,6 +120,12 @@ Right-click a scribble in the view for **Accept All Changes**, **Reject All
 Changes** or **Resolve All Comments** in it. These work on its file as they do
 from the Scribbler view, with an **Undo** button in the message.
 
+## Export
+
+An export can accept or reject every change, leaving out the comments, or keep
+the marks as written. Each export preset says which with `critic`; when it does
+not, the export asks. See [Export](export-and-pandoc.md#what-goes-in).
+
 ## Colours
 
 Scribbler colours the marks in scribbles and in the Scroll. Inserted text and
