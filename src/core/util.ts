@@ -66,15 +66,16 @@ const UNSAFE_CHARS =
  * imported file) made safe to put in a notification, the output channel
  * or a markdown document. Control characters, line breaks and
  * bidirectional controls become U+FFFD, so the text can't start a line of
- * its own (and pass for a line of a plan) or reorder what follows it. `\`,
- * `[` and `]` are escaped, and so is a `(` right after a `]`: no `](` is
- * left, which a notification needs to show a link, `command:` links
- * included.
+ * its own (and pass for a line of a plan) or reorder what follows it. `[`
+ * and `]` are escaped, and so is a `(` right after a `]`: no `](` is left,
+ * which a notification needs to show a link, `command:` links included,
+ * and none forms in markdown either. A `\` stays as it is: a notification
+ * shows an escape as typed, so a Windows path would show each `\` twice.
  */
 export function displaySafe(text: string): string {
   return text
     .replace(UNSAFE_CHARS, '\uFFFD')
-    .replace(/[\\[\]]/g, '\\$&')
+    .replace(/[[\]]/g, '\\$&')
     .replace(/\\\]\(/g, '\\]\\(');
 }
 

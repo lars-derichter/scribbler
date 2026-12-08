@@ -62,6 +62,9 @@ and this project adheres to
 - **On Windows**, a path that goes on below a file (`draft/scene.md/x.md`) is
   refused because it treats a file as a folder, as on macOS and Linux, instead
   of being checked as if the file were a folder.
+- **On Windows**, messages that name a file outside the project (an import, a
+  link Scribbler can't follow) show its path with single backslashes, not every
+  `\` twice. A name with a `\` in it shows it once on every system.
 - **Two exports to the same file** are published in the order you started them,
   also when the later one finishes its checks first.
 - **The Inspector's selects** apply a value picked from the list that Space,

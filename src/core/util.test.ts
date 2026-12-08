@@ -27,9 +27,14 @@ describe('displaySafe', () => {
     );
   });
 
+  it('leaves a Windows path as it is', () => {
+    const file = 'c:\\Users\\RUNNER~1\\Temp\\looping\\loop\\note.md';
+    expect(displaySafe(file)).toBe(file);
+  });
+
   it('escapes brackets so no link can form', () => {
     expect(displaySafe('[x]')).toBe('\\[x\\]');
-    expect(displaySafe('a\\b')).toBe('a\\\\b');
+    expect(displaySafe('[a\\b]')).toBe('\\[a\\b\\]');
     const crafted = displaySafe(
       '[Undo](command:workbench.action.reloadWindow)',
     );
@@ -42,6 +47,8 @@ describe('displaySafe', () => {
       '\\[a\\](command:x)',
       '[a\\](command:x)',
       'x](command:y)',
+      'x\\](command:y)',
+      '\\[a\\]\\(command:x)',
     ]) {
       expect(`[ok] ${displaySafe(name)}`).not.toMatch(link);
     }
