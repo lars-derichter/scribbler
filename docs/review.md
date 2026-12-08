@@ -62,6 +62,19 @@ Comments Scribbler writes carry no author. A comment that starts with `@Name:`
 names its author, `{>>@Ed: Cut this?<<}`, which is what the export to Word
 shows; type it that way to sign your comments.
 
+## Marks in a title
+
+A scribble's title is its heading as it stands before any suggestion: changes
+rejected, comments left out, highlighted text kept.
+`# {==Calm==}{>>Better title?<<}` is titled Calm, and so is
+`# {~~Calm~>Still Sea~~}`. A pending suggestion or a comment in the heading
+never renames the file and never rewrites links to the scribble. Accept the
+change and save, and the title is Still Sea: the file is renamed and links
+follow, as with any new title.
+
+An export reads the title the way its `critic` setting reads the text: accepted,
+rejected, or as it stands before any suggestion when it keeps the marks.
+
 ## Accept, reject and resolve
 
 Put the cursor in a mark and run **Accept Change** or **Reject Change** for a

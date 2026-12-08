@@ -53,6 +53,11 @@ changes: **Rename Scribble…** (F2), the title in the Inspector, a new heading
 Scroll, and a merge, whose merged scribbles' links then lead to the scribble
 they went into.
 
+A [suggested change or a comment](review.md#marks-in-a-title) in a title heading
+is not a new title: the title is the heading as it stands before any suggestion,
+so adding or editing a suggestion there rewrites no links. Accepting the change
+does.
+
 With `files.autoSave` set to `afterDelay`, the saves at a pause in typing do not
 count, so a half-typed title rewrites no links: they follow on the next save you
 make yourself, or when auto-save saves because the editor or the window loses

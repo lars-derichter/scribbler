@@ -7,6 +7,19 @@ import {
 } from './naming';
 
 describe('explicitTitle', () => {
+  it('leaves suggestions and comments in the title heading out', () => {
+    expect(
+      explicitTitle({
+        titleMode: 'heading',
+        body: '# The {~~Storm~>Gale~~}{>>Hmm<<}\n',
+        data: {},
+      }),
+    ).toBe('The Storm');
+    expect(
+      explicitTitle({ titleMode: 'heading', body: '# {++New++}\n', data: {} }),
+    ).toBeUndefined();
+  });
+
   it('reads the title heading in heading mode', () => {
     expect(
       explicitTitle({ titleMode: 'heading', body: '# The Storm\n', data: {} }),

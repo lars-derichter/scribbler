@@ -724,6 +724,36 @@ describe('CriticMarkup in an export', () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it('takes heading ids from the title as the critic mode leaves it', () => {
+    const { manifest } = project('novel');
+    const files = new Map<string, CompileFile>([
+      [
+        'ch2',
+        {
+          text: '## Chapter {~~Two~>Deux~~}{>>Hmm<<}\n\nText.\n',
+          exists: true,
+        },
+      ],
+      [
+        's3',
+        { text: '# Scene Three\n\nBack to [[Chapter Two]].\n', exists: true },
+      ],
+    ]);
+    const run = (critic: CompileOptions['critic']) =>
+      compile({
+        manifest: { ...manifest, metadata: {} },
+        files,
+        selection: ['ch2'],
+        options: { critic },
+      }).markdown;
+    expect(run('keep')).toContain(
+      '# Chapter {~~Two~>Deux~~}{>>Hmm<<} {#chapter-two}',
+    );
+    expect(run('reject')).toContain('# Chapter Two {#chapter-two}');
+    expect(run('accept')).toContain('# Chapter Deux {#chapter-deux}');
+    expect(run('accept')).toContain('Back to [Chapter Two](#chapter-deux).');
+  });
+
   it('warns about marks that are not marks, and exports them as written', () => {
     const result = one(
       '## Chapter Two\n\nAn {++open mark.\n\nA {++fine++} one.\n',

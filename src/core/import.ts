@@ -20,7 +20,7 @@ import {
 import { newId, type RandomSource } from './ids';
 import { normalizePath, relativeDestinations } from './links';
 import type { ScribbleNode, TitleMode } from './manifest/types';
-import { getTitleHeading, withTitleHeading } from './markdown';
+import { getTitleHeading, titleText, withTitleHeading } from './markdown';
 import { newScribbleText } from './project';
 import { FileNameSet, slugify, uniqueFileName } from './slug';
 import {
@@ -574,7 +574,8 @@ function scanText(
   const bom = text.startsWith(BOM) ? BOM : '';
   const content = text.slice(bom.length);
   const split = splitFrontMatter(content);
-  const headingTitle = getTitleHeading(split.body)?.text.trim() || undefined;
+  const heading = getTitleHeading(split.body);
+  const headingTitle = (heading && titleText(heading.text)) || undefined;
 
   // A `title` in the front matter, in either mode.
   const own = split.error

@@ -168,6 +168,9 @@ describe('headingTitle', () => {
 
   it('is undefined when the text opens with something else', () => {
     expect(headingTitle('Text.\n\n# Later\n')).toBeUndefined();
+    expect(headingTitle('## The {~~Storm~>Gale~~}\n\nText.\n')?.title).toBe(
+      'The Storm',
+    );
   });
 
   it('handles a setext heading', () => {

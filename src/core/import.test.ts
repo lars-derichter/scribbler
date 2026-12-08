@@ -273,6 +273,13 @@ describe('planImport', () => {
   });
 
   describe('titles in heading mode', () => {
+    it('names a file after its heading without suggestions or comments', () => {
+      const result = plan([
+        file('01-x.md', '# The {~~Storm~>Gale~~}{>>Hmm<<}\n\nRain.\n'),
+      ]);
+      expect(shape(result)).toBe('The Storm=the-storm.md');
+    });
+
     it('keeps a title heading and adds one from the name', () => {
       const result = plan([
         file('01-storm.md', '<!-- note -->\n\n## The Storm\n\nRain.\n'),

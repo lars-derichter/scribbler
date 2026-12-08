@@ -6,6 +6,7 @@
  * alone, unless a function takes `nested: true`. Lines are 0-based.
  */
 import MarkdownIt, { type Token } from 'markdown-it';
+import { applyMarks, exportResult, findMarks, mayHoldMarks } from './critic';
 import { bodyOf, readScribbleMeta, replaceBody } from './frontmatter';
 import type { TitleMode } from './manifest/types';
 import { detectEol } from './util';
@@ -306,6 +307,24 @@ export function blankBeforeHeadings(body: string): string {
 }
 
 /**
+ * The title a heading's text gives: the text as it stands before any
+ * suggestion, CriticMarkup changes rejected and comments dropped (the
+ * highlighted text kept). A pending suggestion or a comment never changes
+ * a scribble's title; accepting a change in the heading does.
+ */
+export function titleText(headingText: string): string {
+  if (!mayHoldMarks(headingText)) {
+    return headingText;
+  }
+  // Read as a heading, so the text is never taken for a list or a quote.
+  const source = `# ${headingText}`;
+  const { marks } = findMarks(source, { frontMatter: false });
+  return applyMarks(source, marks, (mark) => exportResult(mark, 'reject'))
+    .slice(2)
+    .trim();
+}
+
+/**
  * The scribble's title per title mode, falling back to the file name: no
  * extension, dashes and underscores as spaces, first letter capitalized.
  */
@@ -315,9 +334,12 @@ export function deriveTitle(input: {
   data: Record<string, unknown>;
   fileName: string;
 }): string {
-  const title =
-    input.titleMode === 'heading'
-      ? getTitleHeading(input.body)?.text
+  const heading =
+    input.titleMode === 'heading' ? getTitleHeading(input.body) : undefined;
+  const title = heading
+    ? titleText(heading.text)
+    : input.titleMode === 'heading'
+      ? undefined
       : readScribbleMeta(input.data).title;
   return title?.trim() || titleFromFileName(input.fileName);
 }

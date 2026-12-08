@@ -47,7 +47,8 @@ and this project adheres to
   resolve it there. An export accepts or rejects every change, or keeps the
   marks, as the preset's `critic` says, and asks when it does not; a preset that
   makes a Word document can turn them into Word tracked changes and comments
-  (`critic: word`, with your name from `scribbler.review.author`). Word counts
+  (`critic: word`, with your name from `scribbler.review.author`). A suggestion
+  or comment in a title heading never changes the scribble's title. Word counts
   leave out deleted text and comments. See
   [Revising and commenting](docs/review.md).
 

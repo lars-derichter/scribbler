@@ -14,6 +14,7 @@ import {
   setTitle,
   shiftHeadings,
   titleFromFileName,
+  titleText,
   withTitleHeading,
 } from './markdown';
 
@@ -299,7 +300,39 @@ describe('setHeadingLevel', () => {
   });
 });
 
+describe('titleText', () => {
+  it('reads a heading as it stands before any suggestion', () => {
+    expect(titleText('{==Calm==}{>>Better title?<<}')).toBe('Calm');
+    expect(titleText('The {~~Storm~>Gale~~}')).toBe('The Storm');
+    expect(titleText('{++New ++}Title')).toBe('Title');
+    expect(titleText('Old{-- part--}')).toBe('Old part');
+    expect(titleText('Calm {>>a note<<}')).toBe('Calm');
+    // Nothing that looks like a list or a quote is read as one.
+    expect(titleText('1. Intro {++now++}')).toBe('1. Intro');
+    expect(titleText('Plain [[Link]]')).toBe('Plain [[Link]]');
+  });
+});
+
 describe('deriveTitle', () => {
+  it('leaves suggestions and comments in the title heading out', () => {
+    expect(
+      deriveTitle({
+        titleMode: 'heading',
+        body: '# {==Calm==}{>>Better title?<<}\n\nText.\n',
+        data: {},
+        fileName: 'calm.md',
+      }),
+    ).toBe('Calm');
+    expect(
+      deriveTitle({
+        titleMode: 'heading',
+        body: '# {++Calm++}\n',
+        data: {},
+        fileName: 'calm-sea.md',
+      }),
+    ).toBe('Calm sea');
+  });
+
   it('uses the title heading in heading mode', () => {
     expect(
       deriveTitle({

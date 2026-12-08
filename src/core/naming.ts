@@ -4,7 +4,7 @@
  */
 import { readScribbleMeta } from './frontmatter';
 import type { TitleMode } from './manifest/types';
-import { getTitleHeading } from './markdown';
+import { getTitleHeading, titleText } from './markdown';
 import { slugify, uniqueFileName } from './slug';
 import { markdownExtension } from './util';
 
@@ -17,9 +17,12 @@ export function explicitTitle(input: {
   body: string;
   data: Record<string, unknown>;
 }): string | undefined {
-  const title =
-    input.titleMode === 'heading'
-      ? getTitleHeading(input.body)?.text
+  const heading =
+    input.titleMode === 'heading' ? getTitleHeading(input.body) : undefined;
+  const title = heading
+    ? titleText(heading.text)
+    : input.titleMode === 'heading'
+      ? undefined
       : readScribbleMeta(input.data).title;
   const trimmed = title?.trim();
   return trimmed ? trimmed : undefined;

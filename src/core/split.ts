@@ -13,6 +13,7 @@ import type { CascadingMeta, TitleMode } from './manifest/types';
 import {
   getHeadings,
   getTitleHeading,
+  titleText,
   removeTitleHeading,
   setTitle,
   shiftHeadings,
@@ -119,7 +120,7 @@ export function headingTitle(
     return undefined;
   }
   return {
-    title: heading.text,
+    title: titleText(heading.text),
     level: heading.level,
     body: shiftHeadings(moved, 1 - heading.level),
   };
