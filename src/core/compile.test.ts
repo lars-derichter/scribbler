@@ -625,3 +625,90 @@ describe('exportSummary', () => {
     );
   });
 });
+
+describe('wikilinks in an export', () => {
+  it('links to the title headings of the scribbles they lead to', () => {
+    const result = run('links', ['draft']);
+    expectGolden('links-crossref', result.markdown);
+    expect(result.warnings).toEqual([
+      '1 wikilink leads to no scribble, so it became plain text',
+      '1 wikilink names a title that several scribbles share, so it became plain text',
+      '1 wikilink leads to a scribble in the Trash, so it became plain text',
+      '2 wikilinks lead to scribbles outside this export, so they became plain text',
+    ]);
+  });
+
+  it('keeps only the text in text mode, with no warnings', () => {
+    const result = run('links', ['draft'], { links: 'text' });
+    expectGolden('links-text', result.markdown);
+    expect(result.markdown).not.toContain('{#');
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('leaves links plain to scribbles exported without their title', () => {
+    const result = run('links', ['draft'], { emit: { 2: false } });
+    expect(result.markdown).toContain(
+      'It starts with The Storm, a \\[wild\\] night',
+    );
+    expect(result.markdown).toContain('# Chapter One {#chapter-one}');
+    expect(result.warnings).toContain(
+      '5 wikilinks lead to scribbles exported without their title heading, so they became plain text',
+    );
+  });
+
+  it('resolves titles as the project does when it gives them', () => {
+    const { manifest, files } = project('links');
+    const result = compile({
+      manifest,
+      files,
+      selection: ['draft'],
+      // The Storm is called otherwise now: the link leads nowhere.
+      titles: [
+        { id: 'ch1', title: 'Chapter One', trash: false },
+        { id: 'storm', title: 'The Gale', trash: false },
+      ],
+    });
+    expect(result.markdown).toContain('It starts with The Storm, a \\[wild\\]');
+    expect(result.markdown).toContain('Back to [the start](#chapter-one).');
+  });
+
+  it('keeps an id the title heading has, and adds one in frontmatter mode', () => {
+    const files = new Map<string, CompileFile>([
+      ['a', { text: '# Given {#mine} #\n\nSee [[B]].\n', exists: true }],
+      ['b', { text: '# B\n\nBack to [[Given {#mine}]].\n', exists: true }],
+    ]);
+    const sections: Manifest['sections'] = [
+      {
+        id: 'd',
+        title: 'Draft',
+        folder: 'draft',
+        children: [
+          { id: 'a', file: 'a.md' },
+          { id: 'b', file: 'b.md' },
+        ],
+      },
+    ];
+    const { manifest } = project('links');
+    const heading = compile({
+      manifest: { ...manifest, sections },
+      files,
+      selection: ['d'],
+    });
+    expect(heading.markdown).toContain('# Given {#mine} #\n');
+    expect(heading.markdown).toContain('Back to [Given {#mine}](#mine).');
+    expect(heading.markdown).toContain('# B {#b}\n');
+
+    const front = new Map<string, CompileFile>([
+      ['a', { text: '---\ntitle: 1 Up\n---\nSee [[B]].\n', exists: true }],
+      ['b', { text: '---\ntitle: B\n---\nBack to [[1 up]].\n', exists: true }],
+    ]);
+    const frontmatter = compile({
+      manifest: { ...manifest, titleMode: 'frontmatter', sections },
+      files: front,
+      selection: ['d'],
+    });
+    expect(frontmatter.markdown).toBe(
+      '# 1 Up {#scribble-1-up}\n\nSee [B](#b).\n\n# B {#b}\n\nBack to [1 up](#scribble-1-up).\n',
+    );
+  });
+});

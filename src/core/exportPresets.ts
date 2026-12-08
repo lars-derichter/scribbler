@@ -22,6 +22,9 @@ export function presetOptions(preset: ExportPreset): CompileOptions {
   if (preset.yamlHeader !== undefined) {
     options.yamlHeader = preset.yamlHeader;
   }
+  if (preset.links !== undefined) {
+    options.links = preset.links;
+  }
   if (preset.metadata !== undefined) {
     options.metadata = preset.metadata;
   }
@@ -56,6 +59,9 @@ export function presetFor(input: {
   }
   if (options.yamlHeader !== undefined) {
     preset.yamlHeader = options.yamlHeader;
+  }
+  if (options.links !== undefined) {
+    preset.links = options.links;
   }
   if (options.metadata !== undefined) {
     preset.metadata = { ...options.metadata };

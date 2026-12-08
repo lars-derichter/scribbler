@@ -504,3 +504,22 @@ export function read(file: string): string {
 export async function closeAllEditors(): Promise<void> {
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
 }
+
+/** A pandoc that runs, from the PATH or a usual install folder. */
+export function findPandoc(): string | undefined {
+  for (const candidate of [
+    'pandoc',
+    '/opt/local/bin/pandoc',
+    '/opt/homebrew/bin/pandoc',
+    '/usr/local/bin/pandoc',
+    '/usr/bin/pandoc',
+  ]) {
+    try {
+      execFileSync(candidate, ['--version'], { stdio: 'ignore' });
+      return candidate;
+    } catch {
+      // Not this one.
+    }
+  }
+  return undefined;
+}

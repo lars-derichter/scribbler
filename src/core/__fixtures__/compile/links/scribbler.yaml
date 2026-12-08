@@ -1,0 +1,28 @@
+version: 1
+title: Links
+titleMode: heading
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: ch1
+        file: chapter-one.md
+        children:
+          - { id: storm, file: the-storm.md }
+          - { id: scene1, file: scene.md }
+          - { id: scene2, file: scene-again.md }
+      - { id: twin1, file: twin.md }
+      - { id: hidden, file: hidden.md }
+  - id: notes
+    title: Notes
+    folder: notes
+    children:
+      - { id: twin2, file: twin.md }
+      - { id: note, file: note.md }
+  - id: trash
+    title: Trash
+    folder: trash
+    kind: trash
+    children:
+      - { id: cut, file: cut.md }

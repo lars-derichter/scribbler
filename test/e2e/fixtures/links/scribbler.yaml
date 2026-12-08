@@ -28,3 +28,7 @@ sections:
       - id: cut
         file: cut.md
         trashedFrom: { section: draft, parent: null, index: 2 }
+exports:
+  - name: Book
+    select: [draft]
+    output: build/book.md

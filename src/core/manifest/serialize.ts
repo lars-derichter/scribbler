@@ -78,6 +78,7 @@ export function manifestToValue(manifest: Manifest): Record<string, unknown> {
       output: preset.output,
       headings: preset.headings,
       yamlHeader: preset.yamlHeader,
+      links: preset.links,
       metadata: preset.metadata,
       pandoc: preset.pandoc,
     })),

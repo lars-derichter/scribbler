@@ -1,5 +1,4 @@
 import * as assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -8,6 +7,7 @@ import {
   addFolder,
   closeAllEditors,
   copyFixture,
+  findPandoc,
   getApi,
   golden,
   read,
@@ -875,22 +875,3 @@ suite('Export', () => {
     });
   });
 });
-
-/** A pandoc that runs, from the PATH or a usual install folder. */
-function findPandoc(): string | undefined {
-  for (const candidate of [
-    'pandoc',
-    '/opt/local/bin/pandoc',
-    '/opt/homebrew/bin/pandoc',
-    '/usr/local/bin/pandoc',
-    '/usr/bin/pandoc',
-  ]) {
-    try {
-      execFileSync(candidate, ['--version'], { stdio: 'ignore' });
-      return candidate;
-    } catch {
-      // Not this one.
-    }
-  }
-  return undefined;
-}

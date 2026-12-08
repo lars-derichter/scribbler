@@ -252,6 +252,7 @@ sections:
     output: build/book.md
     headings: { baseLevel: 2, sectionTitles: true }
     yamlHeader: false
+    links: text
     metadata: { lang: nl-BE, toc: true }
 ${MINIMAL}`),
     );
@@ -262,9 +263,22 @@ ${MINIMAL}`),
         output: 'build/book.md',
         headings: { baseLevel: 2, sectionTitles: true },
         yamlHeader: false,
+        links: 'text',
         metadata: { lang: 'nl-BE', toc: true },
       },
     ]);
+  });
+
+  it('refuses a links value other than crossref or text', () => {
+    const result = errors(`exports:
+  - name: Book
+    select: [draft]
+    output: build/book.md
+    links: wiki
+${MINIMAL}`);
+    expect(result.map((error) => error.message)).toContain(
+      "Export preset 'Book' has an invalid links value; expected crossref or text",
+    );
   });
 
   describe('errors', () => {

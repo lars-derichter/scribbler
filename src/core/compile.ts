@@ -15,9 +15,18 @@ import {
   removeTitleHeading,
   setHeadingLevel,
   shiftHeadings,
+  titleFromFileName,
 } from './markdown';
 import { normalizePath, rebaseLinks, relativePath } from './links';
 import { MetaResolver } from './metadata';
+import { slugify } from './slug';
+import { walk } from './tree';
+import {
+  bodyWikilinks,
+  type LinkCandidate,
+  TitleIndex,
+  type Wikilink,
+} from './wikilinks';
 import { countWords } from './wordcount';
 import { formatNumber, formatWords } from './words';
 
@@ -45,6 +54,12 @@ export interface CompileOptions {
   yamlHeader?: boolean;
   /** Merged over the manifest's `metadata`, key by key. */
   metadata?: Readonly<Record<string, unknown>>;
+  /**
+   * What wikilinks become: `crossref` (the default) links them to the
+   * title heading of the scribble they lead to, `text` keeps only their
+   * text.
+   */
+  links?: 'crossref' | 'text';
 }
 
 /**
@@ -88,6 +103,12 @@ export interface CompileInput {
    * the output's folder.
    */
   paths?: { project: string; output: string };
+  /**
+   * The title of every scribble of the project, to resolve wikilinks as
+   * the editor does. Unset: the titles of the scribbles in `files`, and
+   * the file names of the others.
+   */
+  titles?: readonly LinkCandidate[];
 }
 
 /** Deepest markdown heading level. */
@@ -131,17 +152,10 @@ export function compile(input: CompileInput): CompileResult {
   }
   const resolver = new MetaResolver(manifest, meta);
 
-  const blocks: string[] = [];
-  /** A section title, written once its section exports something. */
-  let pendingTitle: string | undefined;
-  const push = (block: string): void => {
-    if (pendingTitle !== undefined) {
-      blocks.push(pendingTitle);
-      pendingTitle = undefined;
-    }
-    blocks.push(block);
-  };
-  const emitNode = (
+  // First what goes in, in order; then the text. Links need to know which
+  // scribbles the export holds before any of them is written.
+  const items: Item[] = [];
+  const visit = (
     node: ScribbleNode,
     folder: string,
     depth: number,
@@ -153,70 +167,103 @@ export function compile(input: CompileInput): CompileResult {
     }
     const part = parts.get(node.id);
     if (part) {
-      const paths = input.paths;
-      const rendered = render(part, node.file, {
-        rebase:
-          paths &&
-          ((path) =>
-            relativePath(
-              paths.output,
-              normalizePath(`${paths.project}/${folder}/${path}`),
-            )),
-        label: `${folder}/${node.file}`,
-        titleMode: manifest.titleMode,
-        level: baseLevel + depth - 1 + offset,
-        emitTitle: options.emit?.[depth] !== false,
-      });
-      if (rendered.text !== '') {
-        push(rendered.text);
-      }
-      if (part.problem) {
-        result.warnings.push(`${folder}/${node.file}: ${part.problem}`);
-      }
-      result.warnings.push(...rendered.warnings);
-      result.stats.scribbles++;
-      result.stats.words += countWords(part.text);
+      items.push({ kind: 'node', node, folder, depth, offset, part });
     } else {
       result.stats.skipped.push({ id: node.id, reason: 'missing' });
-      result.warnings.push(
-        `Skipped ${folder}/${node.file}: the file is missing`,
-      );
+      items.push({
+        kind: 'warning',
+        text: `Skipped ${folder}/${node.file}: the file is missing`,
+      });
     }
     for (const child of node.children ?? []) {
-      emitNode(child, folder, depth + 1, offset);
+      visit(child, folder, depth + 1, offset);
     }
   };
-
   for (const root of selectionRoots(manifest.sections, input.selection)) {
     if (root.kind === 'unknown') {
-      result.warnings.push(
-        `The selection names '${root.id}', which is not in the outline`,
-      );
+      items.push({
+        kind: 'warning',
+        text: `The selection names '${root.id}', which is not in the outline`,
+      });
       continue;
     }
     const section = root.section;
     if (root.kind === 'node' && section.kind === 'trash') {
       // Deleted writing stays out unless the Trash itself is selected.
       result.stats.skipped.push({ id: root.node.id, reason: 'trash' });
-      result.warnings.push(
-        `Skipped ${section.folder}/${root.node.file}: it is in the Trash`,
-      );
+      items.push({
+        kind: 'warning',
+        text: `Skipped ${section.folder}/${root.node.file}: it is in the Trash`,
+      });
       continue;
     }
     if (root.kind === 'section') {
       let offset = 0;
       if (options.sectionTitles) {
-        pendingTitle = heading(baseLevel, section.title);
+        items.push({
+          kind: 'sectionTitle',
+          heading: heading(baseLevel, section.title),
+        });
         offset = 1;
       }
       for (const child of section.children) {
-        emitNode(child, section.folder, 1, offset);
+        visit(child, section.folder, 1, offset);
       }
-      pendingTitle = undefined;
+      items.push({ kind: 'sectionEnd' });
     } else {
-      emitNode(root.node, section.folder, 1, 0);
+      visit(root.node, section.folder, 1, 0);
     }
   }
+
+  const links = planLinks(input, items, parts);
+  const blocks: string[] = [];
+  /** A section title, written once its section exports something. */
+  let pendingTitle: string | undefined;
+  for (const item of items) {
+    if (item.kind === 'warning') {
+      result.warnings.push(item.text);
+      continue;
+    }
+    if (item.kind === 'sectionTitle') {
+      pendingTitle = item.heading;
+      continue;
+    }
+    if (item.kind === 'sectionEnd') {
+      pendingTitle = undefined;
+      continue;
+    }
+    const { node, folder, depth, offset, part } = item;
+    const paths = input.paths;
+    const rendered = render(part, node.file, {
+      rebase:
+        paths &&
+        ((path) =>
+          relativePath(
+            paths.output,
+            normalizePath(`${paths.project}/${folder}/${path}`),
+          )),
+      label: `${folder}/${node.file}`,
+      titleMode: manifest.titleMode,
+      level: baseLevel + depth - 1 + offset,
+      emitTitle: emitsTitle(options, depth),
+      links,
+      anchor: links.anchors.get(node.id),
+    });
+    if (rendered.text !== '') {
+      if (pendingTitle !== undefined) {
+        blocks.push(pendingTitle);
+        pendingTitle = undefined;
+      }
+      blocks.push(rendered.text);
+    }
+    if (part.problem) {
+      result.warnings.push(`${folder}/${node.file}: ${part.problem}`);
+    }
+    result.warnings.push(...rendered.warnings);
+    result.stats.scribbles++;
+    result.stats.words += countWords(part.text);
+  }
+  result.warnings.push(...linkWarnings(links.plain));
 
   const header = yamlHeader(manifest, options);
   if (header !== '') {
@@ -224,6 +271,234 @@ export function compile(input: CompileInput): CompileResult {
   }
   result.markdown = blocks.length > 0 ? `${blocks.join('\n\n')}\n` : '';
   return result;
+}
+
+/** What goes into an export, in order, before its text is written. */
+type Item =
+  | {
+      kind: 'node';
+      node: ScribbleNode;
+      folder: string;
+      depth: number;
+      offset: number;
+      part: Part;
+    }
+  /** A selected section's title, written once the section holds text. */
+  | { kind: 'sectionTitle'; heading: string }
+  | { kind: 'sectionEnd' }
+  | { kind: 'warning'; text: string };
+
+function emitsTitle(options: CompileOptions, depth: number): boolean {
+  return options.emit?.[depth] !== false;
+}
+
+/** Why a wikilink became plain text in a `crossref` export. */
+type PlainReason = 'unknown' | 'ambiguous' | 'trash' | 'outside' | 'untitled';
+
+/** What each wikilink of an export becomes. */
+interface LinkPlan {
+  mode: 'crossref' | 'text';
+  index: TitleIndex;
+  /** The heading id of each scribble that links lead to. */
+  anchors: Map<string, string>;
+  /** The scribbles written with a title heading. */
+  titled: Set<string>;
+  /** The scribbles in the export. */
+  exported: Set<string>;
+  /** Links that became plain text, per reason; counted while writing. */
+  plain: Map<PlainReason, number>;
+}
+
+/**
+ * Which scribbles links lead to, and the heading id each gets: the id its
+ * title heading has already (`{#id}`), else a slug of its title, unique in
+ * the document.
+ */
+function planLinks(
+  input: CompileInput,
+  items: readonly Item[],
+  parts: ReadonlyMap<string, Part>,
+): LinkPlan {
+  const { manifest, options = {} } = input;
+  const nodes = items.filter(
+    (item): item is Extract<Item, { kind: 'node' }> => item.kind === 'node',
+  );
+  const plan: LinkPlan = {
+    mode: options.links ?? 'crossref',
+    index: new TitleIndex(input.titles ?? fileTitles(manifest, parts)),
+    anchors: new Map(),
+    titled: new Set(
+      nodes
+        .filter((item) => emitsTitle(options, item.depth))
+        .map((item) => item.node.id),
+    ),
+    exported: new Set(nodes.map((item) => item.node.id)),
+    plain: new Map(),
+  };
+  if (plan.mode !== 'crossref') {
+    return plan;
+  }
+  const targets = new Set<string>();
+  for (const { part } of nodes) {
+    for (const link of bodyWikilinks(removeScribbleMarkers(part.body))) {
+      const resolved = plan.index.resolve(link.target);
+      if (resolved.kind === 'unique' && plan.titled.has(resolved.id)) {
+        targets.add(resolved.id);
+      }
+    }
+  }
+  const used = new Set<string>();
+  const wanted = nodes.filter((item) => targets.has(item.node.id));
+  // Ids the writer gave come first: a slug must not take one of them.
+  const given = new Map(
+    wanted.flatMap((item) => {
+      const id = givenId(item.part.body, manifest.titleMode);
+      return id === undefined ? [] : [[item.node.id, id] as const];
+    }),
+  );
+  for (const id of given.values()) {
+    used.add(id);
+  }
+  for (const { node, part } of wanted) {
+    const own = given.get(node.id);
+    if (own !== undefined) {
+      plan.anchors.set(node.id, own);
+      continue;
+    }
+    const title = deriveTitle({
+      titleMode: manifest.titleMode,
+      body: part.body,
+      data: part.data,
+      fileName: node.file,
+    });
+    let slug = slugify(title);
+    // Pandoc wants an identifier to start with a letter.
+    if (!/^[a-z]/.test(slug)) {
+      slug = `scribble-${slug}`;
+    }
+    let anchor = slug;
+    for (let n = 2; used.has(anchor); n++) {
+      anchor = `${slug}-${n}`;
+    }
+    used.add(anchor);
+    plan.anchors.set(node.id, anchor);
+  }
+  return plan;
+}
+
+/** The titles of the scribbles read, and the file names of the others. */
+function fileTitles(
+  manifest: CompileInput['manifest'],
+  parts: ReadonlyMap<string, Part>,
+): LinkCandidate[] {
+  const candidates: LinkCandidate[] = [];
+  walk(manifest.sections, ({ node, sectionId }) => {
+    const part = parts.get(node.id);
+    const section = manifest.sections.find(({ id }) => id === sectionId);
+    candidates.push({
+      id: node.id,
+      title: part
+        ? deriveTitle({
+            titleMode: manifest.titleMode,
+            body: part.body,
+            data: part.data,
+            fileName: node.file,
+          })
+        : titleFromFileName(node.file),
+      trash: section?.kind === 'trash',
+    });
+  });
+  return candidates;
+}
+
+/** The id a scribble's title heading has already: `# Title {#id}`. */
+function givenId(
+  body: string,
+  titleMode: Manifest['titleMode'],
+): string | undefined {
+  const titleHeading =
+    titleMode === 'heading' ? getTitleHeading(body) : undefined;
+  if (!titleHeading) {
+    return undefined;
+  }
+  return /\{[^}]*#([A-Za-z][\w:.-]*)[^}]*\}[ \t]*$/.exec(
+    titleHeading.text,
+  )?.[1];
+}
+
+/** What a wikilink becomes in the export. */
+function exportLink(link: Wikilink, plan: LinkPlan): string {
+  const shown = escapeBrackets(link.shown ?? link.target);
+  if (plan.mode === 'text') {
+    return shown;
+  }
+  const resolved = plan.index.resolve(link.target);
+  let reason: PlainReason | undefined;
+  if (resolved.kind === 'missing') {
+    reason = 'unknown';
+  } else if (resolved.kind === 'ambiguous') {
+    reason = 'ambiguous';
+  } else if (resolved.kind === 'trash') {
+    reason = 'trash';
+  } else if (!plan.exported.has(resolved.id)) {
+    reason = 'outside';
+  } else if (!plan.titled.has(resolved.id)) {
+    reason = 'untitled';
+  }
+  const anchor =
+    resolved.kind === 'unique' ? plan.anchors.get(resolved.id) : undefined;
+  if (reason !== undefined || anchor === undefined) {
+    const why = reason ?? 'untitled';
+    plan.plain.set(why, (plan.plain.get(why) ?? 0) + 1);
+    return shown;
+  }
+  return `[${shown}](#${anchor})`;
+}
+
+function escapeBrackets(text: string): string {
+  return text.replace(/[[\]]/g, '\\$&');
+}
+
+/** A warning per reason why wikilinks became plain text, with a count. */
+function linkWarnings(plain: ReadonlyMap<PlainReason, number>): string[] {
+  const why: Record<PlainReason, [string, string]> = {
+    unknown: ['leads to no scribble', 'lead to no scribble'],
+    ambiguous: [
+      'names a title that several scribbles share',
+      'name a title that several scribbles share',
+    ],
+    trash: [
+      'leads to a scribble in the Trash',
+      'lead to scribbles in the Trash',
+    ],
+    outside: [
+      'leads to a scribble outside this export',
+      'lead to scribbles outside this export',
+    ],
+    untitled: [
+      'leads to a scribble exported without its title heading',
+      'lead to scribbles exported without their title heading',
+    ],
+  };
+  const order: PlainReason[] = [
+    'unknown',
+    'ambiguous',
+    'trash',
+    'outside',
+    'untitled',
+  ];
+  return order.flatMap((reason) => {
+    const count = plain.get(reason) ?? 0;
+    if (count === 0) {
+      return [];
+    }
+    const [one, many] = why[reason];
+    return [
+      count === 1
+        ? `1 wikilink ${one}, so it became plain text`
+        : `${count} wikilinks ${many}, so they became plain text`,
+    ];
+  });
 }
 
 /**
@@ -448,6 +723,9 @@ function render(
     rebase: ((path: string) => string) | undefined;
     /** The file, for warnings: `draft/a.md`. */
     label: string;
+    links: LinkPlan;
+    /** The id for the title heading, when links lead here. */
+    anchor: string | undefined;
   },
 ): { text: string; title: string; warnings: string[] } {
   let body = removeScribbleMarkers(part.body);
@@ -467,6 +745,18 @@ function render(
     data: part.data,
     fileName,
   });
+  const wikilinks = bodyWikilinks(body);
+  if (wikilinks.length > 0) {
+    const lines = body.split('\n');
+    for (const link of [...wikilinks].reverse()) {
+      const line = lines[link.line] ?? '';
+      lines[link.line] =
+        line.slice(0, link.start) +
+        exportLink(link, opts.links) +
+        line.slice(link.end);
+    }
+    body = lines.join('\n');
+  }
   const { level, emitTitle } = opts;
   const titleHeading =
     opts.titleMode === 'heading' ? getTitleHeading(body) : undefined;
@@ -499,17 +789,54 @@ function render(
     const skipLines = [titleHeading.startLine];
     text = shiftHeadings(body, delta, { skipLines, nested: true });
     text = emitTitle
-      ? setHeadingLevel(text, titleHeading.startLine, level)
+      ? withAnchor(
+          setHeadingLevel(text, titleHeading.startLine, level),
+          titleHeading.startLine,
+          opts.anchor,
+        )
       : removeTitleHeading(text);
     text = trimBlankLines(text);
   } else {
     text = trimBlankLines(shiftHeadings(body, delta, { nested: true }));
     if (emitTitle) {
-      const generated = heading(level, title);
+      const generated =
+        opts.anchor === undefined
+          ? heading(level, title)
+          : `${heading(level, title)} {#${opts.anchor}}`;
       text = text === '' ? generated : `${generated}\n\n${text}`;
     }
   }
   return { text: blankBeforeHeadings(text), title, warnings };
+}
+
+/**
+ * `text` with `{#anchor}` after the title heading (its last line for a
+ * setext heading; closing `#`s go), unless the heading has that id
+ * already.
+ */
+function withAnchor(
+  text: string,
+  startLine: number,
+  anchor: string | undefined,
+): string {
+  // Found again: a setext heading moved to another level is ATX now.
+  const found = getHeadings(text).find((h) => h.startLine === startLine);
+  if (anchor === undefined || !found) {
+    return text;
+  }
+  const lines = text.split('\n');
+  const at = found.kind === 'setext' ? found.endLine - 1 : found.startLine;
+  const line = lines[at] ?? '';
+  const quoted = anchor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (new RegExp(`\\{[^}]*#${quoted}[\\s}]`).test(line)) {
+    return text;
+  }
+  const bare =
+    found.kind === 'atx'
+      ? line.replace(/[ \t]+#+[ \t]*$/, '').replace(/[ \t]+$/, '')
+      : line.replace(/[ \t]+$/, '');
+  lines[at] = `${bare} {#${anchor}}`;
+  return lines.join('\n');
 }
 
 /** An ATX heading at `level` (clamped to 1..6) for plain-text `title`. */

@@ -81,6 +81,11 @@ export interface ExportPreset {
    * without metadata; unset writes it when there is metadata.
    */
   yamlHeader?: boolean;
+  /**
+   * What wikilinks become: `crossref` (the default when unset) links to
+   * the title heading of their scribble, `text` keeps only their text.
+   */
+  links?: 'crossref' | 'text';
   /** Merged over the manifest's `metadata`, key by key, for this export. */
   metadata?: Record<string, unknown>;
   /** Runs pandoc on the output with these arguments after the export. */

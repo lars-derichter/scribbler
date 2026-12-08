@@ -5,19 +5,19 @@ shapes, `parse.ts` for validation and defaults); keep this page in sync with it.
 
 ## `scribbler.yaml` (project root = workspace folder)
 
-| Key         | Type                         | Default                     | Notes                                                           |
-| ----------- | ---------------------------- | --------------------------- | --------------------------------------------------------------- |
-| `version`   | number                       | `1`                         | Schema version; a higher version is an error                    |
-| `title`     | string                       | `Untitled`                  | Project title; a number such as `1984` is read as text          |
-| `titleMode` | `heading` \| `frontmatter`   | `heading`                   |                                                                 |
-| `metadata`  | map                          | `{}`                        | Written verbatim as pandoc YAML header on export                |
-| `defaults`  | map                          | `{}`                        | Project-level cascading defaults (`status`, `label`, `include`) |
-| `statuses`  | list of `{id, label, icon}`  | todo, draft, revised, final | `icon` is a codicon id; at least one status                     |
-| `labels`    | list of `{id, label, color}` | `[]`                        | `color` is a ThemeColor id                                      |
-| `sections`  | list                         | required                    | `{id, title, folder, kind?, defaults?, children}`               |
-| `exports`   | list                         | `[]`                        | Presets: `{name, select, output, headings?, yamlHeader?, ...}`  |
-| `targets`   | map                          | `{}`                        | `project` and `session` word targets, whole numbers above 0     |
-| `git`       | map                          | see below                   | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`  |
+| Key         | Type                         | Default                     | Notes                                                                  |
+| ----------- | ---------------------------- | --------------------------- | ---------------------------------------------------------------------- |
+| `version`   | number                       | `1`                         | Schema version; a higher version is an error                           |
+| `title`     | string                       | `Untitled`                  | Project title; a number such as `1984` is read as text                 |
+| `titleMode` | `heading` \| `frontmatter`   | `heading`                   |                                                                        |
+| `metadata`  | map                          | `{}`                        | Written verbatim as pandoc YAML header on export                       |
+| `defaults`  | map                          | `{}`                        | Project-level cascading defaults (`status`, `label`, `include`)        |
+| `statuses`  | list of `{id, label, icon}`  | todo, draft, revised, final | `icon` is a codicon id; at least one status                            |
+| `labels`    | list of `{id, label, color}` | `[]`                        | `color` is a ThemeColor id                                             |
+| `sections`  | list                         | required                    | `{id, title, folder, kind?, defaults?, children}`                      |
+| `exports`   | list                         | `[]`                        | Presets: `{name, select, output, headings?, yamlHeader?, links?, ...}` |
+| `targets`   | map                          | `{}`                        | `project` and `session` word targets, whole numbers above 0            |
+| `git`       | map                          | see below                   | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`         |
 
 Default statuses: `todo` (To do, `circle-outline`), `draft` (Draft, `edit`),
 `revised` (Revised, `check`), `final` (Final, `pass-filled`). A status without
@@ -93,9 +93,11 @@ so a manifest from a newer minor version survives a round trip.
 ids (not checked against the outline, so a stale preset does not break the
 project). `headings.baseLevel` is 1 to 6; `headings.emit` maps a depth to
 `true`/`false`; `headings.sectionTitles` is `true`/`false`. `yamlHeader` is
-`true`/`false` (unset: a header when there is metadata). `metadata` is a map
-merged over the top-level `metadata` for this preset. `pandoc.args` is a list of
-strings. Unknown keys on a preset are kept. `presetOptions` and `presetFor`
+`true`/`false` (unset: a header when there is metadata). `links` is `crossref`
+or `text` (unset: `crossref`; `CompileOptions.links`, applied in `render()` in
+`compile.ts`); anything else is an error. `metadata` is a map merged over the
+top-level `metadata` for this preset. `pandoc.args` is a list of strings.
+Unknown keys on a preset are kept. `presetOptions` and `presetFor`
 (`src/core/exportPresets.ts`) convert between a preset and compile options;
 `addPreset` appends one (Save as Preset). The output path is checked when the
 export runs, not when the manifest is parsed: a `.md` or `.markdown` file inside

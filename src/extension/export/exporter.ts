@@ -32,6 +32,7 @@ import {
   pandocStep,
 } from '../../core/pandoc';
 import { walk } from '../../core/tree';
+import type { LinkCandidate } from '../../core/wikilinks';
 import { openFile } from '../editors';
 import {
   baseName,
@@ -130,6 +131,8 @@ async function checkAndPublish(
     }
     return {
       manifest,
+      // Wikilinks lead where they lead in the editor.
+      titles: project.titleIndex().all(),
       ...(await readFiles(project, manifest, request.select)),
     };
   });
@@ -161,7 +164,7 @@ function publish(
   services: Services,
   project: Project,
   request: ExportRequest,
-  { manifest, files, warnings }: Snapshot,
+  { manifest, titles, files, warnings }: Snapshot,
   step: ReturnType<typeof pandocStep>,
 ): Thenable<ExportOutcome | undefined> {
   return vscode.window.withProgress(
@@ -177,6 +180,7 @@ function publish(
         files,
         selection: request.select,
         options: request.options,
+        titles,
         paths: {
           project: project.folder.uri.path,
           output: path.posix.dirname(request.output.path),
@@ -302,6 +306,7 @@ function publish(
 
 interface Snapshot {
   manifest: Manifest;
+  titles: LinkCandidate[];
   files: Map<string, CompileFile>;
   warnings: string[];
 }

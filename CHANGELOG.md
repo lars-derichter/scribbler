@@ -24,6 +24,10 @@ and this project adheres to
   message says how many changed, with Undo.
 - **Linked from** in the Inspector lists the scribbles whose wikilinks lead to
   the selected one, with their place in the outline. Click one to open it.
+- **Wikilinks in an export** become links to the title heading of their
+  scribble, which gets an id, so they work in what pandoc makes. Links to
+  scribbles outside the export become plain text, counted in the details.
+  `links: text` in a preset keeps only the text.
 - **Relative links follow moved files.** When a scribble's file moves or gets a
   new name (a rename, a drag to another section, the Trash and back, a merge,
   Locate File), relative markdown links and images in it and to it are rewritten

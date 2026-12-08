@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -6,7 +7,9 @@ import {
   addFolder,
   closeAllEditors,
   copyFixture,
+  findPandoc,
   getApi,
+  read,
   removeFolder,
   type TestApi,
   waitFor,
@@ -76,6 +79,44 @@ suite('Wikilinks', () => {
     ]);
     await waitFor(() => api.inspector.state().ids?.length === 2);
     assert.equal(api.inspector.state().linkedFrom, undefined);
+  });
+
+  test('an export links to headings, and they work through pandoc', async function () {
+    await api.select(dir, 'open');
+    api.prompter.queue('preset:Book');
+    await vscode.commands.executeCommand('scribbler.export');
+    assert.equal(api.prompter.pending(), 0, 'unused answers');
+    const output = file('build', 'book.md');
+    const markdown = read(output);
+    assert.match(markdown, /^# Opening \{#opening\}$/m);
+    assert.match(markdown, /^## The Storm \{#the-storm\}$/m);
+    assert.match(
+      markdown,
+      /before \[The Storm\]\(#the-storm\) and long before\n\[the calm\]\(#calm\)\./,
+    );
+    assert.match(markdown, /After \[the storm\]\(#the-storm\) it was quiet/);
+    // Unknown, ambiguous and trashed targets are plain text; code stays.
+    assert.match(markdown, /Not Nowhere, not Twin, not\nCut\./);
+    assert.match(markdown, /`\[\[Opening\]\]` is code/);
+
+    const pandoc = findPandoc();
+    if (!pandoc) {
+      console.log('      pandoc is not installed: skipping the HTML check');
+      this.skip();
+    }
+    const html = execFileSync(pandoc, [output, '-t', 'html'], {
+      encoding: 'utf8',
+    });
+    const ids = new Set(
+      [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]),
+    );
+    const anchors = [...html.matchAll(/ href="#([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    assert.deepEqual(anchors, ['the-storm', 'calm', 'opening', 'the-storm']);
+    for (const anchor of anchors) {
+      assert.ok(ids.has(anchor), `no heading with id ${anchor}:\n${html}`);
+    }
   });
 
   test('unsaved text changes the links as a words-only change', async () => {

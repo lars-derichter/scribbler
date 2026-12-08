@@ -85,6 +85,19 @@ with **Edit Export Presets** for a preset and **Show Details** for the warnings.
   in code stay as written. A destination Scribbler cannot tell apart in the text
   (the same text in a code span, a link in a table) stays as written too, with a
   warning.
+- [Wikilinks](links.md) become links to the title heading of the scribble they
+  lead to: `[[The Storm]]` becomes `[The Storm](#the-storm)` and
+  `[[The Storm|that night]]` becomes `[that night](#the-storm)`, and that title
+  heading gets the id: `## The Storm {#the-storm}`. Pandoc turns these into
+  working links in HTML, EPUB and PDF, and in Word documents. The id is made
+  from the title (two scenes called "Scene" get `scene` and `scene-2`); a title
+  heading that has an id already (`# The Storm {#storm}`) keeps it. A link
+  becomes plain text, its shown text or the title as typed, when its scribble is
+  not in this export, is exported without its title heading, is in the Trash, or
+  when no scribble or several have that title. The details say how many links
+  became plain text and why. Wikilinks in code stay as written. With
+  `links: text` in a preset, every wikilink becomes plain text and no heading
+  gets an id.
 - Front matter and Scroll markers are removed. Other HTML comments stay (pandoc
   leaves them out of most formats).
 - Each scribble is separated from the next by one blank line, and every heading
@@ -192,6 +205,7 @@ exports:
       emit: { 3: false } # leave out the titles at depth 3
       sectionTitles: false # a heading for each selected section
     yamlHeader: true # true: always, false: never, unset: when there is metadata
+    links: crossref # wikilinks: crossref (the default) or text
     metadata: # merged over the project's metadata, for this preset
       subtitle: Second draft
 ```

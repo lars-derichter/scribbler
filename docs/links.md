@@ -95,6 +95,13 @@ outside the outline, links with a full address (`https://…`) and links that
 start with `/` are left alone. Moving files in the Explorer or in another
 program changes no links, nor does an undo of a split, merge or import.
 
+## Links in an export
+
+An export turns each wikilink into a link to the title heading of its scribble,
+so the links work in the HTML, EPUB, PDF or Word document pandoc makes. Links to
+a scribble that is not in the export become plain text. See
+[Export](export-and-pandoc.md#what-goes-in).
+
 ## Links that lead nowhere
 
 Open a scribble or a Scroll and Scribbler marks the links that cannot work, with

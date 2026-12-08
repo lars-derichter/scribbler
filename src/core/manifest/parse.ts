@@ -769,6 +769,16 @@ class Reader {
             );
           }
         }
+        if (item.links !== undefined && item.links !== null) {
+          if (item.links === 'crossref' || item.links === 'text') {
+            preset.links = item.links;
+          } else {
+            this.fail(
+              [...path, 'links'],
+              `Export preset '${name}' has an invalid links value; expected crossref or text`,
+            );
+          }
+        }
         if (item.metadata !== undefined && item.metadata !== null) {
           if (isPlainObject(item.metadata)) {
             preset.metadata = item.metadata;

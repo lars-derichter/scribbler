@@ -48,6 +48,7 @@ describe('presetOptions', () => {
         output: 'o.md',
         headings: { baseLevel: 2, emit: { 3: false }, sectionTitles: true },
         yamlHeader: false,
+        links: 'text',
         metadata: { lang: 'en' },
         pandoc: { args: [] },
       }),
@@ -56,6 +57,7 @@ describe('presetOptions', () => {
       emit: { 3: false },
       sectionTitles: true,
       yamlHeader: false,
+      links: 'text',
       metadata: { lang: 'en' },
     });
     expect(presetOptions({ name: 'a', select: [], output: 'o.md' })).toEqual(
@@ -74,6 +76,7 @@ describe('presetFor', () => {
       emit: { 2: false },
       sectionTitles: false,
       yamlHeader: true,
+      links: 'text' as const,
       metadata: { toc: true },
     };
     const preset = presetFor({

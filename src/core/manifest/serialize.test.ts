@@ -604,16 +604,19 @@ sections:
   it('writes and removes yamlHeader and metadata on a preset', () => {
     const added = edit(text, (m) => {
       m.exports[1]!.yamlHeader = false;
+      m.exports[1]!.links = 'text';
       m.exports[1]!.metadata = { lang: 'nl-BE', title: 'Notes: all of them' };
     });
     expect(added).toContain(
-      '  - name: B\n    select: [notes]\n    output: b.md\n    yamlHeader: false\n    metadata: { lang: nl-BE, title: "Notes: all of them" }\n',
+      '  - name: B\n    select: [notes]\n    output: b.md\n    yamlHeader: false\n    links: text\n    metadata: { lang: nl-BE, title: "Notes: all of them" }\n',
     );
     const removed = edit(added, (m) => {
       delete m.exports[1]!.yamlHeader;
+      delete m.exports[1]!.links;
       delete m.exports[1]!.metadata;
     });
     expect(removed).not.toContain('yamlHeader');
+    expect(removed).not.toContain('links:');
     expect(removed).not.toContain('Notes: all');
   });
 
