@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   GitProject,
@@ -425,7 +425,7 @@ describe('save points', () => {
 
   it('does not replace autosaves that are on a remote', async () => {
     const project = await novelInCode();
-    const remote = join(root, '..', `${root.split('/').pop()}-remote.git`);
+    const remote = join(root, '..', `${basename(root)}-remote.git`);
     git(root, 'init', '-q', '--bare', remote);
     try {
       git(root, 'remote', 'add', 'origin', remote);
@@ -1290,7 +1290,7 @@ describe('the name and email for save points', () => {
   it('offers the repository scope as the larger repository when the project is inside one', async () => {
     const project = await novelInCode();
     const location = await project.locate();
-    const name = root.split('/').filter(Boolean).pop() ?? '';
+    const name = basename(root);
     expect(repositoryScope(location)).toEqual({
       label: `Only the repository in '${name}'`,
       detail: `Covers everything in that repository, not only this project: git keeps them in the settings of the repository in ${location?.top}.`,
@@ -1688,7 +1688,9 @@ describe('beyond the history window', () => {
     }
   }
 
-  it.each(['book', 'a[b]*.^$'])(
+  // Characters git's patterns read specially; Windows allows no `*` in a
+  // file name.
+  it.each(['book', process.platform === 'win32' ? 'a[b].^$+' : 'a[b]*.^$'])(
     'looks further than one page of matching trailers (%s)',
     async (dir) => {
       const project = await repoWith(
