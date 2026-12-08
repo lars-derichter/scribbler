@@ -37,6 +37,14 @@ export interface ProgressInfo {
   fraction: number;
 }
 
+/** A scribble with a wikilink to the selected one. */
+export interface Backlink {
+  id: string;
+  title: string;
+  /** Its section, and its parent when it has one: "Draft › Opening". */
+  place: string;
+}
+
 /** One or more selected scribbles. */
 export interface ScribblesState {
   kind: 'scribbles';
@@ -64,6 +72,11 @@ export interface ScribblesState {
   /** Words including children, when any selected scribble has children. */
   totalWords?: string;
   progress?: ProgressInfo;
+  /**
+   * The scribbles whose wikilinks lead to the selected one, in outline
+   * order; set for a single scribble only (empty when none link to it).
+   */
+  linkedFrom?: Backlink[];
   /**
    * Problems to show above the fields, such as unknown status ids or
    * selected scribbles the fields leave out.
@@ -110,6 +123,8 @@ export type WebviewMessage =
    */
   | { type: 'draftSynopsis'; projectKey: string; ids: string[]; value: string }
   | { type: 'setTitle'; projectKey: string; id: string; title: string }
+  /** A scribble of the Linked From list was clicked: open it. */
+  | { type: 'openScribble'; projectKey: string; id: string }
   /**
    * The New Label button next to the label select: the extension asks for a
    * name and colour, adds the label to the project and applies it to `ids`.

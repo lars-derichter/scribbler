@@ -22,6 +22,8 @@ and this project adheres to
   the Inspector, a heading typed and saved, the Scroll, a merge), the wikilinks
   to it across the project get the new title, unsaved editors included, and a
   message says how many changed, with Undo.
+- **Linked from** in the Inspector lists the scribbles whose wikilinks lead to
+  the selected one, with their place in the outline. Click one to open it.
 - **Relative links follow moved files.** When a scribble's file moves or gets a
   new name (a rename, a drag to another section, the Trash and back, a merge,
   Locate File), relative markdown links and images in it and to it are rewritten

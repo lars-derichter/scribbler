@@ -37,6 +37,9 @@ it leads to. Hover over a link to see that scribble's place in the outline, its
 synopsis, status, label and words, without opening it. A hover on a link that
 leads nowhere says why.
 
+To see which scribbles link to the one you are on, look at **Linked from** in
+the [Inspector](metadata.md#the-inspector).
+
 ## When a scribble gets a new title
 
 Rename a scribble, and the links to it follow: every `[[Old title]]` in the

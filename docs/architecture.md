@@ -212,10 +212,11 @@ renders it and posts edits back. The messages are typed in
 `src/core/inspectorProtocol.ts`. The extension trusts no message: it checks each
 with `parseWebviewMessage` (`src/core/inspectorMessages.ts`), which allows only
 known types, fields and targets, positive whole word targets, and the project's
-own status and label ids. A refused message is logged to the **Scribbler**
-output channel and changes nothing. The webview keeps no state of its own: after
-every edit, and on every change to the model, the extension pushes the state
-again.
+own status and label ids, and opens only scribbles the project has. The **Linked
+from** list comes from `Project.backlinks`. A refused message is logged to the
+**Scribbler** output channel and changes nothing. The webview keeps no state of
+its own: after every edit, and on every change to the model, the extension
+pushes the state again.
 
 ## Data flow
 

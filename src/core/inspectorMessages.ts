@@ -16,6 +16,8 @@ import { isPlainObject } from './util';
 export interface KnownIds {
   statuses: readonly string[];
   labels: readonly string[];
+  /** Whether the project has a scribble with this id. */
+  hasScribble: (id: string) => boolean;
 }
 
 export type ParsedMessage =
@@ -48,6 +50,7 @@ export function parseWebviewMessage(
   }
   if (
     type !== 'setTitle' &&
+    type !== 'openScribble' &&
     type !== 'setMeta' &&
     type !== 'draftSynopsis' &&
     type !== 'newLabel' &&
@@ -71,6 +74,16 @@ export function parseWebviewMessage(
         return refuse('setTitle: id and title must be text');
       }
       return { ok: true, message: { type, projectKey, id, title } };
+    }
+    case 'openScribble': {
+      const { id } = raw;
+      if (!isText(id)) {
+        return refuse('openScribble: id must be text');
+      }
+      if (!ids.hasScribble(id)) {
+        return refuse(`openScribble: no scribble ${describe(id)}`);
+      }
+      return { ok: true, message: { type, projectKey, id } };
     }
     case 'draftSynopsis': {
       const { ids: targets, value } = raw;

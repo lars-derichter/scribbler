@@ -8,6 +8,7 @@ import {
   unknownIds,
 } from '../../core/metadata';
 import { formatNumber, formatPercent, progress } from '../../core/words';
+import { placeOf } from '../links/linkDocuments';
 import { MANIFEST_FILE, type Project } from '../project/project';
 import {
   INHERIT_VALUE,
@@ -262,6 +263,14 @@ export function scribblesState(
   };
   if (hasChildren) {
     state.totalWords = formatNumber(allWords, locale);
+  }
+  if (single) {
+    state.linkedFrom = project.backlinks(single.scribble.id).flatMap((id) => {
+      const from = project.scribbles.get(id);
+      return from
+        ? [{ id, title: from.title, place: placeOf(project, id) }]
+        : [];
+    });
   }
   const info = allTargets
     ? progressInfo(

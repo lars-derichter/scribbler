@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { guard, UserError } from '../notify';
 import type { ScribbleActions } from '../commands/scribbleCommands';
+import { openFile } from '../editors';
 import { setMetaKey } from '../metadata/metaActions';
 import type { OutlineView } from '../outline/outlineView';
 import type { Project } from '../project/project';
@@ -210,6 +211,8 @@ export class InspectorView
         ? {
             statuses: manifest.statuses.map(({ id }) => id),
             labels: manifest.labels.map(({ id }) => id),
+            hasScribble: (id: string) =>
+              this.manager.get(key)?.scribbles.has(id) ?? false,
           }
         : undefined;
     });
@@ -309,6 +312,16 @@ export class InspectorView
           message.id,
         );
         await this.scribbles.rename(element, message.title);
+        return;
+      }
+      case 'openScribble': {
+        const scribble = project.scribbles.get(message.id);
+        if (!scribble?.exists) {
+          throw new UserError(
+            `The file of '${scribble?.title ?? message.id}' is missing, so Scribbler cannot open it.`,
+          );
+        }
+        await openFile(scribble.uri, { preview: false });
         return;
       }
       case 'newLabel': {

@@ -60,6 +60,11 @@ change it in place:
 Below the fields are the words in the scribble, the words including its
 children, and a bar that shows the progress toward the target.
 
+At the bottom, **Linked from** lists the scribbles whose [wikilinks](links.md)
+lead to this one, in outline order, each with its section (and the scribble
+above it). Click one to open it. Links in code, to a title two scribbles share,
+and from files outside the outline do not count.
+
 With several scribbles selected, the Inspector shows the values they share and
 **Mixed** for the others. A change applies to all of them; the title can only be
 changed for one scribble at a time.

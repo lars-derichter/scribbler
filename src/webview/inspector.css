@@ -222,3 +222,39 @@ select:focus {
   border: 1px solid var(--vscode-inputValidation-warningBorder);
   border-radius: 2px;
 }
+
+.field-label {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--vscode-settings-headerForeground, var(--vscode-foreground));
+}
+
+.backlinks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link-button {
+  padding: 0;
+  font: inherit;
+  color: var(--vscode-textLink-foreground);
+  text-align: start;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.link-button:hover {
+  color: var(--vscode-textLink-activeForeground);
+  text-decoration: underline;
+}
+
+.link-button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}

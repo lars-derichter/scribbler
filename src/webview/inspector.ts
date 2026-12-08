@@ -73,6 +73,11 @@ root.innerHTML = `
     <div class="progress" role="progressbar" aria-labelledby="progress-text" aria-valuemin="0" aria-valuemax="100"><div class="bar"></div></div>
     <div id="progress-text" class="note"></div>
   </div>
+  <section id="backlinks" class="field" aria-labelledby="backlinks-label" hidden>
+    <h3 id="backlinks-label" class="field-label">Linked from</h3>
+    <ul id="backlinks-list" class="backlinks"></ul>
+    <div id="backlinks-none" class="note">No wikilink leads here yet.</div>
+  </section>
 </form>
 
 <form id="project" class="inspector" hidden novalidate>
@@ -131,6 +136,9 @@ const fields = {
   totalLabel: byId<HTMLElement>('total-label'),
   total: byId<HTMLElement>('total'),
   progress: byId<HTMLDivElement>('progress'),
+  backlinks: byId<HTMLElement>('backlinks'),
+  backlinksList: byId<HTMLUListElement>('backlinks-list'),
+  backlinksNone: byId<HTMLDivElement>('backlinks-none'),
   projectTitle: byId<HTMLHeadingElement>('project-title'),
   projectWords: byId<HTMLElement>('project-words'),
   sessionLabel: byId<HTMLElement>('session-label'),
@@ -262,6 +270,39 @@ function renderScribbles(next: ScribblesState, sameSelection: boolean): void {
   fields.total.hidden = next.totalWords === undefined;
   fields.totalLabel.hidden = next.totalWords === undefined;
   renderProgress(fields.progress, next.progress);
+  renderBacklinks(next);
+}
+
+/** The Linked From list: a button per scribble, which opens it. */
+function renderBacklinks(next: ScribblesState): void {
+  const links = next.linkedFrom;
+  fields.backlinks.hidden = links === undefined;
+  fields.backlinksNone.hidden = (links?.length ?? 0) > 0;
+  fields.backlinksList.replaceChildren(
+    ...(links ?? []).map((link) => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'link-button';
+      button.textContent = link.title;
+      button.title = `Open '${link.title}'`;
+      button.addEventListener('click', () =>
+        post({
+          type: 'openScribble',
+          projectKey: next.projectKey,
+          id: link.id,
+        }),
+      );
+      item.append(button);
+      if (link.place !== '') {
+        const place = document.createElement('span');
+        place.className = 'note';
+        place.textContent = ` ${link.place}`;
+        item.append(place);
+      }
+      return item;
+    }),
+  );
 }
 
 /** What each select was last drawn from, to skip drawing it again. */

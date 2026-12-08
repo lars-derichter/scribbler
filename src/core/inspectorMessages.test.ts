@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type KnownIds, parseWebviewMessage } from './inspectorMessages';
 
-const lists: KnownIds = { statuses: ['todo', 'final'], labels: ['anna'] };
+const lists: KnownIds = {
+  statuses: ['todo', 'final'],
+  labels: ['anna'],
+  hasScribble: (id) => id === 'a' || id === 'b',
+};
 const known = (key: string) => (key === 'p' ? lists : undefined);
 const parse = (raw: unknown) => parseWebviewMessage(raw, known);
 const meta = (field: unknown, value: unknown) =>
@@ -48,6 +52,26 @@ describe('parseWebviewMessage', () => {
     expect(
       parse({ type: 'setTitle', projectKey: 'p', id: 'a', title: 5 }).ok,
     ).toBe(false);
+  });
+
+  it('accepts opening a scribble of the project only', () => {
+    expect(
+      parse({ type: 'openScribble', projectKey: 'p', id: 'b', uri: 'x' }),
+    ).toEqual({
+      ok: true,
+      message: { type: 'openScribble', projectKey: 'p', id: 'b' },
+    });
+    expect(parse({ type: 'openScribble', projectKey: 'p', id: 'zz' })).toEqual({
+      ok: false,
+      reason: 'openScribble: no scribble "zz"',
+    });
+    expect(parse({ type: 'openScribble', projectKey: 'p', id: 7 })).toEqual({
+      ok: false,
+      reason: 'openScribble: id must be text',
+    });
+    expect(parse({ type: 'openScribble', projectKey: 'q', id: 'a' }).ok).toBe(
+      false,
+    );
   });
 
   it('accepts known statuses and labels, none and inherit', () => {

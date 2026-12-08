@@ -250,6 +250,7 @@ export interface InspectorState {
   words?: string;
   totalWords?: string;
   progress?: { text: string; fraction: number };
+  linkedFrom?: { id: string; title: string; place: string }[];
   warnings?: string[];
   disabled?: string;
   projectTarget?: number;

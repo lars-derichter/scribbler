@@ -43,6 +43,41 @@ suite('Wikilinks', () => {
     assert.deepEqual(api.links.backlinks(dir, 'twd'), []);
   });
 
+  test('the Inspector lists the scribbles linking here and opens them', async () => {
+    await vscode.commands.executeCommand('scribbler.inspector.focus');
+    await waitFor(() => api.inspector.resolved());
+    await api.select(dir, 'open');
+    await waitFor(() => api.inspector.state().ids?.join() === 'open');
+    assert.deepEqual(api.inspector.state().linkedFrom, [
+      { id: 'stor', title: 'The Storm', place: 'Draft › Opening' },
+      { id: 'char', title: 'Characters', place: 'Notes' },
+    ]);
+    const projectKey = vscode.Uri.file(dir).toString();
+    await api.inspector.post({ type: 'openScribble', projectKey, id: 'char' });
+    await waitFor(() =>
+      Boolean(
+        vscode.window.activeTextEditor?.document.uri.path.endsWith(
+          '/notes/characters.md',
+        ),
+      ),
+    );
+    // Only scribbles of the project open.
+    await api.inspector.post({ type: 'openScribble', projectKey, id: 'nope' });
+    assert.equal(
+      api.inspector.dropped().at(-1),
+      'openScribble: no scribble "nope"',
+    );
+    await closeAllEditors();
+
+    // Several scribbles selected: no list.
+    api.selectMany([
+      [dir, 'open'],
+      [dir, 'calm'],
+    ]);
+    await waitFor(() => api.inspector.state().ids?.length === 2);
+    assert.equal(api.inspector.state().linkedFrom, undefined);
+  });
+
   test('unsaved text changes the links as a words-only change', async () => {
     const document = await vscode.workspace.openTextDocument(
       file('draft', 'twin.md'),

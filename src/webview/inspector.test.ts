@@ -82,6 +82,43 @@ async function load(state: ScribblesState): Promise<void> {
 
 const status = () => document.getElementById('status') as HTMLSelectElement;
 
+describe('Linked from', () => {
+  const list = () => document.getElementById('backlinks') as HTMLElement;
+
+  it('lists the linking scribbles and opens one on a click', async () => {
+    await load(
+      scribbles({
+        linkedFrom: [
+          { id: 'b', title: 'The Storm', place: 'Draft › Opening' },
+          { id: 'c', title: '<b>Notes</b>', place: '' },
+        ],
+      }),
+    );
+    expect(list().hidden).toBe(false);
+    const buttons = [...list().querySelectorAll('button')];
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'The Storm',
+      '<b>Notes</b>',
+    ]);
+    expect(list().querySelector('li')?.textContent).toBe(
+      'The Storm Draft › Opening',
+    );
+    expect(document.getElementById('backlinks-none')?.hidden).toBe(true);
+    buttons[1]?.click();
+    expect(sent()).toEqual([
+      { type: 'openScribble', projectKey: 'p', id: 'c' },
+    ]);
+  });
+
+  it('says so when nothing links here, and hides for several', async () => {
+    await load(scribbles({ linkedFrom: [] }));
+    expect(list().hidden).toBe(false);
+    expect(document.getElementById('backlinks-none')?.hidden).toBe(false);
+    push(scribbles({ ids: ['a', 'b'], title: '2 scribbles' }));
+    expect(list().hidden).toBe(true);
+  });
+});
+
 function key(target: HTMLElement, name: string): void {
   target.dispatchEvent(
     new KeyboardEvent('keydown', { key: name, bubbles: true }),
