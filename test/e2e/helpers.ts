@@ -56,6 +56,14 @@ export const EXTENSION_ID = 'lars-derichter.scribbler';
  */
 export const GIT_TIMEOUT = process.platform === 'win32' ? 60_000 : 20_000;
 
+/**
+ * The `waitFor` timeout for a step that waits on git processes the
+ * extension starts on its own, such as the fetch it runs when a project
+ * opens (a project check and several git commands before it): 30 s on
+ * Windows, for the reason of `GIT_TIMEOUT`; 5 s elsewhere.
+ */
+export const GIT_WAIT = process.platform === 'win32' ? 30_000 : 5000;
+
 /** A node of the outline as the test API returns it. */
 export interface OutlineNode {
   id: string;

@@ -9,6 +9,7 @@ import {
   getApi,
   git,
   GIT_TIMEOUT,
+  GIT_WAIT,
   read,
   removeFolder,
   removeTree,
@@ -204,7 +205,7 @@ suite('Save points: getting the latest changes on open', function () {
         'scribbler.getLatestChanges',
         vscode.Uri.file(dir).toString(),
       );
-      await waitFor(() => fs.existsSync(started));
+      await waitFor(() => fs.existsSync(started), GIT_WAIT);
       await editor.edit((edit) =>
         edit.insert(
           new vscode.Position(editor.document.lineCount, 0),
@@ -216,6 +217,8 @@ suite('Save points: getting the latest changes on open', function () {
       await api.idle();
     } finally {
       git(dir, 'config', '--unset', 'remote.origin.uploadpack');
+      // A download still waiting for the go would never end.
+      fs.writeFileSync(go, '');
     }
     const message = api.messages.at(-1);
     assert.equal(
@@ -258,10 +261,19 @@ suite('Save points: getting the latest changes on open', function () {
     const before = read(calm);
     const head = git(third, 'rev-parse', 'HEAD');
     api.messages.length = 0;
+    let adding: Promise<unknown> = Promise.resolve();
     try {
       // Adding waits until Scribbler is idle, which the download is not.
-      const adding = addFolder(third);
-      await waitFor(() => fs.existsSync(started));
+      adding = addFolder(third);
+      // The fetch starts after the project has loaded and git has looked at
+      // the repository: on Windows that took more than 5 s.
+      await waitFor(() => fs.existsSync(started), {
+        timeoutMs: GIT_WAIT,
+        explain: () => ({
+          folders: vscode.workspace.workspaceFolders?.length,
+          log: api.log().slice(-10),
+        }),
+      });
       const editor = await vscode.window.showTextDocument(
         vscode.Uri.file(calm),
       );
@@ -273,10 +285,12 @@ suite('Save points: getting the latest changes on open', function () {
       );
       fs.writeFileSync(go, '');
       await adding;
-      await waitFor(() =>
-        api.messages.some((message) =>
-          /got unsaved changes/.test(message.text),
-        ),
+      await waitFor(
+        () =>
+          api.messages.some((message) =>
+            /got unsaved changes/.test(message.text),
+          ),
+        GIT_WAIT,
       );
       const message = api.messages.find((candidate) =>
         /got unsaved changes/.test(candidate.text),
@@ -292,6 +306,10 @@ suite('Save points: getting the latest changes on open', function () {
       await vscode.commands.executeCommand('workbench.action.files.revert');
     } finally {
       git(third, 'config', '--unset', 'remote.origin.uploadpack');
+      // Let a download still waiting go on, and the add finish, before the
+      // folder goes: an add that outlives the test fails unhandled.
+      fs.writeFileSync(go, '');
+      await adding.catch(() => undefined);
       await closeAllEditors();
       await removeFolder(third);
     }
