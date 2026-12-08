@@ -186,3 +186,20 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   Zestien fix-commits; markdown-it 15 genomen, TypeScript 7 en @types/node 26
   niet. Linux en macOS groen; Windows gaat naar M14. Zie
   [mijlpalen/M13-robuustheid.md](mijlpalen/M13-robuustheid.md).
+
+- **M14 afgerond:** Windows volledig ondersteund. Vijf rondes tegen CI brachten
+  de falende e2e-tests op Windows van 35 naar 0; 29 van de 31 overgeslagen tests
+  lopen nu ook daar. Drie productfouten (schijfletters, een pad onder een
+  bestand, atomair schrijven terwijl een bestand open is) en een vierde die de
+  manager in de log zag: elke backslash in een melding stond er dubbel. Lars
+  over Pandoc via een `.cmd`-bestand:
+
+  > Refuse, clear message (Recommended)
+
+  en over Pandoc op de Windows-runner:
+
+  > Yes, install in CI (Recommended)
+
+  QC vond zes punten, waaronder UNC-paden en een markdowngat dat de
+  backslash-fix opende; vijf fix-commits. Alle jobs groen. Zie
+  [mijlpalen/M14-windows.md](mijlpalen/M14-windows.md).
