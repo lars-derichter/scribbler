@@ -482,6 +482,7 @@ suite('Relative links follow moved files', () => {
 
   test('a link in another case follows where file names ignore case', async () => {
     const characters = file('notes', 'characters.md');
+    const before = read(characters);
     fs.writeFileSync(
       characters,
       '# Characters\n\nSee [c](../draft/Calm.md).\n',
@@ -505,6 +506,8 @@ suite('Relative links follow moved files', () => {
         ? /\[c\]\(\.\.\/draft\/calm\.md\)/
         : /\[c\]\(\.\.\/draft\/Calm\.md\)/,
     );
+    fs.writeFileSync(characters, before);
+    await waitFor(() => read(characters) === before);
   });
 
   test('a link that cannot be told apart is left and reported', async () => {
@@ -551,14 +554,21 @@ suite('Relative links follow moved files', () => {
     await api.idle();
   });
 
-  test('a file that cannot be saved is named, with a button to open it', async function () {
-    if (process.platform === 'win32') {
-      this.skip();
-    }
-    // A file no editor has loaded yet: VS Code then honours its mode.
+  test('a file that cannot be saved is named, with a button to open it', async () => {
+    // The other link to Calm, in a file that can be saved.
+    const characters = file('notes', 'characters.md');
+    fs.writeFileSync(
+      characters,
+      '# Characters\n\nSee [c](../draft/calm.md).\n',
+    );
+    // A file no editor has loaded yet: VS Code then honours its mode, on
+    // Windows through the read-only attribute.
     const twin = file('notes', 'twin.md');
     fs.writeFileSync(twin, '# Twin\n\nSee [c](../draft/calm.md).\n');
-    await waitFor(() => read(twin).includes('calm.md'));
+    await waitFor(
+      () =>
+        read(twin).includes('calm.md') && read(characters).includes('calm.md'),
+    );
     fs.chmodSync(twin, 0o444);
     try {
       const shown = api.messages.length;
