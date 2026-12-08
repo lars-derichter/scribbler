@@ -82,6 +82,13 @@ export function relativeDestinations(body: string): string[] {
   return [...found];
 }
 
+/**
+ * Gives a destination's path part (without `?query` or `#fragment` and
+ * backslash escapes) its new value; `bracketed` when it is written in
+ * `<…>`. Returning the path unchanged keeps the destination as written.
+ */
+export type Rebase = (path: string, form: { bracketed: boolean }) => string;
+
 /** A replacement in one line; lines and columns are 0-based. */
 export interface LinkEdit {
   line: number;
@@ -100,7 +107,7 @@ export interface LinkEdit {
  */
 export function rebaseLinks(
   body: string,
-  rebase: (path: string) => string,
+  rebase: Rebase,
 ): { text: string; unlocated: string[] } {
   const lines = body.split('\n');
   const { edits, unlocated } = linkEdits(body, rebase);
@@ -120,7 +127,7 @@ export function rebaseLinks(
  */
 export function linkEdits(
   body: string,
-  rebase: (path: string) => string,
+  rebase: Rebase,
 ): { edits: LinkEdit[]; unlocated: string[] } {
   const env: Env = {};
   const tokens = md.parse(body, env);
@@ -323,7 +330,7 @@ export function relinkEdits(
   if (oldFolder === newFolder && !mentionsAny(text, moves)) {
     return { edits: [], unlocated: 0 };
   }
-  const rebase = (path: string): string => {
+  const rebase: Rebase = (path, { bracketed }) => {
     const decoded = decodePath(path);
     const target = normalizePath(joinPath(oldFolder, decoded));
     const now = moved.get(key(target));
@@ -336,7 +343,7 @@ export function relinkEdits(
     }
     const slash = decoded.endsWith('/') ? '/' : '';
     const relative = relativePath(newFolder || '.', now ?? target) + slash;
-    return encodePath(relative, decoded !== path);
+    return encodePath(relative, decoded !== path, bracketed);
   };
 
   const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -393,15 +400,16 @@ function decodePath(path: string): string {
  * link was written that way, else only the characters a destination
  * cannot hold as they are.
  */
-function encodePath(path: string, encoded: boolean): string {
+function encodePath(path: string, encoded: boolean, bracketed = false): string {
   if (encoded) {
     return path
       .split('/')
       .map((segment) => encodeURIComponent(segment))
       .join('/');
   }
+  // In `<…>` spaces, brackets and parentheses may stay as they are.
   return path.replace(
-    /[\s%#?<>()[\]\\]/g,
+    bracketed ? /[\n%#?<>\\]/g : /[\s%#?<>()[\]\\]/g,
     (char) =>
       `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`,
   );
@@ -443,13 +451,13 @@ function unescapePunctuation(text: string): string {
  * when `rebase` keeps the path. `rebase` gets the path without backslash
  * escapes.
  */
-function rewrite(raw: string, rebase: (path: string) => string): string {
+function rewrite(raw: string, rebase: Rebase): string {
   const bracketed = raw.startsWith('<');
   const dest = bracketed ? raw.slice(1, -1) : raw;
   const cut = dest.search(/[?#]/);
   const path = unescapePunctuation(cut < 0 ? dest : dest.slice(0, cut));
   const suffix = cut < 0 ? '' : dest.slice(cut);
-  const next = rebase(path);
+  const next = rebase(path, { bracketed });
   if (next === path) {
     return raw;
   }

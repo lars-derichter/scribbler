@@ -216,7 +216,12 @@ describe('relinkEdits', () => {
     const moves = [{ from: 'draft/my note.md', to: 'notes/my note.md' }];
     expect(
       applied(text, relinkEdits(text, stay('draft/x.md'), moves).edits),
-    ).toBe('[a](../notes/my%20note.md) [b](<../notes/my%20note.md>)\n');
+    ).toBe('[a](../notes/my%20note.md) [b](<../notes/my note.md>)\n');
+    const angled = '[a](<a.md#x>)\n';
+    const odd = [{ from: 'draft/a.md', to: 'notes/a (1) #2.md' }];
+    expect(
+      applied(angled, relinkEdits(angled, stay('draft/x.md'), odd).edits),
+    ).toBe('[a](<../notes/a (1) %232.md#x>)\n');
     const plain = '[a](a.md)\n';
     const spaced = [{ from: 'draft/a.md', to: 'notes/a (1).md' }];
     expect(
