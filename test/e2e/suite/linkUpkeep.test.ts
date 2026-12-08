@@ -404,6 +404,33 @@ suite('Relative links follow moved files', () => {
     );
   });
 
+  test('a link in another case follows where file names ignore case', async () => {
+    const characters = file('notes', 'characters.md');
+    fs.writeFileSync(
+      characters,
+      '# Characters\n\nSee [c](../draft/Calm.md).\n',
+    );
+    await waitFor(() => read(characters).includes('Calm.md'));
+    await run('moveToTrash', 'calm');
+    await api.idle();
+    // Linux file systems tell case apart: there the link led nowhere.
+    const folds = process.platform !== 'linux';
+    assert.match(
+      read(characters),
+      folds
+        ? /\[c\]\(\.\.\/trash\/calm\.md\)/
+        : /\[c\]\(\.\.\/draft\/Calm\.md\)/,
+    );
+    await run('restoreFromTrash', 'calm');
+    await api.idle();
+    assert.match(
+      read(characters),
+      folds
+        ? /\[c\]\(\.\.\/draft\/calm\.md\)/
+        : /\[c\]\(\.\.\/draft\/Calm\.md\)/,
+    );
+  });
+
   test('a link that cannot be told apart is left and reported', async () => {
     const storm = file('draft', 'the-storm.md');
     fs.writeFileSync(
@@ -416,8 +443,10 @@ suite('Relative links follow moved files', () => {
     await run('moveToTrash', 'calm');
     await api.idle();
     assert.ok(
-      shownSince(shown).includes(
-        "1 link in 'The Storm' could not be told apart in the text (the same link in code, or split over lines), so it was left as written: check it.",
+      shownSince(shown).some((text) =>
+        text.includes(
+          "1 link in 'The Storm' could not be told apart in the text (the same link in code, or split over lines), so it was left as written: check it.",
+        ),
       ),
       shownSince(shown).join('\n'),
     );

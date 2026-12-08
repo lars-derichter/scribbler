@@ -98,7 +98,11 @@ export class LinkUpkeep {
     const wanted = new Set(
       titles.map((title) => normalizeTitle(title.from.title)),
     );
-    const foldCase = process.platform === 'win32';
+    // Paths match whatever their case where the file system ignores case
+    // by default: Windows, and APFS on macOS. Folding only widens matching
+    // to a link that would otherwise break.
+    const foldCase =
+      process.platform === 'win32' || process.platform === 'darwin';
     const fold = (path: string) => (foldCase ? path.toLowerCase() : path);
     const movedFrom = new Map(
       moves.map((move) => [fold(move.to), move.from] as const),
