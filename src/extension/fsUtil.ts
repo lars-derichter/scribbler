@@ -238,6 +238,14 @@ export async function realPathOf(fsPath: string, hops = 0): Promise<string> {
   if (parent === full) {
     return full;
   }
+  // Below a file: POSIX says ENOTDIR, Windows ENOENT, as if the path
+  // could still be made. It can't.
+  const above = await fs.stat(parent).catch(() => undefined);
+  if (above && !above.isDirectory()) {
+    throw Object.assign(new Error(`Not a folder: ${parent}`), {
+      code: 'ENOTDIR',
+    });
+  }
   const link = await fs.readlink(full).catch(() => undefined);
   const realParent = await realPathOf(parent, hops);
   if (link === undefined) {
