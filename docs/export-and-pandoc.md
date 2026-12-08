@@ -40,7 +40,9 @@ Export uses the text as it is in your editors: unsaved changes go into the
 export, without saving them. It reads the outline and the scribbles at one
 moment, so an outline change while an export runs goes into the next export, not
 half into this one. Two exports to the same file run one after the other, pandoc
-step included: the one you started last is the one you get.
+step included: the one you started last is the one you get. That goes by the
+markdown file: two presets with different markdown files whose pandoc steps
+write one file through a hand-written `-o` are not kept apart.
 
 The output file is generated: an export overwrites the previous one. It can't go
 into a section folder (it would show up there as an unlisted scribble), and it

@@ -244,6 +244,35 @@ suite('Export', () => {
     }
   });
 
+  test('an export started later is published later, checks or not', async () => {
+    clearBuild();
+    const storm = file('draft', 'the-storm.md');
+    const before = read(storm);
+    let second: Thenable<unknown> | undefined;
+    api.exportHook(async () => {
+      // The first export has read the project. A second one starts with
+      // newer text and may finish its checks first; the first goes on once
+      // the second is done or plainly waits for it.
+      api.exportHook(undefined);
+      fs.writeFileSync(storm, before.replace('Three days', 'Four days'));
+      api.prompter.queue('preset:Manuscript');
+      second = run('export');
+      await Promise.race([
+        second,
+        new Promise((resolve) => setTimeout(resolve, 3000)),
+      ]);
+    });
+    try {
+      await exportWith('preset:Manuscript');
+      await second;
+      assert.match(read(file('build', 'manuscript.md')), /Four days/);
+    } finally {
+      api.exportHook(undefined);
+      fs.writeFileSync(storm, before);
+      await api.idle();
+    }
+  });
+
   test('Export Selection exports the selection and saves it as a preset', async () => {
     fs.rmSync(file('out'), { recursive: true, force: true });
     const output = vscode.Uri.file(file('out', 'selection.md'));

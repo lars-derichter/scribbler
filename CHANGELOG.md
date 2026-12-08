@@ -45,6 +45,8 @@ and this project adheres to
 
 ### Fixed
 
+- **Two exports to the same file** are published in the order you started them,
+  also when the later one finishes its checks first.
 - **The Inspector's selects** apply a value picked from the list that Space,
   Alt+Down or (on macOS) an arrow key opens right away, instead of only when you
   leave the select.

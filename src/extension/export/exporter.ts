@@ -95,6 +95,22 @@ export async function runExport(
   project: Project,
   request: ExportRequest,
 ): Promise<ExportOutcome | undefined> {
+  // Its place among exports to the same file, taken before anything else:
+  // the export started last is published last, whichever checks first.
+  const queued = queueFor(request.output);
+  try {
+    return await checkAndPublish(services, project, request, queued.turn);
+  } finally {
+    queued.done();
+  }
+}
+
+async function checkAndPublish(
+  services: Services,
+  project: Project,
+  request: ExportRequest,
+  turn: Promise<{ ahead: Promise<void> }>,
+): Promise<ExportOutcome | undefined> {
   // One version of the project: the manifest, the files it names and the
   // editors' unsaved text, read together in the project queue, so an
   // outline edit can't land between reading the outline and the files.
@@ -130,14 +146,15 @@ export async function runExport(
   await checkNotAFolder(request);
   const step = pandocStep(request, vscode.workspace.isTrusted);
 
-  return oneAtATime(request.output, () =>
-    publish(services, project, request, snapshot, step),
-  );
+  await (
+    await turn
+  ).ahead;
+  return publish(services, project, request, snapshot, step);
 }
 
 /**
  * Compiles a snapshot, writes the output and runs the pandoc step, with
- * progress. Runs through `oneAtATime`.
+ * progress. Runs in its turn from `queueFor`.
  */
 function publish(
   services: Services,
@@ -288,32 +305,51 @@ interface Snapshot {
   warnings: string[];
 }
 
-/** The last export queued for each output, by `outputKey`. */
+/**
+ * The end of each output's queue, by `outputKey`: settles when the export
+ * queued last for that output is done.
+ */
 const publishing = new Map<string, Promise<void>>();
 
 /**
- * Runs `work` after every export queued earlier for the same output has
- * finished, so two exports to one file (and its pandoc step) never
- * interleave: the one started last is published last.
+ * Settles when every export started so far has its place in `publishing`:
+ * the outputs' keys resolve one at a time, in the order the exports
+ * started, so the places are in that order too.
  */
-async function oneAtATime<T>(
-  output: vscode.Uri,
-  work: () => Thenable<T>,
-): Promise<T> {
-  const key = await outputKey(output);
-  const mine = (publishing.get(key) ?? Promise.resolve()).then(work);
-  const done = mine.then(
+let admitting: Promise<unknown> = Promise.resolve();
+
+/**
+ * Takes an export's place in the queue of `output`, at once: two exports
+ * to one file (and its pandoc step) never interleave, and the one started
+ * last is published last. `turn` gives what to wait for before publishing;
+ * `done` must run when the export ends, failed or not.
+ */
+function queueFor(output: vscode.Uri): {
+  turn: Promise<{ ahead: Promise<void> }>;
+  done: () => void;
+} {
+  let done!: () => void;
+  const finished = new Promise<void>((resolve) => {
+    done = resolve;
+  });
+  const turn = admitting.then(async () => {
+    const key = await outputKey(output);
+    const ahead = publishing.get(key) ?? Promise.resolve();
+    const mine = ahead.then(() => finished);
+    publishing.set(key, mine);
+    void mine.then(() => {
+      if (publishing.get(key) === mine) {
+        publishing.delete(key);
+      }
+    });
+    // Wrapped: a promise returned as is would make `turn` wait for it.
+    return { ahead };
+  });
+  admitting = turn.then(
     () => undefined,
     () => undefined,
   );
-  publishing.set(key, done);
-  try {
-    return await mine;
-  } finally {
-    if (publishing.get(key) === done) {
-      publishing.delete(key);
-    }
-  }
+  return { turn, done };
 }
 
 /**
