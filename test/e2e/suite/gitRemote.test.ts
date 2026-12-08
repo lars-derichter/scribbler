@@ -408,7 +408,9 @@ suite('Save points: sending from a project inside a larger repository', () => {
       );
       assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Third');
     } finally {
-      git(repo, 'remote', 'set-url', '--delete', '--push', 'origin', elsewhere);
+      // Not `set-url --delete`: it takes a regex, and the backslashes of a
+      // Windows path don't match themselves in one.
+      git(repo, 'config', '--unset-all', 'remote.origin.pushurl');
       fs.rmSync(elsewhere, { recursive: true, force: true });
     }
   });
