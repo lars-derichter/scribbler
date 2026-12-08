@@ -927,7 +927,6 @@ export async function bodyStartLine(uri: vscode.Uri): Promise<number> {
   }
 }
 
-/** A scribble's title for messages. */
 /** A view's project and selection, as one string. */
 function viewKey(key: CompositeKey): string {
   return JSON.stringify([key.projectKey, key.roots]);
@@ -982,6 +981,7 @@ function foldCase(uri: vscode.Uri): vscode.Uri {
     : uri;
 }
 
+/** A scribble's title for messages. */
 export function titleOf(project: Project, id: string): string {
   return project.scribbles.get(id)?.title ?? id;
 }

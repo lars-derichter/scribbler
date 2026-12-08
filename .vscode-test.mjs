@@ -74,7 +74,10 @@ writeFileSync(
   [
     `const { spawn } = require('node:child_process');`,
     `const args = process.argv.slice(2).filter((arg) => arg !== '--disable-workspace-trust');`,
-    `spawn(${JSON.stringify(code)}, args, { stdio: 'inherit' }).on('exit', (status) => process.exit(status ?? 1));`,
+    `const child = spawn(${JSON.stringify(code)}, args, { stdio: 'inherit' });`,
+    // A test runner that stops the wrapper stops VS Code with it.
+    `for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => child.kill(signal));`,
+    `child.on('exit', (status) => process.exit(status ?? 1));`,
     '',
   ].join('\n'),
 );
