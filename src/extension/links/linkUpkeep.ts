@@ -7,6 +7,7 @@ import {
   editsStillApplying,
   findWikilinks,
   inverseEdits,
+  isLinkableTitle,
   type LineEdit,
   normalizeTitle,
   type Retitle,
@@ -117,6 +118,13 @@ export class LinkUpkeep {
     const wanted = new Set(
       titles.map((title) => normalizeTitle(title.from.title)),
     );
+    // A link cannot hold every title: links to these stay, and are counted.
+    const unlinkable = new Map(
+      titles
+        .filter((title) => !isLinkableTitle(title.to.title))
+        .map((title) => [title.from.id, title] as const),
+    );
+    const stuck = new Map<string, number>();
     // Paths match whatever their case where the file system ignores case
     // by default: Windows, and APFS on macOS. Folding only widens matching
     // to a link that would otherwise break.
@@ -172,6 +180,14 @@ export class LinkUpkeep {
         };
       };
       const { text, version } = read;
+      if (retitle && unlinkable.size > 0) {
+        for (const link of findWikilinks(text)) {
+          const resolved = before.resolve(link.target);
+          if (resolved.kind === 'unique' && unlinkable.has(resolved.id)) {
+            stuck.set(resolved.id, (stuck.get(resolved.id) ?? 0) + 1);
+          }
+        }
+      }
       const { edits, lost } = planFor(text);
       if (edits.length === 0 && lost === 0) {
         continue;
@@ -219,6 +235,12 @@ export class LinkUpkeep {
           `'${title.to.title}' is also the title of ${others === 1 ? 'another scribble' : `${others} other scribbles`}, so links to it are ambiguous.`,
         );
       }
+    }
+    for (const [id, count] of stuck) {
+      const title = unlinkable.get(id);
+      notes.push(
+        `${count === 1 ? 'The link' : `${count} links`} to '${title?.from.title ?? id}' ${count === 1 ? 'was' : 'were'} left as ${count === 1 ? 'it is' : 'they are'}: a link cannot hold the new title '${title?.to.title ?? ''}' (|, [[ and ]] end a link). Rename the scribble without them to link to it.`,
+      );
     }
     if (unlocated.length > 0) {
       const count = unlocated.reduce((sum, file) => sum + file.count, 0);

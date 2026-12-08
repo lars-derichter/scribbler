@@ -530,4 +530,24 @@ suite('Relative links follow moved files', () => {
     await run('restoreFromTrash', 'calm');
     await api.idle();
   });
+
+  test('links stay, and say why, when the new title cannot be linked', async () => {
+    const shown = api.messages.length;
+    api.prompter.queue('Storm | Night');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      element('stor'),
+    );
+    await api.idle();
+    assert.deepEqual(shownSince(shown), [
+      "2 links to 'The Storm' were left as they are: a link cannot hold the new title 'Storm | Night' (|, [[ and ]] end a link). Rename the scribble without them to link to it.",
+    ]);
+    assert.match(read(file('draft', 'opening.md')), /\[\[The Storm\]\]/);
+    api.prompter.queue('The Storm');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      element('stor'),
+    );
+    await api.idle();
+  });
 });
