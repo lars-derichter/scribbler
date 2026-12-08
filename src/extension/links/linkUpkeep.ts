@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { compositeMembers } from '../../core/composite';
+import { plural, quotedNames, undoReport } from '../../core/linkReport';
 import { mapLimited } from '../../core/util';
 import { type PathMove, relinkEdits } from '../../core/links';
 import {
@@ -408,15 +409,14 @@ export class LinkUpkeep {
       undone += result.apply.length;
       uris.push(file.uri);
     }
-    const left =
-      (changed === 0
-        ? ''
-        : ` ${plural(changed, 'link')} changed since, so Scribbler left ${changed === 1 ? 'it' : 'them'} as ${changed === 1 ? 'it is' : 'they are'}.`) +
-      (skipped.length === 0
-        ? ''
-        : ` Links in ${names(skipped)} were left as they are: a Scroll with unsaved changes shows ${skipped.length === 1 ? 'it' : 'them'}.`);
+    const report = undoReport({
+      undone,
+      scribbles: uris.length,
+      changed,
+      held: skipped.map((scribble) => scribble.title),
+    });
     if (undone === 0) {
-      showWarning(`Nothing to undo: the links changed since.${left}`);
+      showWarning(report.text);
       return;
     }
     const problems = await applyAndSave(edit, uris);
@@ -424,9 +424,7 @@ export class LinkUpkeep {
       showWarning('Scribbler could not put the links back.');
       return;
     }
-    showInfo(
-      `Put back ${plural(undone, 'link')} in ${plural(uris.length, 'scribble')}.${left}`,
-    );
+    showInfo(report.text);
   }
 }
 
@@ -528,16 +526,7 @@ function rangeOf(edit: LineEdit): vscode.Range {
   return new vscode.Range(edit.line, edit.start, edit.line, edit.end);
 }
 
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
-}
-
-/** `'A'`, `'A' and 'B'`, `'A', 'B' and 2 more`. */
+/** The scribbles' titles, quoted: `'A' and 'B'`. */
 function names(scribbles: readonly ScribbleFile[]): string {
-  const quoted = scribbles.map((scribble) => `'${scribble.title}'`);
-  if (quoted.length > 3) {
-    return `${quoted.slice(0, 2).join(', ')} and ${quoted.length - 2} more`;
-  }
-  const last = quoted.pop() ?? '';
-  return quoted.length > 0 ? `${quoted.join(', ')} and ${last}` : last;
+  return quotedNames(scribbles.map((scribble) => scribble.title));
 }
