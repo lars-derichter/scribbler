@@ -137,10 +137,10 @@ Other keys, such as tags or dates from another app, stay as they are.
 
 Change these in **Settings** (search for "Scribbler") or in `settings.json`.
 
-| Setting                                | Default  | What it does                                                                                                        |
-| -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbler view.                                                          |
-| `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
-| `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
-| `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |
-| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbler runs no git command.                                                       |
+| Setting                                | Default  | What it does                                                                                                                                                        |
+| -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbler view.                                                                                                          |
+| `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                                                                   |
+| `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip.                                                 |
+| `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run; on Windows `pandoc.exe`, not a `.cmd` or `.bat` file. Ignored in a workspace you have not trusted. |
+| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbler runs no git command.                                                                                                       |

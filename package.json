@@ -1262,7 +1262,7 @@
         "scribbler.pandoc.path": {
           "type": "string",
           "default": "pandoc",
-          "markdownDescription": "The pandoc executable that export presets with a `pandoc` step run, for example `/opt/local/bin/pandoc`. The default finds `pandoc` on your `PATH`."
+          "markdownDescription": "The pandoc executable that export presets with a `pandoc` step run, for example `/opt/local/bin/pandoc`; on Windows `pandoc.exe`, not a `.cmd` or `.bat` file. The default finds `pandoc` on your `PATH`."
         },
         "scribbler.git.enabled": {
           "type": "boolean",

@@ -5,7 +5,28 @@
 import { parseDocument } from 'yaml';
 import { normalizeOutput, outputProblem } from './exportPaths';
 import type { ExportPreset, Manifest } from './manifest/types';
+import { displaySafe } from './util';
 import { convertYaml } from './yamlText';
+
+/**
+ * Why Scribbler won't run `executable` as pandoc on `platform`, or
+ * undefined. On Windows a .cmd or .bat file runs only through cmd.exe,
+ * which parses the arguments again by rules of its own; Scribbler starts
+ * pandoc without a shell, so its arguments are never parsed or expanded.
+ * Windows ignores dots and spaces at the end of a file name, so they don't
+ * hide the extension.
+ */
+export function pandocExecutableProblem(
+  executable: string,
+  platform: string,
+): string | undefined {
+  const name = executable.trim().replace(/[. ]+$/, '');
+  if (platform !== 'win32' || !/\.(?:cmd|bat)$/i.test(name)) {
+    return undefined;
+  }
+  const file = name.split(/[\\/]/).pop() ?? name;
+  return `scribbler.pandoc.path points to ${displaySafe(file)}. Scribbler doesn't run pandoc through a .cmd or .bat file: the command prompt would read pandoc's arguments again. Set scribbler.pandoc.path to pandoc.exe itself.`;
+}
 
 export type PandocStep =
   | { kind: 'none' }

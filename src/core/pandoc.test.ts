@@ -4,6 +4,7 @@ import {
   defaultsFileWrites,
   pandocArgs,
   pandocArgWrites,
+  pandocExecutableProblem,
   pandocOutput,
   pandocOutputProblem,
   pandocOutputs,
@@ -283,5 +284,48 @@ describe('defaultsFileWrites', () => {
     expect(invalid.ok ? '' : invalid.error).toMatch(/^it is not valid YAML/);
     const alias = defaultsFileWrites('a: *nope\n', 'd.yaml');
     expect(alias.ok ? '' : alias.error).toMatch(/^it can't be read: /);
+  });
+});
+
+describe('pandocExecutableProblem', () => {
+  it('refuses a .cmd or .bat file on Windows, in any letter case', () => {
+    for (const path of [
+      'C:\\Tools\\pandoc.cmd',
+      'C:\\Tools\\pandoc.BAT',
+      'c:/tools/Pandoc.Cmd',
+      'pandoc.bat',
+      // Windows drops dots and spaces at the end of a name.
+      'C:\\Tools\\pandoc.cmd. ',
+      '  C:\\Tools\\pandoc.cmd  ',
+    ]) {
+      expect(pandocExecutableProblem(path, 'win32'), path).toMatch(
+        /^scribbler\.pandoc\.path points to pandoc\.(cmd|bat)\. Scribbler doesn't run pandoc through a \.cmd or \.bat file: .+ Set scribbler\.pandoc\.path to pandoc\.exe itself\.$/i,
+      );
+    }
+  });
+
+  it('names the file only, safe to show', () => {
+    expect(
+      pandocExecutableProblem('C:\\Tools\\pan\u202Edoc.cmd', 'win32'),
+    ).toMatch(/^scribbler\.pandoc\.path points to pan.doc\.cmd\./);
+    expect(
+      pandocExecutableProblem('C:\\Tools\\pan\u202Edoc.cmd', 'win32'),
+    ).not.toContain('\u202E');
+  });
+
+  it('runs a program, and anything on other platforms', () => {
+    for (const path of [
+      'pandoc',
+      'C:\\Program Files\\Pandoc\\pandoc.exe',
+      'C:\\Tools\\pandoc.cmd.exe',
+      'C:\\Tools\\cmd\\pandoc',
+    ]) {
+      expect(pandocExecutableProblem(path, 'win32'), path).toBeUndefined();
+    }
+    for (const platform of ['darwin', 'linux']) {
+      expect(
+        pandocExecutableProblem('/opt/pandoc.cmd', platform),
+      ).toBeUndefined();
+    }
   });
 });

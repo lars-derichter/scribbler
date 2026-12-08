@@ -807,6 +807,25 @@ suite('Export', () => {
       assert.ok(fs.existsSync(file('build', 'manuscript-docx.md')));
     });
 
+    test('a .cmd or .bat pandoc is refused on Windows before it runs', async () => {
+      // Elsewhere .CMD is a name like any other, and this file is missing.
+      await setPandoc(path.join(dir, 'tools', 'pandoc.CMD'));
+      clearBuild();
+      await exportWith('preset:Manuscript docx');
+      const message = lastMessage();
+      assert.equal(message?.level, 'error');
+      if (process.platform === 'win32') {
+        assert.equal(
+          message?.text,
+          "scribbler.pandoc.path points to pandoc.CMD. Scribbler doesn't run pandoc through a .cmd or .bat file: the command prompt would read pandoc's arguments again. Set scribbler.pandoc.path to pandoc.exe itself. The markdown is in build/manuscript-docx.md.",
+        );
+        assert.deepEqual(message?.actions, ['Open Settings']);
+      } else {
+        assert.match(message?.text ?? '', /^Pandoc was not found\./);
+      }
+      assert.ok(fs.existsSync(file('build', 'manuscript-docx.md')));
+    });
+
     test('a failing pandoc shows an error with its output', async function () {
       skipOnWindows(this, '/usr/bin/false stands in for a failing pandoc');
       // /usr/bin/false stands in for a pandoc that exits with an error.

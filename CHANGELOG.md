@@ -55,6 +55,10 @@ and this project adheres to
 - **On Windows**, a file dropped from inside the project folder moves into the
   section, instead of being copied, also when its path spells the drive letter
   in another case than the workspace folder (`C:` and `c:`).
+- **On Windows**, a `scribbler.pandoc.path` that points to a `.cmd` or `.bat`
+  file is refused with a message that asks for `pandoc.exe`, instead of failing
+  with an unclear error. Scribbler runs pandoc without the command prompt, so
+  its arguments are never read a second time.
 - **On Windows**, a path that goes on below a file (`draft/scene.md/x.md`) is
   refused because it treats a file as a folder, as on macOS and Linux, instead
   of being checked as if the file were a folder.

@@ -258,6 +258,10 @@ choose your own.
 
 When pandoc is not on your `PATH`, or you want another one, set
 `scribbler.pandoc.path` to the executable, for example `/opt/local/bin/pandoc`.
+On Windows, point it at `pandoc.exe` itself (for example
+`C:\Program Files\Pandoc\pandoc.exe`), not at a `.cmd` or `.bat` file that
+starts pandoc: Scribbler runs pandoc without the command prompt, so its
+arguments are never read a second time, and refuses such a file with a message.
 
 Paths in the arguments are relative to the project folder, like `output`. Some
 recipes for the `pandoc` key of a preset:

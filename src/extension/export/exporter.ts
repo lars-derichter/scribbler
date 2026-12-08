@@ -27,6 +27,7 @@ import {
 import {
   commandLine,
   pandocArgs,
+  pandocExecutableProblem,
   pandocOutputProblem,
   pandocStep,
 } from '../../core/pandoc';
@@ -506,6 +507,20 @@ async function pandoc(
     .get<string>('pandoc.path', 'pandoc')
     .trim();
   const executable = configured === '' ? 'pandoc' : configured;
+  const openSettings = {
+    title: 'Open Settings',
+    run: () =>
+      vscode.commands.executeCommand(
+        'workbench.action.openSettings',
+        'scribbler.pandoc.path',
+      ),
+  };
+  const refused = pandocExecutableProblem(executable, process.platform);
+  if (refused) {
+    services.log.error(`Pandoc not run: ${refused}`);
+    showError(`${refused} The markdown is in ${input}.`, [openSettings]);
+    return false;
+  }
   const fullArgs = pandocArgs(input, args, path.delimiter);
   services.log.info(`Running ${commandLine(executable, fullArgs)}`);
   const result = await runPandoc({
@@ -535,14 +550,7 @@ async function pandoc(
                 vscode.Uri.parse('https://pandoc.org/installing.html'),
               ),
           },
-          {
-            title: 'Open Settings',
-            run: () =>
-              vscode.commands.executeCommand(
-                'workbench.action.openSettings',
-                'scribbler.pandoc.path',
-              ),
-          },
+          openSettings,
         ],
       );
       return false;
