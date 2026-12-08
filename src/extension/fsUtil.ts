@@ -209,8 +209,25 @@ export function isInside(child: vscode.Uri, parent: vscode.Uri): boolean {
   if (child.scheme !== parent.scheme || child.authority !== parent.authority) {
     return false;
   }
-  const base = parent.path.endsWith('/') ? parent.path : `${parent.path}/`;
-  return child.path === parent.path || child.path.startsWith(base);
+  const inner = drivePath(child);
+  const outer = drivePath(parent);
+  const base = outer.endsWith('/') ? outer : `${outer}/`;
+  return inner === outer || inner.startsWith(base);
+}
+
+/**
+ * A file URI's path with a Windows drive letter in lower case. `Uri.file`
+ * keeps the letter as given (`/C:/Users` from `C:\Users`, as `os.tmpdir()`
+ * and other programs write it), while a URI that went through `toString()`,
+ * like the workspace folders, has `/c:/Users`: the same folder.
+ */
+function drivePath(uri: vscode.Uri): string {
+  return uri.scheme === 'file'
+    ? uri.path.replace(
+        /^\/([A-Z]):/,
+        (_, letter: string) => `/${letter.toLowerCase()}:`,
+      )
+    : uri.path;
 }
 
 /** Links followed before a path counts as a loop. */

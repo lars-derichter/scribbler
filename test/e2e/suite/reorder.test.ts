@@ -126,7 +126,12 @@ suite('Reordering', () => {
     fs.writeFileSync(path.join(elsewhere, 'calm.md'), '# Another Calm\n');
     fs.writeFileSync(path.join(elsewhere, 'list.txt'), 'not markdown\n');
 
-    await api.drop(element('notes'), [vscode.Uri.file(file('loose.md'))]);
+    // The drive letter as os.tmpdir() writes it (C:), not as the workspace
+    // folder's URI has it (c:): still the project folder, so a move.
+    const loose = file('loose.md').replace(/^[a-z]:/, (drive) =>
+      drive.toUpperCase(),
+    );
+    await api.drop(element('notes'), [vscode.Uri.file(loose)]);
     const notes = () => project().sections[1]?.children ?? [];
     assert.deepEqual(
       notes().map((node) => [node.file, node.title]),
