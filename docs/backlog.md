@@ -139,19 +139,6 @@ use.
 - CriticMarkup, or another format?
 - Does the Scroll need the same commands and decorations from the start?
 
-## One function for writing after front matter
-
-- **Status:** idea
-- **Raised:** 2026-12-06, in the M9 QC review
-
-The same bug turned up twice: text written straight after a closing `---` that
-has no line break after it, which turns the front matter into body text. M8
-fixed it in the Scroll's save, and M9 found it again in the import. Each fix
-covers one place. Every place that writes a body, a title or a heading after
-front matter (new scribble, split, merge, title change, Scroll save, import)
-should go through one core function with one set of tests for LF, CRLF, a BOM,
-`...` as the closing fence and a missing final line break.
-
 ## Public repository and Marketplace
 
 - **Status:** decided, later
@@ -184,18 +171,34 @@ release workflow) and Open VSX.
 - **Hide Undo when there is nothing to undo.** A context key for the undo store,
   so the palette hides _Undo Last Split, Merge or Import_ instead of showing it
   and saying there is nothing to undo.
-- **Inspector selects write on every arrow key.** On Windows and Linux, arrowing
-  through a closed `<select>` fires `change`, so status, label and include are
-  written to the front matter for each value passed.
 - **Outer repository question every session.** Only a yes is stored; a no is
   asked again next time. Storing "not now" for the session or a "don't ask
   again" would be calmer.
-- **Stale selection with `followActiveEditor: false`.** The visible selection
-  then stays where it was and still wins over the active editor for palette
-  commands.
 - **AltGr on Windows layouts.** Ctrl+Alt+N and Ctrl+Alt+K are AltGr+N and
   AltGr+K, which type letters on some layouts (Polish AltGr+N is ń). The focus
   scope keeps editors safe; the outline keys could still surprise.
 - **actionlint in CI**, so a broken workflow fails on push instead of on the
   first tag.
-- **Windows in CI** for the unit tests. Windows has never been tested.
+- **Windows in CI**: added in M13; making the e2e suite green on Windows is
+  milestone M14.
+
+## Follow-ups from the audit (M12, M13)
+
+- **Status:** idea
+- **Raised:** 2026-12-08, by the M12 and M13 QC reviewers and agents
+
+- **TypeScript 7** once typescript-eslint supports it (its peer range stops at
+  6.1). Dependabot will propose it again.
+- **@types/node 24** to match the Node in VS Code 1.140 (the project is on 22).
+  Dependabot ignores @types/node majors so it doesn't propose the newest Node.
+- **Moderate dev-only advisories** in glob and minimatch through @vscode/vsce,
+  c8 and test-exclude; no fix released yet.
+- **Files inside a Pandoc `--extract-media` folder** aren't checked one by one,
+  and the manifest parser still accepts scribble file names that start with a
+  dot.
+- **A scribble that is itself a link** is replaced by a regular file when its
+  editor is closed (atomic replace) but written through when it is open.
+- **The Scroll as active editor**: palette commands still fall back to the
+  outline selection.
+- **Pandoc output shared by two presets** through a hand-written `-o` isn't
+  serialized; only the Markdown output is.
