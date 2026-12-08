@@ -13,6 +13,7 @@ import {
   removeFolder,
   type TestApi,
   waitFor,
+  zipText,
 } from '../helpers';
 
 const QUESTION =
@@ -211,17 +212,73 @@ suite('Export CriticMarkup', () => {
         ],
         { encoding: 'utf8' },
       );
+      // How pandoc prints what it reads back differs between versions
+      // (3.7 says id, 3.14 comment-id; 3.7 drops spaces at the edges of a
+      // span), so this only checks the spans, their authors and text.
       const by = (author: string) =>
         `author="${author}" date="\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ"`;
+      const id = '(?:comment-)?id="\\d+"';
       for (const pattern of [
-        `The night was \\[very ?\\]\\{\\.insertion ${by('Tester')}\\}`,
-        `\\[quite ?\\]\\{\\.deletion ${by('Tester')}\\}`,
+        `The night was \\[very ?\\]\\{\\.insertion ${by('Tester')}\\} ?dark`,
+        `\\[quite ?\\]\\{\\.deletion ${by('Tester')}\\} ?cold`,
         `The \\[wind\\]\\{\\.deletion ${by('Tester')}\\}\\[gale\\]\\{\\.insertion ${by('Tester')}\\}`,
-        `\\[Which light\\?\\]\\{\\.comment-start comment-id="\\d+" ${by('Ed')}\\}the light\\[\\]\\{\\.comment-end comment-id="\\d+"\\}`,
-        `\\[Add a scene here\\]\\{\\.comment-start comment-id="\\d+" ${by('Tester')}\\}`,
+        `\\[Which light\\?\\]\\{\\.comment-start ${id} ${by('Ed')}\\}the light\\[\\]\\{\\.comment-end ${id}\\}`,
+        `\\[Add a scene here\\]\\{\\.comment-start ${id} ${by('Tester')}\\}`,
       ]) {
         assert.match(text, new RegExp(pattern), text);
       }
+
+      // What Word shows, exactly, whatever the pandoc version: the text of
+      // each tracked change and comment, spaces included.
+      const docx = file('build', 'book.docx');
+      const xml = zipText(docx, 'word/document.xml');
+      const changes = (tag: 'ins' | 'del', textTag: string) =>
+        [
+          ...xml.matchAll(
+            new RegExp(
+              `<w:${tag}\\b[^>]*w:author="([^"]*)"[^>]*>([\\s\\S]*?)</w:${tag}>`,
+              'g',
+            ),
+          ),
+        ].map((match) => [
+          match[1],
+          [
+            ...(match[2] ?? '').matchAll(
+              new RegExp(`<w:${textTag}\\b[^>]*>([^<]*)</w:${textTag}>`, 'g'),
+            ),
+          ]
+            .map((run) => run[1])
+            .join(''),
+        ]);
+      assert.deepEqual(changes('ins', 't'), [
+        ['Tester', 'very '],
+        ['Tester', 'gale'],
+        ['Tester', 'one to add'],
+      ]);
+      assert.deepEqual(changes('del', 'delText'), [
+        ['Tester', 'quite '],
+        ['Tester', 'wind'],
+        ['Tester', 'to cut'],
+      ]);
+      const comments = [
+        ...zipText(docx, 'word/comments.xml').matchAll(
+          /<w:comment\b[^>]*w:author="([^"]*)"[^>]*>([\s\S]*?)<\/w:comment>/g,
+        ),
+      ].map((match) => [
+        match[1],
+        [...(match[2] ?? '').matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)]
+          .map((run) => run[1])
+          .join(''),
+      ]);
+      assert.deepEqual(comments, [
+        ['Ed', 'Which light?'],
+        ['Tester', 'Add a scene here'],
+      ]);
+      // The comment covers the highlighted text.
+      assert.match(
+        xml,
+        /<w:commentRangeStart w:id="(\d+)"\s*\/>(?:(?!commentRangeEnd)[\s\S])*>the light<(?:(?!commentRangeEnd)[\s\S])*<w:commentRangeEnd w:id="\1"\s*\/>/,
+      );
 
       // Without the setting, the name git writes on save points.
       await setting('review.author', undefined);

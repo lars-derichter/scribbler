@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 import * as vscode from 'vscode';
 
 /**
@@ -537,4 +538,35 @@ export function findPandoc(): string | undefined {
     }
   }
   return undefined;
+}
+
+/**
+ * The text of one file in a zip archive (a .docx), read with node's zlib:
+ * the end of central directory record, then the entry's local header.
+ * Enough for what pandoc writes: stored or deflated entries, no zip64.
+ */
+export function zipText(archive: string, name: string): string {
+  const zip = fs.readFileSync(archive);
+  const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  assert.ok(end >= 0, `${archive} is not a zip file`);
+  let at = zip.readUInt32LE(end + 16);
+  for (let i = 0; i < zip.readUInt16LE(end + 10); i++) {
+    const nameLength = zip.readUInt16LE(at + 28);
+    const entry = zip.toString('utf8', at + 46, at + 46 + nameLength);
+    if (entry === name) {
+      const method = zip.readUInt16LE(at + 10);
+      const size = zip.readUInt32LE(at + 20);
+      const local = zip.readUInt32LE(at + 42);
+      const start =
+        local +
+        30 +
+        zip.readUInt16LE(local + 26) +
+        zip.readUInt16LE(local + 28);
+      const data = zip.subarray(start, start + size);
+      return (method === 0 ? data : inflateRawSync(data)).toString('utf8');
+    }
+    at +=
+      46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+  }
+  throw new Error(`${name} is not in ${archive}`);
 }
