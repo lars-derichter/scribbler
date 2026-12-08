@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { basename, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   GitProject,
   identityEmailProblem,
@@ -26,6 +26,11 @@ import {
   tempFolder,
   writeFiles,
 } from './testkit';
+
+// Every test runs dozens of git commands. Windows starts a process several
+// times slower than Linux or macOS, so tests of 1 to 3 s there take 4 to 6 s
+// on the Windows runner, past Vitest's default of 5 s.
+vi.setConfig({ testTimeout: 20_000 });
 
 let root: string;
 

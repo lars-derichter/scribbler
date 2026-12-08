@@ -96,8 +96,13 @@ export function tempFolder(): string {
   return mkdtempSync(join(tmpdir(), 'scribbler-git-'));
 }
 
+/**
+ * Removes a folder made by `tempFolder`. On Windows a file a process has
+ * just closed (git, a virus scanner) can't be deleted for a moment: node
+ * retries EBUSY and EPERM.
+ */
 export function cleanup(dir: string): void {
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
 
 /** Writes files (paths relative to `root`, folders created). */
