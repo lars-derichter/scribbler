@@ -12,6 +12,7 @@ import {
   relativeTo,
   removeFolder,
   type TestApi,
+  upperDrive,
   waitFor,
 } from '../helpers';
 
@@ -955,5 +956,50 @@ suite('The Scroll', () => {
     await replace(editor, '# Chapter Two', '# Chapter Two\n\nStill known.');
     assert.ok(await editor.document.save());
     assert.match(read(file('draft', 'chapter-two.md')), /Still known\./);
+  });
+});
+
+// A workspace folder can be spelled with an upper-case drive letter
+// (`C:\Novel` in a .code-workspace file) while VS Code reports changes on
+// disk with `c:`. The Scroll still follows them.
+suite('The Scroll of a folder spelled with an upper-case drive letter', () => {
+  let api: TestApi;
+  let dir: string;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('composite');
+    await addFolder(upperDrive(dir));
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('follows a change on disk', async () => {
+    const element = api.element(dir, 'ch01');
+    const uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
+      'scribbler.openScroll',
+      element,
+      [element],
+    );
+    assert.ok(uri, 'no Scroll opened');
+    const editor = vscode.window.activeTextEditor;
+    assert.equal(editor?.document.uri.toString(), uri.toString());
+    fs.writeFileSync(
+      path.join(dir, 'draft', 'the-storm.md'),
+      '# The Storm\n\nFog on the deck.\n',
+    );
+    await waitFor(
+      () => editor.document.getText().includes('Fog on the deck.'),
+      {
+        explain: () => ({
+          folders: vscode.workspace.workspaceFolders?.map((f) => f.uri.path),
+          activity: api.scroll.activity(editor.document.uri),
+          text: editor.document.getText(),
+        }),
+      },
+    );
   });
 });

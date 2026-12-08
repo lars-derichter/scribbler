@@ -276,6 +276,15 @@ export function fsPathOf(file: string): string {
 }
 
 /**
+ * `file` with its drive letter in upper case (`C:\Users\...`), as
+ * `os.tmpdir()` and other programs write it; unchanged without one. For
+ * tests that hand the extension a path in that spelling on Windows.
+ */
+export function upperDrive(file: string): string {
+  return file.replace(/^[a-z]:/, (drive) => drive.toUpperCase());
+}
+
+/**
  * Copies a fixture to a new temp folder named after it; returns the path,
  * spelled as VS Code does (see `fsPathOf`).
  */
