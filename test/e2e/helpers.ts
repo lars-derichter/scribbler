@@ -389,12 +389,30 @@ export function skipOnWindows(test: Mocha.Context, reason: string): void {
 }
 
 /**
- * Removes a folder and everything in it. Windows refuses for a moment to
- * delete a file a process has just closed (a git that just exited, a virus
- * scanner): node retries EBUSY and EPERM, up to 3 s in all.
+ * Removes a folder and everything in it, such as a bare repository a test
+ * pushed to. On the Windows runner the bare repositories that had received
+ * a push could not be removed (EPERM, retries or not) while those without
+ * objects could: git writes its objects read-only, and a read-only file
+ * can't be deleted on Windows. So the files are made writable first. Node
+ * still retries EBUSY and EPERM for a file a process has just closed.
+ * Async, so the extension host stays responsive while it waits.
  */
-export function removeTree(dir: string): void {
-  fs.rmSync(dir, {
+export async function removeTree(dir: string): Promise<void> {
+  const writable = async (folder: string): Promise<void> => {
+    const entries = await fs.promises
+      .readdir(folder, { withFileTypes: true })
+      .catch(() => []);
+    for (const entry of entries) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) {
+        await writable(full);
+      } else if (entry.isFile()) {
+        await fs.promises.chmod(full, 0o666);
+      }
+    }
+  };
+  await writable(dir);
+  await fs.promises.rm(dir, {
     recursive: true,
     force: true,
     maxRetries: 5,
