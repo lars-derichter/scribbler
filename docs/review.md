@@ -29,7 +29,11 @@ item or table cell where it starts: it never crosses a blank line. Marks cannot
 hold one another. A link in a mark stays a link: `{++See [[The Storm]].++}`.
 
 A mark without its closing, one that holds another mark, or a substitution
-without `~>` is not a mark: Scribbler reads it as text.
+without `~>` is not a mark: Scribbler reads it as text. While such a scribble or
+Scroll is open in a tab, its opening (`{++`) is underlined as a warning, which
+also shows in the Problems panel. Scribbles in the Trash get no warnings. The
+warnings stay when `scribbler.wikilinks.enabled` is off: that setting is about
+links only.
 
 ## Colours
 

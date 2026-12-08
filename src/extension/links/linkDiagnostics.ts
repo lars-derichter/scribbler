@@ -1,5 +1,11 @@
 import * as vscode from 'vscode';
 import { segmentAt } from '../../core/composite';
+import {
+  type BrokenMark,
+  CLOSINGS,
+  findMarks,
+  OPENINGS,
+} from '../../core/critic';
 import type { Wikilink } from '../../core/wikilinks';
 import { fileKey } from '../fsUtil';
 import type { OutlineView } from '../outline/outlineView';
@@ -21,6 +27,13 @@ export const LINK_CODES = {
   trash: 'trashed-link-target',
 } as const;
 
+/** The codes of the warnings about CriticMarkup that is no mark. */
+export const CRITIC_CODES = {
+  unclosed: 'unclosed-critic-mark',
+  nested: 'nested-critic-mark',
+  separator: 'critic-substitution-without-separator',
+} as const;
+
 /** The command behind _Create Scribble 'X'_. */
 export const CREATE_LINKED_COMMAND = 'scribbler.createLinkedScribble';
 
@@ -39,11 +52,14 @@ export const linkChecks = new Map<
 
 /**
  * Warns about wikilinks whose target is unknown, ambiguous or in the
- * Trash, in scribbles outside the Trash and Scrolls that are shown in an
- * editor tab. A document opened behind the scenes (by a link update, say)
- * gets none, and the warnings go when the last tab of a document closes.
- * The warnings follow typing, and every change to the project, since a
- * title changed elsewhere can mend or break a link.
+ * Trash, and about CriticMarkup that is no mark (not closed, holding
+ * another mark, a substitution without `~>`), in scribbles outside the
+ * Trash and Scrolls that are shown in an editor tab. A document opened
+ * behind the scenes (by a link update, say) gets none, and the warnings
+ * go when the last tab of a document closes. The warnings follow typing,
+ * and every change to the project, since a title changed elsewhere can
+ * mend or break a link. `scribbler.wikilinks.enabled: false` turns off
+ * the link warnings only.
  */
 export class LinkDiagnostics implements vscode.Disposable {
   private readonly collection =
@@ -126,49 +142,95 @@ export class LinkDiagnostics implements vscode.Disposable {
   update(document: vscode.TextDocument, shown = shownInTabs()): void {
     const key = fileKey(document.uri);
     linkChecks.set(key, { version: document.version, shown: shown.has(key) });
-    const where =
-      wikilinksEnabled() && shown.has(key)
-        ? linkProject(this.manager, document)
-        : undefined;
+    const where = shown.has(key)
+      ? linkProject(this.manager, document)
+      : undefined;
     if (!where || (!where.scroll && inTrash(where.project, document.uri))) {
       this.collection.delete(document.uri);
       return;
     }
-    const { project } = where;
-    const index = project.titleIndex();
-    const diagnostics = documentLinks(document, where.scroll).flatMap(
-      (link) => {
-        const resolved = index.resolve(link.target);
-        const title = cleanTarget(link);
-        let message: string;
-        let code: string;
-        switch (resolved.kind) {
-          case 'unique':
-            return [];
-          case 'missing':
-            message = `No scribble is called '${title}'.`;
-            code = LINK_CODES.unknown;
-            break;
-          case 'ambiguous':
-            message = `${resolved.ids.length} scribbles are called '${title}' (${resolved.ids.map((id) => placeOf(project, id)).join(', ')}), so the link cannot tell which one it means. Rename one of them.`;
-            code = LINK_CODES.ambiguous;
-            break;
-          case 'trash':
-            message = `'${title}' is in the Trash. Restore it, or link to another scribble.`;
-            code = LINK_CODES.trash;
-            break;
-        }
-        const diagnostic = new vscode.Diagnostic(
-          linkRange(link),
-          message,
-          vscode.DiagnosticSeverity.Warning,
-        );
-        diagnostic.source = SOURCE;
-        diagnostic.code = code;
-        return [diagnostic];
-      },
-    );
+    const diagnostics = [
+      ...(wikilinksEnabled() ? this.linkWarnings(document, where) : []),
+      ...criticWarnings(document, where.scroll),
+    ];
     this.collection.set(document.uri, diagnostics);
+  }
+
+  /** The warnings about the links of a document. */
+  private linkWarnings(
+    document: vscode.TextDocument,
+    { project, scroll }: { project: Project; scroll: boolean },
+  ): vscode.Diagnostic[] {
+    const index = project.titleIndex();
+    return documentLinks(document, scroll).flatMap((link) => {
+      const resolved = index.resolve(link.target);
+      const title = cleanTarget(link);
+      let message: string;
+      let code: string;
+      switch (resolved.kind) {
+        case 'unique':
+          return [];
+        case 'missing':
+          message = `No scribble is called '${title}'.`;
+          code = LINK_CODES.unknown;
+          break;
+        case 'ambiguous':
+          message = `${resolved.ids.length} scribbles are called '${title}' (${resolved.ids.map((id) => placeOf(project, id)).join(', ')}), so the link cannot tell which one it means. Rename one of them.`;
+          code = LINK_CODES.ambiguous;
+          break;
+        case 'trash':
+          message = `'${title}' is in the Trash. Restore it, or link to another scribble.`;
+          code = LINK_CODES.trash;
+          break;
+      }
+      const diagnostic = new vscode.Diagnostic(
+        linkRange(link),
+        message,
+        vscode.DiagnosticSeverity.Warning,
+      );
+      diagnostic.source = SOURCE;
+      diagnostic.code = code;
+      return [diagnostic];
+    });
+  }
+}
+
+/** The warnings about CriticMarkup that is no mark, on its opening. */
+function criticWarnings(
+  document: vscode.TextDocument,
+  scroll: boolean,
+): vscode.Diagnostic[] {
+  return findMarks(document.getText(), { frontMatter: !scroll }).broken.map(
+    (mark) => {
+      const diagnostic = new vscode.Diagnostic(
+        new vscode.Range(
+          document.positionAt(mark.start),
+          document.positionAt(mark.end),
+        ),
+        brokenMessage(mark),
+        vscode.DiagnosticSeverity.Warning,
+      );
+      diagnostic.source = SOURCE;
+      diagnostic.code = CRITIC_CODES[mark.reason];
+      return diagnostic;
+    },
+  );
+}
+
+/** Why an opening is no mark, and what to do about it. */
+export function brokenMessage(
+  mark: Pick<BrokenMark, 'kind' | 'reason'>,
+): string {
+  const opening = OPENINGS[mark.kind];
+  const closing = CLOSINGS[mark.kind];
+  const name = mark.kind;
+  switch (mark.reason) {
+    case 'unclosed':
+      return `This ${opening} has no ${closing} in its paragraph, so it is not a CriticMarkup ${name}. A mark ends in the paragraph, heading, list item or table cell it starts in. Close it, or write \\${opening} to keep it as text.`;
+    case 'nested':
+      return `Another mark starts before this ${opening} is closed, so it is not a CriticMarkup ${name}: marks cannot hold one another. Close it before the next mark starts.`;
+    case 'separator':
+      return `This ${opening} has no ~> between the old and the new text, so it is not a CriticMarkup substitution. Write {~~old~>new~~}.`;
   }
 }
 
