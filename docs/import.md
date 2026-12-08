@@ -150,7 +150,7 @@ imported files or the outline changed since: undo those changes first.
   Scribbler as they are: they lead to the scribble with that title (see
   [Links](links.md)). The plan names the files with a wikilink to a title that
   no scribble has, neither one already in the project nor one the import brings
-  in.
+  in; past three such files, one line counts them and names the first few.
 - **Long files.** A file that holds a whole draft can become one scribble per
   chapter or scene: right-click it and choose
   [Split by Headings…](split-and-merge.md#split-by-headings).

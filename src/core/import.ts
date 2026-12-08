@@ -359,22 +359,7 @@ export function planImport(
       ...[...flattenPlanned(scribbles)].map((scribble) => scribble.title),
     ].map(normalizeTitle),
   );
-  for (const { from, targets } of context.wiki) {
-    // Each title once, as first written.
-    const unknown = new Map<string, string>();
-    for (const target of targets) {
-      const key = normalizeTitle(target);
-      if (!titles.has(key) && !unknown.has(key)) {
-        unknown.set(key, target.replace(/\s+/g, ' ').trim());
-      }
-    }
-    const missing = [...unknown.values()];
-    if (missing.length > 0) {
-      warnings.push(
-        `${from}: no scribble is called ${list(missing.map((target) => `'${markdownSafe(target)}'`))}, so ${missing.length === 1 ? 'the wikilink to it leads' : 'the wikilinks to them lead'} nowhere`,
-      );
-    }
-  }
+  warnings.push(...wikiWarnings(context.wiki, titles));
   const ids = new Set([...options.takenIds, ...allIds(scribbles)]);
   for (const { from, lines } of context.markers) {
     const marker = lines.find(({ text }) => isMarkerLike(text, ids));
@@ -880,6 +865,49 @@ function count(
 }
 
 /** "a, b and c"; past `max` items, "a, b, c and 2 more". */
+/**
+ * A warning per imported file whose wikilinks lead nowhere; past three
+ * files, one warning for all of them, so the rest still shows.
+ */
+function wikiWarnings(
+  wiki: readonly { from: string; targets: string[] }[],
+  titles: ReadonlySet<string>,
+): string[] {
+  const quoted = (target: string) => `'${markdownSafe(target)}'`;
+  /** Each title once, as first written. */
+  const unknownIn = (
+    targets: readonly string[],
+    seen = new Map<string, string>(),
+  ) => {
+    for (const target of targets) {
+      const key = normalizeTitle(target);
+      if (!titles.has(key) && !seen.has(key)) {
+        seen.set(key, target.replace(/\s+/g, ' ').trim());
+      }
+    }
+    return seen;
+  };
+  const files = wiki
+    .map(({ from, targets }) => ({
+      from,
+      missing: [...unknownIn(targets).values()],
+    }))
+    .filter(({ missing }) => missing.length > 0);
+  if (files.length > 3) {
+    const all = new Map<string, string>();
+    for (const { targets } of wiki) {
+      unknownIn(targets, all);
+    }
+    return [
+      `Wikilinks in ${files.length} files lead nowhere: no scribble is called ${list([...all.values()].map(quoted))} (in ${list(files.map(({ from }) => from))})`,
+    ];
+  }
+  return files.map(
+    ({ from, missing }) =>
+      `${from}: no scribble is called ${list(missing.map(quoted))}, so ${missing.length === 1 ? 'the wikilink to it leads' : 'the wikilinks to them lead'} nowhere`,
+  );
+}
+
 function list(items: readonly string[], max = 3): string {
   if (items.length > max) {
     return `${items.slice(0, max).join(', ')} and ${items.length - max} more`;

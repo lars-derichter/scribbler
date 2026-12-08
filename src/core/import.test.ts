@@ -582,6 +582,16 @@ describe('planImport', () => {
     ).toEqual([]);
   });
 
+  it('warns once for all files past three with wikilinks that lead nowhere', () => {
+    const files = ['a', 'b', 'c', 'd', 'e'].map((name) =>
+      file(`${name}.md`, `# ${name}\n\n[[Gone ${name}]] and [[gone A]]\n`),
+    );
+    expect(plan(files.slice(0, 3)).warnings).toHaveLength(3);
+    expect(plan(files).warnings).toEqual([
+      "Wikilinks in 5 files lead nowhere: no scribble is called 'Gone a', 'Gone b', 'Gone c' and 2 more (in a.md, b.md, c.md and 2 more)",
+    ]);
+  });
+
   it('warns about lines that look like Scroll markers', () => {
     const result = plan([
       file('a.md', '# A\n\nText.\n<!-- scribble:old -->\n'),
