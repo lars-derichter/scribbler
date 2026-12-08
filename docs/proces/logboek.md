@@ -203,3 +203,23 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   QC vond zes punten, waaronder UNC-paden en een markdowngat dat de
   backslash-fix opende; vijf fix-commits. Alle jobs groen. Zie
   [mijlpalen/M14-windows.md](mijlpalen/M14-windows.md).
+
+- **M15 afgerond:** wikilinks en het bijhouden van links. Lars vroeg wikilinks
+  en CriticMarkup vóór v0.2.0:
+
+  > Before releasing v0.2 I want you to implement the wikilinks (with a
+  > mechanism to update them when a scribble is renamed or moved) and the
+  > criticmarkup.
+
+  Zeven vragen in twee rondes; Lars koos ook gewone relatieve links bij te
+  werken, meteen te herschrijven met Undo, en Word-re-import erbij te nemen
+  (tegen advies, dus een eigen mijlpaal M17). Over wat een export met
+  markeringen doet:
+
+  > Give the choice.
+
+  Tien commits, QC vond één blokkerend punt (tekst die verschoof terwijl de
+  update liep) en acht andere; tweeëntwintig fix-commits en één testfix na een
+  rode Linux-run. Lars pauzeerde midden in die ronde en liet daarna verdergaan.
+  PR #3 gesloten. Alle jobs groen. Zie
+  [mijlpalen/M15-links.md](mijlpalen/M15-links.md).
