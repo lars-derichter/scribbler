@@ -328,6 +328,41 @@ suite('Links follow renamed scribbles', () => {
     await closeAllEditors();
   });
 
+  test('Undo leaves a Scroll with unsaved changes as it is', async () => {
+    api.prompter.queue('Introit');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'open'),
+    );
+    await api.idle();
+    assert.equal(lastMessage()?.text, 'Updated 2 links in 2 scribbles.');
+    const notes = await openScroll('notes');
+    await waitFor(() => notes.document.getText().includes('[[Introit]]'));
+    await replace(notes, 'Anna opens', 'Anna, edited, opens');
+    assert.ok(notes.document.isDirty);
+    await api.pressMessageButton('Undo');
+    await api.idle();
+    assert.equal(
+      lastMessage()?.text,
+      "Put back 1 link in 1 scribble. Links in 'Characters' were left as they are: a Scroll with unsaved changes shows it.",
+    );
+    assert.match(read(file('notes', 'characters.md')), /\[\[Introit\]\]/);
+    assert.match(read(file('draft', 'the-gale.md')), /\[\[Overture\]\]/);
+    await vscode.commands.executeCommand(
+      'scribbler.revertScroll',
+      notes.document.uri,
+    );
+    await waitFor(() => !notes.document.isDirty);
+    await closeAllEditors();
+    api.prompter.queue('Overture');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'open'),
+    );
+    await api.idle();
+    assert.match(read(file('notes', 'characters.md')), /\[\[Overture\]\]/);
+  });
+
   test('links to merged scribbles lead to the one they went into', async () => {
     fs.writeFileSync(
       file('notes', 'characters.md'),

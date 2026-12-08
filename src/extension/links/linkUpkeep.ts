@@ -65,6 +65,7 @@ export const linkHooks: { beforeApply?: () => Promise<void> } = {};
 
 /** What a link update did, to report it and undo it. */
 interface Applied {
+  scribble: ScribbleFile;
   uri: vscode.Uri;
   /** Each edit that undoes one link, with what the update wrote there. */
   undo: UndoEdit[];
@@ -337,6 +338,7 @@ export class LinkUpkeep {
         edit.replace(file.scribble.uri, rangeOf(change), change.text);
       }
       applied.push({
+        scribble: file.scribble,
         uri: file.scribble.uri,
         undo: inverseEdits(file.edits, (line) => file.lines[line] ?? ''),
       });
@@ -361,14 +363,20 @@ export class LinkUpkeep {
     showInfo(text, [
       {
         title: 'Undo',
-        run: () => project.run(() => this.undo(applied)),
+        run: () => project.run(() => this.undo(project, applied)),
       },
     ]);
     return uris;
   }
 
   /** Takes back a link update where its text is still as it left it. */
-  private async undo(applied: readonly Applied[]): Promise<void> {
+  private async undo(project: Project, all: readonly Applied[]): Promise<void> {
+    // As the update itself: a dirty Scroll's scribbles are left alone.
+    const held = this.heldByScrolls(project, undefined);
+    const skipped = all
+      .filter((file) => held.has(file.scribble.id))
+      .map((file) => file.scribble);
+    const applied = all.filter((file) => !held.has(file.scribble.id));
     const reads = await mapLimited(applied, READ_LIMIT, (file) =>
       readText(file.uri),
     );
@@ -401,9 +409,12 @@ export class LinkUpkeep {
       uris.push(file.uri);
     }
     const left =
-      changed === 0
+      (changed === 0
         ? ''
-        : ` ${plural(changed, 'link')} changed since, so Scribbler left ${changed === 1 ? 'it' : 'them'} as ${changed === 1 ? 'it is' : 'they are'}.`;
+        : ` ${plural(changed, 'link')} changed since, so Scribbler left ${changed === 1 ? 'it' : 'them'} as ${changed === 1 ? 'it is' : 'they are'}.`) +
+      (skipped.length === 0
+        ? ''
+        : ` Links in ${names(skipped)} were left as they are: a Scroll with unsaved changes shows ${skipped.length === 1 ? 'it' : 'them'}.`);
     if (undone === 0) {
       showWarning(`Nothing to undo: the links changed since.${left}`);
       return;
