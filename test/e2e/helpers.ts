@@ -249,20 +249,33 @@ export function golden(name: string): string {
   );
 }
 
-/** Copies a fixture to a new temp folder named after it; returns the path. */
+/**
+ * `file` as VS Code spells it in `Uri.fsPath`: on Windows with the drive
+ * letter in lower case (`c:\Users\...`, where `os.tmpdir()` gives
+ * `C:\Users\...`), so a path built from it compares equal to the path of
+ * an editor or a tab.
+ */
+export function fsPathOf(file: string): string {
+  return vscode.Uri.file(file).fsPath;
+}
+
+/**
+ * Copies a fixture to a new temp folder named after it; returns the path,
+ * spelled as VS Code does (see `fsPathOf`).
+ */
 export function copyFixture(name: string): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-test-'));
   const target = path.join(root, name);
   fs.cpSync(path.join(FIXTURES, name), target, { recursive: true });
-  return target;
+  return fsPathOf(target);
 }
 
-/** A new, empty temp folder called `name`. */
+/** A new, empty temp folder called `name`, spelled as VS Code does. */
 export function emptyFolder(name: string): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-test-'));
   const target = path.join(root, name);
   fs.mkdirSync(target);
-  return target;
+  return fsPathOf(target);
 }
 
 function folderIndex(dir: string): number {
