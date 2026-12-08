@@ -88,6 +88,29 @@ suite('Palette commands follow the surface used last', () => {
     assert.match(scene(2), /^status: final$/m);
   });
 
+  test("the outline's own keys keep the outline's selection after the editor", async () => {
+    api.selectMany([
+      [dir, 'sc1'],
+      [dir, 'sc2'],
+    ]);
+    await openScene(3);
+    // The palette acts on the editor's scene; the outline's keys and its
+    // context menu (Delete, Merge) still act on the two selected scenes.
+    const palette = api.selectionFlags();
+    assert.equal(palette.any, false);
+    assert.equal(palette.multipleScribbles, false);
+    const outline = api.outlineSelectionFlags();
+    assert.equal(outline.any, true);
+    assert.equal(outline.scribble, true);
+    assert.equal(outline.multipleScribbles, true);
+    assert.equal(outline.inTrash, false);
+
+    // Back in the outline, both families say the same.
+    await api.select(dir, 'sc1');
+    assert.deepEqual(api.selectionFlags(), api.outlineSelectionFlags());
+    assert.equal(api.selectionFlags().scribble, true);
+  });
+
   test('a click on the scribble the outline sits on makes it the target', async () => {
     await api.select(dir, 'sc1');
     await openScene(2);

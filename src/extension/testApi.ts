@@ -136,6 +136,11 @@ export interface TestApi {
   outlineVisible(): boolean;
   /** The selection facts behind the `scribbler.selection.*` context keys. */
   selectionFlags(): Record<string, boolean>;
+  /**
+   * The selection facts behind the `scribbler.outlineSelection.*` context
+   * keys, which the outline's own keys and context menu use.
+   */
+  outlineSelectionFlags(): Record<string, boolean>;
   /** The facts behind the `scribbler.activeEditor*` context keys. */
   editorFlags(): { isScribble: boolean; inTrash: boolean };
   /** Replaces the clock of click detection; undefined restores it. */
@@ -511,6 +516,7 @@ export function createTestApi(
     },
     outlineVisible: () => outline.treeView.visible,
     selectionFlags: () => ({ ...outline.selectionFlags() }),
+    outlineSelectionFlags: () => ({ ...outline.outlineSelectionFlags() }),
     editorFlags: () => activeEditorFlags(manager),
     drop: async (target, sources) => {
       const dataTransfer = new vscode.DataTransfer();
