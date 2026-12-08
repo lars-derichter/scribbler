@@ -1,8 +1,9 @@
 import * as assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { getApi, git, skipOnWindows, type TestApi } from '../helpers';
+import { getApi, git, type TestApi } from '../helpers';
 
 // Runs in its own VS Code (label `restricted` in .vscode-test.mjs): workspace
 // trust on, the copy of fixtures/export opened untrusted.
@@ -49,12 +50,13 @@ suite('Restricted Mode', () => {
     );
   });
 
-  test("the folder's own git settings run no program", async function () {
-    skipOnWindows(this, 'the fsmonitor hook is a shell script');
+  test("the folder's own git settings run no program", async () => {
     const hook = path.join(path.dirname(dir), 'fsmonitor-hook');
     const ran = `${hook}.ran`;
     fs.writeFileSync(hook, '#!/bin/sh\ntouch "$0.ran"\n', { mode: 0o755 });
-    git(dir, 'config', 'core.fsmonitor', hook);
+    // Git for Windows runs the hook through its sh, which reads a
+    // backslash as an escape: give it the path with forward slashes.
+    git(dir, 'config', 'core.fsmonitor', hook.replace(/\\/g, '/'));
     try {
       // The hook runs whenever git looks at the working tree.
       git(dir, 'status');
@@ -68,10 +70,21 @@ suite('Restricted Mode', () => {
   });
 
   test('an export writes the markdown and runs no pandoc step', async function () {
-    skipOnWindows(this, 'the pandoc stand-in is a shell script');
-    const pandoc = path.join(path.dirname(dir), 'pandoc');
-    const ran = `${pandoc}.ran`;
-    fs.writeFileSync(pandoc, '#!/bin/sh\ntouch "$0.ran"\n', { mode: 0o755 });
+    // A script that leaves a mark when it runs; Windows can't run one as a
+    // program, so there the real pandoc, which would write build/book.docx.
+    const script = path.join(path.dirname(dir), 'pandoc');
+    const ran = `${script}.ran`;
+    fs.writeFileSync(script, '#!/bin/sh\ntouch "$0.ran"\n', { mode: 0o755 });
+    let pandoc = script;
+    if (process.platform === 'win32') {
+      try {
+        execFileSync('pandoc', ['--version'], { stdio: 'ignore' });
+      } catch {
+        console.log('      pandoc is not installed: skipping');
+        this.skip();
+      }
+      pandoc = 'pandoc';
+    }
     const settings = vscode.workspace.getConfiguration('scribbler');
     await settings.update(
       'pandoc.path',
@@ -84,6 +97,10 @@ suite('Restricted Mode', () => {
       assert.equal(api.prompter.pending(), 0, 'unused answers');
       assert.ok(fs.existsSync(file('build', 'book.md')));
       assert.ok(!fs.existsSync(ran), 'pandoc ran in an untrusted workspace');
+      assert.ok(
+        !fs.existsSync(file('build', 'book.docx')),
+        'pandoc ran in an untrusted workspace',
+      );
       assert.equal(
         lastMessage()?.text,
         "The pandoc step of 'Book docx' did not run: pandoc steps are off in a workspace you have not trusted. Trust the workspace to run it.",
