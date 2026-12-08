@@ -309,12 +309,15 @@ function mentionsAny(text: string, moves: readonly PathMove[]): boolean {
   if (!/\]\(|\]:/.test(text)) {
     return false;
   }
+  // Hex digits in `%c3%a9` may be written in either case.
   const lower = text.toLowerCase();
   return moves.some((move) => {
-    const name = (move.from.split('/').pop() ?? '').toLowerCase();
+    const name = move.from.split('/').pop() ?? '';
     return (
       name !== '' &&
-      (lower.includes(name) || lower.includes(encodePath(name, true)))
+      [name, encodePath(name, true), encodePath(name, false)].some((form) =>
+        lower.includes(form.toLowerCase()),
+      )
     );
   });
 }

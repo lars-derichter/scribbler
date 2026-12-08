@@ -224,6 +224,21 @@ describe('relinkEdits', () => {
     ).toBe('[a](../notes/a%20%281%29.md)\n');
   });
 
+  it('finds percent-encoded names, hex digits in either case', () => {
+    const moves = [
+      { from: 'draft/café.md', to: 'notes/café.md' },
+      { from: 'draft/a[1].md', to: 'notes/a[1].md' },
+    ];
+    for (const text of [
+      '[c](caf%C3%A9.md) [a](a%5B1%5D.md)\n',
+      '[c](caf%c3%a9.md) [a](a%5b1%5d.md)\n',
+    ]) {
+      expect(
+        applied(text, relinkEdits(text, stay('draft/x.md'), moves).edits),
+      ).toBe('[c](../notes/caf%C3%A9.md) [a](../notes/a%5B1%5D.md)\n');
+    }
+  });
+
   it('matches paths whatever their case only with foldCase', () => {
     const text = '[c](Calm.md)\n';
     const moves = [{ from: 'draft/calm.md', to: 'notes/calm.md' }];
