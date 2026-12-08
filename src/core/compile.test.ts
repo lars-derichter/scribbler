@@ -643,6 +643,7 @@ describe('CriticMarkup in an export', () => {
       files,
       selection: ['ch2'],
       options,
+      review: { author: 'Anna', date: 'D' },
     });
   };
 
@@ -708,6 +709,19 @@ describe('CriticMarkup in an export', () => {
     expect(result.markdown).toBe(
       '# Chapter Two\n\nA [new]{.insertion author="Anna" date="2026-12-08T21:30:00Z"} line.[One]{.comment-start id="0" author="Anna" date="2026-12-08T21:30:00Z"}[]{.comment-end id="0"}\n\n## Scene Three\n\nThe [Two]{.comment-start id="1" author="Ed" date="2026-12-08T21:30:00Z"}end[]{.comment-end id="1"}.\n',
     );
+  });
+
+  it('writes Word spans after links, so links and citations in marks stay', () => {
+    const result = one(
+      '## Chapter Two\n\nOn to {++[[Scene Three]]++} and {--[[Scene Three|gone]]--}, as {++[@key]++} and {~~[@a]~>[@b]~~} say.\n',
+      { critic: 'word' },
+    );
+    const by = 'author="Anna" date="D"';
+    expect(result.markdown).toContain(
+      `On to [[Scene Three](#scene-three)]{.insertion ${by}} and [[gone](#scene-three)]{.deletion ${by}}, as [[@key]]{.insertion ${by}} and [[@a]]{.deletion ${by}}[[@b]]{.insertion ${by}} say.`,
+    );
+    expect(result.markdown).toContain('## Scene Three {#scene-three}');
+    expect(result.warnings).toEqual([]);
   });
 
   it('warns about marks that are not marks, and exports them as written', () => {

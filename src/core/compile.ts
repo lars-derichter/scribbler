@@ -251,7 +251,13 @@ export function compile(input: CompileInput): CompileResult {
     }
   }
 
-  criticPass(items, options.critic ?? 'keep', input.review, result);
+  const mode = options.critic ?? 'keep';
+  criticPass(items, mode, result);
+  // Word spans are written last, on the rendered text: links run on text
+  // where the marks are still marks, so `{++[[X]]++}` keeps its link and
+  // a span's brackets are never read as a wikilink or a citation.
+  const review = input.review ?? { date: '' };
+  const commentIds = { next: 0 };
   const links = planLinks(input, items, parts);
   const blocks: string[] = [];
   /** A section title, written once its section exports something. */
@@ -286,6 +292,14 @@ export function compile(input: CompileInput): CompileResult {
       links,
       anchor: links.anchors.get(node.id),
     });
+    if (mode === 'word' && mayHoldMarks(rendered.text)) {
+      rendered.text = wordMarks(
+        rendered.text,
+        findMarks(rendered.text, { frontMatter: false }).marks,
+        review,
+        commentIds,
+      );
+    }
     if (rendered.text !== '') {
       if (pendingTitle !== undefined) {
         blocks.push(pendingTitle);
@@ -318,17 +332,13 @@ export function compile(input: CompileInput): CompileResult {
 function criticPass(
   items: Item[],
   mode: CriticExport,
-  review: WordReview = { date: '' },
   result: CompileResult,
 ): void {
   const { critic } = result.stats;
-  const ids = { next: 0 };
   const resolve = (text: string, marks: readonly CriticMark[]): string =>
-    mode === 'word'
-      ? wordMarks(text, marks, review, ids)
-      : applyMarks(text, marks, (mark) =>
-          exportResult(mark, mode === 'reject' ? 'reject' : 'accept'),
-        );
+    applyMarks(text, marks, (mark) =>
+      exportResult(mark, mode === 'reject' ? 'reject' : 'accept'),
+    );
   items.forEach((item, index) => {
     if (item.kind !== 'node') {
       return;
@@ -342,7 +352,7 @@ function criticPass(
     critic.changes += counts.changes;
     critic.comments += counts.comments;
     critic.broken += scan.broken.length;
-    if (mode !== 'keep' && scan.marks.length > 0) {
+    if ((mode === 'accept' || mode === 'reject') && scan.marks.length > 0) {
       items[index] = {
         ...item,
         part: {

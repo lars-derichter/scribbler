@@ -190,6 +190,13 @@ suite('Export CriticMarkup', () => {
     }
     await setting('pandoc.path', pandoc);
     await setting('review.author', 'Tester');
+    // A link and citations in marks: a span's brackets must not read as
+    // a wikilink, and the link stays a link.
+    fs.writeFileSync(
+      file('draft', 'plain.md'),
+      '# Plain\n\nSee {++[[Calm]]++}, as {++[@key]++} and {~~[@a]~>[@b]~~} say.\n',
+    );
+    await api.idle();
     try {
       await exportWith('preset:Book docx', 'word', 'once');
       const choices = api.prompter.picks.at(-2)?.choices.map((c) => c.id);
@@ -198,7 +205,7 @@ suite('Export CriticMarkup', () => {
         api
           .log()
           .includes(
-            'info: Made Word tracked changes and comments of 5 suggested changes and 2 comments',
+            'info: Made Word tracked changes and comments of 8 suggested changes and 2 comments',
           ),
       );
       const text = execFileSync(
@@ -224,6 +231,7 @@ suite('Export CriticMarkup', () => {
         `The \\[wind\\]\\{\\.deletion ${by('Tester')}\\}\\[gale\\]\\{\\.insertion ${by('Tester')}\\}`,
         `\\[Which light\\?\\]\\{\\.comment-start ${id} ${by('Ed')}\\}the light\\[\\]\\{\\.comment-end ${id}\\}`,
         `\\[Add a scene here\\]\\{\\.comment-start ${id} ${by('Tester')}\\}`,
+        `See \\[\\[Calm\\]\\(#calm\\)\\]\\{\\.insertion ${by('Tester')}\\}`,
       ]) {
         assert.match(text, new RegExp(pattern), text);
       }
@@ -254,12 +262,18 @@ suite('Export CriticMarkup', () => {
         ['Tester', 'very '],
         ['Tester', 'gale'],
         ['Tester', 'one to add'],
+        ['Tester', 'Calm'],
+        ['Tester', '[@key]'],
+        ['Tester', '[@b]'],
       ]);
       assert.deepEqual(changes('del', 'delText'), [
         ['Tester', 'quite '],
         ['Tester', 'wind'],
         ['Tester', 'to cut'],
+        ['Tester', '[@a]'],
       ]);
+      assert.match(xml, /<w:ins\b[^>]*><w:hyperlink w:anchor="_?calm"/);
+      assert.doesNotMatch(xml, /\{\.insertion|\{\.deletion/);
       const comments = [
         ...zipText(docx, 'word/comments.xml').matchAll(
           /<w:comment\b[^>]*w:author="([^"]*)"[^>]*>([\s\S]*?)<\/w:comment>/g,

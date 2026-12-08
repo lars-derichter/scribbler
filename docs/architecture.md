@@ -73,12 +73,14 @@ target's title heading, which gets a unique `{#id}` (`links: crossref`), or
 plain text, counted per reason in the warnings. Before that, `criticPass` counts
 the CriticMarkup of each exported body (`stats.critic`) and, for
 `critic: accept` or `reject`, replaces the body with the text the marks leave,
-so links and headings are read from what is exported; for `critic: word` with
-the pandoc spans of Word tracked changes and comments (`wordMarks` in
+so links and headings are read from what is exported. For `critic: word` the
+marks stay through links and headings, and each scribble's rendered text then
+gets the pandoc spans of Word tracked changes and comments (`wordMarks` in
 `critic.ts`, comment ids numbered through the export, author and date from
 `CompileInput.review`, which the exporter fills from `scribbler.review.author`
-or git's `user.name`). The extension passes the project's titles
-(`CompileInput.titles`) so links resolve as in the editor. A pandoc YAML
+or git's `user.name`): a link in a mark is already a link, and a span's brackets
+are never read as a wikilink or a citation. The extension passes the project's
+titles (`CompileInput.titles`) so links resolve as in the editor. A pandoc YAML
 metadata block from the manifest's `metadata` opens the document. It returns the
 markdown, what it counted and skipped, and warnings. **`exportPaths.ts`**
 decides where an export may write: inside the project, not over the manifest or
