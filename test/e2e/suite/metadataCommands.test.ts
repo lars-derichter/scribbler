@@ -193,7 +193,7 @@ suite('Metadata commands', () => {
     const before = scene(3);
     // POSIX: a read-only folder, since a file is written by renaming a new
     // one over it. Windows ignores a folder's read-only flag but won't
-    // rename over a read-only file (Scribbler tries again for 2 s first).
+    // rename over a read-only file (and Scribbler doesn't wait for it).
     const locked =
       process.platform === 'win32' ? file('notes', 'ideas.md') : file('notes');
     const mode = fs.statSync(locked).mode & 0o777;

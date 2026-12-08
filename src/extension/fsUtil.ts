@@ -174,14 +174,17 @@ export async function writeTextAtomic(
  * rename(2) and Windows MoveFileEx replace the target atomically (and
  * replace a link there instead of following it). Windows refuses the
  * rename while another program (a virus scanner, the search indexer, a
- * watcher) has `to` open, so there it is tried again for about 2 s.
+ * watcher) has `to` open, so there it is tried again for about 2 s,
+ * unless `to` is read-only: then it fails at once.
  */
 export async function renameOver(
   from: vscode.Uri,
   to: vscode.Uri,
 ): Promise<void> {
   if (from.scheme === 'file' && to.scheme === 'file') {
-    await retryWhileBusy(() => fs.rename(from.fsPath, to.fsPath));
+    await retryWhileBusy(() => fs.rename(from.fsPath, to.fsPath), {
+      target: to.fsPath,
+    });
   } else {
     await vscode.workspace.fs.rename(from, to, { overwrite: true });
   }

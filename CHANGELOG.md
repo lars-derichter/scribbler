@@ -48,7 +48,7 @@ and this project adheres to
 - **On Windows**, Scribbler's writes to `scribbler.yaml`, scribbles and exports
   no longer fail with `EPERM` when another program (a virus scanner, the search
   indexer) has the file open for a moment: Scribbler tries again for about two
-  seconds.
+  seconds. A read-only file is reported at once.
 - **On Windows**, a save point, restore or permanent delete no longer reports an
   error when only the temporary folder Scribbler used for git can't be removed
   yet; it is left in the temp folder.

@@ -1,3 +1,5 @@
+import { promises as fs } from 'node:fs';
+
 /**
  * The errors Windows gives for a file another program has open without
  * sharing it for delete (a virus scanner, the search indexer, a file
@@ -16,7 +18,17 @@ export interface RetryOptions {
   platform?: string;
   delays?: readonly number[];
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * The file the operation writes or replaces. When it is read-only, an
+   * EPERM or EACCES is a refusal, not a busy file: thrown at once.
+   */
+  target?: string;
+  /** `fs.promises.lstat` by default. */
+  lstat?: (path: string) => Promise<{ mode: number }>;
 }
+
+/** The codes Windows also gives for a write to a read-only file. */
+const READ_ONLY_CODES = new Set(['EACCES', 'EPERM']);
 
 /**
  * Runs `operation`, and on Windows runs it again while it fails with an
@@ -24,7 +36,9 @@ export interface RetryOptions {
  * file stays busy the first error is thrown, about 2 s later: a real
  * permission problem is reported, never retried for ever. Other errors,
  * and every error on other platforms (where these codes always mean a
- * permission problem), are thrown at once.
+ * permission problem), are thrown at once, and so is the error of a
+ * `target` that is read-only (no owner write bit, which is how Node shows
+ * the Windows read-only attribute): no wait can change that.
  */
 export async function retryWhileBusy<T>(
   operation: () => Promise<T>,
@@ -48,11 +62,31 @@ export async function retryWhileBusy<T>(
       ) {
         throw error;
       }
+      if (
+        first === undefined &&
+        options.target !== undefined &&
+        READ_ONLY_CODES.has(code) &&
+        (await isReadOnly(options.target, options.lstat ?? fs.lstat))
+      ) {
+        throw error;
+      }
       first ??= error;
       if (attempt >= delays.length) {
         throw first;
       }
       await sleep(delays[attempt] as number);
     }
+  }
+}
+
+/** Whether `path` exists without the owner's write bit. */
+async function isReadOnly(
+  path: string,
+  lstat: (path: string) => Promise<{ mode: number }>,
+): Promise<boolean> {
+  try {
+    return ((await lstat(path)).mode & 0o200) === 0;
+  } catch {
+    return false;
   }
 }

@@ -83,6 +83,66 @@ describe('retryWhileBusy', () => {
     expect(waits).toEqual([]);
   });
 
+  it('throws at once when the target is read-only', async () => {
+    const { waits, sleep } = recordSleeps();
+    const stats: string[] = [];
+    const lstat = (path: string) => {
+      stats.push(path);
+      return Promise.resolve({ mode: 0o100444 });
+    };
+    for (const code of ['EPERM', 'EACCES']) {
+      const error = busy(code);
+      const { operation, calls } = failing(error, error, error);
+      await expect(
+        retryWhileBusy(operation, {
+          platform: 'win32',
+          sleep,
+          target: 'C:\\novel\\draft\\a.md',
+          lstat,
+        }),
+      ).rejects.toBe(error);
+      expect(calls()).toBe(1);
+    }
+    expect(waits).toEqual([]);
+    expect(stats).toEqual(['C:\\novel\\draft\\a.md', 'C:\\novel\\draft\\a.md']);
+  });
+
+  it('still waits for a busy target that can be written, or none', async () => {
+    const { waits, sleep } = recordSleeps();
+    const writable = () => Promise.resolve({ mode: 0o100644 });
+    const missing = () =>
+      Promise.reject(Object.assign(new Error('ENOENT'), { code: 'ENOENT' }));
+    for (const lstat of [writable, missing]) {
+      const { operation, calls } = failing(busy('EPERM'), busy('EPERM'));
+      await expect(
+        retryWhileBusy(operation, {
+          platform: 'win32',
+          sleep,
+          target: 'a.md',
+          lstat,
+        }),
+      ).resolves.toBe('done');
+      expect(calls()).toBe(3);
+    }
+    expect(waits).toEqual([
+      ...BUSY_DELAYS.slice(0, 2),
+      ...BUSY_DELAYS.slice(0, 2),
+    ]);
+    // EBUSY is never a read-only file: no look at the target.
+    let looked = 0;
+    const once = failing(busy('EBUSY'));
+    await retryWhileBusy(once.operation, {
+      platform: 'win32',
+      sleep,
+      target: 'a.md',
+      lstat: () => {
+        looked++;
+        return Promise.resolve({ mode: 0o100444 });
+      },
+    });
+    expect(looked).toBe(0);
+  });
+
   it('waits for real by default', async () => {
     const { operation, calls } = failing(busy('EBUSY'));
     await expect(
