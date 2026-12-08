@@ -16,6 +16,7 @@ import {
   type UndoEdit,
 } from '../../core/wikilinks';
 import { parseCompositeUri } from '../composite/compositeUri';
+import { openFile } from '../editors';
 import { assertWritable, isInside, readTextToRewrite } from '../fsUtil';
 import { showInfo, showWarning } from '../notify';
 import type { Project, ScribbleFile } from '../project/project';
@@ -374,20 +375,20 @@ export class LinkUpkeep {
       );
       return [];
     }
+    const unsaved = files
+      .filter((file) => problems.some((uri) => sameUri(uri, file.scribble.uri)))
+      .map((file) => file.scribble);
     const text = [
       `Updated ${plural(count, 'link')} in ${plural(files.length, 'scribble')}.`,
       ...notes,
-      ...(problems.length > 0
-        ? [
-            `Could not save ${problems.join(', ')}: the change is in the editor, unsaved.`,
-          ]
-        : []),
+      ...unsavedNote(unsaved),
     ].join(' ');
     showInfo(text, [
       {
         title: 'Undo',
         run: () => project.run(() => this.undo(project, applied)),
       },
+      ...openActions(unsaved),
     ]);
     return uris;
   }
@@ -446,7 +447,13 @@ export class LinkUpkeep {
       showWarning('Scribbler could not put the links back.');
       return;
     }
-    showInfo(report.text);
+    const unsaved = applied
+      .filter((file) => problems.some((uri) => sameUri(uri, file.uri)))
+      .map((file) => file.scribble);
+    showInfo(
+      [report.text, ...unsavedNote(unsaved)].join(' '),
+      openActions(unsaved),
+    );
   }
 }
 
@@ -481,19 +488,45 @@ function splitLines(text: string): string[] {
 async function applyAndSave(
   edit: vscode.WorkspaceEdit,
   uris: readonly vscode.Uri[],
-): Promise<string[] | 'refused'> {
+): Promise<vscode.Uri[] | 'refused'> {
   const clean = uris.filter((uri) => !openDocument(uri)?.isDirty);
   if (!(await vscode.workspace.applyEdit(edit))) {
     return 'refused';
   }
-  const problems: string[] = [];
+  const problems: vscode.Uri[] = [];
   for (const uri of clean) {
     const document = openDocument(uri);
     if (document?.isDirty && !(await document.save())) {
-      problems.push(vscode.workspace.asRelativePath(uri, false));
+      problems.push(uri);
     }
   }
   return problems;
+}
+
+/** Why some changes are in an editor only: they could not be saved. */
+function unsavedNote(scribbles: readonly ScribbleFile[]): string[] {
+  if (scribbles.length === 0) {
+    return [];
+  }
+  return [
+    scribbles.length === 1
+      ? `Could not save ${names(scribbles)}: the change is in its editor, unsaved.`
+      : `Could not save ${names(scribbles)}: the changes are in their editors, unsaved.`,
+  ];
+}
+
+/** Buttons that open the scribbles (their editors are often hidden). */
+function openActions(scribbles: readonly ScribbleFile[]) {
+  return scribbles.slice(0, 2).map((scribble) => ({
+    title: `Open '${scribble.title}'`,
+    run: () => openFile(scribble.uri, { preview: false }),
+  }));
+}
+
+function sameUri(one: vscode.Uri, other: vscode.Uri): boolean {
+  return (
+    one.scheme === other.scheme && isInside(one, other) && isInside(other, one)
+  );
 }
 
 function openDocument(uri: vscode.Uri): vscode.TextDocument | undefined {

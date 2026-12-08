@@ -550,4 +550,43 @@ suite('Relative links follow moved files', () => {
     );
     await api.idle();
   });
+
+  test('a file that cannot be saved is named, with a button to open it', async function () {
+    if (process.platform === 'win32') {
+      this.skip();
+    }
+    // A file no editor has loaded yet: VS Code then honours its mode.
+    const twin = file('notes', 'twin.md');
+    fs.writeFileSync(twin, '# Twin\n\nSee [c](../draft/calm.md).\n');
+    await waitFor(() => read(twin).includes('calm.md'));
+    fs.chmodSync(twin, 0o444);
+    try {
+      const shown = api.messages.length;
+      await run('moveToTrash', 'calm');
+      await api.idle();
+      const report = api.messages
+        .slice(shown)
+        .find((message) => message.text.startsWith('Updated '));
+      assert.match(
+        report?.text ?? '',
+        /^Updated 2 links in 2 scribbles\. .* Could not save 'Twin': the change is in its editor, unsaved\.$/,
+      );
+      assert.deepEqual(report?.actions, ['Undo', "Open 'Twin'"]);
+      await api.pressMessageButton("Open 'Twin'");
+      await waitFor(() =>
+        Boolean(
+          vscode.window.activeTextEditor?.document.uri.path.endsWith(
+            '/notes/twin.md',
+          ),
+        ),
+      );
+      assert.ok(vscode.window.activeTextEditor?.document.isDirty);
+      await vscode.commands.executeCommand('workbench.action.files.revert');
+    } finally {
+      fs.chmodSync(twin, 0o644);
+    }
+    await closeAllEditors();
+    await run('restoreFromTrash', 'calm');
+    await api.idle();
+  });
 });
