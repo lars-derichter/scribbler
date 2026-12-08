@@ -16,10 +16,12 @@ import {
 import { BOM, decodeUtf8 } from '../../core/encoding';
 import { splitFrontMatter } from '../../core/frontmatter';
 import type { Manifest } from '../../core/manifest';
+import { titleFromFileName } from '../../core/markdown';
 import { autoRenameTarget, explicitTitle } from '../../core/naming';
 import { findNode, findSection, updateNode } from '../../core/tree';
 import { mapLimited } from '../../core/util';
 import type { ScribbleActions } from '../commands/scribbleCommands';
+import type { LinkUpkeep, TitleChange } from '../links/linkUpkeep';
 import { openFile } from '../editors';
 import { baseName, isInside, isTempFile } from '../fsUtil';
 import { showError, showInfo, showWarning, UserError } from '../notify';
@@ -149,6 +151,7 @@ export class CompositeFileSystem
   constructor(
     private readonly manager: ProjectManager,
     private readonly actions: ScribbleActions,
+    private readonly links: LinkUpkeep,
   ) {
     const watcher = vscode.workspace.createFileSystemWatcher('**/*');
     const changed = (uri: vscode.Uri) => this.fileChanged(uri);
@@ -635,6 +638,26 @@ export class CompositeFileSystem
     /** The body on disk of each changed scribble after the save. */
     const written = new Map<string, string>();
     const titleNotes: { uri: vscode.Uri; title: string | undefined }[] = [];
+    /** Scribbles whose title this save changes, for their links. */
+    const retitled: TitleChange[] = [];
+    const noteTitle = (
+      id: string,
+      before: { title: string | undefined; uri: vscode.Uri },
+      after: { title: string | undefined; uri: vscode.Uri },
+    ): void => {
+      if (before.title !== after.title) {
+        retitled.push({
+          from: {
+            id,
+            title: before.title ?? titleFromFileName(baseName(before.uri)),
+          },
+          to: {
+            id,
+            title: after.title ?? titleFromFileName(baseName(after.uri)),
+          },
+        });
+      }
+    };
     const pending = new Map(state.pendingTitles);
     const delayed = reason === vscode.TextDocumentSaveReason.AfterDelay;
     const renaming = vscode.workspace
@@ -797,6 +820,11 @@ export class CompositeFileSystem
               pending.delete(write.id);
               const finalUri = rename(write.id, file.uri, previous, title);
               titleNotes.push({ uri: finalUri, title });
+              noteTitle(
+                write.id,
+                { title: previous, uri: file.uri },
+                { title, uri: finalUri },
+              );
             }
           }
           if (!delayed) {
@@ -824,10 +852,13 @@ export class CompositeFileSystem
               }
               pending.delete(id);
               const title = titleIn(manifest, now.text);
-              titleNotes.push({
-                uri: rename(id, fileUri, previous, title),
-                title,
-              });
+              const finalUri = rename(id, fileUri, previous, title);
+              titleNotes.push({ uri: finalUri, title });
+              noteTitle(
+                id,
+                { title: previous, uri: fileUri },
+                { title, uri: finalUri },
+              );
             }
           }
           if (rewrites.length === 0 && moves.length === 0) {
@@ -835,6 +866,11 @@ export class CompositeFileSystem
           }
           return { manifest, rewrites, moves };
         }),
+      );
+      // Links to the scribbles whose title changed follow, in the other
+      // scribbles of this Scroll too: it is not dirty for that purpose.
+      await project.run(() =>
+        this.links.update(project, { titles: retitled, savingScroll: uri }),
       );
     }
 

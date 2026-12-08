@@ -127,6 +127,10 @@ async function mergeScribbles(
   // Saving can rename files to match new titles: wait for that.
   await project.run(() => Promise.resolve());
   const savedTitle = project.scribbles.get(targetId)?.title ?? targetTitle;
+  const mergedTitles = otherIds.map((id) => ({
+    id,
+    title: project.scribbles.get(id)?.title ?? '',
+  }));
 
   let snapshotId: number | undefined;
   await project.run(() =>
@@ -214,6 +218,16 @@ async function mergeScribbles(
     }),
   );
   if (snapshotId !== undefined) {
+    // Links to the merged scribbles lead to the one they were merged into.
+    await project.run(async () => {
+      const touched = await services.links.update(project, {
+        titles: mergedTitles.map((from) => ({
+          from,
+          to: { id: targetId, title: savedTitle },
+        })),
+      });
+      await services.undo.refresh(project, snapshotId, touched);
+    });
     offerUndo(
       project,
       snapshotId,

@@ -41,7 +41,8 @@ there or the outline hidden, of the scribble in the active editor) and lets you
 change it in place:
 
 - **Title**: type a new title and press Enter or move on to another field.
-  Scribbler renames the scribble, file included, as Rename Scribble does.
+  Scribbler renames the scribble, file included, as Rename Scribble does, and
+  links to it follow the new title.
 - **Synopsis**: saved when you leave the field, and after a short pause in
   typing.
 - **Status**, **Label** and **Include in export**: pick a value, or **Inherit**

@@ -122,7 +122,10 @@ delete is gone. Saving a new title follows `scribbler.autoRenameFiles`, as
 saving the scribble itself would: the file is renamed to match the title. With
 `files.autoSave` set to `afterDelay`, a pause in typing saves a title that may
 be half typed, so the rename waits for the next save of the view that you make
-yourself (Cmd+S or Ctrl+S), even if that save changes another scribble.
+yourself (Cmd+S or Ctrl+S), even if that save changes another scribble. Links to
+a scribble whose title changed follow the new title (see
+[Links](links.md#when-a-scribble-gets-a-new-title)), in this Scroll's other
+scribbles too: the view reads them again after the save.
 
 ## When Scribbler refuses to save
 

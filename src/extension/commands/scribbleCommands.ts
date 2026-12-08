@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { setFrontMatter, splitFrontMatter } from '../../core/frontmatter';
 import { newId } from '../../core/ids';
 import type { Manifest, ScribbleNode, Section } from '../../core/manifest';
-import { withTitleHeading } from '../../core/markdown';
+import { titleFromFileName, withTitleHeading } from '../../core/markdown';
 import {
   autoRenameTarget,
   explicitTitle,
@@ -332,6 +332,7 @@ async function renameScribbleTo(
     throw new UserError('Enter a title for the scribble.');
   }
 
+  const oldTitle = scribble.title;
   await project.run(async () => {
     // Check the manifest before touching the file: a title changed in the
     // file whose rename then fails would never be renamed afterwards.
@@ -401,9 +402,18 @@ async function renameScribbleTo(
         error instanceof UserError ? error.level : 'warning',
       );
     } finally {
-      // The title changed even when the file name did not.
+      // The title changed even when the file name did not, and links to
+      // it follow either way.
       await services.manager.reloadNow(project, {
         changed: new Set([scribble.uri.toString()]),
+      });
+      await services.links.update(project, {
+        titles: [
+          {
+            from: { id: element.nodeId, title: oldTitle },
+            to: { id: element.nodeId, title: clean },
+          },
+        ],
       });
     }
   });
@@ -545,16 +555,33 @@ class TitleTracker {
       await reload();
       return;
     }
-    if (!enabled) {
-      this.titles.set(key, title);
+    if (document.isDirty || delayed) {
+      // Changed again after the save, or saved by auto-save after a delay:
+      // the next save renames and updates links. The title is not
+      // recorded, so that save still sees it as changed.
       await reload();
       return;
     }
-    if (document.isDirty || delayed) {
-      // Changed again after the save, or saved by auto-save after a delay:
-      // the next save renames. The title is not recorded, so that save
-      // still sees it as changed.
+    const oldTitle = previous ?? titleFromFileName(scribble.fileName);
+    /** Links to the old title follow the new one. */
+    const relink = () => {
+      const now = project.scribbles.get(scribble.id);
+      return this.services.links.update(project, {
+        titles: [
+          {
+            from: { id: scribble.id, title: oldTitle },
+            to: {
+              id: scribble.id,
+              title: title ?? titleFromFileName(now?.fileName ?? ''),
+            },
+          },
+        ],
+      });
+    };
+    if (!enabled) {
+      this.titles.set(key, title);
       await reload();
+      await relink();
       return;
     }
     let renamed: boolean;
@@ -570,6 +597,7 @@ class TitleTracker {
     if (!renamed) {
       await reload();
     }
+    await relink();
   }
 
   private renameFile(

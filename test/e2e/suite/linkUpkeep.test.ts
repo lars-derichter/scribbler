@@ -1,0 +1,312 @@
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  addFolder,
+  closeAllEditors,
+  copyFixture,
+  getApi,
+  read,
+  removeFolder,
+  type TestApi,
+  waitFor,
+} from '../helpers';
+
+suite('Links follow renamed scribbles', () => {
+  let api: TestApi;
+  let dir: string;
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const lastMessage = () => api.messages[api.messages.length - 1];
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('links');
+    await addFolder(dir);
+    await vscode.commands.executeCommand('scribbler.outline.focus');
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  setup(() => {
+    assert.equal(api.prompter.pending(), 0, 'answers left from a test');
+  });
+
+  async function open(...parts: string[]): Promise<vscode.TextEditor> {
+    const document = await vscode.workspace.openTextDocument(file(...parts));
+    return vscode.window.showTextDocument(document, { preview: false });
+  }
+
+  async function openScroll(id: string): Promise<vscode.TextEditor> {
+    const element = api.element(dir, id);
+    const uri = await vscode.commands.executeCommand<vscode.Uri>(
+      'scribbler.openScroll',
+      element,
+      [element],
+    );
+    const editor = vscode.window.activeTextEditor;
+    assert.equal(editor?.document.uri.toString(), uri.toString());
+    return editor;
+  }
+
+  async function replace(
+    editor: vscode.TextEditor,
+    from: string,
+    to: string,
+  ): Promise<void> {
+    const text = editor.document.getText();
+    const offset = text.indexOf(from);
+    assert.ok(offset >= 0, `${from} not in:\n${text}`);
+    assert.ok(
+      await editor.edit((edit) =>
+        edit.replace(
+          new vscode.Range(
+            editor.document.positionAt(offset),
+            editor.document.positionAt(offset + from.length),
+          ),
+          to,
+        ),
+      ),
+    );
+  }
+
+  test('Rename Scribble rewrites links, keeps unsaved edits, and Undo puts them back', async () => {
+    // A scribble that links to The Storm has unsaved changes of its own.
+    const calm = await open('draft', 'calm.md');
+    await replace(calm, 'it was quiet', 'it was very quiet');
+    api.prompter.queue('The Tempest');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'stor'),
+    );
+    await api.idle();
+    assert.ok(fs.existsSync(file('draft', 'the-tempest.md')));
+    assert.deepEqual(lastMessage(), {
+      level: 'info',
+      text: 'Updated 2 links in 2 scribbles.',
+      actions: ['Undo'],
+    });
+    assert.match(
+      read(file('draft', 'opening.md')),
+      /before \[\[The Tempest\]\] and/,
+    );
+    // The unsaved editor got the edit and keeps its own; the file waits.
+    assert.ok(calm.document.isDirty);
+    assert.match(
+      calm.document.getText(),
+      /After \[\[The Tempest\|the storm\]\] it was very quiet/,
+    );
+    assert.match(
+      read(file('draft', 'calm.md')),
+      /\[\[the storm\|the storm\]\]/,
+    );
+
+    await api.pressMessageButton('Undo');
+    await api.idle();
+    assert.match(
+      read(file('draft', 'opening.md')),
+      /before \[\[The Storm\]\] and/,
+    );
+    assert.match(
+      calm.document.getText(),
+      /After \[\[the storm\|the storm\]\] it was very quiet/,
+    );
+    assert.equal(lastMessage()?.text, 'Put back 2 links in 2 scribbles.');
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    await closeAllEditors();
+    // The renamed scribble's links to others still work: rename back.
+    api.prompter.queue('The Storm');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'stor'),
+    );
+    await api.idle();
+    assert.ok(fs.existsSync(file('draft', 'the-storm.md')));
+  });
+
+  test('a title typed in the heading and saved rewrites links', async () => {
+    const editor = await open('draft', 'opening.md');
+    await replace(editor, '# Opening', '# The Opening');
+    assert.ok(await editor.document.save());
+    await waitFor(() =>
+      /\[\[The Opening\]\]/.test(read(file('notes', 'characters.md'))),
+    );
+    await api.idle();
+    assert.match(
+      read(file('draft', 'the-storm.md')),
+      /in the \[\[The Opening\]\]/,
+    );
+    // Code is left alone.
+    assert.match(read(file('draft', 'calm.md')), /`\[\[Opening\]\]` is code/);
+    assert.equal(lastMessage()?.text, 'Updated 2 links in 2 scribbles.');
+    await closeAllEditors();
+  });
+
+  test('a rename in the Inspector rewrites links', async () => {
+    await api.select(dir, 'calm');
+    await vscode.commands.executeCommand('scribbler.inspector.focus');
+    await waitFor(() => api.inspector.state().ids?.join() === 'calm');
+    await api.inspector.post({
+      type: 'setTitle',
+      projectKey: vscode.Uri.file(dir).toString(),
+      id: 'calm',
+      title: 'Stillness',
+    });
+    await api.idle();
+    assert.match(
+      read(file('draft', 'the-opening.md')),
+      /\[\[Stillness\|the calm\]\]/,
+    );
+    // The markdown link to calm.md is a matter for the file move.
+    assert.equal(
+      lastMessage()?.text?.startsWith('Updated 1 link in 1 scribble.'),
+      true,
+    );
+  });
+
+  test('a rename in the Scroll rewrites links, in the Scroll too', async () => {
+    const scroll = await openScroll('draft');
+    await replace(scroll, '# The Storm', '# The Gale');
+    assert.ok(await scroll.document.save());
+    await waitFor(() =>
+      /\[\[The Gale\]\]/.test(read(file('draft', 'the-opening.md'))),
+    );
+    await api.idle();
+    assert.match(
+      read(file('draft', 'stillness.md')),
+      /\[\[The Gale\|the storm\]\]/,
+    );
+    // The Scroll is clean, so it reads the files again.
+    await waitFor(
+      () =>
+        !scroll.document.isDirty &&
+        scroll.document.getText().includes('before [[The Gale]] and'),
+    );
+    await closeAllEditors();
+  });
+
+  test('links that were ambiguous stay, and a shared new title is reported', async () => {
+    const twin = fs.readFileSync(file('draft', 'stillness.md'), 'utf8');
+    assert.match(twin, /not \[\[Twin\]\]/);
+    const shown = api.messages.length;
+    api.prompter.queue('The Gale');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'twd'),
+    );
+    await api.idle();
+    assert.match(read(file('draft', 'stillness.md')), /not \[\[Twin\]\]/);
+    // Nothing linked to the draft Twin alone, so nothing to report.
+    assert.equal(api.messages.length, shown);
+
+    // Back, then rename Stillness to a title The Gale has too.
+    api.prompter.queue('Twin');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'twd'),
+    );
+    await api.idle();
+    api.prompter.queue('The Gale');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'calm'),
+    );
+    await api.idle();
+    assert.equal(
+      lastMessage()?.text,
+      "Updated 1 link in 1 scribble. 'The Gale' is also the title of another scribble, so links to it are ambiguous.",
+    );
+    api.prompter.queue('Stillness');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'calm'),
+    );
+    await api.idle();
+  });
+
+  test('a Scroll with unsaved changes keeps its scribbles as they are', async () => {
+    const notes = await openScroll('notes');
+    await replace(notes, 'The other one.', 'The other one, edited.');
+    assert.ok(notes.document.isDirty);
+    api.prompter.queue('Prologue');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'open'),
+    );
+    await api.idle();
+    assert.equal(
+      lastMessage()?.text,
+      "Updated 1 link in 1 scribble. Links in 'Characters' were left as they are: a Scroll with unsaved changes shows it.",
+    );
+    assert.match(read(file('notes', 'characters.md')), /\[\[The Opening\]\]/);
+    assert.match(read(file('draft', 'the-gale.md')), /\[\[Prologue\]\]/);
+    await vscode.commands.executeCommand(
+      'scribbler.revertScroll',
+      notes.document.uri,
+    );
+    await waitFor(() => !notes.document.isDirty);
+    await closeAllEditors();
+  });
+
+  test('a clean open Scroll shows the rewritten links', async () => {
+    const notes = await openScroll('notes');
+    await waitFor(() => notes.document.getText().includes('[[The Opening]]'), {
+      explain: () => notes.document.getText(),
+    });
+    fs.writeFileSync(
+      file('notes', 'characters.md'),
+      '# Characters\n\nAnna opens the [[Prologue]].\n',
+    );
+    await waitFor(() => api.links.targets(dir, 'char').includes('prologue'));
+    api.prompter.queue('Overture');
+    await vscode.commands.executeCommand(
+      'scribbler.renameScribble',
+      api.element(dir, 'open'),
+    );
+    await api.idle();
+    await waitFor(() => notes.document.getText().includes('[[Overture]]'), {
+      explain: () => [
+        notes.document.getText(),
+        read(file('notes', 'characters.md')),
+        api.messages.slice(-2).map((m) => m.text),
+        vscode.workspace.textDocuments
+          .filter((d) => d.isDirty)
+          .map((d) => d.uri.toString()),
+      ],
+    });
+    assert.equal(notes.document.isDirty, false);
+    await closeAllEditors();
+  });
+
+  test('links to merged scribbles lead to the one they went into', async () => {
+    fs.writeFileSync(
+      file('notes', 'characters.md'),
+      '# Characters\n\nSee [[Stillness]] and [[Overture]].\n',
+    );
+    await waitFor(() => api.links.targets(dir, 'char').includes('stillness'));
+    api.selectMany([
+      [dir, 'open'],
+      [dir, 'calm'],
+    ]);
+    api.prompter.queue('keep');
+    await vscode.commands.executeCommand('scribbler.mergeScribbles');
+    await api.idle();
+    await waitFor(() =>
+      /See \[\[Overture\]\] and \[\[Overture\]\]/.test(
+        read(file('notes', 'characters.md')),
+      ),
+    );
+    // The merge can still be undone.
+    await api.pressMessageButton('Undo');
+    await api.idle();
+    assert.ok(
+      api.messages.some((message) =>
+        message.text.startsWith('Undid the merge'),
+      ),
+      JSON.stringify(api.messages.slice(-3)),
+    );
+  });
+});

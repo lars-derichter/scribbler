@@ -37,6 +37,7 @@ import {
   VersionDiffContext,
 } from './git/versions';
 import { InspectorView } from './inspector/inspectorView';
+import { LinkUpkeep } from './links/linkUpkeep';
 import { WikilinkProviders } from './links/wikilinkProviders';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
@@ -91,6 +92,7 @@ export async function activate(
     undo: new UndoStore(),
     log,
     git,
+    links: new LinkUpkeep(),
     testMode,
   };
 

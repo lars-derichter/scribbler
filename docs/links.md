@@ -37,6 +37,35 @@ it leads to. Hover over a link to see that scribble's place in the outline, its
 synopsis, status, label and words, without opening it. A hover on a link that
 leads nowhere says why.
 
+## When a scribble gets a new title
+
+Rename a scribble, and the links to it follow: every `[[Old title]]` in the
+project becomes `[[New title]]`, and `[[Old title|shown text]]` becomes
+`[[New title|shown text]]`, shown text kept. This happens however the title
+changes: **Rename Scribble…** (F2), the title in the Inspector, a new heading
+(or `title` in the front matter) that you type and save, a title changed in the
+Scroll, and a merge, whose merged scribbles' links then lead to the scribble
+they went into.
+
+Scribbler then says what it did, "Updated 3 links in 2 scribbles", with an
+**Undo** button that puts the old titles back in those links. Undo leaves a link
+alone when you have changed it since. When no link pointed to the scribble, you
+see no message.
+
+- **Every scribble counts,** those in the Trash too, so a scribble you restore
+  later still has working links. Files outside the outline do not.
+- **Unsaved changes stay unsaved.** A scribble open with unsaved changes gets
+  the new links in its editor, and you save it when you are ready. Files without
+  unsaved changes are saved for you.
+- **A Scroll with unsaved changes** keeps the scribbles it shows as they are:
+  rewriting them would make that Scroll refuse its next save. The message names
+  them; their links get a warning, so you can fix them by hand.
+- **Only links that led to that one scribble** change. A link that two scribbles
+  could have meant stays as it is. When the new title is one another scribble
+  has too, the message says that links to it are now ambiguous.
+- **Changes from outside** do not rewrite links: a title changed by git (pull,
+  Restore, Go Back), by undoing a split, merge or import, or in another program.
+
 ## Links that lead nowhere
 
 Open a scribble or a Scroll and Scribbler marks the links that cannot work, with

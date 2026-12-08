@@ -120,6 +120,47 @@ export class UndoStore {
     return id;
   }
 
+  /**
+   * Takes the files in `uris` as they are now as what operation `id` left
+   * in them: for changes made right after it on its behalf (links that
+   * followed a merge), so its undo still works.
+   */
+  async refresh(
+    project: Project,
+    id: number | undefined,
+    uris: readonly vscode.Uri[],
+  ): Promise<void> {
+    const snapshot = this.snapshots.get(project.key);
+    if (!snapshot || snapshot.id !== id || uris.length === 0) {
+      return;
+    }
+    const touched = new Set(uris.map((uri) => uri.toString()));
+    const hashOf = async (uri: vscode.Uri, hash: string) =>
+      touched.has(uri.toString()) ? ((await hashFile(uri)) ?? hash) : hash;
+    const rewrites = await Promise.all(
+      snapshot.rewrites.map(async (rewrite) => ({
+        ...rewrite,
+        afterHash: await hashOf(rewrite.uri, rewrite.afterHash),
+      })),
+    );
+    const creates = await Promise.all(
+      snapshot.creates.map(async (create) => ({
+        ...create,
+        afterHash: await hashOf(create.uri, create.afterHash),
+      })),
+    );
+    const moves = await Promise.all(
+      snapshot.moves.map(async (move) => ({
+        ...move,
+        hash:
+          move.hash === undefined
+            ? undefined
+            : await hashOf(move.to, move.hash),
+      })),
+    );
+    this.snapshots.set(project.key, { ...snapshot, rewrites, creates, moves });
+  }
+
   get(project: Project): UndoSnapshot | undefined {
     return this.snapshots.get(project.key);
   }

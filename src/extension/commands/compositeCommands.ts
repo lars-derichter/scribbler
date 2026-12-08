@@ -41,7 +41,11 @@ export function registerCompositeCommands(
   services: Services,
   actions: ScribbleActions,
 ): Composites {
-  const files = new CompositeFileSystem(services.manager, actions);
+  const files = new CompositeFileSystem(
+    services.manager,
+    actions,
+    services.links,
+  );
   const decorations = new CompositeDecorations(services.manager);
   const guard = new CompositeGuard(services.manager, files);
   services.context.subscriptions.push(

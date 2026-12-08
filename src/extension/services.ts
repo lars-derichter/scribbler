@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { GitFeature } from './git/gitFeature';
+import type { LinkUpkeep } from './links/linkUpkeep';
 import { guard } from './notify';
 import type { OutlineElement } from './outline/outlineProvider';
 import type { OutlineView } from './outline/outlineView';
@@ -20,6 +21,8 @@ export interface Services {
   readonly log: vscode.LogOutputChannel;
   /** Save points: git for every project. */
   readonly git: GitFeature;
+  /** Keeps links working when scribbles are renamed or moved. */
+  readonly links: LinkUpkeep;
   readonly testMode: boolean;
 }
 

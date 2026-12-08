@@ -503,3 +503,91 @@ export function applyLineEdits(
   }
   return bom + parts.join('');
 }
+
+/** A scribble that links should now reach under another title. */
+export interface Retitle {
+  /** The scribble links led to before, by id, and its title then. */
+  fromId: string;
+  fromTitle: string;
+  /** The title links should use now, as written. */
+  toTitle: string;
+}
+
+/**
+ * The edits that point links at new titles: a link is rewritten only when,
+ * with the titles as they were (`before`), it led to exactly that one
+ * scribble. Links that were ambiguous stay as they are.
+ */
+export function retitleEdits(
+  links: readonly Wikilink[],
+  before: TitleIndex,
+  changes: readonly Retitle[],
+): LineEdit[] {
+  return retargetEdits(links, (link) => {
+    const id = before.target(link.target);
+    return changes.find((change) => change.fromId === id)?.toTitle;
+  });
+}
+
+/** An edit that undoes another, with the text that one wrote. */
+export interface UndoEdit {
+  edit: LineEdit;
+  /** What the range holds right after the edit it undoes. */
+  expected: string;
+}
+
+/**
+ * The edits that undo `edits` once they are applied: each at its place in
+ * the new text, with the text it replaced. `lineOf` gives a line of the
+ * text before the edits. Edits must not overlap.
+ */
+export function inverseEdits(
+  edits: readonly LineEdit[],
+  lineOf: (line: number) => string,
+): UndoEdit[] {
+  const sorted = [...edits].sort(
+    (a, b) => a.line - b.line || a.start - b.start,
+  );
+  const inverse: UndoEdit[] = [];
+  let line = -1;
+  let shift = 0;
+  for (const edit of sorted) {
+    if (edit.line !== line) {
+      line = edit.line;
+      shift = 0;
+    }
+    const start = edit.start + shift;
+    inverse.push({
+      edit: {
+        line: edit.line,
+        start,
+        end: start + edit.text.length,
+        text: lineOf(edit.line).slice(edit.start, edit.end),
+      },
+      expected: edit.text,
+    });
+    shift += edit.text.length - (edit.end - edit.start);
+  }
+  return inverse;
+}
+
+/**
+ * Splits `edits` into those whose range in `text` still holds `expected`
+ * (what an earlier edit wrote there) and those that changed since.
+ */
+export function editsStillApplying(
+  text: string,
+  edits: readonly UndoEdit[],
+): { apply: LineEdit[]; changed: number } {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
+  const apply: LineEdit[] = [];
+  let changed = 0;
+  for (const { edit, expected } of edits) {
+    if ((lines[edit.line] ?? '').slice(edit.start, edit.end) === expected) {
+      apply.push(edit);
+    } else {
+      changed++;
+    }
+  }
+  return { apply, changed };
+}

@@ -3,11 +3,14 @@ import {
   applyLineEdits,
   bodyWikilinks,
   canHoldLink,
+  editsStillApplying,
   findWikilinks,
+  inverseEdits,
   isLinkableTitle,
   linkTargets,
   normalizeTitle,
   retargetEdits,
+  retitleEdits,
   TitleIndex,
   type Wikilink,
 } from './wikilinks';
@@ -346,5 +349,60 @@ describe('canHoldLink', () => {
 
   it('reads a body without front matter when asked', () => {
     expect(canHoldLink('---\n[[', 1, { frontMatter: false })).toBe(true);
+  });
+});
+
+describe('retitleEdits', () => {
+  const before = new TitleIndex([
+    { id: 'a', title: 'Old', trash: false },
+    { id: 'b', title: 'Twin', trash: false },
+    { id: 'c', title: 'Twin', trash: false },
+    { id: 'd', title: 'Gone', trash: true },
+  ]);
+
+  it('rewrites only links that led to that one scribble', () => {
+    const text = '[[old]] [[Old|kept]] [[Twin]] [[Gone]] [[Other]]';
+    const edits = retitleEdits(findWikilinks(text), before, [
+      { fromId: 'a', fromTitle: 'Old', toTitle: 'New One' },
+      { fromId: 'b', fromTitle: 'Twin', toTitle: 'Single' },
+      { fromId: 'd', fromTitle: 'Gone', toTitle: 'Back' },
+    ]);
+    expect(applyLineEdits(text, edits)).toBe(
+      '[[New One]] [[New One|kept]] [[Twin]] [[Back]] [[Other]]',
+    );
+  });
+});
+
+describe('inverseEdits and editsStillApplying', () => {
+  it('undoes edits at their new places, several on one line', () => {
+    const text = 'a [[x]] b [[x]]\n[[x]]';
+    const edits = retargetEdits(findWikilinks(text), () => 'longer');
+    const after = applyLineEdits(text, edits);
+    expect(after).toBe('a [[longer]] b [[longer]]\n[[longer]]');
+    const lines = text.split('\n');
+    const inverse = inverseEdits(edits, (line) => lines[line] ?? '');
+    expect(inverse.map((undo) => undo.expected)).toEqual([
+      'longer',
+      'longer',
+      'longer',
+    ]);
+    expect(
+      applyLineEdits(
+        after,
+        inverse.map((undo) => undo.edit),
+      ),
+    ).toBe(text);
+    expect(editsStillApplying(after, inverse).changed).toBe(0);
+  });
+
+  it('applies only where the text is still what the edit wrote', () => {
+    const edits = [
+      { edit: { line: 0, start: 2, end: 8, text: 'x' }, expected: 'longer' },
+      { edit: { line: 1, start: 2, end: 8, text: 'x' }, expected: 'longer' },
+    ];
+    expect(editsStillApplying('[[longer]]\r\n[[other]]', edits)).toEqual({
+      apply: [edits[0]?.edit],
+      changed: 1,
+    });
   });
 });

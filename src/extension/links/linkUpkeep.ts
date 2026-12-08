@@ -1,0 +1,374 @@
+import * as vscode from 'vscode';
+import { compositeMembers } from '../../core/composite';
+import {
+  editsStillApplying,
+  findWikilinks,
+  inverseEdits,
+  type LineEdit,
+  normalizeTitle,
+  type Retitle,
+  retitleEdits,
+  TitleIndex,
+  type UndoEdit,
+} from '../../core/wikilinks';
+import { parseCompositeUri } from '../composite/compositeUri';
+import { assertWritable, readTextToRewrite } from '../fsUtil';
+import { showInfo, showWarning } from '../notify';
+import type { Project, ScribbleFile } from '../project/project';
+
+/** A scribble whose title changed, or whose links now go to another one. */
+export interface TitleChange {
+  /** The scribble links led to, with its title before the change. */
+  from: { id: string; title: string };
+  /** The scribble links lead to now, with its title as written. */
+  to: { id: string; title: string };
+}
+
+/** What changed, for `LinkUpkeep.update`. */
+export interface LinkChange {
+  titles?: readonly TitleChange[];
+  /**
+   * An open Scroll that is being saved: dirty, but not because of
+   * unsaved edits, so the scribbles it shows are updated all the same.
+   */
+  savingScroll?: vscode.Uri;
+}
+
+/** The edits for one scribble's file. */
+interface FileEdits {
+  scribble: ScribbleFile;
+  /** Lines of the text the edits were made on. */
+  lines: string[];
+  edits: LineEdit[];
+}
+
+/** What a link update did, to report it and undo it. */
+interface Applied {
+  uri: vscode.Uri;
+  /** Each edit that undoes one link, with what the update wrote there. */
+  undo: UndoEdit[];
+}
+
+/**
+ * Keeps links working when scribbles change: wikilinks to a renamed
+ * scribble get its new title. Edits go into the files as one
+ * `WorkspaceEdit` after the operation that caused them has finished, so
+ * editors with unsaved changes keep them (and get the edit), and files
+ * that were clean are saved. The result is reported with an Undo button.
+ * Call inside `project.run`.
+ */
+export class LinkUpkeep {
+  /**
+   * Updates the links `change` affects and reports it. Never throws: a
+   * problem is reported, and the operation that caused the change stands.
+   * Returns the files whose text changed.
+   */
+  async update(project: Project, change: LinkChange): Promise<vscode.Uri[]> {
+    try {
+      return await this.updateLinks(project, change);
+    } catch (error) {
+      showWarning(
+        `Scribbler could not update the links: ${(error instanceof Error ? error.message : String(error)).replace(/\.$/, '')}.`,
+      );
+      return [];
+    }
+  }
+
+  private async updateLinks(
+    project: Project,
+    change: LinkChange,
+  ): Promise<vscode.Uri[]> {
+    const titles = (change.titles ?? []).filter(
+      (title) => title.from.title !== title.to.title,
+    );
+    if (titles.length === 0 || !project.manifest) {
+      return [];
+    }
+    const before = this.titlesBefore(project, titles);
+    const retitles: Retitle[] = titles.map((title) => ({
+      fromId: title.from.id,
+      fromTitle: title.from.title,
+      toTitle: title.to.title,
+    }));
+    const wanted = new Set(
+      titles.map((title) => normalizeTitle(title.from.title)),
+    );
+    const held = this.heldByScrolls(project, change.savingScroll);
+    const skipped: ScribbleFile[] = [];
+    const unreadable: ScribbleFile[] = [];
+    const planned: FileEdits[] = [];
+    for (const scribble of project.scribbles.values()) {
+      if (
+        !scribble.exists ||
+        !scribble.links.some((target) => wanted.has(target))
+      ) {
+        continue;
+      }
+      const text = await this.textOf(project, scribble.uri);
+      if (text === undefined) {
+        unreadable.push(scribble);
+        continue;
+      }
+      const edits = retitleEdits(findWikilinks(text), before, retitles);
+      if (edits.length === 0) {
+        continue;
+      }
+      if (held.has(scribble.id)) {
+        skipped.push(scribble);
+        continue;
+      }
+      planned.push({ scribble, lines: text.split(/\r\n|\r|\n/), edits });
+    }
+
+    const notes: string[] = [];
+    const after = this.titlesAfter(project, titles);
+    for (const title of titles) {
+      const others = after.count(title.to.title) - 1;
+      // Said only along with links that were updated: no links, no message.
+      if (others > 0 && planned.length > 0) {
+        notes.push(
+          `'${title.to.title}' is also the title of ${others === 1 ? 'another scribble' : `${others} other scribbles`}, so links to it are ambiguous.`,
+        );
+      }
+    }
+    if (skipped.length > 0) {
+      notes.push(
+        `Links in ${names(skipped)} were left as they are: a Scroll with unsaved changes shows ${skipped.length === 1 ? 'it' : 'them'}.`,
+      );
+    }
+    if (unreadable.length > 0) {
+      notes.push(
+        `Links in ${names(unreadable)} were left as they are: Scribbler cannot rewrite ${unreadable.length === 1 ? 'that file' : 'those files'} (not UTF-8, or outside the project).`,
+      );
+    }
+    return this.apply(project, planned, notes);
+  }
+
+  /** The titles as they were: the model's, with the changes taken back. */
+  private titlesBefore(
+    project: Project,
+    titles: readonly TitleChange[],
+  ): TitleIndex {
+    const old = new Map(
+      titles.map((title) => [title.from.id, title.from.title]),
+    );
+    const candidates = project
+      .titleIndex()
+      .all()
+      .map((candidate) => ({
+        ...candidate,
+        title: old.get(candidate.id) ?? candidate.title,
+      }));
+    for (const [id, title] of old) {
+      if (!candidates.some((candidate) => candidate.id === id)) {
+        candidates.push({ id, title, trash: false });
+      }
+    }
+    return new TitleIndex(candidates);
+  }
+
+  /** The titles now, whether or not the model has read them yet. */
+  private titlesAfter(
+    project: Project,
+    titles: readonly TitleChange[],
+  ): TitleIndex {
+    const now = new Map(titles.map((title) => [title.to.id, title.to.title]));
+    return new TitleIndex(
+      project
+        .titleIndex()
+        .all()
+        .map((candidate) => ({
+          ...candidate,
+          title: now.get(candidate.id) ?? candidate.title,
+        })),
+    );
+  }
+
+  /**
+   * The scribbles shown by an open Scroll with unsaved changes: writing
+   * their files would make that Scroll's next save conflict.
+   */
+  private heldByScrolls(
+    project: Project,
+    saving: vscode.Uri | undefined,
+  ): Set<string> {
+    const held = new Set<string>();
+    const sections = project.manifest?.sections ?? [];
+    for (const document of vscode.workspace.textDocuments) {
+      const key = parseCompositeUri(document.uri);
+      if (
+        !document.isDirty ||
+        key?.projectKey !== project.key ||
+        document.uri.toString() === saving?.toString()
+      ) {
+        continue;
+      }
+      for (const id of compositeMembers(sections, key.roots).ids) {
+        held.add(id);
+      }
+    }
+    return held;
+  }
+
+  /**
+   * The text of a scribble's file: its editor's, unsaved changes included,
+   * else what is on disk. Undefined when it cannot be rewritten.
+   */
+  private async textOf(
+    project: Project,
+    uri: vscode.Uri,
+  ): Promise<string | undefined> {
+    try {
+      // Saving writes through links: the file must stay in the project.
+      await assertWritable(uri, project.folder.uri, 'follow');
+      const open = openDocument(uri);
+      return open ? open.getText() : (await readTextToRewrite(uri)).text;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Applies the edits, saves what was clean, reports, offers Undo. */
+  private async apply(
+    project: Project,
+    planned: readonly FileEdits[],
+    notes: readonly string[],
+  ): Promise<vscode.Uri[]> {
+    const count = planned.reduce((sum, file) => sum + file.edits.length, 0);
+    if (count === 0) {
+      if (notes.length > 0) {
+        showWarning(notes.join(' '));
+      }
+      return [];
+    }
+    const edit = new vscode.WorkspaceEdit();
+    const applied: Applied[] = [];
+    for (const file of planned) {
+      for (const change of file.edits) {
+        edit.replace(file.scribble.uri, rangeOf(change), change.text);
+      }
+      applied.push({
+        uri: file.scribble.uri,
+        undo: inverseEdits(file.edits, (line) => file.lines[line] ?? ''),
+      });
+    }
+    const uris = planned.map((file) => file.scribble.uri);
+    const problems = await applyAndSave(edit, uris);
+    if (problems === 'refused') {
+      showWarning(
+        `Scribbler could not update the links to the new ${planned.length === 1 ? 'title' : 'titles'}; they lead nowhere now. ${notes.join(' ')}`.trim(),
+      );
+      return [];
+    }
+    const scribbles = planned.length;
+    const text = [
+      `Updated ${plural(count, 'link')} in ${plural(scribbles, 'scribble')}.`,
+      ...notes,
+      ...(problems.length > 0
+        ? [
+            `Could not save ${problems.join(', ')}: the change is in the editor, unsaved.`,
+          ]
+        : []),
+    ].join(' ');
+    showInfo(text, [
+      {
+        title: 'Undo',
+        run: () => project.run(() => this.undo(applied)),
+      },
+    ]);
+    return uris;
+  }
+
+  /** Takes back a link update where its text is still as it left it. */
+  private async undo(applied: readonly Applied[]): Promise<void> {
+    const edit = new vscode.WorkspaceEdit();
+    const uris: vscode.Uri[] = [];
+    let undone = 0;
+    let changed = 0;
+    for (const file of applied) {
+      let text: string;
+      try {
+        text =
+          openDocument(file.uri)?.getText() ??
+          (await readTextToRewrite(file.uri)).text;
+      } catch {
+        changed += file.undo.length;
+        continue;
+      }
+      const result = editsStillApplying(text, file.undo);
+      changed += result.changed;
+      if (result.apply.length === 0) {
+        continue;
+      }
+      for (const change of result.apply) {
+        edit.replace(file.uri, rangeOf(change), change.text);
+      }
+      undone += result.apply.length;
+      uris.push(file.uri);
+    }
+    const left =
+      changed === 0
+        ? ''
+        : ` ${plural(changed, 'link')} changed since, so Scribbler left ${changed === 1 ? 'it' : 'them'} as ${changed === 1 ? 'it is' : 'they are'}.`;
+    if (undone === 0) {
+      showWarning(`Nothing to undo: the links changed since.${left}`);
+      return;
+    }
+    const problems = await applyAndSave(edit, uris);
+    if (problems === 'refused') {
+      showWarning('Scribbler could not put the links back.');
+      return;
+    }
+    showInfo(
+      `Put back ${plural(undone, 'link')} in ${plural(uris.length, 'scribble')}.${left}`,
+    );
+  }
+}
+
+/**
+ * Applies `edit` and saves the files of `uris` that had no unsaved
+ * changes before; returns the files that could not be saved, or
+ * 'refused' when VS Code applied nothing.
+ */
+async function applyAndSave(
+  edit: vscode.WorkspaceEdit,
+  uris: readonly vscode.Uri[],
+): Promise<string[] | 'refused'> {
+  const clean = uris.filter((uri) => !openDocument(uri)?.isDirty);
+  if (!(await vscode.workspace.applyEdit(edit))) {
+    return 'refused';
+  }
+  const problems: string[] = [];
+  for (const uri of clean) {
+    const document = openDocument(uri);
+    if (document?.isDirty && !(await document.save())) {
+      problems.push(vscode.workspace.asRelativePath(uri, false));
+    }
+  }
+  return problems;
+}
+
+function openDocument(uri: vscode.Uri): vscode.TextDocument | undefined {
+  const key = uri.toString();
+  return vscode.workspace.textDocuments.find(
+    (document) => document.uri.toString() === key,
+  );
+}
+
+function rangeOf(edit: LineEdit): vscode.Range {
+  return new vscode.Range(edit.line, edit.start, edit.line, edit.end);
+}
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+/** `'A'`, `'A' and 'B'`, `'A', 'B' and 2 more`. */
+function names(scribbles: readonly ScribbleFile[]): string {
+  const quoted = scribbles.map((scribble) => `'${scribble.title}'`);
+  if (quoted.length > 3) {
+    return `${quoted.slice(0, 2).join(', ')} and ${quoted.length - 2} more`;
+  }
+  const last = quoted.pop() ?? '';
+  return quoted.length > 0 ? `${quoted.join(', ')} and ${last}` : last;
+}

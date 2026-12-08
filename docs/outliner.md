@@ -131,14 +131,18 @@ menu. Scribbler changes the title in the file (the first heading, or `title` in
 the front matter) and renames the file to match. An open editor follows the
 file, even with unsaved changes; those stay unsaved.
 
+Links to the scribble follow its new title, in the whole project: see
+[Links between scribbles](links.md#when-a-scribble-gets-a-new-title).
+
 When Scribbler cannot save the new title, it leaves the file name alone and says
 so: the title is in the editor, unsaved. When the title is saved but the file
 cannot be renamed, the message says that the title changed and the file name did
 not; rename the scribble again to retry the file name.
 
 You can also just edit the title in the file. When you save, Scribbler renames
-the file to match the new title. Turn this off with the setting
-`scribbler.autoRenameFiles`; **Rename Scribble…** still renames the file.
+the file to match the new title, and links to the scribble follow it. Turn this
+off with the setting `scribbler.autoRenameFiles`; **Rename Scribble…** still
+renames the file.
 
 Renaming on save only touches files that Scribbler named: files whose name still
 matches their old title, such as `the-storm.md` or `the-storm-2.md` for "The

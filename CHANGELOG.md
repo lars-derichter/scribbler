@@ -18,6 +18,10 @@ and this project adheres to
   get a warning, with quick fixes to create the missing scribble or rename one
   of the two. `scribbler.wikilinks.enabled` turns this off next to Foam and
   similar extensions. See [Links](docs/links.md).
+- **Links follow renamed scribbles.** However a title changes (Rename Scribble,
+  the Inspector, a heading typed and saved, the Scroll, a merge), the wikilinks
+  to it across the project get the new title, unsaved editors included, and a
+  message says how many changed, with Undo.
 
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,
