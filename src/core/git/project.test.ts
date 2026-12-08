@@ -29,8 +29,11 @@ import {
 
 // Every test runs dozens of git commands. Windows starts a process several
 // times slower than Linux or macOS, so tests of 1 to 3 s there take 4 to 6 s
-// on the Windows runner, past Vitest's default of 5 s.
-vi.setConfig({ testTimeout: 20_000 });
+// on the Windows runner, past Vitest's default of 5 s. Elsewhere the
+// default stays, so a test that slows down still shows.
+if (process.platform === 'win32') {
+  vi.setConfig({ testTimeout: 20_000 });
+}
 
 let root: string;
 
