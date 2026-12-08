@@ -458,25 +458,36 @@ export function relativeTo(root: string, file: string): string {
 let linksWork: boolean | undefined;
 
 /**
- * Skips the running test, saying why, when this machine can't make a
- * symbolic link to a folder: Windows allows it only with Developer Mode or
- * as an administrator (the CI runners can). Tried once per run.
+ * Skips the running test, saying why, when this Windows machine can't make
+ * a symbolic link: Windows allows it only with Developer Mode or as an
+ * administrator, and refuses with EPERM otherwise. Tried once per run.
+ * Elsewhere links always work, so nothing is tried. Any other error is
+ * thrown, and on CI (`CI` set) so is EPERM: a runner that loses the right
+ * to make links fails the run instead of skipping the link tests.
  */
 export function skipWithoutLinks(test: Mocha.Context): void {
+  if (process.platform !== 'win32') {
+    return;
+  }
   if (linksWork === undefined) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-links-'));
     try {
       fs.mkdirSync(path.join(root, 'target'));
       fs.symlinkSync('target', path.join(root, 'link'), 'dir');
       linksWork = true;
-    } catch {
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EPERM' || process.env.CI) {
+        throw error;
+      }
       linksWork = false;
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
   }
   if (!linksWork) {
-    console.log('      skipped: this machine cannot make symbolic links');
+    console.log(
+      '      skipped: Windows makes symbolic links only with Developer Mode or as an administrator',
+    );
     test.skip();
   }
 }

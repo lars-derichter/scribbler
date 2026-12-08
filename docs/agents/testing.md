@@ -44,10 +44,13 @@
   never fixed sleeps.
 - On Linux CI e2e runs under `xvfb-run -a`; a Windows job runs it too, with
   pandoc from its official release zip (pinned, SHA-256 checked). A test that
-  needs a symbolic link starts with `skipWithoutLinks(this)`, which skips only
-  where none can be made. A test that needs a shell script as a program starts
-  with `skipOnWindows(this, reason)`, which logs the reason; nothing else is
-  skipped on Windows. See [Windows](#windows) for what else differs there.
+  needs a symbolic link starts with `skipWithoutLinks(this)`. It skips only on a
+  Windows machine that refuses links with `EPERM` (no Developer Mode, not an
+  administrator), and never on CI: there, and for any other error, the test
+  fails, so a runner that loses link rights shows up red. A test that needs a
+  shell script as a program starts with `skipOnWindows(this, reason)`, which
+  logs the reason; nothing else is skipped on Windows. See [Windows](#windows)
+  for what else differs there.
 
 ### The harness
 
