@@ -18,9 +18,7 @@
  * taken out of raw HTML only, never out of code or of text written with
  * entities or escapes (`&lt;!--`).
  */
-import MarkdownIt from 'markdown-it';
-import type StateBlock from 'markdown-it/lib/rules_block/state_block.mjs';
-import Token from 'markdown-it/lib/token.mjs';
+import MarkdownIt, { type Env, type StateBlock, type Token } from 'markdown-it';
 
 const md = new MarkdownIt({ html: true });
 // Emphasis marks never hold words: left in the text, `*a*` is one word as
@@ -179,9 +177,9 @@ const INLINE_RISK = /[<&`[\\]/;
  * (with `env`'s reference definitions), or the plain text when nothing in it
  * can be markup that changes the words.
  */
-function inlineTokens(content: string, env: object): Token[] {
+function inlineTokens(content: string, env: Env): Token[] {
   if (!INLINE_RISK.test(content)) {
-    const text = new Token('text', '', 0);
+    const text = new MarkdownIt.Token('text', '', 0);
     text.content = content;
     return [text];
   }
@@ -191,7 +189,7 @@ function inlineTokens(content: string, env: object): Token[] {
 }
 
 /** The text a reader sees, in document order, markdown syntax taken out. */
-function visibleText(tokens: Token[], env: object): string {
+function visibleText(tokens: Token[], env: Env): string {
   const out: string[] = [];
   tokens.forEach((token, index) => {
     switch (token.type) {

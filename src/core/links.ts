@@ -4,9 +4,20 @@
  * the export's folder. Destinations are found through markdown-it, so code
  * spans and code blocks are left alone.
  */
-import MarkdownIt from 'markdown-it';
+import MarkdownIt, { type Env, type Token } from 'markdown-it';
 
 const md = new MarkdownIt({ html: true });
+
+/** The destination of a link or image token, else null. */
+function destinationOf(token: Token): string | null {
+  const value =
+    token.type === 'link_open'
+      ? token.attrGet('href')
+      : token.type === 'image'
+        ? token.attrGet('src')
+        : null;
+  return typeof value === 'string' ? value : null;
+}
 
 /** True for a destination relative to the file: no scheme, `/` or `#`. */
 export function isRelativeDestination(dest: string): boolean {
@@ -52,16 +63,11 @@ export function relativePath(from: string, to: string): string {
  * spans and code blocks do not count.
  */
 export function relativeDestinations(body: string): string[] {
-  const env: { references?: Record<string, { href: string }> } = {};
+  const env: Env = {};
   const found = new Set<string>();
   for (const token of md.parse(body, env)) {
     for (const child of token.children ?? []) {
-      const href =
-        child.type === 'link_open'
-          ? child.attrGet('href')
-          : child.type === 'image'
-            ? child.attrGet('src')
-            : null;
+      const href = destinationOf(child);
       if (href !== null && isRelativeDestination(href)) {
         found.add(href);
       }
@@ -94,7 +100,7 @@ export function rebaseLinks(
   body: string,
   rebase: (path: string) => string,
 ): { text: string; unlocated: string[] } {
-  const env: { references?: Record<string, { href: string }> } = {};
+  const env: Env = {};
   const tokens = md.parse(body, env);
   const lines = body.split('\n');
   const edits: Edit[] = [];
@@ -118,12 +124,7 @@ export function rebaseLinks(
     const counts = new Map<string, number>();
     const codes: string[] = [];
     for (const child of token.children ?? []) {
-      const href =
-        child.type === 'link_open'
-          ? child.attrGet('href')
-          : child.type === 'image'
-            ? child.attrGet('src')
-            : null;
+      const href = destinationOf(child);
       if (href !== null && isRelativeDestination(href)) {
         counts.set(href, (counts.get(href) ?? 0) + 1);
       }
