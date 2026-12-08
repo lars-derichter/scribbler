@@ -25,6 +25,16 @@ suite('The Scroll', () => {
   const file = (...parts: string[]) => path.join(dir, ...parts);
   const element = (id: string) => api.element(dir, id);
   const lastMessage = () => api.messages[api.messages.length - 1];
+  /**
+   * What the Scroll's file system saw and did, and what the view holds:
+   * for a wait that times out (the Windows runner's watcher differs).
+   */
+  const scrollState = (editor: vscode.TextEditor) => ({
+    activity: api.scroll.activity(editor.document.uri),
+    dirty: editor.document.isDirty,
+    text: editor.document.getText(),
+    log: api.log().slice(-10),
+  });
 
   /** Opens the elements in a Scroll, as the context menu would. */
   async function open(...ids: string[]): Promise<vscode.TextEditor> {
@@ -473,7 +483,9 @@ suite('The Scroll', () => {
     const kept = read(storm);
     // VS Code reads a view it opens more than once; what counts here is
     // whether Scribbler tells it the view changed.
-    await waitFor(() => !activity().pending);
+    await waitFor(() => !activity().pending, {
+      explain: () => scrollState(editor),
+    });
     const before = activity();
     // Export output, and the files of scribbles the view doesn't hold, as
     // the file watcher reports them: handled at once, nothing queued.
@@ -492,15 +504,19 @@ suite('The Scroll', () => {
       // A scribble of the view still refreshes it, through the real
       // watcher: VS Code is told, and reads it again.
       fs.writeFileSync(storm, '# The Storm\n\nRain on the deck.\n');
-      await waitFor(() => activity().changes > after.changes);
-      await waitFor(() =>
-        editor.document.getText().includes('Rain on the deck.'),
+      await waitFor(() => activity().changes > after.changes, {
+        explain: () => scrollState(editor),
+      });
+      await waitFor(
+        () => editor.document.getText().includes('Rain on the deck.'),
+        { explain: () => scrollState(editor) },
       );
       assert.ok(activity().reads > after.reads);
     } finally {
       fs.writeFileSync(storm, kept);
       await waitFor(
         () => !editor.document.getText().includes('Rain on the deck.'),
+        { explain: () => scrollState(editor) },
       );
     }
   });
@@ -649,7 +665,10 @@ suite('The Scroll', () => {
 
     const editor = await open('ch02');
     await replace(editor, 'Calm again.', 'Calm again, for now.');
-    assert.ok(await editor.document.save());
+    assert.ok(
+      await editor.document.save(),
+      JSON.stringify(scrollState(editor), null, 1),
+    );
     await api.idle();
     const before = snapshot();
     await vscode.commands.executeCommand(
@@ -747,7 +766,9 @@ suite('The Scroll', () => {
     api.prompter.queue('The Mast');
     await vscode.commands.executeCommand('scribbler.splitAtCursor');
     await api.idle();
-    await waitFor(() => markers() === 5);
+    await waitFor(() => markers() === 5, {
+      explain: () => scrollState(editor),
+    });
     assert.match(document.getText(), /# The Mast\n\nThe mast held/);
     assert.equal(document.isDirty, false);
   });
@@ -756,7 +777,8 @@ suite('The Scroll', () => {
     const editor = await open('ch01');
     const bar = () => api.statusBar();
     const count = () => Number(/(\d+) words/.exec(bar().text)?.[1] ?? NaN);
-    await waitFor(() => bar().visible && !Number.isNaN(count()));
+    const explain = () => ({ bar: bar(), ...scrollState(editor) });
+    await waitFor(() => bar().visible && !Number.isNaN(count()), { explain });
     assert.match(bar().tooltip, /\*\*Chapter One \(Scroll\)\*\*: /);
     const before = count();
     assert.ok(before > 10, `${before} words`);
@@ -765,9 +787,9 @@ suite('The Scroll', () => {
       'Nobody reads this',
       'Nobody reads this, ever, at all',
     );
-    await waitFor(() => count() === before + 3);
+    await waitFor(() => count() === before + 3, { explain });
     await revert(editor);
-    await waitFor(() => count() === before);
+    await waitFor(() => count() === before, { explain });
   });
 
   test('the outline follows the scribble under the cursor, not edits', async () => {

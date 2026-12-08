@@ -8,13 +8,17 @@ import * as vscode from 'vscode';
 /**
  * Polls `predicate` until it returns true, or fails after `timeoutMs`.
  * A predicate that throws counts as "not yet"; the last error is attached to
- * the timeout error. Use this instead of fixed sleeps.
+ * the timeout error. Use this instead of fixed sleeps. `explain` (in place
+ * of the timeout, with `timeoutMs` in it) adds what it returns to the
+ * timeout error: the state that tells why the condition never came.
  */
 export async function waitFor(
   predicate: () => boolean | Promise<boolean>,
-  timeoutMs = 5000,
+  timeout: number | { timeoutMs?: number; explain: () => unknown } = 5000,
   intervalMs = 50,
 ): Promise<void> {
+  const { timeoutMs = 5000, explain = undefined } =
+    typeof timeout === 'number' ? { timeoutMs: timeout } : timeout;
   const deadline = Date.now() + timeoutMs;
   let lastError: unknown;
   for (;;) {
@@ -26,9 +30,11 @@ export async function waitFor(
       lastError = error;
     }
     if (Date.now() >= deadline) {
-      throw new Error(`waitFor: condition not met within ${timeoutMs} ms`, {
-        cause: lastError,
-      });
+      const why = explain ? `: ${JSON.stringify(explain(), null, 1)}` : '';
+      throw new Error(
+        `waitFor: condition not met within ${timeoutMs} ms${why}`,
+        { cause: lastError },
+      );
     }
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }

@@ -109,8 +109,16 @@ suite('The Scroll and save points', () => {
     assert.match(editor.document.getText(), /Hail hit the deck/);
     await restore(start);
     assert.equal(read(file('draft', 'the-storm.md')), STORM);
-    await waitFor(() =>
-      editor.document.getText().includes('Rain hit the deck'),
+    // What the Scroll's file system saw, for a timeout on Windows.
+    await waitFor(
+      () => editor.document.getText().includes('Rain hit the deck'),
+      {
+        explain: () => ({
+          activity: api.scroll.activity(editor.document.uri),
+          text: editor.document.getText(),
+          log: api.log().slice(-10),
+        }),
+      },
     );
     assert.equal(editor.document.isDirty, false);
   });
