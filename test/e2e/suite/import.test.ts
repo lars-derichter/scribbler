@@ -394,9 +394,10 @@ suite('Import markdown', () => {
       'scribbler.importMarkdownHere',
       api.element(dir, 'draft'),
     );
+    // The picked path is shown as the system writes it: \ on Windows.
     assert.match(
       lastMessage()?.text ?? '',
-      /^Scribbler can't follow .*loop\/note\.md: it goes through links that lead in a loop\. Choose another path, then try again\.$/,
+      /^Scribbler can't follow .*loop[\\/]note\.md: it goes through links that lead in a loop\. Choose another path, then try again\.$/,
     );
     assert.equal(section('draft').length, 2);
   });
