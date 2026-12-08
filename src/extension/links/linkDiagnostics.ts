@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { segmentAt } from '../../core/composite';
 import type { Wikilink } from '../../core/wikilinks';
+import { fileKey } from '../fsUtil';
 import type { OutlineView } from '../outline/outlineView';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
@@ -27,10 +28,22 @@ export const CREATE_LINKED_COMMAND = 'scribbler.createLinkedScribble';
 const DELAY_MS = 300;
 
 /**
+ * For the tests: per document (`fileKey`), the version whose warnings
+ * were last worked out, whether it got any or not, and whether it was
+ * shown in a tab then.
+ */
+export const linkChecks = new Map<
+  string,
+  { version: number; shown: boolean }
+>();
+
+/**
  * Warns about wikilinks whose target is unknown, ambiguous or in the
- * Trash, in open scribbles outside the Trash and open Scrolls. The
- * warnings follow typing, and every change to the project, since a title
- * changed elsewhere can mend or break a link.
+ * Trash, in scribbles outside the Trash and Scrolls that are shown in an
+ * editor tab. A document opened behind the scenes (by a link update, say)
+ * gets none, and the warnings go when the last tab of a document closes.
+ * The warnings follow typing, and every change to the project, since a
+ * title changed elsewhere can mend or break a link.
  */
 export class LinkDiagnostics implements vscode.Disposable {
   private readonly collection =
@@ -50,8 +63,12 @@ export class LinkDiagnostics implements vscode.Disposable {
       vscode.workspace.onDidCloseTextDocument((document) => {
         clearTimeout(this.timers.get(document.uri.toString()));
         this.timers.delete(document.uri.toString());
+        linkChecks.delete(fileKey(document.uri));
         this.collection.delete(document.uri);
       }),
+      vscode.window.tabGroups.onDidChangeTabs(({ opened, closed }) =>
+        this.tabsChanged([...opened, ...closed]),
+      ),
       manager.onDidChange(() => this.updateAll()),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration('scribbler.wikilinks.enabled')) {
@@ -71,8 +88,23 @@ export class LinkDiagnostics implements vscode.Disposable {
 
   /** Brings the warnings of every open document up to date. */
   updateAll(): void {
+    const shown = shownInTabs();
     for (const document of vscode.workspace.textDocuments) {
-      this.update(document);
+      this.update(document, shown);
+    }
+  }
+
+  /** A document got its first tab, or lost its last one. */
+  private tabsChanged(tabs: readonly vscode.Tab[]): void {
+    const keys = new Set(tabs.flatMap((tab) => tabUris(tab)).map(fileKey));
+    if (keys.size === 0) {
+      return;
+    }
+    const shown = shownInTabs();
+    for (const document of vscode.workspace.textDocuments) {
+      if (keys.has(fileKey(document.uri))) {
+        this.update(document, shown);
+      }
     }
   }
 
@@ -91,10 +123,13 @@ export class LinkDiagnostics implements vscode.Disposable {
   }
 
   /** The warnings of one document, now. */
-  update(document: vscode.TextDocument): void {
-    const where = wikilinksEnabled()
-      ? linkProject(this.manager, document)
-      : undefined;
+  update(document: vscode.TextDocument, shown = shownInTabs()): void {
+    const key = fileKey(document.uri);
+    linkChecks.set(key, { version: document.version, shown: shown.has(key) });
+    const where =
+      wikilinksEnabled() && shown.has(key)
+        ? linkProject(this.manager, document)
+        : undefined;
     if (!where || (!where.scroll && inTrash(where.project, document.uri))) {
       this.collection.delete(document.uri);
       return;
@@ -135,6 +170,28 @@ export class LinkDiagnostics implements vscode.Disposable {
     );
     this.collection.set(document.uri, diagnostics);
   }
+}
+
+/** The documents shown in an editor tab, by `fileKey`. */
+function shownInTabs(): Set<string> {
+  return new Set(
+    vscode.window.tabGroups.all
+      .flatMap((group) => group.tabs)
+      .flatMap((tab) => tabUris(tab))
+      .map(fileKey),
+  );
+}
+
+/** The text a tab shows: the file, or the changed side of a diff. */
+function tabUris(tab: vscode.Tab): vscode.Uri[] {
+  const { input } = tab;
+  if (input instanceof vscode.TabInputText) {
+    return [input.uri];
+  }
+  if (input instanceof vscode.TabInputTextDiff) {
+    return [input.modified];
+  }
+  return [];
 }
 
 function inTrash(project: Project, uri: vscode.Uri): boolean {

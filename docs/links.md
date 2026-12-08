@@ -122,8 +122,9 @@ a warning in the editor and in the Problems panel:
   Restore one, or link to another scribble.
 
 The warnings follow every change: rename a scribble, and the links to its old
-title get a warning right away, in every open editor. Scribbles in the Trash get
-no warnings of their own.
+title get a warning right away, in every open editor. Only what is open in an
+editor tab gets warnings, and they go when you close its last tab. Scribbles in
+the Trash get no warnings of their own.
 
 ## Settings
 

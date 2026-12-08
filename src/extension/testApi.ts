@@ -1,11 +1,12 @@
 import type { Composites } from './commands/compositeCommands';
 import type { MarkerLook } from './composite/compositeDecorations';
-import { writeFaults } from './fsUtil';
+import { fileKey, writeFaults } from './fsUtil';
 import { IMPORT_LIMITS } from '../core/import';
 import { readLimits } from './import/reader';
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
 import { exportHooks, exportOutcomes } from './export/exporter';
+import { linkChecks } from './links/linkDiagnostics';
 import { linkHooks } from './links/linkUpkeep';
 import { activeEditorFlags } from './commands/openCommands';
 import { pressMessageButton, shownMessages } from './notify';
@@ -222,6 +223,12 @@ export interface TestApi {
     targets(folder: string, id: string): string[];
     /** The scribbles whose wikilinks lead to a scribble, in outline order. */
     backlinks(folder: string, id: string): string[];
+    /**
+     * The version of a document whose link warnings were last worked out,
+     * whether it got any or not, and whether it had a tab then; undefined
+     * before that.
+     */
+    checked(uri: vscode.Uri): { version: number; shown: boolean } | undefined;
   };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
@@ -504,6 +511,10 @@ export function createTestApi(
         ...(projectIn(folder).scribbles.get(id)?.links ?? []),
       ],
       backlinks: (folder, id) => projectIn(folder).backlinks(id),
+      checked: (uri) => {
+        const check = linkChecks.get(fileKey(uri));
+        return check && { ...check };
+      },
     },
     inspector: {
       state: () => structuredClone(inspector.state),

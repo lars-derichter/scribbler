@@ -373,6 +373,25 @@ suite('Wikilinks', () => {
     assert.deepEqual(warnings(cut.document.uri), []);
   });
 
+  test('only a document in an editor tab gets warnings', async () => {
+    await closeAllEditors();
+    // Opened without a tab, as a link update opens the files it changes.
+    const document = await vscode.workspace.openTextDocument(
+      file('draft', 'calm.md'),
+    );
+    await waitFor(() => {
+      const check = api.links.checked(document.uri);
+      return check?.shown === false && check.version === document.version;
+    });
+    assert.deepEqual(warnings(document.uri), []);
+    await vscode.window.showTextDocument(document, { preview: false });
+    await waitFor(() => warnings(document.uri).length === 3);
+    // The last tab closes, the document stays open: the warnings go.
+    await closeAllEditors();
+    await waitFor(() => warnings(document.uri).length === 0);
+    assert.equal(document.isClosed, false);
+  });
+
   test('warnings follow titles changed elsewhere', async () => {
     const { uri } = (await open('draft', 'calm.md')).document;
     await waitFor(() => warnings(uri).length === 3);

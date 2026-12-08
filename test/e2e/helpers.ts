@@ -206,6 +206,7 @@ export interface TestApi {
   links: {
     targets(folder: string, id: string): string[];
     backlinks(folder: string, id: string): string[];
+    checked(uri: vscode.Uri): { version: number; shown: boolean } | undefined;
   };
   inspector: {
     state(): InspectorState;
