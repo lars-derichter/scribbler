@@ -680,7 +680,10 @@ suite('Export', () => {
     });
 
     test('a failed built-in format step leaves the previous document', async function () {
-      skipOnWindows(this, 'the pandoc stand-in is a shell script');
+      skipOnWindows(
+        this,
+        'needs a pandoc that writes half a document, then fails: a script, which Windows does not run as a program',
+      );
       // A pandoc that writes half a document to -o, then fails.
       const fake = path.join(
         fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-pandoc-')),
@@ -726,7 +729,10 @@ suite('Export', () => {
     });
 
     test('two exports to the same output publish one after the other', async function () {
-      skipOnWindows(this, 'the pandoc stand-in is a shell script');
+      skipOnWindows(
+        this,
+        'needs a pandoc that takes its time over one input: a script, which Windows does not run as a program',
+      );
       // A pandoc that copies its input to -o, taking its time over an input
       // that says SLOW: it reads the input first, leaves pandoc.slow and
       // waits.
