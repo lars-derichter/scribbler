@@ -11,6 +11,7 @@ import {
   type PlainProject,
   projectAt,
   read,
+  relativeTo,
   removeFolder,
   type TestApi,
   waitFor,
@@ -65,7 +66,7 @@ suite('Split', () => {
         if (entry.isDirectory()) {
           visit(full);
         } else {
-          files[path.relative(dir, full)] = fs.readFileSync(full, 'utf8');
+          files[relativeTo(dir, full)] = fs.readFileSync(full, 'utf8');
         }
       }
     };

@@ -11,6 +11,7 @@ import {
   type PlainProject,
   projectAt,
   read,
+  relativeTo,
   removeFolder,
   type TestApi,
   waitFor,
@@ -52,7 +53,7 @@ suite('Undo split and merge', () => {
         if (entry.isDirectory()) {
           visit(full);
         } else {
-          files[path.relative(dir, full)] = fs.readFileSync(full);
+          files[relativeTo(dir, full)] = fs.readFileSync(full);
         }
       }
     };

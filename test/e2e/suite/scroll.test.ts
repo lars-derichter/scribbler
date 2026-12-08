@@ -9,6 +9,7 @@ import {
   getApi,
   golden,
   read,
+  relativeTo,
   removeFolder,
   type TestApi,
   waitFor,
@@ -48,7 +49,7 @@ suite('The Scroll', () => {
         if (entry.isDirectory()) {
           visit(full);
         } else {
-          files[path.relative(dir, full)] = {
+          files[relativeTo(dir, full)] = {
             text: fs.readFileSync(full, 'latin1'),
             mtime: fs.statSync(full).mtimeMs,
           };

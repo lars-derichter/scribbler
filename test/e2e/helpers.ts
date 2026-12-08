@@ -382,6 +382,14 @@ export function skipOnWindows(test: Mocha.Context, reason: string): void {
   }
 }
 
+/**
+ * `file` relative to `root` with `/` between segments, as the tests write
+ * project paths, also on Windows.
+ */
+export function relativeTo(root: string, file: string): string {
+  return path.relative(root, file).split(path.sep).join('/');
+}
+
 export function read(file: string): string {
   return fs.readFileSync(file, 'utf8');
 }

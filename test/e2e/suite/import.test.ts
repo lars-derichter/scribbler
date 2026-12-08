@@ -13,6 +13,7 @@ import {
   type PlainProject,
   projectAt,
   read,
+  relativeTo,
   removeFolder,
   skipOnWindows,
   type TestApi,
@@ -26,13 +27,13 @@ function snapshot(root: string): Record<string, Buffer> {
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
       const full = path.join(folder, entry.name);
       if (entry.isSymbolicLink()) {
-        files[path.relative(root, full)] = Buffer.from(
+        files[relativeTo(root, full)] = Buffer.from(
           `-> ${fs.readlinkSync(full)}`,
         );
       } else if (entry.isDirectory()) {
         visit(full);
       } else {
-        files[path.relative(root, full)] = fs.readFileSync(full);
+        files[relativeTo(root, full)] = fs.readFileSync(full);
       }
     }
   };
