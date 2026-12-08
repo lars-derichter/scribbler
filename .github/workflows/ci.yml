@@ -130,6 +130,26 @@ jobs:
           path: .vscode-test/vscode-*
           key: vscode-test-${{ runner.os }}-${{ steps.engine.outputs.version }}
 
-      # No pandoc here: the tests that need it skip when it is missing.
-      # Tests that need links, chmod or a shell script skip on Windows.
+      # The export suite runs pandoc steps: the official release zip, at a
+      # pinned version, checked against its SHA-256 before it runs.
+      - name: Install pandoc
+        shell: pwsh
+        env:
+          PANDOC_VERSION: "3.14"
+          PANDOC_SHA256: 0144b96e8c7b023fd382ec5ef5bdc475e873f1019d6fa72502492df2c9a94a3b
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'pandoc.zip'
+          Invoke-WebRequest -OutFile $zip -Uri "https://github.com/jgm/pandoc/releases/download/$env:PANDOC_VERSION/pandoc-$env:PANDOC_VERSION-windows-x86_64.zip"
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLowerInvariant()
+          if ($hash -ne $env:PANDOC_SHA256) {
+            throw "pandoc.zip has SHA-256 $hash, expected $env:PANDOC_SHA256"
+          }
+          Expand-Archive -Path $zip -DestinationPath $env:RUNNER_TEMP
+          $bin = Join-Path $env:RUNNER_TEMP "pandoc-$env:PANDOC_VERSION"
+          & (Join-Path $bin 'pandoc.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw "pandoc --version failed" }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+
+      # Tests that need what a Windows runner can't give skip there, saying
+      # why (skipOnWindows, skipWithoutLinks).
       - run: npm run test:e2e
