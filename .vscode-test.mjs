@@ -66,7 +66,9 @@ const shared = {
 // copy of fixtures/export untrusted. The suites in test/e2e/restricted/
 // check that no git command and no pandoc step runs. @vscode/test-electron
 // always adds --disable-workspace-trust, so this run starts VS Code through
-// a small wrapper that drops that one argument.
+// a small wrapper that drops that one argument. The "installation" is node
+// itself, with the wrapper as its first launch argument: a .cmd launcher
+// would make test-electron start it through a shell on Windows.
 const code = await downloadAndUnzipVSCode(version);
 const wrapper = join(root, 'code-with-trust.cjs');
 writeFileSync(
@@ -80,19 +82,6 @@ writeFileSync(
     `child.on('exit', (status) => process.exit(status ?? 1));`,
     '',
   ].join('\n'),
-);
-// What test-electron runs: a shell script, or on Windows a .cmd file (which
-// it starts through the shell).
-const launcher =
-  process.platform === 'win32'
-    ? join(root, 'code-with-trust.cmd')
-    : join(root, 'code-with-trust');
-writeFileSync(
-  launcher,
-  process.platform === 'win32'
-    ? `@"${process.execPath}" "${wrapper}" %*\r\n`
-    : `#!/bin/sh\nexec '${process.execPath}' '${wrapper}' "$@"\n`,
-  { mode: 0o755 },
 );
 const restrictedData = '.vscode-test/user-data-restricted';
 rmSync(restrictedData, { recursive: true, force: true });
@@ -125,10 +114,11 @@ export default defineConfig([
   {
     ...shared,
     label: 'restricted',
-    useInstallation: { fromPath: launcher },
+    useInstallation: { fromPath: process.execPath },
     files: 'out/restricted/**/*.test.js',
     workspaceFolder: restrictedWorkspace,
     launchArgs: [
+      wrapper,
       '--disable-extensions',
       `--user-data-dir=${resolve(restrictedData)}`,
     ],
