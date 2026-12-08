@@ -458,6 +458,12 @@ function renamePlan(
  */
 class TitleTracker {
   private readonly titles = new Map<string, string | undefined>();
+  /**
+   * Documents whose new title waits for a save the writer makes (see
+   * `renameAfterSave`): their recorded title is the one before it, and
+   * opening the document again must not replace it with the new one.
+   */
+  private readonly waiting = new Set<string>();
   /** The last rename problem shown per document. */
   private readonly problems = new Map<string, string>();
   /** Why each document is being saved, from `onWillSaveTextDocument`. */
@@ -473,13 +479,18 @@ class TitleTracker {
   }
 
   set(uri: vscode.Uri, title: string | undefined): void {
-    this.titles.set(uri.toString(), title);
+    this.record(uri.toString(), title);
+  }
+
+  private record(key: string, title: string | undefined): void {
+    this.titles.set(key, title);
+    this.waiting.delete(key);
   }
 
   /** Records the title of a scribble document not seen before. */
   remember(document: vscode.TextDocument, overwrite = true): void {
     const key = document.uri.toString();
-    if (!overwrite && this.titles.has(key)) {
+    if (this.waiting.has(key) || (!overwrite && this.titles.has(key))) {
       return;
     }
     const project = this.services.manager.projectFor(document.uri);
@@ -568,6 +579,7 @@ class TitleTracker {
       // Changed again after the save, or saved by auto-save after a delay:
       // the next save renames and updates links. The title is not
       // recorded, so that save still sees it as changed.
+      this.waiting.add(key);
       await reload();
       return;
     }
@@ -589,7 +601,7 @@ class TitleTracker {
       });
     };
     if (!enabled) {
-      this.titles.set(key, title);
+      this.record(key, title);
       await reload();
       await relink();
       return;
@@ -599,10 +611,11 @@ class TitleTracker {
       renamed = await this.renameFile(project, scribble.id, previous, title);
     } catch (error) {
       // Not recorded either: the next save tries again.
+      this.waiting.add(key);
       await reload();
       throw error;
     }
-    this.titles.set(key, title);
+    this.record(key, title);
     this.problems.delete(key);
     if (!renamed.applied) {
       await reload();

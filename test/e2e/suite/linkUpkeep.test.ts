@@ -590,3 +590,64 @@ suite('Relative links follow moved files', () => {
     await api.idle();
   });
 });
+
+suite('Links after a delayed auto-save', () => {
+  let api: TestApi;
+  let dir: string;
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const files = vscode.workspace.getConfiguration('files');
+  const scribbler = vscode.workspace.getConfiguration('scribbler');
+  const global = vscode.ConfigurationTarget.Global;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('links');
+    await addFolder(dir);
+    await scribbler.update('autoRenameFiles', false, global);
+  });
+
+  suiteTeardown(async () => {
+    await files.update('autoSave', undefined, global);
+    await files.update('autoSaveDelay', undefined, global);
+    await scribbler.update('autoRenameFiles', undefined, global);
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('links follow on the next save you make, also after reopening', async () => {
+    const uri = vscode.Uri.file(file('draft', 'calm.md'));
+    let document = await vscode.workspace.openTextDocument(uri);
+    await vscode.window.showTextDocument(document, { preview: false });
+    await files.update('autoSave', 'afterDelay', global);
+    await files.update('autoSaveDelay', 100, global);
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(uri, new vscode.Range(0, 2, 0, 6), 'Quiet');
+    assert.ok(await vscode.workspace.applyEdit(edit));
+    await waitFor(() => !document.isDirty);
+    await api.idle();
+    // The title may be half typed: links wait.
+    assert.match(read(file('draft', 'opening.md')), /\[\[calm\|the calm\]\]/);
+    await files.update('autoSave', 'off', global);
+
+    // Closed and opened again before that save: VS Code keeps a closed
+    // document for a while, but a new language closes and opens it.
+    document = await vscode.languages.setTextDocumentLanguage(
+      document,
+      'plaintext',
+    );
+    document = await vscode.languages.setTextDocumentLanguage(
+      document,
+      'markdown',
+    );
+    await vscode.window.showTextDocument(document, { preview: false });
+    const more = new vscode.WorkspaceEdit();
+    more.insert(uri, new vscode.Position(4, 0), 'Still.\n');
+    assert.ok(await vscode.workspace.applyEdit(more));
+    assert.ok(await document.save());
+    await waitFor(() =>
+      /\[\[Quiet\|the calm\]\]/.test(read(file('draft', 'opening.md'))),
+    );
+    // The file keeps its name: autoRenameFiles is off.
+    assert.ok(fs.existsSync(file('draft', 'calm.md')));
+  });
+});
