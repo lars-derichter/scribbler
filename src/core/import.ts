@@ -30,6 +30,7 @@ import {
   isMarkdownName,
   markdownSafe,
 } from './util';
+import { findWikilinks, normalizeTitle } from './wikilinks';
 import { stringifyYaml } from './yamlText';
 
 /**
@@ -94,6 +95,11 @@ export interface ImportOptions {
   existingNames: ReadonlySet<string>;
   /** Every id in the project. */
   takenIds: ReadonlySet<string>;
+  /**
+   * The titles of the project's scribbles, the Trash included: wikilinks
+   * to them are fine.
+   */
+  existingTitles?: readonly string[];
   random?: RandomSource;
   /**
    * What earlier plans worked out from the files, to reuse: from
@@ -113,7 +119,8 @@ interface ScannedFile {
   titleAdded: boolean;
   /** The front matter could not be read, so the title was not added. */
   unreadableFrontMatter: boolean;
-  wiki: boolean;
+  /** The targets of its wikilinks, as typed. */
+  wikiTargets: string[];
   /** Relative link destinations that break in the target folder. */
   broken: string[];
   /**
@@ -299,7 +306,8 @@ interface Context {
   files: number;
   linkWarnings: string[];
   unreadableFrontMatter: string[];
-  wiki: string[];
+  /** Per imported file with wikilinks: their targets. */
+  wiki: { from: string; targets: string[] }[];
   /** Per imported file with lines that mention "scribble": those lines. */
   markers: { from: string; lines: ScannedFile['markerCandidates'] }[];
 }
@@ -343,10 +351,29 @@ export function planImport(
       `${name} has front matter Scribbler can't read, so its title was not written to it: fix the front matter, then set the title`,
     );
   }
-  if (context.wiki.length > 0) {
-    warnings.push(
-      `${count(context.wiki.length, 'file')} ${context.wiki.length === 1 ? 'uses' : 'use'} wiki links ([[...]]), which stay as plain text: ${list(context.wiki)}`,
-    );
+  // Wikilinks work once their target is a scribble of the project, one
+  // already there or one this import brings.
+  const titles = new Set(
+    [
+      ...(options.existingTitles ?? []),
+      ...[...flattenPlanned(scribbles)].map((scribble) => scribble.title),
+    ].map(normalizeTitle),
+  );
+  for (const { from, targets } of context.wiki) {
+    // Each title once, as first written.
+    const unknown = new Map<string, string>();
+    for (const target of targets) {
+      const key = normalizeTitle(target);
+      if (!titles.has(key) && !unknown.has(key)) {
+        unknown.set(key, target.replace(/\s+/g, ' ').trim());
+      }
+    }
+    const missing = [...unknown.values()];
+    if (missing.length > 0) {
+      warnings.push(
+        `${from}: no scribble is called ${list(missing.map((target) => `'${markdownSafe(target)}'`))}, so ${missing.length === 1 ? 'the wikilink to it leads' : 'the wikilinks to them lead'} nowhere`,
+      );
+    }
   }
   const ids = new Set([...options.takenIds, ...allIds(scribbles)]);
   for (const { from, lines } of context.markers) {
@@ -513,8 +540,8 @@ function fromText(
   if (file.unreadableFrontMatter) {
     context.unreadableFrontMatter.push(shown);
   }
-  if (file.wiki) {
-    context.wiki.push(shown);
+  if (file.wikiTargets.length > 0) {
+    context.wiki.push({ from: shown, targets: file.wikiTargets });
   }
   if (file.markerCandidates.length > 0) {
     context.markers.push({ from: shown, lines: file.markerCandidates });
@@ -607,7 +634,7 @@ function scanText(
     text: bom + result,
     titleAdded: result !== content,
     unreadableFrontMatter,
-    wiki: /\[\[[^\]\n]+\]\]/.test(body),
+    wikiTargets: findWikilinks(result).map((link) => link.target),
     broken: brokenLinks(body, parentPath(entry.path), scan.folderPath),
     markerCandidates,
   };

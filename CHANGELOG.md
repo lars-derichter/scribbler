@@ -29,6 +29,9 @@ and this project adheres to
 
 ### Changed
 
+- **Import** no longer says wikilinks stay plain text: they work. It warns only
+  about wikilinks to a title that no scribble has after the import.
+
 - **The copy before a permanent delete** is an entry of its own in the Save
   Points view, `Before deleting '<title>'`, with a trash icon and its own
   **Restore Project to This Copy**. No later save point replaces it. Nothing is

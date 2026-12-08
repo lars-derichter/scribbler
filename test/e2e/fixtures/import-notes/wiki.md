@@ -1,3 +1,3 @@
 # Wiki
 
-See [[Other note]].
+See [[Other note]], [[Calm]] and [[opening]].

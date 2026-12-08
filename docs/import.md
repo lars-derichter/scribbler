@@ -146,8 +146,11 @@ imported files or the outline changed since: undo those changes first.
   place in the section folder, where the target usually is not. The plan lists
   every file with such links. Copy the images into the project and fix the
   paths, or use paths relative to the section folder.
-- **Wiki links** (`[[Other note]]`), as Obsidian writes them, stay as plain
-  text.
+- **Wikilinks** (`[[Other note]]`), as Obsidian and Foam write them, work in
+  Scribbler as they are: they lead to the scribble with that title (see
+  [Links](links.md)). The plan names the files with a wikilink to a title that
+  no scribble has, neither one already in the project nor one the import brings
+  in.
 - **Long files.** A file that holds a whole draft can become one scribble per
   chapter or scene: right-click it and choose
   [Split by Headings…](split-and-merge.md#split-by-headings).

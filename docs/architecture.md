@@ -88,9 +88,9 @@ front matter, byte order mark, line endings and final line break kept.
 picked, as a tree of `ImportEntry`s with their text, and returns the scribbles
 to create (ids, titles, file names unique in the target folder, text with the
 title made explicit), what is skipped and why, and warnings (relative links,
-wiki links, lines that look like Scroll markers). `describeImport` and
-`planDocument` turn a plan into the preview message and the Show Plan document;
-`IMPORT_LIMITS` caps what the extension reads.
+wikilinks to titles no scribble has, lines that look like Scroll markers).
+`describeImport` and `planDocument` turn a plan into the preview message and the
+Show Plan document; `IMPORT_LIMITS` caps what the extension reads.
 
 **`wordcount.ts`** counts words in markdown prose. Text with nothing that
 markdown-it could read differently (no `<`, `&`, backtick, `[`, backslash, `|`,

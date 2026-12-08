@@ -29,4 +29,4 @@ Left out without a mention: 1 hidden file or folder (names that start with a dot
 ## Check afterwards
 
 - import-notes/01-chapter-one/10-aftermath.md: the link to images/map.png will not resolve from draft/; copy what it points to or fix the link
-- 1 file uses wiki links ([[...]]), which stay as plain text: import-notes/wiki.md
+- import-notes/wiki.md: no scribble is called 'Other note', so the wikilink to it leads nowhere

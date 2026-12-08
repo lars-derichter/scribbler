@@ -273,6 +273,9 @@ async function importInto(
     return;
   }
   const { read, canMove, scan } = prepared;
+  const existingTitles = [...project.scribbles.values()].map(
+    (scribble) => scribble.title,
+  );
   const planFor = (mode: ImportOptions['mode']) =>
     planImport(read.entries, {
       titleMode,
@@ -284,6 +287,7 @@ async function importInto(
         ...(project.folderFiles.get(section.id) ?? []),
       ]),
       takenIds: collectIds(project.manifest.sections),
+      existingTitles,
     });
   assertImportable(services, planFor('copy'));
   const mode = canMove ? await askMode(services, section) : 'copy';
@@ -746,6 +750,9 @@ export async function writeImport(
         target: importTarget(name, folder, section),
         existingNames: takenNames(state, section),
         takenIds: collectIds(sections),
+        existingTitles: [...project.scribbles.values()].map(
+          (scribble) => scribble.title,
+        ),
       });
       if (!samePlan(shown, plan)) {
         outcome = { changed: plan };

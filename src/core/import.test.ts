@@ -558,20 +558,28 @@ describe('planImport', () => {
     ]);
   });
 
-  it('mentions wiki links once, and leaves them as they are', () => {
-    const text = '# A\n\nSee [[Other note]] and [[Third|alias]].\n';
+  it('warns about wikilinks only when no scribble has their title', () => {
+    const text =
+      '# A\n\nSee [[Other note]], [[Third|alias]] and [[other  NOTE]].\n';
     const result = plan([
       file('a.md', text),
-      file('b.md', '# B\n\n[[b]]\n'),
-      file('c.md', '# C\n\n[[\n]]\n'),
+      file('b.md', '# B\n\n[[b]] and [[D’s note]]\n'),
+      file('c.md', '# C\n\n[[\n]] `[[code]]` ![[embed.png]]\n'),
+      file('d.md', "# D's note\n"),
     ]);
     expect(textOf(result, 'a.md')).toBe(text);
     expect(result.warnings).toEqual([
-      '2 files use wiki links ([[...]]), which stay as plain text: a.md and b.md',
+      "a.md: no scribble is called 'Other note' and 'Third', so the wikilinks to them lead nowhere",
     ]);
-    expect(plan([file('a.md', text)]).warnings).toEqual([
-      '1 file uses wiki links ([[...]]), which stay as plain text: a.md',
+    expect(
+      plan([file('a.md', text)], { existingTitles: ['third'] }).warnings,
+    ).toEqual([
+      "a.md: no scribble is called 'Other note', so the wikilink to it leads nowhere",
     ]);
+    expect(
+      plan([file('a.md', text)], { existingTitles: ['Third', 'Other Note'] })
+        .warnings,
+    ).toEqual([]);
   });
 
   it('warns about lines that look like Scroll markers', () => {
@@ -734,7 +742,7 @@ describe('describing the plan', () => {
       'the link to ../other%5B1%5D.md will not resolve',
     );
     expect(document).toContain(
-      'uses wiki links ([[...]]), which stay as plain text: dir\uFFFDx/a.md',
+      "dir\uFFFDx/a.md: no scribble is called 'w', so the wikilink to it leads nowhere",
     );
     // One line per scribble, skipped file and warning: none forged.
     expect(
@@ -804,7 +812,7 @@ describe('describing the plan', () => {
         '',
         '## Check afterwards',
         '',
-        '- 1 file uses wiki links ([[...]]), which stay as plain text: w.md',
+        "- w.md: no scribble is called 'wiki', so the wikilink to it leads nowhere",
         '',
       ].join('\n'),
     );
