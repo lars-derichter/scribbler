@@ -157,7 +157,8 @@ export class LinkUpkeep {
     const notes: string[] = [];
     const after = this.titlesAfter(project, titles);
     for (const title of titles) {
-      const others = after.count(title.to.title) - 1;
+      const now = after.resolve(title.to.title);
+      const others = now.kind === 'ambiguous' ? now.ids.length - 1 : 0;
       // Said only along with links that were updated: no links, no message.
       if (others > 0 && planned.length > 0) {
         notes.push(

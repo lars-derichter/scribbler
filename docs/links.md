@@ -112,8 +112,11 @@ a warning in the editor and in the Problems panel:
   link, in the same place in the outline, and opens it.
 - **Two or more scribbles have that title.** A link cannot say which one it
   means, so it leads to none of them. The quick fix offers to rename each of
-  them: _Rename 'X' in Notes…_ asks for the new title.
-- **The scribble is in the Trash.** Restore it, or link to another one.
+  them: _Rename 'X' in Notes…_ asks for the new title. Scribbles in the Trash do
+  not count here: when one scribble outside the Trash has the title, the link
+  leads to it, however many in the Trash have it too.
+- **The scribble is in the Trash.** Only scribbles in the Trash have that title.
+  Restore one, or link to another scribble.
 
 The warnings follow every change: rename a scribble, and the links to its old
 title get a warning right away, in every open editor. Scribbles in the Trash get

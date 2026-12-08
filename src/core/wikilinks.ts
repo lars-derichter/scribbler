@@ -377,13 +377,17 @@ export interface LinkCandidate {
   trash: boolean;
 }
 
-/** What a link's target names. */
+/**
+ * What a link's target names. Scribbles in the Trash count only when no
+ * other scribble has the title: one scribble outside the Trash wins over
+ * any number in it.
+ */
 export type Resolution =
   /** Exactly one scribble outside the Trash. */
   | { kind: 'unique'; id: string }
-  /** Exactly one scribble, and it is in the Trash. */
+  /** None outside the Trash, and one or more in it (the first). */
   | { kind: 'trash'; id: string }
-  /** Two or more scribbles share the title (the Trash included). */
+  /** Two or more scribbles outside the Trash share the title. */
   | { kind: 'ambiguous'; ids: string[] }
   | { kind: 'missing' };
 
@@ -407,16 +411,16 @@ export class TitleIndex {
 
   resolve(target: string): Resolution {
     const found = this.byTitle.get(normalizeTitle(target)) ?? [];
-    const [first] = found;
-    if (!first) {
-      return { kind: 'missing' };
+    const live = found.filter((candidate) => !candidate.trash);
+    const [first] = live;
+    if (live.length > 1) {
+      return { kind: 'ambiguous', ids: live.map(({ id }) => id) };
     }
-    if (found.length > 1) {
-      return { kind: 'ambiguous', ids: found.map(({ id }) => id) };
+    if (first) {
+      return { kind: 'unique', id: first.id };
     }
-    return first.trash
-      ? { kind: 'trash', id: first.id }
-      : { kind: 'unique', id: first.id };
+    const [trashed] = found;
+    return trashed ? { kind: 'trash', id: trashed.id } : { kind: 'missing' };
   }
 
   /** The id a link resolves to, in or out of the Trash; else undefined. */
@@ -436,7 +440,7 @@ export class TitleIndex {
     return [...this.byId.values()];
   }
 
-  /** How many scribbles have this title (normalised). */
+  /** How many scribbles have this title (normalised), the Trash included. */
   count(title: string): number {
     return this.byTitle.get(normalizeTitle(title))?.length ?? 0;
   }

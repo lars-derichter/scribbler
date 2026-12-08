@@ -238,27 +238,50 @@ describe('TitleIndex', () => {
     { id: 'b', title: 'Calm', trash: false },
     { id: 'c', title: 'calm', trash: true },
     { id: 'd', title: 'Cut Scene', trash: true },
+    { id: 'e', title: 'Twin', trash: false },
+    { id: 'f', title: 'twin', trash: false },
+    { id: 'g', title: 'Twin', trash: true },
+    { id: 'h', title: 'Old', trash: true },
+    { id: 'i', title: 'old', trash: true },
   ]);
 
   it('resolves unique, trashed, ambiguous and missing targets', () => {
     expect(index.resolve('the  storm')).toEqual({ kind: 'unique', id: 'a' });
     expect(index.resolve('Cut scene')).toEqual({ kind: 'trash', id: 'd' });
-    expect(index.resolve('CALM')).toEqual({
-      kind: 'ambiguous',
-      ids: ['b', 'c'],
-    });
     expect(index.resolve('Nowhere')).toEqual({ kind: 'missing' });
+  });
+
+  it('lets one scribble outside the Trash win over any in it', () => {
+    expect(index.resolve('CALM')).toEqual({ kind: 'unique', id: 'b' });
+    // Two outside the Trash are ambiguous; the one in it does not count.
+    expect(index.resolve('twin')).toEqual({
+      kind: 'ambiguous',
+      ids: ['e', 'f'],
+    });
+    // Only in the Trash: the first of them.
+    expect(index.resolve('OLD')).toEqual({ kind: 'trash', id: 'h' });
   });
 
   it('gives the target id, counts titles and lists candidates', () => {
     expect(index.target('The Storm')).toBe('a');
     expect(index.target('Cut Scene')).toBe('d');
-    expect(index.target('Calm')).toBeUndefined();
+    expect(index.target('Calm')).toBe('b');
+    expect(index.target('Twin')).toBeUndefined();
     expect(index.target('x')).toBeUndefined();
     expect(index.count('calm')).toBe(2);
     expect(index.count('x')).toBe(0);
     expect(index.candidate('b')?.title).toBe('Calm');
-    expect(index.all().map(({ id }) => id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(index.all().map(({ id }) => id)).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f',
+      'g',
+      'h',
+      'i',
+    ]);
   });
 });
 
