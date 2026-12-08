@@ -11,7 +11,6 @@ import {
   projectAt,
   read,
   removeFolder,
-  skipOnWindows,
   type TestApi,
   waitFor,
 } from '../helpers';
@@ -190,16 +189,20 @@ suite('Metadata commands', () => {
     assert.doesNotMatch(scene(3), /target/);
   });
 
-  test('a file that cannot be written does not stop the others', async function () {
-    skipOnWindows(this, 'chmod does not make a folder read-only on Windows');
+  test('a file that cannot be written does not stop the others', async () => {
     const before = scene(3);
-    const notes = file('notes');
-    fs.chmodSync(notes, 0o555);
+    // POSIX: a read-only folder, since a file is written by renaming a new
+    // one over it. Windows ignores a folder's read-only flag but won't
+    // rename over a read-only file (Scribbler tries again for 2 s first).
+    const locked =
+      process.platform === 'win32' ? file('notes', 'ideas.md') : file('notes');
+    const mode = fs.statSync(locked).mode & 0o777;
+    fs.chmodSync(locked, mode & ~0o222);
     try {
       api.prompter.queue('final');
       await runOn('setStatus', 'sc3', 'idea');
     } finally {
-      fs.chmodSync(notes, 0o755);
+      fs.chmodSync(locked, mode);
     }
     assert.equal(lastMessage(), 'Changed 1 of 2 scribbles; 1 failed: ideas.md');
     assert.match(scene(3), /^status: final$/m);

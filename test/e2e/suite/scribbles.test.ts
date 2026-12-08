@@ -12,7 +12,6 @@ import {
   projectAt,
   read,
   removeFolder,
-  skipOnWindows,
   type TestApi,
   waitFor,
 } from '../helpers';
@@ -131,8 +130,9 @@ suite('Scribble commands', () => {
     await api.idle();
   });
 
-  test('Rename stops when the title cannot be saved', async function () {
-    skipOnWindows(this, 'chmod does not make a file read-only on Windows');
+  test('Rename stops when the title cannot be saved', async () => {
+    // A read-only file, also on Windows, where chmod sets the read-only
+    // attribute.
     await closeAllEditors();
     const storm = file('draft', 'the-big-storm.md');
     const text = read(storm);
