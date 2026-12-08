@@ -16,7 +16,11 @@ import type {
   ScribbleElement,
   UnlistedFileElement,
 } from '../outline/outlineProvider';
-import { applyEdit, type EditPlan } from '../project/transaction';
+import {
+  applyEdit,
+  applyEditWithMoves,
+  type EditPlan,
+} from '../project/transaction';
 import { registerCommand, type Services } from '../services';
 
 export function registerFileCommands(services: Services): void {
@@ -122,48 +126,54 @@ async function locateFile(services: Services, arg: unknown): Promise<void> {
     ? undefined
     : await readForCopy(picked);
 
-  await project.run(() =>
-    applyEdit(services.manager, project, (state) => {
-      const location = findNode(state.manifest.sections, element.nodeId);
-      const current =
-        location && findSection(state.manifest.sections, location.sectionId);
-      if (!location || !current) {
-        return undefined;
-      }
-      const folder = project.sectionUri(current);
-      const parent = vscode.Uri.joinPath(picked, '..');
-      const inFolder = isInside(parent, folder) && isInside(folder, parent);
-      let fileName = baseName(picked);
-      const plan: EditPlan = { manifest: state.manifest };
-      if (!inFolder) {
-        const taken = new Set([
-          ...sectionFiles(current),
-          ...state.files(current.id),
-        ]);
-        taken.delete(location.node.file);
-        fileName = freeFileName(fileName, taken);
-        const to = vscode.Uri.joinPath(folder, fileName);
-        if (copy === undefined) {
-          plan.moves = [{ from: picked, to }];
-        } else {
-          plan.creates = [{ uri: to, content: copy }];
+  await project.run(async () => {
+    const { moves } = await applyEditWithMoves(
+      services.manager,
+      project,
+      (state) => {
+        const location = findNode(state.manifest.sections, element.nodeId);
+        const current =
+          location && findSection(state.manifest.sections, location.sectionId);
+        if (!location || !current) {
+          return undefined;
         }
-        plan.folders = [folder];
-      }
-      plan.manifest = {
-        ...state.manifest,
-        sections: updateNode(
-          state.manifest.sections,
-          element.nodeId,
-          (node) => ({
-            ...node,
-            file: fileName,
-          }),
-        ),
-      };
-      return plan;
-    }),
-  );
+        const folder = project.sectionUri(current);
+        const parent = vscode.Uri.joinPath(picked, '..');
+        const inFolder = isInside(parent, folder) && isInside(folder, parent);
+        let fileName = baseName(picked);
+        const plan: EditPlan = { manifest: state.manifest };
+        if (!inFolder) {
+          const taken = new Set([
+            ...sectionFiles(current),
+            ...state.files(current.id),
+          ]);
+          taken.delete(location.node.file);
+          fileName = freeFileName(fileName, taken);
+          const to = vscode.Uri.joinPath(folder, fileName);
+          if (copy === undefined) {
+            plan.moves = [{ from: picked, to }];
+          } else {
+            plan.creates = [{ uri: to, content: copy }];
+          }
+          plan.folders = [folder];
+        }
+        plan.manifest = {
+          ...state.manifest,
+          sections: updateNode(
+            state.manifest.sections,
+            element.nodeId,
+            (node) => ({
+              ...node,
+              file: fileName,
+            }),
+          ),
+        };
+        return plan;
+      },
+    );
+    // The file's relative links were written for the folder it was in.
+    await services.links.update(project, { moves });
+  });
 }
 
 /**

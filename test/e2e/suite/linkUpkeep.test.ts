@@ -141,7 +141,12 @@ suite('Links follow renamed scribbles', () => {
     );
     // Code is left alone.
     assert.match(read(file('draft', 'calm.md')), /`\[\[Opening\]\]` is code/);
-    assert.equal(lastMessage()?.text, 'Updated 2 links in 2 scribbles.');
+    // The relative link to the renamed file follows it, fragment kept.
+    assert.match(
+      read(file('notes', 'characters.md')),
+      /\[the start\]\(\.\.\/draft\/the-opening\.md#opening\)/,
+    );
+    assert.equal(lastMessage()?.text, 'Updated 3 links in 2 scribbles.');
     await closeAllEditors();
   });
 
@@ -160,11 +165,12 @@ suite('Links follow renamed scribbles', () => {
       read(file('draft', 'the-opening.md')),
       /\[\[Stillness\|the calm\]\]/,
     );
-    // The markdown link to calm.md is a matter for the file move.
-    assert.equal(
-      lastMessage()?.text?.startsWith('Updated 1 link in 1 scribble.'),
-      true,
+    // The file is renamed too, and the relative link to it follows.
+    assert.match(
+      read(file('draft', 'the-storm.md')),
+      /\[the calm\]\(stillness\.md#after\)/,
     );
+    assert.equal(lastMessage()?.text, 'Updated 2 links in 2 scribbles.');
   });
 
   test('a rename in the Scroll rewrites links, in the Scroll too', async () => {
@@ -217,7 +223,7 @@ suite('Links follow renamed scribbles', () => {
     await api.idle();
     assert.equal(
       lastMessage()?.text,
-      "Updated 1 link in 1 scribble. 'The Gale' is also the title of another scribble, so links to it are ambiguous.",
+      "Updated 2 links in 2 scribbles. 'The Gale' is also the title of another scribble, so links to it are ambiguous.",
     );
     api.prompter.queue('Stillness');
     await vscode.commands.executeCommand(
@@ -308,5 +314,115 @@ suite('Links follow renamed scribbles', () => {
       ),
       JSON.stringify(api.messages.slice(-3)),
     );
+  });
+});
+
+suite('Relative links follow moved files', () => {
+  let api: TestApi;
+  let dir: string;
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const element = (id: string) => api.element(dir, id);
+  /** The texts of the messages shown since `from`. */
+  const shownSince = (from: number) =>
+    api.messages.slice(from).map((message) => message.text);
+  const run = (command: string, id: string) =>
+    vscode.commands.executeCommand(`scribbler.${command}`, element(id), [
+      element(id),
+    ]);
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('links');
+    await addFolder(dir);
+    await vscode.commands.executeCommand('scribbler.outline.focus');
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('a move to another section fixes links in the moved files and to them', async () => {
+    const shown = api.messages.length;
+    // Opening moves with its child, The Storm.
+    await api.drop(element('notes'), [element('open')]);
+    await api.idle();
+    assert.ok(fs.existsSync(file('notes', 'the-storm.md')));
+    assert.match(
+      read(file('notes', 'the-storm.md')),
+      /\[the calm\]\(\.\.\/draft\/calm\.md#after\)/,
+    );
+    assert.match(
+      read(file('notes', 'characters.md')),
+      /\[the start\]\(opening\.md#opening\)/,
+    );
+    // A destination that still works is left as written.
+    assert.match(
+      read(file('notes', 'opening.md')),
+      /!\[Map\]\(\.\.\/notes\/img\/map\.png\)/,
+    );
+    assert.deepEqual(shownSince(shown), ['Updated 2 links in 2 scribbles.']);
+
+    await api.drop(element('draft'), [element('open')]);
+    await api.idle();
+    // Back in draft/, ../draft/calm.md works again as it is: it stays.
+    assert.match(
+      read(file('draft', 'the-storm.md')),
+      /\[the calm\]\(\.\.\/draft\/calm\.md#after\)/,
+    );
+    assert.match(
+      read(file('notes', 'characters.md')),
+      /\[the start\]\(\.\.\/draft\/opening\.md#opening\)/,
+    );
+  });
+
+  test('to the Trash and back, links to the file follow it', async () => {
+    let shown = api.messages.length;
+    await run('moveToTrash', 'calm');
+    await api.idle();
+    assert.ok(fs.existsSync(file('trash', 'calm.md')));
+    assert.match(
+      read(file('draft', 'the-storm.md')),
+      /\[the calm\]\(\.\.\/trash\/calm\.md#after\)/,
+    );
+    assert.ok(
+      shownSince(shown).includes('Updated 1 link in 1 scribble.'),
+      shownSince(shown).join('\n'),
+    );
+
+    shown = api.messages.length;
+    await run('restoreFromTrash', 'calm');
+    await api.idle();
+    assert.ok(fs.existsSync(file('draft', 'calm.md')));
+    assert.match(
+      read(file('draft', 'the-storm.md')),
+      /\[the calm\]\(calm\.md#after\)/,
+    );
+    assert.ok(
+      shownSince(shown).includes('Updated 1 link in 1 scribble.'),
+      shownSince(shown).join('\n'),
+    );
+  });
+
+  test('a link that cannot be told apart is left and reported', async () => {
+    const storm = file('draft', 'the-storm.md');
+    fs.writeFileSync(
+      storm,
+      '# The Storm\n\nSee [the calm](calm.md#after), not `[x](calm.md#after)`.\n',
+    );
+    await waitFor(() => api.links.targets(dir, 'stor').length === 0);
+    await api.idle();
+    const shown = api.messages.length;
+    await run('moveToTrash', 'calm');
+    await api.idle();
+    assert.ok(
+      shownSince(shown).includes(
+        "1 link in 'The Storm' could not be told apart in the text (the same link in code, or split over lines), so it was left as written: check it.",
+      ),
+      shownSince(shown).join('\n'),
+    );
+    assert.match(read(storm), /See \[the calm\]\(calm\.md#after\)/);
+    await run('restoreFromTrash', 'calm');
+    await api.idle();
   });
 });

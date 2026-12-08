@@ -332,6 +332,26 @@ export async function applyEdit(
 }
 
 /**
+ * `applyEdit`, also returning the file moves of the plan it applied (none
+ * when there was nothing to do), so links can follow them afterwards.
+ */
+export async function applyEditWithMoves(
+  manager: ProjectManager,
+  project: Project,
+  build: (
+    state: EditState,
+  ) => EditPlan | undefined | Promise<EditPlan | undefined>,
+): Promise<{ applied: boolean; moves: FileMove[] }> {
+  let moves: FileMove[] = [];
+  const applied = await applyEdit(manager, project, async (state) => {
+    const plan = await build(state);
+    moves = plan?.moves ?? [];
+    return plan;
+  });
+  return { applied, moves: applied ? moves : [] };
+}
+
+/**
  * Refuses a rewrite when an editor has unsaved changes to the file, or the
  * file no longer holds the text the edit was planned on.
  */

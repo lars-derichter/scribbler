@@ -5,6 +5,7 @@
  * spans and code blocks are left alone.
  */
 import MarkdownIt, { type Env, type Token } from 'markdown-it';
+import { splitFrontMatter } from './frontmatter';
 
 const md = new MarkdownIt({ html: true });
 
@@ -81,7 +82,8 @@ export function relativeDestinations(body: string): string[] {
   return [...found];
 }
 
-interface Edit {
+/** A replacement in one line; lines and columns are 0-based. */
+export interface LinkEdit {
   line: number;
   start: number;
   end: number;
@@ -100,10 +102,30 @@ export function rebaseLinks(
   body: string,
   rebase: (path: string) => string,
 ): { text: string; unlocated: string[] } {
+  const lines = body.split('\n');
+  const { edits, unlocated } = linkEdits(body, rebase);
+  edits
+    .sort((a, b) => b.line - a.line || b.start - a.start)
+    .forEach((edit) => {
+      const text = lines[edit.line] ?? '';
+      lines[edit.line] =
+        text.slice(0, edit.start) + edit.text + text.slice(edit.end);
+    });
+  return { text: lines.join('\n'), unlocated };
+}
+
+/**
+ * The edits `rebaseLinks` makes, in order of appearance, without the ones
+ * that would write what is there already; `unlocated` as there.
+ */
+export function linkEdits(
+  body: string,
+  rebase: (path: string) => string,
+): { edits: LinkEdit[]; unlocated: string[] } {
   const env: Env = {};
   const tokens = md.parse(body, env);
   const lines = body.split('\n');
-  const edits: Edit[] = [];
+  const edits: LinkEdit[] = [];
   const unlocated = new Set<string>();
   const references = new Set(
     Object.values(env.references ?? {})
@@ -140,7 +162,7 @@ export function rebaseLinks(
       counts.forEach((_, href) => unlocated.add(href));
       continue;
     }
-    const found = new Map<string, Edit[]>();
+    const found = new Map<string, LinkEdit[]>();
     for (let line = token.map[0]; line < token.map[1]; line++) {
       const text = lines[line] ?? '';
       const pattern =
@@ -207,14 +229,131 @@ export function rebaseLinks(
     }
   }
 
-  edits
-    .sort((a, b) => b.line - a.line || b.start - a.start)
-    .forEach((edit) => {
-      const text = lines[edit.line] ?? '';
-      lines[edit.line] =
-        text.slice(0, edit.start) + edit.text + text.slice(edit.end);
-    });
-  return { text: lines.join('\n'), unlocated: [...unlocated] };
+  return {
+    edits: edits
+      .filter(
+        (edit) =>
+          edit.text !== (lines[edit.line] ?? '').slice(edit.start, edit.end),
+      )
+      .sort((a, b) => a.line - b.line || a.start - b.start),
+    unlocated: [...unlocated],
+  };
+}
+
+/** A file that moved: paths relative to the project folder, with `/`. */
+export interface PathMove {
+  from: string;
+  to: string;
+}
+
+/**
+ * The edits that keep the relative links and images of a file working
+ * after `moves`, all the moves of one change. `file` is the file's own
+ * path before and after (the same when it stayed). Destinations are
+ * resolved from the folder the file was in; one that led to a moved file
+ * leads to its new place, and a moved file's other destinations are
+ * written from its new folder. `#fragment` and `?query` stay, and so does
+ * every destination that still works. `text` is the whole file: front
+ * matter is skipped, lines count from the top, the byte order mark does
+ * not count. With `foldCase` (Windows) paths match whatever their case.
+ * `unlocated` counts the destinations that needed a change but could not
+ * be told apart in the text (see `rebaseLinks`), so they stay as written.
+ */
+export function relinkEdits(
+  text: string,
+  file: PathMove,
+  moves: readonly PathMove[],
+  { foldCase = false }: { foldCase?: boolean } = {},
+): { edits: LinkEdit[]; unlocated: number } {
+  const key = (path: string) => {
+    const normalized = normalizePath(path);
+    return foldCase ? normalized.toLowerCase() : normalized;
+  };
+  const moved = new Map(
+    moves.map((move) => [key(move.from), normalizePath(move.to)]),
+  );
+  const oldFolder = parentFolder(normalizePath(file.from));
+  const newFolder = parentFolder(normalizePath(file.to));
+  if (oldFolder === newFolder && !mentionsAny(text, moves)) {
+    return { edits: [], unlocated: 0 };
+  }
+  const rebase = (path: string): string => {
+    const decoded = decodePath(path);
+    const target = normalizePath(joinPath(oldFolder, decoded));
+    const now = moved.get(key(target));
+    if (now === undefined) {
+      if (key(joinPath(newFolder, decoded)) === key(target)) {
+        return path;
+      }
+    } else if (now === target && oldFolder === newFolder) {
+      return path;
+    }
+    const slash = decoded.endsWith('/') ? '/' : '';
+    const relative = relativePath(newFolder || '.', now ?? target) + slash;
+    return encodePath(relative, decoded !== path);
+  };
+
+  const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const offset = splitFrontMatter(normalized).bodyOffsetLines;
+  const body = normalized.split('\n').slice(offset).join('\n');
+  const { edits, unlocated } = linkEdits(body, rebase);
+  return {
+    edits: edits.map((edit) => ({ ...edit, line: edit.line + offset })),
+    unlocated: unlocated.filter((href) => rewrite(href, rebase) !== href)
+      .length,
+  };
+}
+
+/** Whether `text` may hold a link to one of the moved files. */
+function mentionsAny(text: string, moves: readonly PathMove[]): boolean {
+  if (!/\]\(|\]:/.test(text)) {
+    return false;
+  }
+  const lower = text.toLowerCase();
+  return moves.some((move) => {
+    const name = (move.from.split('/').pop() ?? '').toLowerCase();
+    return (
+      name !== '' &&
+      (lower.includes(name) || lower.includes(encodePath(name, true)))
+    );
+  });
+}
+
+function parentFolder(path: string): string {
+  const cut = path.lastIndexOf('/');
+  return cut < 0 ? '' : path.slice(0, cut);
+}
+
+function joinPath(folder: string, path: string): string {
+  return folder === '' ? path : `${folder}/${path}`;
+}
+
+/** The path as a file name: `%20` is a space. Kept when not valid. */
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+/**
+ * A path as a link destination: every segment percent-encoded when the
+ * link was written that way, else only the characters a destination
+ * cannot hold as they are.
+ */
+function encodePath(path: string, encoded: boolean): string {
+  if (encoded) {
+    return path
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/');
+  }
+  return path.replace(
+    /[\s%#?<>()[\]\\]/g,
+    (char) =>
+      `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`,
+  );
 }
 
 /** A raw destination (maybe in `<>`) with its path part rebased. */

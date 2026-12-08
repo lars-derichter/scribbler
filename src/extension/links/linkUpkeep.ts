@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { compositeMembers } from '../../core/composite';
+import { type PathMove, relinkEdits } from '../../core/links';
 import {
   editsStillApplying,
   findWikilinks,
@@ -12,9 +13,10 @@ import {
   type UndoEdit,
 } from '../../core/wikilinks';
 import { parseCompositeUri } from '../composite/compositeUri';
-import { assertWritable, readTextToRewrite } from '../fsUtil';
+import { assertWritable, isInside, readTextToRewrite } from '../fsUtil';
 import { showInfo, showWarning } from '../notify';
 import type { Project, ScribbleFile } from '../project/project';
+import type { FileMove } from '../project/transaction';
 
 /** A scribble whose title changed, or whose links now go to another one. */
 export interface TitleChange {
@@ -27,6 +29,8 @@ export interface TitleChange {
 /** What changed, for `LinkUpkeep.update`. */
 export interface LinkChange {
   titles?: readonly TitleChange[];
+  /** The files an operation moved or renamed, all of them. */
+  moves?: readonly FileMove[];
   /**
    * An open Scroll that is being saved: dirty, but not because of
    * unsaved edits, so the scribbles it shows are updated all the same.
@@ -51,7 +55,7 @@ interface Applied {
 
 /**
  * Keeps links working when scribbles change: wikilinks to a renamed
- * scribble get its new title. Edits go into the files as one
+ * scribble get its new title, and relative links follow moved files. Edits go into the files as one
  * `WorkspaceEdit` after the operation that caused them has finished, so
  * editors with unsaved changes keep them (and get the edit), and files
  * that were clean are saved. The result is reported with an Undo button.
@@ -81,7 +85,8 @@ export class LinkUpkeep {
     const titles = (change.titles ?? []).filter(
       (title) => title.from.title !== title.to.title,
     );
-    if (titles.length === 0 || !project.manifest) {
+    const moves = pathMoves(project, change.moves ?? []);
+    if ((titles.length === 0 && moves.length === 0) || !project.manifest) {
       return [];
     }
     const before = this.titlesBefore(project, titles);
@@ -93,31 +98,60 @@ export class LinkUpkeep {
     const wanted = new Set(
       titles.map((title) => normalizeTitle(title.from.title)),
     );
+    const foldCase = process.platform === 'win32';
+    const fold = (path: string) => (foldCase ? path.toLowerCase() : path);
+    const movedFrom = new Map(
+      moves.map((move) => [fold(move.to), move.from] as const),
+    );
     const held = this.heldByScrolls(project, change.savingScroll);
     const skipped: ScribbleFile[] = [];
     const unreadable: ScribbleFile[] = [];
+    const unlocated: { scribble: ScribbleFile; count: number }[] = [];
     const planned: FileEdits[] = [];
     for (const scribble of project.scribbles.values()) {
-      if (
-        !scribble.exists ||
-        !scribble.links.some((target) => wanted.has(target))
-      ) {
+      const retitle =
+        titles.length > 0 &&
+        scribble.links.some((target) => wanted.has(target));
+      if (!scribble.exists || (!retitle && moves.length === 0)) {
         continue;
       }
+      const path = projectPath(project, scribble.uri);
+      const from = path === undefined ? undefined : movedFrom.get(fold(path));
       const text = await this.textOf(project, scribble.uri);
       if (text === undefined) {
-        unreadable.push(scribble);
+        // Any file might link to a moved one; only these are known to.
+        if (retitle || from !== undefined) {
+          unreadable.push(scribble);
+        }
         continue;
       }
-      const edits = retitleEdits(findWikilinks(text), before, retitles);
-      if (edits.length === 0) {
+      let edits = retitle
+        ? retitleEdits(findWikilinks(text), before, retitles)
+        : [];
+      let lost = 0;
+      if (path !== undefined && moves.length > 0) {
+        const relinked = relinkEdits(
+          text,
+          { from: from ?? path, to: path },
+          moves,
+          { foldCase },
+        );
+        edits = merged(edits, relinked.edits);
+        lost = relinked.unlocated;
+      }
+      if (edits.length === 0 && lost === 0) {
         continue;
       }
       if (held.has(scribble.id)) {
         skipped.push(scribble);
         continue;
       }
-      planned.push({ scribble, lines: text.split(/\r\n|\r|\n/), edits });
+      if (lost > 0) {
+        unlocated.push({ scribble, count: lost });
+      }
+      if (edits.length > 0) {
+        planned.push({ scribble, lines: text.split(/\r\n|\r|\n/), edits });
+      }
     }
 
     const notes: string[] = [];
@@ -130,6 +164,12 @@ export class LinkUpkeep {
           `'${title.to.title}' is also the title of ${others === 1 ? 'another scribble' : `${others} other scribbles`}, so links to it are ambiguous.`,
         );
       }
+    }
+    if (unlocated.length > 0) {
+      const count = unlocated.reduce((sum, file) => sum + file.count, 0);
+      notes.push(
+        `${count === 1 ? '1 link' : `${count} links`} in ${names(unlocated.map((file) => file.scribble))} could not be told apart in the text (the same link in code, or split over lines), so ${count === 1 ? 'it was' : 'they were'} left as written: check ${count === 1 ? 'it' : 'them'}.`,
+      );
     }
     if (skipped.length > 0) {
       notes.push(
@@ -256,7 +296,7 @@ export class LinkUpkeep {
     const problems = await applyAndSave(edit, uris);
     if (problems === 'refused') {
       showWarning(
-        `Scribbler could not update the links to the new ${planned.length === 1 ? 'title' : 'titles'}; they lead nowhere now. ${notes.join(' ')}`.trim(),
+        `Scribbler could not update the links, so some may lead nowhere now. ${notes.join(' ')}`.trim(),
       );
       return [];
     }
@@ -349,10 +389,51 @@ async function applyAndSave(
 }
 
 function openDocument(uri: vscode.Uri): vscode.TextDocument | undefined {
-  const key = uri.toString();
   return vscode.workspace.textDocuments.find(
-    (document) => document.uri.toString() === key,
+    (document) =>
+      document.uri.scheme === uri.scheme &&
+      isInside(document.uri, uri) &&
+      isInside(uri, document.uri),
   );
+}
+
+/** The moves inside the project, as paths in it; others are left out. */
+function pathMoves(project: Project, moves: readonly FileMove[]): PathMove[] {
+  return moves.flatMap((move) => {
+    const from = projectPath(project, move.from);
+    const to = projectPath(project, move.to);
+    return from === undefined || to === undefined || from === to
+      ? []
+      : [{ from, to }];
+  });
+}
+
+/** `uri` as a path in the project folder, with `/`; else undefined. */
+function projectPath(project: Project, uri: vscode.Uri): string | undefined {
+  const root = project.folder.uri;
+  if (!isInside(uri, root)) {
+    return undefined;
+  }
+  const base = root.path.replace(/\/+$/, '');
+  return uri.path.slice(base.length + 1) || undefined;
+}
+
+/** Both lists of edits in order; one that overlaps an earlier one goes. */
+function merged(
+  one: readonly LineEdit[],
+  other: readonly LineEdit[],
+): LineEdit[] {
+  const result: LineEdit[] = [];
+  for (const edit of [...one, ...other].sort(
+    (a, b) => a.line - b.line || a.start - b.start,
+  )) {
+    const last = result.at(-1);
+    if (last && last.line === edit.line && edit.start < last.end) {
+      continue;
+    }
+    result.push(edit);
+  }
+  return result;
 }
 
 function rangeOf(edit: LineEdit): vscode.Range {

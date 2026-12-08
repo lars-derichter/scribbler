@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   isRelativeDestination,
+  linkEdits,
   normalizePath,
   rebaseLinks,
+  relinkEdits,
   relativeDestinations,
   relativePath,
 } from './links';
@@ -125,6 +127,135 @@ describe('rebaseLinks', () => {
     expect(rebaseLinks(quoted, up)).toEqual({
       text: quoted,
       unlocated: ['r.md'],
+    });
+  });
+});
+
+describe('linkEdits', () => {
+  it('lists only the edits that change something, in order', () => {
+    const body = '[a](a.md) [b](b.md)\n\n[r]: a.md\n';
+    const keepB = (path: string) => (path === 'a.md' ? 'x/a.md' : path);
+    expect(linkEdits(body, keepB)).toEqual({
+      edits: [
+        { line: 0, start: 4, end: 8, text: 'x/a.md' },
+        { line: 2, start: 5, end: 9, text: 'x/a.md' },
+      ],
+      unlocated: [],
+    });
+  });
+});
+
+/** `text` with the edits made. */
+function applied(text: string, edits: ReturnType<typeof linkEdits>['edits']) {
+  const lines = text.split('\n');
+  for (const edit of [...edits].reverse()) {
+    const line = lines[edit.line] ?? '';
+    lines[edit.line] =
+      line.slice(0, edit.start) + edit.text + line.slice(edit.end);
+  }
+  return lines.join('\n');
+}
+
+describe('relinkEdits', () => {
+  const stay = (path: string) => ({ from: path, to: path });
+
+  it("writes a moved file's links from its new folder", () => {
+    const text =
+      '# Opening\n\n![Map](../notes/img/map.png) ![Sea](img/sea.png) [calm](calm.md#after)\n[self](#top) [web](https://x.org/a.md)\n';
+    const move = { from: 'draft/opening.md', to: 'notes/opening.md' };
+    const { edits, unlocated } = relinkEdits(text, move, [move]);
+    expect(unlocated).toBe(0);
+    expect(applied(text, edits)).toBe(
+      '# Opening\n\n![Map](../notes/img/map.png) ![Sea](../draft/img/sea.png) [calm](../draft/calm.md#after)\n[self](#top) [web](https://x.org/a.md)\n',
+    );
+  });
+
+  it('points links to a moved file at its new place, suffix kept', () => {
+    const text = 'See [the calm](calm.md#after) and [q](./calm.md?x=1).\n';
+    const moves = [{ from: 'draft/calm.md', to: 'trash/calm.md' }];
+    const { edits } = relinkEdits(text, stay('draft/storm.md'), moves);
+    expect(applied(text, edits)).toBe(
+      'See [the calm](../trash/calm.md#after) and [q](../trash/calm.md?x=1).\n',
+    );
+    const back = relinkEdits(
+      applied(text, edits),
+      stay('draft/storm.md'),
+      moves.map((move) => ({ from: move.to, to: move.from })),
+    );
+    expect(applied(applied(text, edits), back.edits)).toBe(
+      'See [the calm](calm.md#after) and [q](calm.md?x=1).\n',
+    );
+  });
+
+  it('follows a rename in the same folder, and a self link', () => {
+    const text = '[me](old.md#x) [other](other.md)\n';
+    const move = { from: 'draft/old.md', to: 'draft/new.md' };
+    expect(applied(text, relinkEdits(text, move, [move]).edits)).toBe(
+      '[me](new.md#x) [other](other.md)\n',
+    );
+  });
+
+  it('knows all moves of a change together', () => {
+    const text = '[b](b.md)\n';
+    const moves = [
+      { from: 'draft/a.md', to: 'notes/a.md' },
+      { from: 'draft/b.md', to: 'notes/b.md' },
+    ];
+    expect(relinkEdits(text, moves[0]!, moves).edits).toEqual([]);
+  });
+
+  it('leaves files without a link to a moved file alone', () => {
+    const text = '[x](x.md) [[Calm]]\n';
+    const moves = [{ from: 'draft/calm.md', to: 'notes/calm.md' }];
+    expect(relinkEdits(text, stay('draft/a.md'), moves).edits).toEqual([]);
+    expect(relinkEdits('no links', stay('a.md'), moves).edits).toEqual([]);
+  });
+
+  it('keeps the encoding a destination was written in', () => {
+    const text = '[a](my%20note.md) [b](<my note.md>)\n';
+    const moves = [{ from: 'draft/my note.md', to: 'notes/my note.md' }];
+    expect(
+      applied(text, relinkEdits(text, stay('draft/x.md'), moves).edits),
+    ).toBe('[a](../notes/my%20note.md) [b](<../notes/my%20note.md>)\n');
+    const plain = '[a](a.md)\n';
+    const spaced = [{ from: 'draft/a.md', to: 'notes/a (1).md' }];
+    expect(
+      applied(plain, relinkEdits(plain, stay('draft/x.md'), spaced).edits),
+    ).toBe('[a](../notes/a%20%281%29.md)\n');
+  });
+
+  it('matches paths whatever their case only with foldCase', () => {
+    const text = '[c](Calm.md)\n';
+    const moves = [{ from: 'draft/calm.md', to: 'notes/calm.md' }];
+    expect(relinkEdits(text, stay('draft/x.md'), moves).edits).toEqual([]);
+    expect(
+      relinkEdits(text, stay('draft/x.md'), moves, { foldCase: true }).edits,
+    ).toEqual([{ line: 0, start: 4, end: 11, text: '../notes/calm.md' }]);
+  });
+
+  it('skips front matter, counts lines from the top, ignores a BOM', () => {
+    const text = '\uFEFF---\nsee: "[x](calm.md)"\n---\r\n[c](calm.md)\r\n';
+    const moves = [{ from: 'calm.md', to: 'notes/calm.md' }];
+    expect(relinkEdits(text, stay('a.md'), moves).edits).toEqual([
+      { line: 3, start: 4, end: 11, text: 'notes/calm.md' },
+    ]);
+  });
+
+  it('keeps a trailing slash and links that leave the project', () => {
+    const text = '[up](../../shared/) [img](../img/)\n';
+    const move = { from: 'draft/a.md', to: 'draft/sub/a.md' };
+    expect(applied(text, relinkEdits(text, move, [move]).edits)).toBe(
+      '[up](../../../shared/) [img](../../img/)\n',
+    );
+  });
+
+  it('counts the links it could not tell apart and needed a change', () => {
+    const text =
+      '[c](calm.md) and `[c](calm.md)`, [o](other.md) `[o](other.md)`\n';
+    const moves = [{ from: 'draft/calm.md', to: 'notes/calm.md' }];
+    expect(relinkEdits(text, stay('draft/x.md'), moves)).toEqual({
+      edits: [],
+      unlocated: 1,
     });
   });
 });

@@ -188,16 +188,20 @@ title elsewhere decides) and offers the quick fixes: `createScribble` in
 
 `linkUpkeep.ts` (`LinkUpkeep`, `Services.links`) updates links after an
 operation has committed, never inside `applyEdit`, whose disk rewrites refuse
-files with unsaved changes. It reads each affected scribble (its editor's text,
-else the file), plans line edits with `retitleEdits` against the titles as they
+files with unsaved changes. It handles title changes (wikilinks, with
+`retitleEdits`) and file moves (relative links, with `relinkEdits` in
+`src/core/links.ts`, every move of the operation known at once; callers get the
+moves from `applyEditWithMoves`). It reads each affected scribble (its editor's
+text, else the file), plans line edits, the wikilinks against the titles as they
 were before, and applies them as one `vscode.WorkspaceEdit`: unsaved editors
 keep their state, files that were clean are saved. Scribbles shown by an open
 Scroll with unsaved changes are left alone and named in the report. The report
 carries an Undo that applies `inverseEdits` only where the text is still what
-the update wrote. It never throws. The rename paths call it: `renameScribbleTo`
-(also the Inspector's), `TitleTracker.renameAfterSave`, the Scroll's save, and
-merge, which then refreshes its undo snapshot (`UndoStore.refresh`) so the merge
-can still be undone.
+the update wrote. It never throws. The rename and move paths call it:
+`renameScribbleTo` (also the Inspector's), `TitleTracker.renameAfterSave`, the
+Scroll's save, Move to Trash and Restore, drag and drop, Locate File, and merge,
+which then refreshes its undo snapshot (`UndoStore.refresh`) so the merge can
+still be undone.
 
 ## The Inspector webview
 

@@ -66,6 +66,32 @@ see no message.
 - **Changes from outside** do not rewrite links: a title changed by git (pull,
   Restore, Go Back), by undoing a split, merge or import, or in another program.
 
+## When a file moves
+
+Ordinary markdown links and images with a relative path, such as
+`[the calm](calm.md#after)` or `![Map](img/map.png)`, keep working when a file
+moves or gets a new name. This happens when you rename a scribble (its file name
+follows the title), drag scribbles to another section, move them to the Trash or
+restore them, locate a missing file, merge, or save a new title in the Scroll.
+
+- **Links in the moved file** are written from its new folder: `img/map.png`
+  becomes `../draft/img/map.png` when the scribble moves from `draft/` to
+  `notes/`.
+- **Links to the moved file** in other scribbles point at its new place:
+  `calm.md#after` becomes `../trash/calm.md#after` when Calm goes to the Trash,
+  and back again when you restore it. The `#heading` and `?query` parts stay.
+- **A link that still works stays as written,** even when a shorter one would
+  do.
+
+These changes count in the same message as the title changes, "Updated 2 links
+in 2 scribbles", with the same Undo, and follow the same rules for unsaved
+changes and an open Scroll. A link Scribbler cannot tell apart in the text (the
+same destination also in a code span, or a link split over two lines) stays as
+written, and the message names the scribble so you can check it. Links in files
+outside the outline, links with a full address (`https://…`) and links that
+start with `/` are left alone. Moving files in the Explorer or in another
+program changes no links, nor does an undo of a split, merge or import.
+
 ## Links that lead nowhere
 
 Open a scribble or a Scroll and Scribbler marks the links that cannot work, with

@@ -4,6 +4,7 @@ import {
   type SelectionFlags,
   selectionFlags,
 } from '../../core/selection';
+import type { LinkUpkeep } from '../links/linkUpkeep';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import { OutlineDragAndDrop } from './dragAndDrop';
@@ -48,10 +49,11 @@ export class OutlineView implements vscode.Disposable {
 
   constructor(
     private readonly manager: ProjectManager,
+    links: LinkUpkeep,
     testMode: boolean,
   ) {
     this.provider = new OutlineProvider(manager);
-    this.dragAndDrop = new OutlineDragAndDrop(manager, testMode);
+    this.dragAndDrop = new OutlineDragAndDrop(manager, links, testMode);
     this.treeView = vscode.window.createTreeView(OUTLINE_VIEW, {
       treeDataProvider: this.provider,
       dragAndDropController: this.dragAndDrop,

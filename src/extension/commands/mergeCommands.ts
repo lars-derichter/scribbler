@@ -133,6 +133,7 @@ async function mergeScribbles(
   }));
 
   let snapshotId: number | undefined;
+  let appliedMoves: FileMove[] = [];
   await project.run(() =>
     applyEdit(services.manager, project, async (state) => {
       const { sections, titleMode } = state.manifest;
@@ -204,6 +205,7 @@ async function mergeScribbles(
         rewrites,
         moves,
         onApplied: (manifest) => {
+          appliedMoves = moves;
           snapshotId = services.undo.record(project, {
             kind: 'merge',
             title: savedTitle,
@@ -218,13 +220,15 @@ async function mergeScribbles(
     }),
   );
   if (snapshotId !== undefined) {
-    // Links to the merged scribbles lead to the one they were merged into.
+    // Links to the merged scribbles lead to the one they were merged into;
+    // relative links follow the files the merge moved.
     await project.run(async () => {
       const touched = await services.links.update(project, {
         titles: mergedTitles.map((from) => ({
           from,
           to: { id: targetId, title: savedTitle },
         })),
+        moves: appliedMoves,
       });
       await services.undo.refresh(project, snapshotId, touched);
     });

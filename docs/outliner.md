@@ -93,7 +93,9 @@ so a drop can only mean "before this item". To make a dragged scribble a child,
 drop it before the scribble that should follow it and press Alt+Right.
 
 Moving a scribble to another section moves its file to that section's folder. If
-the name is taken there, the file gets a `-2` suffix.
+the name is taken there, the file gets a `-2` suffix. Relative links in the file
+and to it are updated so they keep working: see
+[Links between scribbles](links.md#when-a-file-moves).
 
 **From the Explorer or the desktop**, drop markdown files (`.md` or `.markdown`)
 on a scribble or a section to add them to the outline. Files inside the project
@@ -163,7 +165,8 @@ save.
 
 **Move to Trash** (Delete, or Cmd+Backspace on macOS, in the outline) moves the
 selected scribbles and their children to the Trash section, and their files to
-the `trash/` folder. Nothing is lost, so there is no confirmation.
+the `trash/` folder. Nothing is lost, so there is no confirmation. Relative
+links to those files follow them there, and back when you restore them.
 
 In the Trash:
 

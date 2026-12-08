@@ -28,7 +28,7 @@ import { showError, showInfo, showWarning, UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import {
-  applyEdit,
+  applyEditWithMoves,
   type FileMove,
   type FileRewrite,
   takenNames,
@@ -666,8 +666,8 @@ export class CompositeFileSystem
     // A save the writer asked for also renames the files whose new title
     // an auto-save after a delay left waiting, changed now or not.
     if (changed.length > 0 || (pending.size > 0 && !delayed)) {
-      await project.run(() =>
-        applyEdit(this.manager, project, async (edit) => {
+      const { moves: moved } = await project.run(() =>
+        applyEditWithMoves(this.manager, project, async (edit) => {
           const sections = edit.manifest.sections;
           // Every scribble of the view must still be where a save can
           // reach it, or the view no longer matches the outline.
@@ -867,10 +867,15 @@ export class CompositeFileSystem
           return { manifest, rewrites, moves };
         }),
       );
-      // Links to the scribbles whose title changed follow, in the other
-      // scribbles of this Scroll too: it is not dirty for that purpose.
+      // Links to the scribbles whose title changed follow, and so do
+      // relative links to renamed files, in the other scribbles of this
+      // Scroll too: it is not dirty for that purpose.
       await project.run(() =>
-        this.links.update(project, { titles: retitled, savingScroll: uri }),
+        this.links.update(project, {
+          titles: retitled,
+          moves: moved,
+          savingScroll: uri,
+        }),
       );
     }
 

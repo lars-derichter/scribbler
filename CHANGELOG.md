@@ -22,6 +22,10 @@ and this project adheres to
   the Inspector, a heading typed and saved, the Scroll, a merge), the wikilinks
   to it across the project get the new title, unsaved editors included, and a
   message says how many changed, with Undo.
+- **Relative links follow moved files.** When a scribble's file moves or gets a
+  new name (a rename, a drag to another section, the Trash and back, a merge,
+  Locate File), relative markdown links and images in it and to it are rewritten
+  to keep working, `#heading` included.
 
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,

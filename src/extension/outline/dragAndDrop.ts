@@ -16,10 +16,11 @@ import {
 } from '../../core/tree';
 import { baseName, isInsideOnDisk, readForCopy } from '../fsUtil';
 import { guard, showWarning, UserError } from '../notify';
+import type { LinkUpkeep } from '../links/linkUpkeep';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import {
-  applyEdit,
+  applyEditWithMoves,
   type EditPlan,
   type FileMove,
   movesFor,
@@ -39,6 +40,7 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
 
   constructor(
     private readonly manager: ProjectManager,
+    private readonly links: LinkUpkeep,
     private readonly rethrow: boolean,
   ) {}
 
@@ -124,31 +126,36 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
       );
     }
     const ids = elements.map((element) => element.nodeId);
-    await project.run(() =>
-      applyEdit(this.manager, project, (state) => {
-        const { sections } = state.manifest;
-        const plan = planDrop(sections, ids, target);
-        if (plan.kind === 'none') {
-          return undefined;
-        }
-        const options = { extraTaken: (id: string) => state.files(id) };
-        const result =
-          plan.kind === 'trash'
-            ? trashNodes(sections, plan.ids, options)
-            : moveNodes(sections, plan.ids, plan.target, options);
-        if (!result.ok) {
-          throw new UserError(result.error);
-        }
-        return {
-          manifest: { ...state.manifest, sections: result.sections },
-          folders: result.changes.flatMap((change) => {
-            const section = findSection(result.sections, change.to);
-            return section ? [project.sectionUri(section)] : [];
-          }),
-          moves: movesFor(project, result.sections, result.changes),
-        };
-      }),
-    );
+    await project.run(async () => {
+      const { moves } = await applyEditWithMoves(
+        this.manager,
+        project,
+        (state) => {
+          const { sections } = state.manifest;
+          const plan = planDrop(sections, ids, target);
+          if (plan.kind === 'none') {
+            return undefined;
+          }
+          const options = { extraTaken: (id: string) => state.files(id) };
+          const result =
+            plan.kind === 'trash'
+              ? trashNodes(sections, plan.ids, options)
+              : moveNodes(sections, plan.ids, plan.target, options);
+          if (!result.ok) {
+            throw new UserError(result.error);
+          }
+          return {
+            manifest: { ...state.manifest, sections: result.sections },
+            folders: result.changes.flatMap((change) => {
+              const section = findSection(result.sections, change.to);
+              return section ? [project.sectionUri(section)] : [];
+            }),
+            moves: movesFor(project, result.sections, result.changes),
+          };
+        },
+      );
+      await this.links.update(project, { moves });
+    });
   }
 
   /**
@@ -177,58 +184,65 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
       }
     }
 
-    await project.run(() =>
-      applyEdit(this.manager, project, (state) => {
-        let sections = state.manifest.sections;
-        // Which files the outline lists, decided on the fresh manifest.
-        const nodeByUri = new Map<string, string>();
-        walk(sections, ({ node, sectionId }) => {
-          const section = findSection(sections, sectionId);
-          if (section) {
-            nodeByUri.set(
-              project.fileUri(section, node.file).toString(),
-              node.id,
-            );
-          }
-        });
-        const listed = markdown.flatMap((uri) => {
-          const id = nodeByUri.get(uri.toString());
-          return id ? [id] : [];
-        });
-        const others = markdown.filter((uri) => !nodeByUri.has(uri.toString()));
-        const plan: EditPlan = { manifest: state.manifest };
-        if (listed.length > 0) {
-          const drop = planDrop(sections, listed, target);
-          if (drop.kind === 'move' || drop.kind === 'trash') {
-            const options = { extraTaken: (id: string) => state.files(id) };
-            const result =
-              drop.kind === 'trash'
-                ? trashNodes(sections, drop.ids, options)
-                : moveNodes(sections, drop.ids, drop.target, options);
-            if (!result.ok) {
-              throw new UserError(result.error);
+    await project.run(async () => {
+      const { moves } = await applyEditWithMoves(
+        this.manager,
+        project,
+        (state) => {
+          let sections = state.manifest.sections;
+          // Which files the outline lists, decided on the fresh manifest.
+          const nodeByUri = new Map<string, string>();
+          walk(sections, ({ node, sectionId }) => {
+            const section = findSection(sections, sectionId);
+            if (section) {
+              nodeByUri.set(
+                project.fileUri(section, node.file).toString(),
+                node.id,
+              );
             }
-            sections = result.sections;
-            plan.moves = movesFor(project, sections, result.changes);
-          }
-        }
-        if (others.length > 0) {
-          const added = addFiles(project, sections, target, others, {
-            files: (id) => state.files(id),
-            copies,
           });
-          sections = added.sections;
-          plan.moves = [...(plan.moves ?? []), ...added.moves];
-          plan.creates = added.creates;
-          plan.folders = [added.folder];
-        }
-        if (sections === state.manifest.sections) {
-          return undefined;
-        }
-        plan.manifest = { ...state.manifest, sections };
-        return plan;
-      }),
-    );
+          const listed = markdown.flatMap((uri) => {
+            const id = nodeByUri.get(uri.toString());
+            return id ? [id] : [];
+          });
+          const others = markdown.filter(
+            (uri) => !nodeByUri.has(uri.toString()),
+          );
+          const plan: EditPlan = { manifest: state.manifest };
+          if (listed.length > 0) {
+            const drop = planDrop(sections, listed, target);
+            if (drop.kind === 'move' || drop.kind === 'trash') {
+              const options = { extraTaken: (id: string) => state.files(id) };
+              const result =
+                drop.kind === 'trash'
+                  ? trashNodes(sections, drop.ids, options)
+                  : moveNodes(sections, drop.ids, drop.target, options);
+              if (!result.ok) {
+                throw new UserError(result.error);
+              }
+              sections = result.sections;
+              plan.moves = movesFor(project, sections, result.changes);
+            }
+          }
+          if (others.length > 0) {
+            const added = addFiles(project, sections, target, others, {
+              files: (id) => state.files(id),
+              copies,
+            });
+            sections = added.sections;
+            plan.moves = [...(plan.moves ?? []), ...added.moves];
+            plan.creates = added.creates;
+            plan.folders = [added.folder];
+          }
+          if (sections === state.manifest.sections) {
+            return undefined;
+          }
+          plan.manifest = { ...state.manifest, sections };
+          return plan;
+        },
+      );
+      await this.links.update(project, { moves });
+    });
     const skipped = uris.length - markdown.length;
     if (skipped > 0) {
       showWarning(

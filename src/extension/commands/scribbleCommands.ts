@@ -39,7 +39,9 @@ import type {
 import type { Project } from '../project/project';
 import {
   applyEdit,
+  applyEditWithMoves,
   type EditState,
+  type FileMove,
   movesFor,
   readManifestForEdit,
   takenNames,
@@ -333,6 +335,7 @@ async function renameScribbleTo(
   }
 
   const oldTitle = scribble.title;
+  let moves: FileMove[] = [];
   await project.run(async () => {
     // Check the manifest before touching the file: a title changed in the
     // file whose rename then fails would never be renamed afterwards.
@@ -373,22 +376,27 @@ async function renameScribbleTo(
     }
 
     try {
-      await applyEdit(services.manager, project, (state) => {
-        const location = findNode(state.manifest.sections, element.nodeId);
-        const section =
-          location && findSection(state.manifest.sections, location.sectionId);
-        if (!location || !section) {
-          return undefined;
-        }
-        const fileName = renameTarget({
-          fileName: location.node.file,
-          title: clean,
-          taken: takenNames(state, section),
-        });
-        return fileName
-          ? renamePlan(project, state, section, location.node, fileName)
-          : undefined;
-      });
+      ({ moves } = await applyEditWithMoves(
+        services.manager,
+        project,
+        (state) => {
+          const location = findNode(state.manifest.sections, element.nodeId);
+          const section =
+            location &&
+            findSection(state.manifest.sections, location.sectionId);
+          if (!location || !section) {
+            return undefined;
+          }
+          const fileName = renameTarget({
+            fileName: location.node.file,
+            title: clean,
+            taken: takenNames(state, section),
+          });
+          return fileName
+            ? renamePlan(project, state, section, location.node, fileName)
+            : undefined;
+        },
+      ));
     } catch (error) {
       if (!change) {
         throw error;
@@ -403,7 +411,7 @@ async function renameScribbleTo(
       );
     } finally {
       // The title changed even when the file name did not, and links to
-      // it follow either way.
+      // it follow either way; relative links follow a new file name.
       await services.manager.reloadNow(project, {
         changed: new Set([scribble.uri.toString()]),
       });
@@ -414,6 +422,7 @@ async function renameScribbleTo(
             to: { id: element.nodeId, title: clean },
           },
         ],
+        moves,
       });
     }
   });
@@ -563,8 +572,8 @@ class TitleTracker {
       return;
     }
     const oldTitle = previous ?? titleFromFileName(scribble.fileName);
-    /** Links to the old title follow the new one. */
-    const relink = () => {
+    /** Links to the old title follow the new one, and the new file name. */
+    const relink = (moves: FileMove[] = []) => {
       const now = project.scribbles.get(scribble.id);
       return this.services.links.update(project, {
         titles: [
@@ -576,6 +585,7 @@ class TitleTracker {
             },
           },
         ],
+        moves,
       });
     };
     if (!enabled) {
@@ -584,7 +594,7 @@ class TitleTracker {
       await relink();
       return;
     }
-    let renamed: boolean;
+    let renamed: { applied: boolean; moves: FileMove[] };
     try {
       renamed = await this.renameFile(project, scribble.id, previous, title);
     } catch (error) {
@@ -594,10 +604,10 @@ class TitleTracker {
     }
     this.titles.set(key, title);
     this.problems.delete(key);
-    if (!renamed) {
+    if (!renamed.applied) {
       await reload();
     }
-    await relink();
+    await relink(renamed.moves);
   }
 
   private renameFile(
@@ -605,8 +615,8 @@ class TitleTracker {
     nodeId: string,
     previous: string | undefined,
     title: string | undefined,
-  ): Promise<boolean> {
-    return applyEdit(this.services.manager, project, (state) => {
+  ): Promise<{ applied: boolean; moves: FileMove[] }> {
+    return applyEditWithMoves(this.services.manager, project, (state) => {
       const location = findNode(state.manifest.sections, nodeId);
       const section =
         location && findSection(state.manifest.sections, location.sectionId);
@@ -665,30 +675,35 @@ async function moveToTrash(
     );
   }
   let count = 0;
-  await project.run(() =>
-    applyEdit(services.manager, project, (state) => {
-      const { sections } = state.manifest;
-      const live = roots(sections, selected.ids).filter(
-        (id) => !isTrash(sections, findNode(sections, id)?.sectionId ?? ''),
-      );
-      if (live.length === 0) {
-        return undefined;
-      }
-      const result = trashNodes(sections, live, {
-        extraTaken: (id) => state.files(id),
-      });
-      if (!result.ok) {
-        throw new UserError(result.error);
-      }
-      count = live.length;
-      const trash = trashSection(result.sections);
-      return {
-        manifest: { ...state.manifest, sections: result.sections },
-        folders: trash ? [project.sectionUri(trash)] : [],
-        moves: movesFor(project, result.sections, result.changes),
-      };
-    }),
-  );
+  await project.run(async () => {
+    const { moves } = await applyEditWithMoves(
+      services.manager,
+      project,
+      (state) => {
+        const { sections } = state.manifest;
+        const live = roots(sections, selected.ids).filter(
+          (id) => !isTrash(sections, findNode(sections, id)?.sectionId ?? ''),
+        );
+        if (live.length === 0) {
+          return undefined;
+        }
+        const result = trashNodes(sections, live, {
+          extraTaken: (id) => state.files(id),
+        });
+        if (!result.ok) {
+          throw new UserError(result.error);
+        }
+        count = live.length;
+        const trash = trashSection(result.sections);
+        return {
+          manifest: { ...state.manifest, sections: result.sections },
+          folders: trash ? [project.sectionUri(trash)] : [],
+          moves: movesFor(project, result.sections, result.changes),
+        };
+      },
+    );
+    await services.links.update(project, { moves });
+  });
   if (count > 0) {
     showStatus(`Moved ${plural(count)} to Trash`);
   }
@@ -705,31 +720,36 @@ async function restoreFromTrash(
   }
   const { project } = selected;
   let count = 0;
-  await project.run(() =>
-    applyEdit(services.manager, project, (state) => {
-      const { sections } = state.manifest;
-      const trashed = roots(sections, selected.ids).filter((id) =>
-        isTrash(sections, findNode(sections, id)?.sectionId ?? ''),
-      );
-      if (trashed.length === 0) {
-        return undefined;
-      }
-      const result = restoreNodes(sections, trashed, {
-        extraTaken: (id) => state.files(id),
-      });
-      if (!result.ok) {
-        throw new UserError(result.error);
-      }
-      count = trashed.length;
-      return {
-        manifest: { ...state.manifest, sections: result.sections },
-        folders: result.sections
-          .filter((section) => section.kind !== 'trash')
-          .map((section) => project.sectionUri(section)),
-        moves: movesFor(project, result.sections, result.changes),
-      };
-    }),
-  );
+  await project.run(async () => {
+    const { moves } = await applyEditWithMoves(
+      services.manager,
+      project,
+      (state) => {
+        const { sections } = state.manifest;
+        const trashed = roots(sections, selected.ids).filter((id) =>
+          isTrash(sections, findNode(sections, id)?.sectionId ?? ''),
+        );
+        if (trashed.length === 0) {
+          return undefined;
+        }
+        const result = restoreNodes(sections, trashed, {
+          extraTaken: (id) => state.files(id),
+        });
+        if (!result.ok) {
+          throw new UserError(result.error);
+        }
+        count = trashed.length;
+        return {
+          manifest: { ...state.manifest, sections: result.sections },
+          folders: result.sections
+            .filter((section) => section.kind !== 'trash')
+            .map((section) => project.sectionUri(section)),
+          moves: movesFor(project, result.sections, result.changes),
+        };
+      },
+    );
+    await services.links.update(project, { moves });
+  });
   if (count > 0) {
     showStatus(`Restored ${plural(count)} from Trash`);
   }

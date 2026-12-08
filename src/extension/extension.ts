@@ -54,7 +54,8 @@ export async function activate(
   const testMode = context.extensionMode === vscode.ExtensionMode.Test;
   const prompter = testMode ? new QueuedPrompter() : windowPrompter;
   const manager = new ProjectManager();
-  const outline = new OutlineView(manager, testMode);
+  const links = new LinkUpkeep();
+  const outline = new OutlineView(manager, links, testMode);
   // One output channel for the whole extension: export results, refused
   // Inspector messages.
   const channel = vscode.window.createOutputChannel('Scribbler', {
@@ -92,7 +93,7 @@ export async function activate(
     undo: new UndoStore(),
     log,
     git,
-    links: new LinkUpkeep(),
+    links,
     testMode,
   };
 
