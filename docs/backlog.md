@@ -179,8 +179,6 @@ release workflow) and Open VSX.
   scope keeps editors safe; the outline keys could still surprise.
 - **actionlint in CI**, so a broken workflow fails on push instead of on the
   first tag.
-- **Windows in CI**: added in M13; making the e2e suite green on Windows is
-  milestone M14.
 
 ## Follow-ups from the audit (M12, M13)
 
@@ -202,3 +200,20 @@ release workflow) and Open VSX.
   outline selection.
 - **Pandoc output shared by two presets** through a hand-written `-o` isn't
   serialized; only the Markdown output is.
+
+## Follow-ups from M14 (Windows)
+
+- **Status:** idea
+- **Raised:** 2026-12-08, by the M14 implementation agent and QC reviewer
+
+- **A pandoc found only as `pandoc.cmd` on PATH** gets "Pandoc was not found"
+  instead of the message that asks for pandoc.exe.
+- **Leftover `scribbler-index-*` folders** in the temp directory, left when
+  Windows keeps one locked after a save point, are never swept.
+- **Two export tests skip on Windows**: they need a pandoc stand-in that
+  misbehaves in a set way, which today is a script. A small compiled stand-in
+  would let them run there.
+- **Other `uri.toString()` comparisons** are still case-sensitive beyond the
+  drive letter and the UNC host; only `isInside` folds case on Windows.
+- **The auto-rename wait after a manual save** (5 s) fails on a loaded machine;
+  see also the focus item under the M10 follow-ups.
