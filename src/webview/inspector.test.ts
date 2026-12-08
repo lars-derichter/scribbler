@@ -3,7 +3,7 @@
  * The real Inspector webview code in a DOM: what keyboard, pointer and
  * focus do to the selects, and what the webview sends for it.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   ScribblesState,
   SelectField,
@@ -88,6 +88,28 @@ function key(target: HTMLElement, name: string): void {
   );
 }
 
+/**
+ * A choice from the list a key opened: Chromium picks it in its own popup,
+ * then fires input and change on the select. Whether the Enter that picks
+ * it reaches the select as well is not certain: `enter` sends it after.
+ */
+function pickFromList(
+  target: HTMLSelectElement,
+  opener: KeyboardEventInit,
+  value: string,
+  enter: boolean,
+): void {
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', { ...opener, bubbles: true }),
+  );
+  target.value = value;
+  target.dispatchEvent(new Event('input', { bubbles: true }));
+  target.dispatchEvent(new Event('change', { bubbles: true }));
+  if (enter) {
+    key(target, 'Enter');
+  }
+}
+
 /** What a closed select does on an arrow key in Windows and Linux. */
 function arrowTo(target: HTMLSelectElement, value: string): void {
   key(target, 'ArrowDown');
@@ -170,6 +192,23 @@ describe('Inspector selects', () => {
     expect(sent()).toEqual([setStatus(['a'], 'draft')]);
   });
 
+  for (const [opener, init] of [
+    ['Space', { key: ' ' }],
+    ['Alt+Down', { key: 'ArrowDown', altKey: true }],
+    ['Alt+Up', { key: 'ArrowUp', altKey: true }],
+    ['F4', { key: 'F4' }],
+  ] as const) {
+    for (const enter of [false, true]) {
+      it(`write a choice picked from a list opened with ${opener} right away, once${enter ? ', Enter seen' : ''}`, () => {
+        status().focus();
+        pickFromList(status(), init, 'draft', enter);
+        expect(sent()).toEqual([setStatus(['a'], 'draft')]);
+        status().blur();
+        expect(sent()).toEqual([]);
+      });
+    }
+  }
+
   it('send Inherit as null', () => {
     pick(status(), '');
     expect(sent()).toEqual([setStatus(['a'], null)]);
@@ -250,5 +289,26 @@ describe('Inspector selects', () => {
     ]);
     push(scribbles());
     expect(status().disabled).toBe(false);
+  });
+});
+
+describe('Inspector selects on macOS', () => {
+  beforeEach(async () => {
+    // Arrow keys open a closed select's list there, as Space does.
+    Object.defineProperty(navigator, 'platform', {
+      value: 'MacIntel',
+      configurable: true,
+    });
+    await load(scribbles());
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'platform');
+  });
+
+  it('write a choice picked from a list opened with an arrow key', () => {
+    status().focus();
+    pickFromList(status(), { key: 'ArrowDown' }, 'final', false);
+    expect(sent()).toEqual([setStatus(['a'], 'final')]);
   });
 });

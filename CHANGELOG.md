@@ -45,6 +45,9 @@ and this project adheres to
 
 ### Fixed
 
+- **The Inspector's selects** apply a value picked from the list that Space,
+  Alt+Down or (on macOS) an arrow key opens right away, instead of only when you
+  leave the select.
 - **The Inspector's selects** drop a value you moved to with the keys but did
   not choose when the selection changes, instead of writing it to the newly
   selected scribbles when you leave the select.

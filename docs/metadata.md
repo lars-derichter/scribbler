@@ -47,10 +47,12 @@ change it in place:
 - **Status**, **Label** and **Include in export**: pick a value, or **Inherit**
   to take it from above. With the keyboard, the arrow keys move through the
   values without changing anything yet; Enter, or moving on to another field,
-  applies the one you are on, and Escape goes back. Under an inherited value, a
-  muted line says where it comes from. The `+` button next to **Label** (**New
-  Label…**) adds a label to the project (a new project has none yet) and gives
-  it to the scribble.
+  applies the one you are on, and Escape goes back. A value picked from the list
+  that Space or Alt+Down opens (on macOS, the arrow keys open it too) applies
+  right away, as a mouse choice does. Under an inherited value, a muted line
+  says where it comes from. The `+` button next to **Label** (**New Label…**)
+  adds a label to the project (a new project has none yet) and gives it to the
+  scribble.
 - **Word target**: type a number and press Enter or move on to another field;
   leave it empty for no target. Escape restores the current target.
 

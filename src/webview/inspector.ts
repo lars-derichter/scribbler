@@ -274,6 +274,20 @@ const drawn = new WeakMap<HTMLSelectElement, string>();
 const sent = new WeakMap<HTMLSelectElement, string>();
 
 /**
+ * True for a key that opens a closed select's list in Chromium: Space,
+ * Alt+Down, Alt+Up and F4 everywhere, and the plain arrow keys on macOS,
+ * where they never change the value of a closed select.
+ */
+function opensList(event: KeyboardEvent): boolean {
+  const arrow = event.key === 'ArrowDown' || event.key === 'ArrowUp';
+  return (
+    event.key === ' ' ||
+    (arrow && (event.altKey || navigator.platform.startsWith('Mac'))) ||
+    (event.key === 'F4' && !event.altKey && !event.ctrlKey)
+  );
+}
+
+/**
  * Selects the writer is moving through with keys that change the value
  * without choosing it (see the select handlers below).
  */
@@ -490,9 +504,9 @@ fields.synopsis.addEventListener('input', () => {
 fields.synopsis.addEventListener('blur', commitSynopsis);
 
 /**
- * A select writes a choice only when it is made: a mouse choice at once,
- * a keyboard choice on Enter or when the writer leaves the select with a
- * changed value. On Windows and Linux every arrow key on a closed select
+ * A select writes a choice only when it is made: a mouse choice or a pick
+ * from the list a key opened at once, a keyboard choice on a closed select
+ * on Enter or when the writer leaves the select with a changed value. On Windows and Linux every arrow key on a closed select
  * changes its value and fires `change`; writing each of those would write
  * every option on the way. Escape goes back to the current value.
  */
@@ -524,6 +538,10 @@ for (const [select, field] of [
     } else if (event.key === 'Escape') {
       browsing.delete(select);
       select.value = current();
+    } else if (opensList(event)) {
+      // The writer picks in the list, as with the mouse: the pick fires
+      // `change`, and the Enter that picks may never reach the select.
+      browsing.delete(select);
     } else if (event.key !== 'Tab') {
       browsing.add(select);
     }
