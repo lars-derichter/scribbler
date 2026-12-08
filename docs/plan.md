@@ -247,6 +247,88 @@ Documentation updates happen inside each milestone (README/docs for the feature,
 AGENTS.md if conventions change). Process-log entries are their own commit per
 milestone (`Log milestone Mx in process log`).
 
+### After v0.1.0
+
+M11 (rename to Scribbler), M12–M13 (fixes from an external audit) and M14
+(Windows) were planned in conversation; their briefs and outcomes are in
+`docs/proces/mijlpalen/`. M15–M17 come before v0.2.0. They took over the backlog
+entries _Wikilinks for internal links_ and _Revising and commenting on text_.
+
+**M15: Links.** Wikilinks `[[Title]]` and `[[Title|shown]]`, resolved by title,
+plus upkeep of links when a scribble changes.
+
+- **Matching.** Titles match after NFKC, Unicode lower case, collapsed
+  whitespace, and curly quotes and apostrophes read as straight ones.
+- **Editor features.** Completion, Ctrl/Cmd+click, hover, and warnings for
+  unknown, ambiguous and trashed targets. An unknown target gets the quick fix
+  _Create Scribble 'X'_, as a sibling. An ambiguous one gets a quick fix to
+  rename one of the candidates, since the syntax cannot name one of two equal
+  titles.
+- **Settings.** `scribbler.wikilinks.enabled` turns the editor features off.
+- **Code is skipped.** Links in code spans and fences are never read or
+  rewritten.
+- **Rename.** Renaming a title, by any path, rewrites `[[Old]]` to `[[New]]`
+  across the project. It reports "Updated N links in M scribbles" with Undo.
+- **Move and rename of files.** When a scribble's file moves or is renamed,
+  relative markdown links in it and to it are rebased.
+- **Updates as edits.** Link updates are a `WorkspaceEdit` after the operation
+  itself, so unsaved editors keep their state.
+- **Backlinks.** The Inspector shows "Linked from".
+- **Export.** Each preset gets `links: crossref | text`, default `crossref`.
+  Explicit `{#id}` goes only on headings that are link targets.
+
+Commits: `Parse wikilinks and match them to titles` ·
+`Keep an index of wikilinks per project` ·
+`Complete, open and preview wikilinks` ·
+`Warn about unknown, ambiguous and trashed link targets` ·
+`Update wikilinks when a scribble's title changes` ·
+`Fix relative links when a scribble's file moves or is renamed` ·
+`Show backlinks in the Inspector` · `Turn wikilinks into links on export` ·
+`Document wikilinks in the README`.
+
+**M16: CriticMarkup.** Revising and commenting with
+[CriticMarkup](https://criticmarkup.com).
+
+- **Editor.** Marks are coloured in editors and the Scroll. Commands add a
+  comment or suggest an insertion, deletion or replacement. Changes can be
+  accepted or rejected one at a time or all at once, for a selection, a scribble
+  or several scribbles.
+- **Review view.** It lists open changes and comments.
+- **Word counts** skip deletions and comments.
+- **Export.** Each preset gets `critic: accept | reject | keep | word`. Without
+  it, an export that holds marks asks, and the choice can be saved in the
+  preset.
+- **Word.** `word` turns the marks into Word tracked changes and comments
+  through Pandoc's `insertion`, `deletion` and `comment-start`/`comment-end`
+  spans. The author comes from `scribbler.review.author`, else git `user.name`.
+
+Commits: `Parse CriticMarkup` ·
+`Leave comments and deletions out of word counts` ·
+`Colour CriticMarkup in editors and the Scroll` ·
+`Add commands to comment and suggest changes` · `Accept or reject changes` ·
+`Add a Review view of open changes and comments` ·
+`Add a CriticMarkup option to export presets` ·
+`Export CriticMarkup as Word tracked changes and comments`.
+
+**M17: Word re-import.** A .docx an editor marked up comes back as CriticMarkup
+in the scribbles.
+
+- **Export record.** Word drops ids and bookmarks, so every docx export keeps a
+  record of what it exported. Re-import lines the document's words up with that
+  record.
+- **What comes back.** Tracked changes and comments come back as they are.
+  Untracked edits are found by comparison and also become CriticMarkup.
+- **Changed scribbles.** In a scribble that changed since the export, changes
+  whose surrounding text is still there are placed. The rest is listed in a
+  report.
+- **Undo.** Applying is one transaction with Undo.
+
+Commits: `Keep a record of each Word export` ·
+`Read a reviewed Word file into changes and comments` ·
+`Line up a reviewed document with its export` ·
+`Place review changes in scribbles that changed since the export` ·
+`Add the Import Reviewed Word File command`.
+
 ## Verification
 
 - `npm run lint`, `npm run typecheck`, `npm test` (Vitest, core coverage target

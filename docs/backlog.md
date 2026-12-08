@@ -10,134 +10,29 @@ Status values: `idea` (not discussed), `decided` (scope agreed, not scheduled),
 
 ## Wikilinks for internal links
 
-- **Status:** decided, after v0.1.0 (candidate for M11, release 0.2.0)
+- **Status:** planned, M15 (see [plan.md](plan.md#after-v010))
 - **Requested:** 2026-12-06
 
-### Request
-
-> Could we add support for wikilinks as an easy to use implementation of
-> internal links?
-
-### Design
-
-**Syntax and resolution.** `[[Title]]` and `[[Title|shown text]]`, resolved by
-title within the project, ignoring case and repeated whitespace.
-
-Resolution by title, because filenames change on every title rename and ids
-(`k3f9`) are unreadable. Obsidian and Foam notes link the same way, so imported
-notes work as they are.
-
-- **Renaming a title** rewrites `[[Old]]` to `[[New]]` across the project, in
-  the same transaction as the automatic file rename. It applies to unsaved
-  editors as well (a `WorkspaceEdit`, not a disk write) and can be undone.
-- **Two scribbles with the same title** make the link ambiguous. The link gets a
-  warning, with a quick fix to choose the target.
-
-**Editor (plain editors and the Scroll).**
-
-- Completion after `[[` lists titles, with the section and parent as detail.
-- Cmd/Ctrl+click opens the target (`DocumentLinkProvider`).
-- Hover shows the target's synopsis, status and word count.
-- A link to an unknown title gets a warning, with the quick fix _Create Scribble
-  'X'_. The new scribble is created as a **sibling** of the scribble that holds
-  the link.
-- A link to a scribble in the Trash gets its own warning.
-- The Inspector shows backlinks ("Linked from").
-
-**Export.** Pandoc cannot turn `[[...]]` into anything useful (its
-`wikilinks_title_after_pipe` extension makes links to a URL named after the
-title). Each export preset gets a `links` option:
-
-- `crossref` (**default**): `[shown](#heading-id)`, a link to the target's
-  heading in the compiled document. It works in HTML, docx and PDF. If the
-  target is not in the export, or is exported without a heading (`emit: false`
-  at its depth), the link falls back to plain text.
-- `text`: `[[Title|shown]]` becomes `shown`.
-
-**Clashes with other extensions.** Foam, Markdown Memo and similar extensions
-also complete `[[`. A setting, `scribbler.wikilinks.enabled` (default `true`),
-avoids duplicate suggestions.
-
-### Decisions
-
-| Question                     | Decision                       |
-| ---------------------------- | ------------------------------ |
-| Timing                       | After v0.1.0                   |
-| Resolution                   | By title, rewrite on rename    |
-| Export default               | `crossref`                     |
-| Where _Create Scribble_ goes | Sibling of the current one     |
-| `[[Title#Heading]]` links    | Left out until someone asks    |
-| Id-based links (`[[k3f9]]`)  | Rejected: cannot be hand-typed |
-
-### Open details for the milestone brief
-
-- The exact normalisation for title matching (Unicode case folding, typographic
-  quotes, a trailing period).
-- Whether the heading ids for `crossref` follow pandoc's `auto_identifiers`
-  rules or are written explicitly as `{#id}` on the exported heading. Explicit
-  ids are safer when two headings share a title.
-- How rename rewriting behaves for links inside code spans and fences (it should
-  skip them, like heading detection does).
-- A size estimate: about M8 (completion, links, hover, diagnostics, rename
-  rewriting, export transform, backlinks).
+The design and decisions moved to the plan. The full entry as decided is in git
+history (commit b045c30, `docs/backlog.md`).
 
 ## Revising and commenting on text
 
-- **Status:** idea
+- **Status:** planned, M16 and M17 (see [plan.md](plan.md#after-v010))
 - **Requested:** 2026-12-07
 
-### Request
+CriticMarkup with Word export and re-import moved to the plan. Revision colours
+stayed behind as their own entry below.
 
-> One more for the backlog: a workflow (and format) for revising and commenting
-> on text.
+## Revision colours
 
-### First thoughts (not discussed yet)
+- **Status:** idea
+- **Raised:** 2026-12-08, when M16 was planned
 
-**What Scrivener offers:** inline annotations, comments linked to a range of
-text, revision mode (new text coloured per revision round) and snapshots of a
-document before a rewrite.
-
-**Format.** The candidate is [CriticMarkup](https://criticmarkup.com), plain
-text that survives any editor and diffs well in git:
-
-| Mark                   | Meaning                    |
-| ---------------------- | -------------------------- |
-| `{++added++}`          | Insertion                  |
-| `{--removed--}`        | Deletion                   |
-| `{~~old~>new~~}`       | Substitution               |
-| `{==text==}{>>note<<}` | Comment on a range of text |
-| `{>>note<<}`           | Comment at a point         |
-
-Alternatives: HTML comments (invisible in preview, but the Scroll already uses
-`<!-- scribble:id -->` as its marker, so the two would have to stay apart), or
-pandoc spans (`[text]{.comment-start}`), which are precise but hard to type.
-
-**Workflow sketch.**
-
-- Commands to comment on the selection, and to accept or reject one change or
-  all changes in a scribble or a selection of scribbles.
-- Decorations: insertions, deletions and comments coloured in the editor, the
-  marks themselves dimmed.
-- A list of open comments per project (a tree view or the Problems panel),
-  showing the scribble each is in.
-- Word counts and targets leave comments and deletions out.
-- Save points already cover snapshots: "compare with a save point" could serve
-  as the revision view.
-
-**Export.** One option per preset: strip everything (accept insertions, drop
-deletions and comments), keep the marks, or turn them into Word comments and
-tracked changes. Pandoc's docx writer reads `comment-start`/`comment-end` and
-`insertion`/`deletion` spans; that needs checking against the pandoc version in
-use.
-
-### Open questions
-
-- Who comments: the writer alone, or an editor or co-author too? With an outside
-  editor working in Word, the round trip (export to docx, import their tracked
-  changes with `pandoc --track-changes=all`) becomes the main workflow.
-- Is revision mode (colour per round) wanted, or only accept and reject?
-- CriticMarkup, or another format?
-- Does the Scroll need the same commands and decorations from the start?
+Scrivener's revision mode colours new text per revision round. CriticMarkup has
+no round marker, so this needs one in the text (for example a comment with the
+round on each insertion) or a comparison with a save point. Lars left it out of
+M16.
 
 ## Public repository and Marketplace
 
