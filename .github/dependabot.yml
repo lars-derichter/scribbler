@@ -28,3 +28,8 @@ updates:
       # it, never the other way round.
       - dependency-name: "@types/vscode"
         update-types: [version-update:semver-major, version-update:semver-minor]
+      # The extension runs on the Node of VS Code's Electron (Node 24 for
+      # engines.vscode ^1.140.0); @types/node follows that major, raised by
+      # hand when engines.vscode moves.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
