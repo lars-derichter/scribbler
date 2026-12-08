@@ -11,7 +11,7 @@ import {
   projectAt,
   read,
   removeFolder,
-  skipOnWindows,
+  skipWithoutLinks,
   type TestApi,
 } from '../helpers';
 
@@ -38,7 +38,7 @@ suite('A section folder linked out of the project', () => {
   };
 
   suiteSetup(async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     api = await getApi();
     dir = copyFixture('metadata');
     outside = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-outside-'));
@@ -134,7 +134,7 @@ suite('A section folder linked to a hidden folder in the project', () => {
   };
 
   suiteSetup(async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     api = await getApi();
     dir = copyFixture('metadata');
     fs.mkdirSync(file('.git'));

@@ -15,7 +15,7 @@ import {
   read,
   relativeTo,
   removeFolder,
-  skipOnWindows,
+  skipWithoutLinks,
   type TestApi,
   waitFor,
 } from '../helpers';
@@ -354,7 +354,7 @@ suite('Import markdown', () => {
   });
 
   test('refuses a file with unsaved changes under another spelling', async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     // The editor holds the file through a link to the notes folder, as in
     // a workspace folder opened through a link; the pick is its real path.
     const link = path.join(path.dirname(notes), 'notes-link');
@@ -385,7 +385,7 @@ suite('Import markdown', () => {
   });
 
   test('a pick through a link loop is refused in words', async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     const elsewhere = emptyFolder('looping');
     const loop = path.join(elsewhere, 'loop');
     fs.symlinkSync('loop', loop, 'dir');

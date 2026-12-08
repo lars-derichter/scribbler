@@ -405,8 +405,8 @@ export function git(cwd: string, ...args: string[]): string {
 
 /**
  * Skips the running test on Windows, saying why in the test output: for
- * tests that need what Windows doesn't give a test there (links without
- * extra rights, chmod, a shell script as a program).
+ * tests that need what Windows doesn't give a test there (a shell script
+ * as a program). For links use `skipWithoutLinks`.
  */
 export function skipOnWindows(test: Mocha.Context, reason: string): void {
   if (process.platform === 'win32') {
@@ -453,6 +453,32 @@ export async function removeTree(dir: string): Promise<void> {
  */
 export function relativeTo(root: string, file: string): string {
   return path.relative(root, file).split(path.sep).join('/');
+}
+
+let linksWork: boolean | undefined;
+
+/**
+ * Skips the running test, saying why, when this machine can't make a
+ * symbolic link to a folder: Windows allows it only with Developer Mode or
+ * as an administrator (the CI runners can). Tried once per run.
+ */
+export function skipWithoutLinks(test: Mocha.Context): void {
+  if (linksWork === undefined) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-links-'));
+    try {
+      fs.mkdirSync(path.join(root, 'target'));
+      fs.symlinkSync('target', path.join(root, 'link'), 'dir');
+      linksWork = true;
+    } catch {
+      linksWork = false;
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+  if (!linksWork) {
+    console.log('      skipped: this machine cannot make symbolic links');
+    test.skip();
+  }
 }
 
 export function read(file: string): string {

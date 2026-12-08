@@ -13,6 +13,7 @@ import {
   read,
   removeFolder,
   skipOnWindows,
+  skipWithoutLinks,
   type TestApi,
   waitFor,
 } from '../helpers';
@@ -135,7 +136,7 @@ suite('Export', () => {
   });
 
   test('a preset cannot write through a link out of the project', async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     const outside = fs.mkdtempSync(
       path.join(os.tmpdir(), 'scribbler-outside-'),
     );
@@ -153,7 +154,7 @@ suite('Export', () => {
   });
 
   test('a preset cannot write into a section folder through a link', async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     clearBuild();
     fs.symlinkSync('draft', file('build'), 'dir');
     try {
@@ -169,7 +170,7 @@ suite('Export', () => {
   });
 
   test('a link to a folder that does not exist yet counts where it leads', async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     clearBuild();
     const outside = fs.mkdtempSync(
       path.join(os.tmpdir(), 'scribbler-outside-'),
@@ -189,7 +190,7 @@ suite('Export', () => {
   });
 
   test('a link loop on the way is refused with a message', async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     clearBuild();
     fs.symlinkSync('build', file('build'), 'dir');
     try {
@@ -204,7 +205,7 @@ suite('Export', () => {
   });
 
   test('a preset replaces a link at its output, not what it leads to', async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     clearBuild();
     fs.mkdirSync(file('build'));
     const scene = read(file('draft', 'the-boat.md'));
@@ -348,7 +349,7 @@ suite('Export', () => {
   });
 
   test('Save as Preset checks the output as a run of the preset would', async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     fs.rmSync(file('out'), { recursive: true, force: true });
     api.prompter.queue(vscode.Uri.file(file('out', 'linked.md')));
     await run('exportSelection', element('ch2'), [element('ch2')]);
@@ -446,7 +447,7 @@ suite('Export', () => {
   });
 
   test('an ad hoc output through a link loop is refused in words', async function () {
-    skipOnWindows(this, 'links need extra rights on Windows');
+    skipWithoutLinks(this);
     clearBuild();
     fs.symlinkSync('build', file('build'), 'dir');
     try {
@@ -590,7 +591,7 @@ suite('Export', () => {
     });
 
     test("pandoc's output may not follow a link out of the project", async function () {
-      skipOnWindows(this, 'links need extra rights on Windows');
+      skipWithoutLinks(this);
       clearBuild();
       const outside = fs.mkdtempSync(
         path.join(os.tmpdir(), 'scribbler-outside-'),
