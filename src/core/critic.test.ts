@@ -526,6 +526,24 @@ describe('writing marks', () => {
     ).toBe('---\n{--t--}: x\n---\nb');
   });
 
+  it('refuses a mark that would change the text around it', () => {
+    const scroll = '<!-- scribble:a1 -->\n# Calm\n\nText <b title="t">x</b>.\n';
+    const options = { frontMatter: false };
+    expect(
+      write(scroll, at(3), { kind: 'comment', note: 'n' }, options),
+    ).toMatch(/cannot go there/);
+    expect(
+      write(scroll, at(21), { kind: 'comment', note: 'n' }, options),
+    ).toMatch(/cannot go there/);
+    expect(
+      write(scroll, at(46), { kind: 'comment', note: 'n' }, options),
+    ).toMatch(/cannot go there/);
+    // Code and HTML that the selection holds go into the mark.
+    expect(write('a `b` <i>c</i> d', at(2, 14), { kind: 'deletion' })).toBe(
+      'a {--`b` <i>c</i>--} d',
+    );
+  });
+
   it('says when typed text holds mark characters', () => {
     expect(markTextProblem('plain', 'insertion')).toBeUndefined();
     expect(markTextProblem('a ++} b', 'insertion')).toMatch(

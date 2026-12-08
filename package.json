@@ -431,6 +431,30 @@
         "title": "Restore This Version",
         "category": "Scribbler",
         "icon": "$(discard)"
+      },
+      {
+        "command": "scribbler.addComment",
+        "title": "Add Comment…",
+        "category": "Scribbler",
+        "icon": "$(comment)"
+      },
+      {
+        "command": "scribbler.suggestInsertion",
+        "title": "Suggest Insertion…",
+        "category": "Scribbler",
+        "icon": "$(diff-added)"
+      },
+      {
+        "command": "scribbler.suggestDeletion",
+        "title": "Suggest Deletion",
+        "category": "Scribbler",
+        "icon": "$(diff-removed)"
+      },
+      {
+        "command": "scribbler.suggestReplacement",
+        "title": "Suggest Replacement…",
+        "category": "Scribbler",
+        "icon": "$(diff-modified)"
       }
     ],
     "viewsContainers": {
@@ -889,6 +913,22 @@
         {
           "command": "scribbler.outline.editExportPresets",
           "when": "false"
+        },
+        {
+          "command": "scribbler.addComment",
+          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
+        },
+        {
+          "command": "scribbler.suggestInsertion",
+          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
+        },
+        {
+          "command": "scribbler.suggestDeletion",
+          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly && editorHasSelection"
+        },
+        {
+          "command": "scribbler.suggestReplacement",
+          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly && editorHasSelection"
         }
       ],
       "view/title": [
@@ -1170,6 +1210,11 @@
           "command": "scribbler.showEarlierVersions",
           "when": "scribbler.activeEditorIsScribble && !isInDiffEditor",
           "group": "scribbles@9"
+        },
+        {
+          "submenu": "scribbler.review",
+          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly",
+          "group": "scribbles@8"
         }
       ],
       "editor/title/context": [
@@ -1247,6 +1292,26 @@
           "command": "scribbler.restoreThisVersion",
           "when": "scribbler.versionDiff",
           "group": "navigation@1"
+        }
+      ],
+      "scribbler.review": [
+        {
+          "command": "scribbler.addComment",
+          "group": "1_comment@1"
+        },
+        {
+          "command": "scribbler.suggestInsertion",
+          "group": "2_suggest@1"
+        },
+        {
+          "command": "scribbler.suggestDeletion",
+          "when": "editorHasSelection",
+          "group": "2_suggest@2"
+        },
+        {
+          "command": "scribbler.suggestReplacement",
+          "when": "editorHasSelection",
+          "group": "2_suggest@3"
         }
       ]
     },
@@ -1457,6 +1522,10 @@
       {
         "id": "scribbler.metadata",
         "label": "Metadata"
+      },
+      {
+        "id": "scribbler.review",
+        "label": "Review"
       }
     ]
   },

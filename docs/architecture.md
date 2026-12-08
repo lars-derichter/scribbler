@@ -234,10 +234,16 @@ change, with one decoration type per look (insertion, deletion with a
 strikethrough, highlight, comment, the dimmed mark characters) and colours of
 its own (`contributes.colors`, `scribbler.critic.*`, defaulting to the diff
 editor's and the find highlight's). Its `looks(uri)` is what the e2e tests read.
-The warnings about marks that are not closed come from the same
-`LinkDiagnostics` as the link warnings (`CRITIC_CODES`, `brokenMessage`), so
-they follow the same rules: documents shown in a tab, not in the Trash, a moment
-after typing.
+`src/extension/commands/reviewCommands.ts` holds the review commands. Add
+Comment and the three Suggest commands write one mark at the active editor's
+selection or cursor through `newMarkChange`, which refuses a mark that would not
+be one, or would change the text around it, and apply it as a `WorkspaceEdit`,
+so the editor's Undo takes it back; the selection is read again after the input
+box closes. In `package.json` they sit in the `scribbler.review` submenu
+(**Review**) of the editor context menu, for scribbles and Scrolls. The warnings
+about marks that are not closed come from the same `LinkDiagnostics` as the link
+warnings (`CRITIC_CODES`, `brokenMessage`), so they follow the same rules:
+documents shown in a tab, not in the Trash, a moment after typing.
 
 ## The Inspector webview
 

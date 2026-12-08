@@ -35,6 +35,33 @@ also shows in the Problems panel. Scribbles in the Trash get no warnings. The
 warnings stay when `scribbler.wikilinks.enabled` is off: that setting is about
 links only.
 
+## Comment and suggest changes
+
+Type the marks yourself, or let Scribbler write them. The commands are in the
+Command Palette and, in a scribble or the Scroll, under **Review** when you
+right-click the text:
+
+- **Add Comment…** asks for a comment. With text selected, it highlights the
+  text and attaches the comment to it (`{==text==}{>>comment<<}`); without a
+  selection, it puts the comment at the cursor (`{>>comment<<}`).
+- **Suggest Insertion…** asks for text and puts it at the cursor as an
+  insertion.
+- **Suggest Deletion** marks the selected text for deletion.
+- **Suggest Replacement…** asks for the text to put in place of the selected
+  text, which it offers to edit, and writes a substitution.
+
+They work in the Scroll as in a scribble. Each is one edit, so **Undo** (Cmd+Z
+or Ctrl+Z) takes it back. Scribbler refuses a mark where it would not be one (in
+code, in HTML, in the front matter, on a Scroll's marker line, across a blank
+line) or where it would change the text around it (before a heading's `#`), and
+says why before it asks for any text. A mark cannot go inside another mark
+either, and the text you type cannot hold the characters of a mark (`++}`,
+`<<}`, `{==` and the like).
+
+Comments Scribbler writes carry no author. A comment that starts with `@Name:`
+names its author, `{>>@Ed: Cut this?<<}`, which is what the export to Word
+shows; type it that way to sign your comments.
+
 ## Colours
 
 Scribbler colours the marks in scribbles and in the Scroll. Inserted text and

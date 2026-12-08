@@ -723,6 +723,43 @@ export type NewMark =
   /** The range's text, to be replaced by `text`. */
   | { kind: 'substitution'; text: string };
 
+/** Tokens whose text a mark must not change: code and HTML. */
+const KEPT_AS_WRITTEN = new Set([
+  'code_inline',
+  'html_inline',
+  'code_block',
+  'fence',
+  'html_block',
+]);
+
+/**
+ * The block structure of a text and its code and HTML as written, to
+ * tell that a new mark changed nothing but itself: put in the marker of a
+ * Scroll, an HTML attribute or before a heading's `#`, a mark would be
+ * one, but the text around it would read differently.
+ */
+function structure(text: string, { frontMatter = true } = {}): string {
+  const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const skip = frontMatter ? splitFrontMatter(normalized).bodyOffsetLines : 0;
+  const body = normalized.split('\n').slice(skip).join('\n');
+  const parts: string[] = [];
+  for (const token of md.parse(body, {})) {
+    if (token.type !== 'inline') {
+      parts.push(
+        KEPT_AS_WRITTEN.has(token.type)
+          ? `${token.type}:${token.content}`
+          : token.type,
+      );
+    }
+    for (const child of token.children ?? []) {
+      if (KEPT_AS_WRITTEN.has(child.type)) {
+        parts.push(`${child.type}:${child.content}`);
+      }
+    }
+  }
+  return parts.join('\n');
+}
+
 /**
  * Why `text` cannot go inside a mark of `kind` as typed: it holds a mark's
  * characters, which would end the mark early or nest one; undefined when
@@ -803,7 +840,16 @@ export function newMarkChange(
     made.kind !== kind ||
     made.end !== start + written.length ||
     found.marks.length !== before.marks.length + 1 ||
-    found.broken.length !== before.broken.length
+    found.broken.length !== before.broken.length ||
+    structure(after, options) !==
+      structure(
+        // Code or HTML in the selection goes into the mark: compared with
+        // the text without it.
+        range.start === range.end
+          ? text
+          : `${text.slice(0, range.start)}x${text.slice(range.end)}`,
+        options,
+      )
   ) {
     return {
       ok: false,

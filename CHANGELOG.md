@@ -36,8 +36,10 @@ and this project adheres to
   [CriticMarkup](https://criticmarkup.com) (`{++new++}`, `{--old--}`,
   `{~~old~>new~~}`, `{==text==}{>>note<<}`) are coloured in scribbles and the
   Scroll, deletions struck through. A mark that is not closed gets a warning.
-  Word counts leave out deleted text and comments. See
-  [Revising and commenting](docs/review.md).
+  **Add Comment…**, **Suggest Insertion…**, **Suggest Deletion** and **Suggest
+  Replacement…** write the marks for you, from the Command Palette or the
+  **Review** menu when you right-click the text. Word counts leave out deleted
+  text and comments. See [Revising and commenting](docs/review.md).
 
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,
