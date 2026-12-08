@@ -44,6 +44,7 @@ import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
 import { CriticDecorations } from './review/criticDecorations';
 import { ReviewCodeActions } from './review/reviewCodeActions';
+import { REVIEW_VIEW, ReviewProvider } from './review/reviewView';
 import { UndoStore } from './project/undo';
 import { QueuedPrompter, windowPrompter } from './prompts';
 import type { Services } from './services';
@@ -148,7 +149,13 @@ export async function activate(
   );
   const gitStatusBar = new GitStatusBar(manager, git);
   const critic = new CriticDecorations(manager);
+  const review = new ReviewProvider(manager);
   context.subscriptions.push(
+    review,
+    vscode.window.createTreeView(REVIEW_VIEW, {
+      treeDataProvider: review,
+      showCollapseAll: true,
+    }),
     inspector,
     statusBar,
     gitStatusBar,
@@ -177,6 +184,7 @@ export async function activate(
           gitStatusBar,
           composites,
           critic,
+          review,
         },
         (now) => {
           clock = now ?? Date.now;

@@ -16,6 +16,7 @@ import { deriveTitle } from '../../core/markdown';
 import { MetaResolver } from '../../core/metadata';
 import { explicitTitle } from '../../core/naming';
 import { unlistedFiles } from '../../core/outlineFiles';
+import { type MarkSummary, markSummaries } from '../../core/critic';
 import { type NodeLocation, nodeLocations, walk } from '../../core/tree';
 import { deepEqual, mapLimited } from '../../core/util';
 import { findWikilinks, linkTargets, TitleIndex } from '../../core/wikilinks';
@@ -51,6 +52,11 @@ export interface ScribbleFile {
    * Like `words`, they follow unsaved changes.
    */
   links: string[];
+  /**
+   * The scribble's CriticMarkup marks, for the Review view. Like `words`,
+   * they follow unsaved changes.
+   */
+  marks: MarkSummary[];
   /** 0-based lines of the front matter keys, for diagnostics. */
   keyLines: Record<string, number>;
   frontMatterError?: string;
@@ -305,8 +311,8 @@ export class Project implements vscode.Disposable {
 
   /**
    * Takes an editor's unsaved text for the scribble at `uri`: its words,
-   * links and metadata (not its title, which stays as saved). Says what
-   * changed: nothing, only the word count or links, or more.
+   * links, marks and metadata (not its title, which stays as saved). Says
+   * what changed: nothing, only the word count, links or marks, or more.
    */
   applyUnsavedText(
     uri: vscode.Uri,
@@ -322,6 +328,7 @@ export class Project implements vscode.Disposable {
       meta: readScribbleMeta(data),
       words: countWords(text),
       links: linkTargets(findWikilinks(text)),
+      marks: markSummaries(text),
       keyLines: frontMatterKeyLines(text),
     };
     delete next.frontMatterError;
@@ -334,11 +341,16 @@ export class Project implements vscode.Disposable {
     this.scribbles.set(scribble.id, next);
     if (
       deepEqual(
-        { ...next, words: scribble.words, links: scribble.links },
+        {
+          ...next,
+          words: scribble.words,
+          links: scribble.links,
+          marks: scribble.marks,
+        },
         scribble,
       )
     ) {
-      // The cascade and the titles depend on neither words nor links.
+      // The cascade and the titles depend on neither words, links nor marks.
       this.forgetCounts();
       return { changed: 'words', nodeId: scribble.id };
     }
@@ -423,7 +435,12 @@ export class Project implements vscode.Disposable {
         if (
           previous &&
           sameFile(
-            { ...previous, words: scribble.words, links: scribble.links },
+            {
+              ...previous,
+              words: scribble.words,
+              links: scribble.links,
+              marks: scribble.marks,
+            },
             scribble,
           )
         ) {
@@ -491,6 +508,7 @@ export class Project implements vscode.Disposable {
       meta: readScribbleMeta(current?.data ?? data),
       words: countWords(live ?? text ?? ''),
       links: linkTargets(findWikilinks(live ?? text ?? '')),
+      marks: markSummaries(live ?? text ?? ''),
       keyLines: frontMatterKeyLines(live ?? text ?? ''),
     };
     const problem = current ? current.error : error;

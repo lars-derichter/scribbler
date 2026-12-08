@@ -255,6 +255,21 @@ and writing. In `package.json` the commands sit in the `scribbler.review`
 submenu (**Review**) of the editor context menu, for scribbles and Scrolls, and
 in `scribbler.reviewScribbles` of the outline's.
 
+`reviewView.ts` is the Review view (`scribbler.review`). It reads only the
+model: `ScribbleFile.marks` holds a `MarkSummary` per mark (kind, position,
+excerpt, note, author), worked out with the words and links and, like them, from
+unsaved text, so a change in marks fires `onDidChangeWords` and the view
+redraws. It groups the scribbles that have marks in outline order, the Trash
+left out, under a project level only when more than one project is open. A
+group's context value is `reviewScribble` (or `reviewProject`) followed by
+`changes` and `comments` for what it holds, so its menu offers only the commands
+that apply; an item's is `reviewChange` or `reviewComment`. A click runs the
+hidden `scribbler.openMark`, and the item commands get the view's element: the
+review commands find its mark again in the document with `locateMark` (by
+position, else by index and kind), apply it as a `WorkspaceEdit`, and save the
+document when it had no unsaved changes before. The All commands on a group go
+through `reviewScribbles`.
+
 The warnings about marks that are not closed come from the same
 `LinkDiagnostics` as the link warnings (`CRITIC_CODES`, `brokenMessage`), so
 they follow the same rules: documents shown in a tab, not in the Trash, a moment

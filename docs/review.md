@@ -99,6 +99,27 @@ spaces between words, no space before punctuation or at the end of a line, and a
 line that held nothing but the mark goes with it. A line that was empty before
 stays, so paragraphs never run together.
 
+## The Review view
+
+The **Review** view, in the Scribbler sidebar, lists the open changes and
+comments of the project, grouped per scribble in outline order. Scribbles in the
+Trash are left out. Each scribble says how many changes and comments it holds;
+under it, each mark shows the text it is about and what kind of mark it is, and
+a comment shows its note and author. The list follows the text as you type,
+unsaved changes included. When nothing is left to review, the view says so and
+offers **Add Comment…**.
+
+Click a mark to open its scribble with the mark selected. Hover over a change to
+accept or reject it, or over a comment to resolve it, or right-click it for the
+same. This changes the scribble the way the commands do in an editor: Undo
+(Cmd+Z or Ctrl+Z) in its editor takes it back. A scribble that had no unsaved
+changes is saved afterwards; one that had unsaved changes stays that way, for
+you to save.
+
+Right-click a scribble in the view for **Accept All Changes**, **Reject All
+Changes** or **Resolve All Comments** in it. These work on its file as they do
+from the Scribbler view, with an **Undo** button in the message.
+
 ## Colours
 
 Scribbler colours the marks in scribbles and in the Scroll. Inserted text and

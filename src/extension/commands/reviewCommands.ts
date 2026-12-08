@@ -6,6 +6,7 @@ import {
   type CriticKind,
   type CriticMark,
   findMarks,
+  type MarkSummary,
   isChange,
   markAt,
   markChanges,
@@ -29,6 +30,12 @@ import {
 } from '../outline/outlineView';
 import type { Project, ScribbleFile } from '../project/project';
 import { applyEdit, type FileRewrite } from '../project/transaction';
+import {
+  isReviewElement,
+  locateMark,
+  OPEN_MARK_COMMAND,
+  type ReviewElement,
+} from '../review/reviewView';
 import { registerCommand, type Services } from '../services';
 import { plural, UNDO_COMMAND } from './structure';
 
@@ -59,6 +66,9 @@ export function registerReviewCommands(services: Services): void {
       decideOne(services, action, uri, offset),
     );
   }
+  registerCommand(services, OPEN_MARK_COMMAND, (element) =>
+    openMark(services, element),
+  );
   for (const [command, action] of [
     ['scribbler.acceptAllChanges', 'accept'],
     ['scribbler.rejectAllChanges', 'reject'],
@@ -88,10 +98,63 @@ function noun(action: ReviewAction): string {
   return action === 'resolve' ? 'comment' : 'change';
 }
 
+/** A mark of the Review view: its scribble, and the mark in its text. */
+interface ReviewTarget {
+  scribble: ScribbleFile;
+  summary: MarkSummary;
+  document: vscode.TextDocument;
+  mark: CriticMark;
+}
+
+/**
+ * The scribble and mark a Review view item stands for, its document
+ * opened. Refused when the mark is no longer there.
+ */
+async function reviewTarget(
+  services: Services,
+  element: ReviewElement & { kind: 'mark' },
+): Promise<ReviewTarget> {
+  const scribble = services.manager
+    .get(element.projectKey)
+    ?.scribbles.get(element.nodeId);
+  const summary = scribble?.marks[element.index];
+  if (!scribble || !summary) {
+    throw new UserError(
+      'That mark is no longer there, so Scribbler changed nothing.',
+    );
+  }
+  const document = await vscode.workspace.openTextDocument(scribble.uri);
+  const mark = locateMark(document, summary, element.index);
+  if (!mark) {
+    throw new UserError(
+      `That mark is no longer in '${scribble.title}', so Scribbler changed nothing.`,
+    );
+  }
+  return { scribble, summary, document, mark };
+}
+
+/** Clicking a Review view item: opens its scribble with the mark selected. */
+async function openMark(services: Services, element: unknown): Promise<void> {
+  if (!isReviewElement(element) || element.kind !== 'mark') {
+    return;
+  }
+  const { document, mark } = await reviewTarget(services, element);
+  const range = new vscode.Range(
+    document.positionAt(mark.start),
+    document.positionAt(mark.end),
+  );
+  await vscode.window.showTextDocument(document, {
+    preview: true,
+    selection: new vscode.Selection(range.end, range.start),
+  });
+}
+
 /**
  * Accept Change, Reject Change, Resolve Comment: the mark at the cursor
- * of the active editor, or at `offset` in the open document `uri` (from
- * a code action).
+ * of the active editor, at `offset` in the open document `uri` (from a
+ * code action), or of a Review view item. An item's scribble is shown,
+ * and saved after the change when it had no unsaved changes before, so a
+ * later Accept All on it is not refused.
  */
 async function decideOne(
   services: Services,
@@ -99,6 +162,34 @@ async function decideOne(
   uriArg?: unknown,
   offsetArg?: unknown,
 ): Promise<void> {
+  if (isReviewElement(uriArg) && uriArg.kind === 'mark') {
+    const {
+      document,
+      mark: seen,
+      summary,
+    } = await reviewTarget(services, uriArg);
+    fittingResult(seen, action);
+    const wasDirty = document.isDirty;
+    await vscode.window.showTextDocument(document, {
+      preview: true,
+      preserveFocus: true,
+      selection: new vscode.Range(
+        document.positionAt(seen.start),
+        document.positionAt(seen.start),
+      ),
+    });
+    // Found again: the text may have changed while the editor opened.
+    const mark = locateMark(document, summary, uriArg.index);
+    if (!mark) {
+      throw new UserError('That mark is gone, so Scribbler changed nothing.');
+    }
+    const result = fittingResult(mark, action);
+    await applyInDocument(document, document.getText(), [mark], () => result);
+    if (!wasDirty) {
+      await document.save();
+    }
+    return;
+  }
   let document: vscode.TextDocument;
   let offset: number;
   if (typeof uriArg === 'string' && typeof offsetArg === 'number') {
@@ -135,15 +226,25 @@ async function decideOne(
         : 'There is no suggested change at the cursor.',
     );
   }
+  const result = fittingResult(mark, action, ' at the cursor');
+  await applyInDocument(document, text, [mark], () => result);
+}
+
+/** What `action` makes of `mark`; refused when it does not apply to it. */
+function fittingResult(
+  mark: CriticMark,
+  action: ReviewAction,
+  where = '',
+): string {
   const result = actionResult(mark, action);
   if (result === undefined) {
     throw new UserError(
       isChange(mark)
-        ? 'The mark at the cursor is a suggested change: accept or reject it.'
-        : 'The mark at the cursor is a comment: resolve it.',
+        ? `The mark${where} is a suggested change: accept or reject it.`
+        : `The mark${where} is a comment: resolve it.`,
     );
   }
-  await applyInDocument(document, text, [mark], () => result);
+  return result;
 }
 
 /**
@@ -186,6 +287,10 @@ async function decideAll(
   arg?: unknown,
   args?: unknown,
 ): Promise<void> {
+  if (isReviewElement(arg)) {
+    await decideInReview(services, action, arg);
+    return;
+  }
   if (isElement(arg) || arg === OUTLINE_KEY || arg === OUTLINE_TOOLBAR) {
     await decideInFiles(services, action, services.outline.targets(arg, args));
     return;
@@ -281,6 +386,38 @@ async function decideInFiles(
       ids.push(node.id);
     }
   });
+  await reviewScribbles(services, project, ids, action);
+}
+
+/**
+ * The action in the files of a Review view group: one scribble, or every
+ * scribble of a project outside the Trash.
+ */
+async function decideInReview(
+  services: Services,
+  action: ReviewAction,
+  element: ReviewElement,
+): Promise<void> {
+  const project = services.manager.get(element.projectKey);
+  const manifest = project?.manifest;
+  if (!project || !manifest) {
+    throw new UserError(
+      'That project is no longer open, so Scribbler changed nothing.',
+    );
+  }
+  if (element.kind !== 'project') {
+    await reviewScribbles(services, project, [element.nodeId], action);
+    return;
+  }
+  const ids: string[] = [];
+  walk(
+    manifest.sections.filter((section) => section.kind !== 'trash'),
+    ({ node }) => {
+      if ((project.scribbles.get(node.id)?.marks.length ?? 0) > 0) {
+        ids.push(node.id);
+      }
+    },
+  );
   await reviewScribbles(services, project, ids, action);
 }
 

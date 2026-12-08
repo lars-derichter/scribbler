@@ -491,6 +491,11 @@
         "title": "Resolve All Comments",
         "category": "Scribbler",
         "icon": "$(pass-filled)"
+      },
+      {
+        "command": "scribbler.openMark",
+        "title": "Open Mark",
+        "category": "Scribbler"
       }
     ],
     "viewsContainers": {
@@ -513,6 +518,12 @@
           "type": "webview",
           "id": "scribbler.inspector",
           "name": "Inspector",
+          "contextualTitle": "Scribbler",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "id": "scribbler.review",
+          "name": "Review",
           "contextualTitle": "Scribbler",
           "when": "scribbler.hasProject"
         },
@@ -570,6 +581,11 @@
         "view": "scribbler.savePoints",
         "when": "scribbler.git.state == empty",
         "contents": "No save points yet. A save point keeps the whole project as it is now, under a name you choose.\n[Create Save Point…](command:scribbler.createSavePoint)"
+      },
+      {
+        "view": "scribbler.review",
+        "when": "scribbler.hasProject",
+        "contents": "There are no suggested changes or comments in this project. Select text in a scribble, then add a comment or suggest a change from the Review submenu of the editor's context menu.\n[Add Comment…](command:scribbler.addComment)\n[Read about revising and commenting](https://github.com/lars-derichter/vscode-scribbler/blob/main/docs/review.md)"
       }
     ],
     "walkthroughs": [
@@ -989,6 +1005,10 @@
         {
           "command": "scribbler.resolveAllComments",
           "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.openMark",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -1243,6 +1263,51 @@
           "command": "scribbler.restoreCopy",
           "when": "view == scribbler.savePoints && viewItem =~ /^beforeDelete$/",
           "group": "2_restore@1"
+        },
+        {
+          "command": "scribbler.acceptChange",
+          "when": "view == scribbler.review && viewItem == reviewChange",
+          "group": "inline@1"
+        },
+        {
+          "command": "scribbler.rejectChange",
+          "when": "view == scribbler.review && viewItem == reviewChange",
+          "group": "inline@2"
+        },
+        {
+          "command": "scribbler.resolveComment",
+          "when": "view == scribbler.review && viewItem == reviewComment",
+          "group": "inline@1"
+        },
+        {
+          "command": "scribbler.acceptChange",
+          "when": "view == scribbler.review && viewItem == reviewChange",
+          "group": "1_decide@1"
+        },
+        {
+          "command": "scribbler.rejectChange",
+          "when": "view == scribbler.review && viewItem == reviewChange",
+          "group": "1_decide@2"
+        },
+        {
+          "command": "scribbler.resolveComment",
+          "when": "view == scribbler.review && viewItem == reviewComment",
+          "group": "1_decide@3"
+        },
+        {
+          "command": "scribbler.acceptAllChanges",
+          "when": "view == scribbler.review && viewItem =~ /^review(Scribble|Project)\\b.*\\bchanges\\b/",
+          "group": "1_decide@1"
+        },
+        {
+          "command": "scribbler.rejectAllChanges",
+          "when": "view == scribbler.review && viewItem =~ /^review(Scribble|Project)\\b.*\\bchanges\\b/",
+          "group": "1_decide@2"
+        },
+        {
+          "command": "scribbler.resolveAllComments",
+          "when": "view == scribbler.review && viewItem =~ /^review(Scribble|Project)\\b.*\\bcomments\\b/",
+          "group": "1_decide@3"
         }
       ],
       "editor/context": [

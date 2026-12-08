@@ -476,6 +476,71 @@ export function excerpt(text: string, max = 40): string {
   return `${cut.slice(0, end).trimEnd()}…`;
 }
 
+/** A place in a text: 0-based line and column. */
+export interface TextPoint {
+  line: number;
+  character: number;
+}
+
+/** What a list of open changes and comments shows of a mark. */
+export interface MarkSummary {
+  kind: CriticKind;
+  /**
+   * Where the mark starts and ends, counted in the text without its byte
+   * order mark, as an editor counts.
+   */
+  start: TextPoint;
+  end: TextPoint;
+  /**
+   * A short excerpt of what the mark holds: the inserted or deleted text,
+   * `old → new`, the highlighted text; empty for a comment at a point.
+   */
+  excerpt: string;
+  /** The comment's note (author taken off), for comments and highlights. */
+  note?: string;
+  author?: string;
+}
+
+/** The marks of a whole file's text (front matter skipped), summed up. */
+export function markSummaries(text: string): MarkSummary[] {
+  const { marks } = findMarks(text);
+  if (marks.length === 0) {
+    return [];
+  }
+  const bom = text.startsWith('\uFEFF') ? 1 : 0;
+  const starts = lineStarts(text.slice(bom));
+  const point = (offset: number): TextPoint => {
+    const at = offset - bom;
+    let line = 0;
+    while (line + 1 < starts.length && (starts[line + 1] as number) <= at) {
+      line++;
+    }
+    return { line, character: at - (starts[line] as number) };
+  };
+  return marks.map((mark) => {
+    const summary: MarkSummary = {
+      kind: mark.kind,
+      start: point(mark.start),
+      end: point(mark.end),
+      excerpt:
+        mark.kind === 'comment'
+          ? ''
+          : mark.kind === 'substitution'
+            ? `${excerpt(mark.text, 20)} → ${excerpt(mark.replacement ?? '', 20)}`
+            : excerpt(mark.text),
+    };
+    const raw = mark.kind === 'comment' ? mark.text : mark.comment;
+    if (raw !== undefined) {
+      const { author, note } = parseNote(raw);
+      summary.note = note;
+      if (author !== undefined) {
+        summary.author = author;
+      }
+    }
+    return summary;
+  });
+}
+
 /** The mark that holds `offset`, its first and last character included. */
 export function markAt(
   marks: readonly CriticMark[],

@@ -4,6 +4,7 @@ import type {
   CriticDecorations,
   CriticLookRange,
 } from './review/criticDecorations';
+import type { ReviewElement, ReviewProvider } from './review/reviewView';
 import { fileKey, writeFaults } from './fsUtil';
 import { IMPORT_LIMITS } from '../core/import';
 import { readLimits } from './import/reader';
@@ -243,6 +244,13 @@ export interface TestApi {
      * outline after it planned and before it writes; undefined removes it.
      */
     hook(hook: (() => Promise<void>) | undefined): void;
+    /**
+     * The Review view, as `getChildren` and `getTreeItem` return it; each
+     * node's id is its element's key.
+     */
+    tree(): OutlineNode[];
+    /** The element of a Review view node, by key, to pass to commands. */
+    element(key: string): ReviewElement | undefined;
   };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
@@ -299,6 +307,7 @@ export function createTestApi(
     gitStatusBar: GitStatusBar;
     composites: Composites;
     critic: CriticDecorations;
+    review: ReviewProvider;
   },
   setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
@@ -313,6 +322,7 @@ export function createTestApi(
     gitStatusBar,
     composites,
     critic,
+    review,
   } = parts;
   const projectGit = (folder: string) => {
     const project = manager.get(vscode.Uri.file(folder).toString());
@@ -537,6 +547,8 @@ export function createTestApi(
       hook: (hook) => {
         reviewHooks.beforeApply = hook;
       },
+      tree: () => plainReview(review),
+      element: (key) => review.byKey(key),
     },
     inspector: {
       state: () => structuredClone(inspector.state),
@@ -647,6 +659,45 @@ async function plainSavePoints(
       return node;
     }),
   );
+}
+
+/** The Review view as plain data. */
+function plainReview(
+  provider: ReviewProvider,
+  element?: ReviewElement,
+): OutlineNode[] {
+  return provider.getChildren(element).map((child) => {
+    const item = provider.getTreeItem(child);
+    const node: OutlineNode = {
+      id: child.key,
+      kind: child.kind,
+      label: labelText(item.label),
+      collapsible: collapsible(item.collapsibleState),
+      children: plainReview(provider, child),
+    };
+    if (typeof item.description === 'string') {
+      node.description = item.description;
+    }
+    if (item.tooltip instanceof vscode.MarkdownString) {
+      node.tooltip = item.tooltip.value;
+    }
+    if (item.accessibilityInformation) {
+      node.ariaLabel = item.accessibilityInformation.label;
+    }
+    if (item.iconPath instanceof vscode.ThemeIcon) {
+      node.icon = item.iconPath.id;
+      if (item.iconPath.color) {
+        node.iconColor = item.iconPath.color.id;
+      }
+    }
+    if (item.contextValue) {
+      node.contextValue = item.contextValue;
+    }
+    if (item.command) {
+      node.command = item.command.command;
+    }
+    return node;
+  });
 }
 
 function labelText(label: string | vscode.TreeItemLabel | undefined): string {

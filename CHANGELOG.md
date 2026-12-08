@@ -42,8 +42,10 @@ and this project adheres to
   Change** and **Resolve Comment** act on the mark at the cursor (also from the
   light bulb), **Accept All Changes**, **Reject All Changes** and **Resolve All
   Comments** on a selection, a scribble, the Scroll, or several scribbles
-  selected in the Scribbler view, with Undo. Word counts leave out deleted text
-  and comments. See [Revising and commenting](docs/review.md).
+  selected in the Scribbler view, with Undo. The **Review** view lists the open
+  changes and comments per scribble: click one to go to it, or accept, reject or
+  resolve it there. Word counts leave out deleted text and comments. See
+  [Revising and commenting](docs/review.md).
 
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,

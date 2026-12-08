@@ -216,6 +216,10 @@ export interface TestApi {
      * outline after it planned and before it writes; undefined removes it.
      */
     hook(hook: (() => Promise<void>) | undefined): void;
+    /** The Review view; each node's id is its element's key. */
+    tree(): OutlineNode[];
+    /** The element of a Review view node, by key, to pass to commands. */
+    element(key: string): unknown;
   };
   inspector: {
     state(): InspectorState;

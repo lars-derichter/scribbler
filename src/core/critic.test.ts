@@ -13,6 +13,7 @@ import {
   type MarkChoice,
   markChanges,
   marksIn,
+  markSummaries,
   markTextProblem,
   mayHoldMarks,
   newMarkChange,
@@ -314,6 +315,49 @@ describe('kinds, counts and places', () => {
       'insertion',
     ]);
     expect(marksIn(marks, 7, 8)).toEqual([]);
+  });
+});
+
+describe('markSummaries', () => {
+  it('sums up each mark for a list, positions as an editor counts', () => {
+    const text =
+      '\uFEFF---\nstatus: draft\n---\r\nA {++new  words++} and {~~old~>new~~}.\r\n{==this==}{>>@Ed: Why?<<} {>>plain<<} {--x\r\ny--}\r\n';
+    expect(markSummaries(text)).toEqual([
+      {
+        kind: 'insertion',
+        start: { line: 3, character: 2 },
+        end: { line: 3, character: 18 },
+        excerpt: 'new words',
+      },
+      {
+        kind: 'substitution',
+        start: { line: 3, character: 23 },
+        end: { line: 3, character: 37 },
+        excerpt: 'old → new',
+      },
+      {
+        kind: 'highlight',
+        start: { line: 4, character: 0 },
+        end: { line: 4, character: 25 },
+        excerpt: 'this',
+        note: 'Why?',
+        author: 'Ed',
+      },
+      {
+        kind: 'comment',
+        start: { line: 4, character: 26 },
+        end: { line: 4, character: 37 },
+        excerpt: '',
+        note: 'plain',
+      },
+      {
+        kind: 'deletion',
+        start: { line: 4, character: 38 },
+        end: { line: 5, character: 4 },
+        excerpt: 'x y',
+      },
+    ]);
+    expect(markSummaries('No marks.')).toEqual([]);
   });
 });
 
