@@ -303,6 +303,18 @@ suite('Wikilinks', () => {
         new vscode.Position(2, 10),
       );
       assert.deepEqual(hovers, []);
+      // No titles after [[, and no warnings once the text has been checked.
+      const { document } = editor;
+      await editor.edit((edit) =>
+        edit.insert(new vscode.Position(6, 0), 'See [[Nowhere]] and [['),
+      );
+      assert.deepEqual(await complete(editor, new vscode.Position(6, 22)), []);
+      await waitFor(() => {
+        const check = api.links.checked(document.uri);
+        return check?.shown === true && check.version === document.version;
+      });
+      assert.deepEqual(warnings(document.uri), []);
+      await vscode.commands.executeCommand('workbench.action.files.revert');
     } finally {
       await config.update(
         'wikilinks.enabled',
@@ -367,10 +379,13 @@ suite('Wikilinks', () => {
       "2 scribbles are called 'Twin' (Draft, Notes), so the link cannot tell which one it means. Rename one of them.",
       "'Cut' is in the Trash. Restore it, or link to another scribble.",
     ]);
-    // Not in a scribble in the Trash.
-    const cut = await open('trash', 'cut.md');
-    await api.idle();
-    assert.deepEqual(warnings(cut.document.uri), []);
+    // Not in a scribble in the Trash, though it links to Nowhere.
+    const { document } = await open('trash', 'cut.md');
+    await waitFor(() => {
+      const check = api.links.checked(document.uri);
+      return check?.shown === true && check.version === document.version;
+    });
+    assert.deepEqual(warnings(document.uri), []);
   });
 
   test('only a document in an editor tab gets warnings', async () => {
