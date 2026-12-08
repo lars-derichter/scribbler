@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import * as vscode from 'vscode';
-import { exists, readTextToRewrite } from '../fsUtil';
+import { exists, fileKey, readTextToRewrite } from '../fsUtil';
 import { saveAction, UserError } from '../notify';
 import { MANIFEST_FILE, type Project } from './project';
 import type { ProjectManager } from './projectManager';
@@ -134,9 +134,9 @@ export class UndoStore {
     if (!snapshot || snapshot.id !== id || uris.length === 0) {
       return;
     }
-    const touched = new Set(uris.map((uri) => uri.toString()));
+    const touched = new Set(uris.map(fileKey));
     const hashOf = async (uri: vscode.Uri, hash: string) =>
-      touched.has(uri.toString()) ? ((await hashFile(uri)) ?? hash) : hash;
+      touched.has(fileKey(uri)) ? ((await hashFile(uri)) ?? hash) : hash;
     const rewrites = await Promise.all(
       snapshot.rewrites.map(async (rewrite) => ({
         ...rewrite,

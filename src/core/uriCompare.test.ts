@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { comparableUri, type UriParts, uriInside } from './uriCompare';
+import { comparableUri, type UriParts, uriInside, uriKey } from './uriCompare';
 
 /**
  * The parts VS Code's `Uri.file` makes of a Windows path: `\` becomes `/`,
@@ -115,5 +115,17 @@ describe('uriInside elsewhere', () => {
       uriInside({ ...folder, path: '/users/ann/novel/a.md' }, folder, 'linux'),
     ).toBe(false);
     expect(comparableUri(folder, 'darwin')).toEqual(folder);
+  });
+});
+
+describe('uriKey', () => {
+  it('is one key for two spellings of a file on Windows only', () => {
+    const typed = fileUri('C:\\Users\\Ann\\Novel\\a.md');
+    const listed = roundTripped(typed);
+    expect(uriKey(typed, 'win32')).toBe(uriKey(listed, 'win32'));
+    expect(uriKey(typed, 'win32')).toBe('file:///c:/users/ann/novel/a.md');
+    expect(uriKey(typed, 'linux')).not.toBe(uriKey(listed, 'linux'));
+    const share = fileUri('\\\\NAS\\Share\\a.md');
+    expect(uriKey(share, 'win32')).toBe('file://nas/share/a.md');
   });
 });

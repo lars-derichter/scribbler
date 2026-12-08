@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { decodeUtf8, type Utf8Text } from '../core/encoding';
 import { retryWhileBusy } from '../core/retry';
-import { uriInside } from '../core/uriCompare';
+import { uriInside, uriKey } from '../core/uriCompare';
 import { displaySafe } from '../core/util';
 import { type WriteMode, writeProblem } from '../core/writePolicy';
 import { openFile } from './editors';
@@ -202,6 +202,11 @@ export async function listFiles(dir: vscode.Uri): Promise<string[]> {
     .filter(([name, type]) => type & vscode.FileType.File && !isTempFile(name))
     .map(([name]) => name)
     .sort((a, b) => a.localeCompare(b));
+}
+
+/** The same string for two URIs of one file, as `isInside` compares them. */
+export function fileKey(uri: vscode.Uri): string {
+  return uriKey(uri, process.platform);
 }
 
 export function baseName(uri: vscode.Uri): string {

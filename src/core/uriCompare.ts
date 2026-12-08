@@ -34,6 +34,15 @@ export function comparableUri(uri: UriParts, platform: string): UriParts {
   return { scheme: uri.scheme, authority, path };
 }
 
+/**
+ * A key that two URIs of one file or folder share on `platform` (see
+ * `comparableUri`), for a Set or a Map.
+ */
+export function uriKey(uri: UriParts, platform: string): string {
+  const { scheme, authority, path } = comparableUri(uri, platform);
+  return `${scheme}://${authority}${path}`;
+}
+
 /** True when `child` is `parent` or lies inside it, on `platform`. */
 export function uriInside(
   child: UriParts,
