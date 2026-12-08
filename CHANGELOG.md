@@ -32,6 +32,11 @@ and this project adheres to
   new name (a rename, a drag to another section, the Trash and back, a merge,
   Locate File, a project file dropped on the outline), relative markdown links
   and images in it and to it are rewritten to keep working, `#heading` included.
+- **CriticMarkup.** Suggested changes and comments written as
+  [CriticMarkup](https://criticmarkup.com) (`{++new++}`, `{--old--}`,
+  `{~~old~>new~~}`, `{==text==}{>>note<<}`) are coloured in scribbles and the
+  Scroll, deletions struck through. Word counts leave out deleted text and
+  comments. See [Revising and commenting](docs/review.md).
 
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,

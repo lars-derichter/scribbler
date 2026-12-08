@@ -208,6 +208,10 @@ export interface TestApi {
     backlinks(folder: string, id: string): string[];
     checked(uri: vscode.Uri): { version: number; shown: boolean } | undefined;
   };
+  review: {
+    /** The CriticMarkup parts last drawn in a document. */
+    looks(uri: vscode.Uri): { look: string; range: string; text: string }[];
+  };
   inspector: {
     state(): InspectorState;
     post(message: Record<string, unknown>): Promise<void>;

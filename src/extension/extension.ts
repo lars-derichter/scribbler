@@ -41,6 +41,7 @@ import { LinkUpkeep } from './links/linkUpkeep';
 import { WikilinkProviders } from './links/wikilinkProviders';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
+import { CriticDecorations } from './review/criticDecorations';
 import { UndoStore } from './project/undo';
 import { QueuedPrompter, windowPrompter } from './prompts';
 import type { Services } from './services';
@@ -143,11 +144,13 @@ export async function activate(
     inspector,
   );
   const gitStatusBar = new GitStatusBar(manager, git);
+  const critic = new CriticDecorations(manager);
   context.subscriptions.push(
     inspector,
     statusBar,
     gitStatusBar,
     new WikilinkProviders(manager),
+    critic,
   );
 
   await manager.start();
@@ -165,6 +168,7 @@ export async function activate(
           savePoints,
           gitStatusBar,
           composites,
+          critic,
         },
         (now) => {
           clock = now ?? Date.now;

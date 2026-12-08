@@ -1285,6 +1285,88 @@
         }
       }
     },
+    "colors": [
+      {
+        "id": "scribbler.critic.insertionBackground",
+        "description": "Background of text a CriticMarkup mark suggests to insert: `{++text++}` and the new side of `{~~old~>new~~}`.",
+        "defaults": {
+          "dark": "diffEditor.insertedTextBackground",
+          "light": "diffEditor.insertedTextBackground",
+          "highContrast": "diffEditor.insertedTextBackground",
+          "highContrastLight": "diffEditor.insertedTextBackground"
+        }
+      },
+      {
+        "id": "scribbler.critic.insertionBorder",
+        "description": "Border of text a CriticMarkup mark suggests to insert; seen in high contrast themes.",
+        "defaults": {
+          "dark": "#00000000",
+          "light": "#00000000",
+          "highContrast": "diffEditor.insertedTextBorder",
+          "highContrastLight": "diffEditor.insertedTextBorder"
+        }
+      },
+      {
+        "id": "scribbler.critic.deletionBackground",
+        "description": "Background of text a CriticMarkup mark suggests to delete: `{--text--}` and the old side of `{~~old~>new~~}`. The text is also struck through.",
+        "defaults": {
+          "dark": "diffEditor.removedTextBackground",
+          "light": "diffEditor.removedTextBackground",
+          "highContrast": "diffEditor.removedTextBackground",
+          "highContrastLight": "diffEditor.removedTextBackground"
+        }
+      },
+      {
+        "id": "scribbler.critic.deletionBorder",
+        "description": "Border of text a CriticMarkup mark suggests to delete; seen in high contrast themes.",
+        "defaults": {
+          "dark": "#00000000",
+          "light": "#00000000",
+          "highContrast": "diffEditor.removedTextBorder",
+          "highContrastLight": "diffEditor.removedTextBorder"
+        }
+      },
+      {
+        "id": "scribbler.critic.highlightBackground",
+        "description": "Background of text a CriticMarkup mark highlights: `{==text==}`.",
+        "defaults": {
+          "dark": "editor.findMatchHighlightBackground",
+          "light": "editor.findMatchHighlightBackground",
+          "highContrast": "editor.findMatchHighlightBackground",
+          "highContrastLight": "editor.findMatchHighlightBackground"
+        }
+      },
+      {
+        "id": "scribbler.critic.highlightBorder",
+        "description": "Border of text a CriticMarkup mark highlights; seen in high contrast themes.",
+        "defaults": {
+          "dark": "#00000000",
+          "light": "#00000000",
+          "highContrast": "editor.findMatchHighlightBorder",
+          "highContrastLight": "editor.findMatchHighlightBorder"
+        }
+      },
+      {
+        "id": "scribbler.critic.commentForeground",
+        "description": "Text of a CriticMarkup comment: `{>>note<<}`.",
+        "defaults": {
+          "dark": "editorInlayHint.foreground",
+          "light": "editorInlayHint.foreground",
+          "highContrast": "editorInlayHint.foreground",
+          "highContrastLight": "editorInlayHint.foreground"
+        }
+      },
+      {
+        "id": "scribbler.critic.commentBackground",
+        "description": "Background of a CriticMarkup comment: `{>>note<<}`.",
+        "defaults": {
+          "dark": "editorInlayHint.background",
+          "light": "editorInlayHint.background",
+          "highContrast": "editorInlayHint.background",
+          "highContrastLight": "editorInlayHint.background"
+        }
+      }
+    ],
     "keybindings": [
       {
         "command": "scribbler.newScribble",

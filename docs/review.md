@@ -1,0 +1,49 @@
+# Revising and commenting
+
+Suggest changes and leave comments in the text itself, with
+[CriticMarkup](https://criticmarkup.com). The marks are plain text, so they
+travel with the scribble through git, a sync folder or an email, and any editor
+can read them.
+
+| Mark                   | Written as               | Means                                |
+| ---------------------- | ------------------------ | ------------------------------------ |
+| Insertion              | `{++new text++}`         | add this text                        |
+| Deletion               | `{--old text--}`         | remove this text                     |
+| Substitution           | `{~~old~>new~~}`         | replace the old text by the new text |
+| Highlight with comment | `{==text==}{>>a note<<}` | a comment on this text               |
+| Comment                | `{>>a note<<}`           | a comment at this point              |
+
+A highlight without a comment (`{==text==}`) marks text without saying why.
+
+## Where marks go
+
+A mark is read where markdown reads running text. Scribbler leaves these alone:
+
+- text in code (`` `{++x++}` ``, fenced or indented code blocks) and in HTML,
+  HTML comments included;
+- the front matter at the top of a scribble;
+- `\{++...++}`, escaped on purpose.
+
+A mark may run over several lines, but it ends in the paragraph, heading, list
+item or table cell where it starts: it never crosses a blank line. Marks cannot
+hold one another. A link in a mark stays a link: `{++See [[The Storm]].++}`.
+
+A mark without its closing, one that holds another mark, or a substitution
+without `~>` is not a mark: Scribbler reads it as text.
+
+## Colours
+
+Scribbler colours the marks in scribbles and in the Scroll. Inserted text and
+the new side of a substitution look like added text in a diff; deleted text and
+the old side look like removed text, and are struck through so the difference
+does not rest on colour alone. Highlights get the background of a search match,
+and comments are set in italics. The mark characters themselves (`{++`, `~>`,
+`<<}`) are dimmed.
+
+The colours follow your colour theme, light, dark or high contrast. To change
+them, set these colours under `workbench.colorCustomizations` in your settings:
+`scribbler.critic.insertionBackground`, `scribbler.critic.insertionBorder`,
+`scribbler.critic.deletionBackground`, `scribbler.critic.deletionBorder`,
+`scribbler.critic.highlightBackground`, `scribbler.critic.highlightBorder`,
+`scribbler.critic.commentForeground` and `scribbler.critic.commentBackground`.
+The borders show in high contrast themes.

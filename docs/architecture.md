@@ -224,6 +224,17 @@ Scroll's save, Move to Trash and Restore, drag and drop, Locate File, and merge,
 which then refreshes its undo snapshot (`UndoStore.refresh`) so the merge can
 still be undone.
 
+## CriticMarkup in editors
+
+`src/extension/review/` holds the editor side of CriticMarkup
+([review.md](review.md)). It works in the documents the wikilink features do
+(`linkProject`: a scribble's file or a Scroll). `criticDecorations.ts` draws the
+marks of visible editors, a moment after typing and again on every project
+change, with one decoration type per look (insertion, deletion with a
+strikethrough, highlight, comment, the dimmed mark characters) and colours of
+its own (`contributes.colors`, `scribbler.critic.*`, defaulting to the diff
+editor's and the find highlight's). Its `looks(uri)` is what the e2e tests read.
+
 ## The Inspector webview
 
 `src/extension/inspector/` holds the Inspector view. The extension computes an

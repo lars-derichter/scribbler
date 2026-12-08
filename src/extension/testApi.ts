@@ -1,5 +1,9 @@
 import type { Composites } from './commands/compositeCommands';
 import type { MarkerLook } from './composite/compositeDecorations';
+import type {
+  CriticDecorations,
+  CriticLookRange,
+} from './review/criticDecorations';
 import { fileKey, writeFaults } from './fsUtil';
 import { IMPORT_LIMITS } from '../core/import';
 import { readLimits } from './import/reader';
@@ -230,6 +234,10 @@ export interface TestApi {
      */
     checked(uri: vscode.Uri): { version: number; shown: boolean } | undefined;
   };
+  readonly review: {
+    /** The CriticMarkup parts last drawn in a document, in order. */
+    looks(uri: vscode.Uri): CriticLookRange[];
+  };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
     state(): InspectorState;
@@ -284,6 +292,7 @@ export function createTestApi(
     savePoints: SavePointsProvider;
     gitStatusBar: GitStatusBar;
     composites: Composites;
+    critic: CriticDecorations;
   },
   setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
@@ -297,6 +306,7 @@ export function createTestApi(
     savePoints,
     gitStatusBar,
     composites,
+    critic,
   } = parts;
   const projectGit = (folder: string) => {
     const project = manager.get(vscode.Uri.file(folder).toString());
@@ -515,6 +525,9 @@ export function createTestApi(
         const check = linkChecks.get(fileKey(uri));
         return check && { ...check };
       },
+    },
+    review: {
+      looks: (uri) => critic.looks(uri).map((look) => ({ ...look })),
     },
     inspector: {
       state: () => structuredClone(inspector.state),

@@ -43,6 +43,10 @@ out, with a message.
 - The word count in the status bar shows the words of the whole view, and
   changes as you type. Each scribble counts as in the outline, on its own.
 
+Suggested changes and comments in [CriticMarkup](review.md) are coloured in the
+Scroll as in a scribble. A mark never runs from one scribble into the next: a
+marker ends it.
+
 ## The markers
 
 Each scribble starts with a marker line:
