@@ -383,6 +383,20 @@ export function skipOnWindows(test: Mocha.Context, reason: string): void {
 }
 
 /**
+ * Removes a folder and everything in it. Windows refuses for a moment to
+ * delete a file a process has just closed (a git that just exited, a virus
+ * scanner): node retries EBUSY and EPERM, up to 3 s in all.
+ */
+export function removeTree(dir: string): void {
+  fs.rmSync(dir, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 200,
+  });
+}
+
+/**
  * `file` relative to `root` with `/` between segments, as the tests write
  * project paths, also on Windows.
  */

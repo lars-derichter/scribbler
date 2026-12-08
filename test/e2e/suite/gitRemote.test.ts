@@ -10,6 +10,7 @@ import {
   git,
   read,
   removeFolder,
+  removeTree,
   type TestApi,
   waitFor,
 } from '../helpers';
@@ -354,7 +355,7 @@ suite('Save points: sending from a project inside a larger repository', () => {
   suiteTeardown(async () => {
     await closeAllEditors();
     await removeFolder(dir);
-    fs.rmSync(remote, { recursive: true, force: true });
+    removeTree(remote);
   });
 
   test('asks before sending the whole repository, until the answer is yes', async () => {
@@ -411,7 +412,7 @@ suite('Save points: sending from a project inside a larger repository', () => {
       // Not `set-url --delete`: it takes a regex, and the backslashes of a
       // Windows path don't match themselves in one.
       git(repo, 'config', '--unset-all', 'remote.origin.pushurl');
-      fs.rmSync(elsewhere, { recursive: true, force: true });
+      removeTree(elsewhere);
     }
   });
 
@@ -437,8 +438,8 @@ suite('Save points: sending from a project inside a larger repository', () => {
       }
     } finally {
       git(repo, 'config', '--unset-all', 'remote.origin.pushurl');
-      fs.rmSync(first, { recursive: true, force: true });
-      fs.rmSync(second, { recursive: true, force: true });
+      removeTree(first);
+      removeTree(second);
     }
   });
 });
