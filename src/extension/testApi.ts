@@ -211,6 +211,12 @@ export interface TestApi {
     /** Handles a change on disk at `uri` as the file watcher would. */
     diskChanged(uri: vscode.Uri): void;
   };
+  readonly links: {
+    /** The normalised targets of a scribble's wikilinks, as the model has them. */
+    targets(folder: string, id: string): string[];
+    /** The scribbles whose wikilinks lead to a scribble, in outline order. */
+    backlinks(folder: string, id: string): string[];
+  };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
     state(): InspectorState;
@@ -286,6 +292,13 @@ export function createTestApi(
       throw new Error(`No project in ${folder}`);
     }
     return found;
+  };
+  const projectIn = (folder: string): Project => {
+    const project = manager.get(vscode.Uri.file(folder).toString());
+    if (!project) {
+      throw new Error(`No project in ${folder}`);
+    }
+    return project;
   };
   const idle = async () => {
     // Model reloads start git refreshes, and git writes reload the model.
@@ -476,6 +489,12 @@ export function createTestApi(
               .map(({ start, end }) => ({ start, end }))
           : [];
       },
+    },
+    links: {
+      targets: (folder, id) => [
+        ...(projectIn(folder).scribbles.get(id)?.links ?? []),
+      ],
+      backlinks: (folder, id) => projectIn(folder).backlinks(id),
     },
     inspector: {
       state: () => structuredClone(inspector.state),

@@ -17,12 +17,16 @@ import { MetaResolver } from '../../core/metadata';
 import { explicitTitle } from '../../core/naming';
 import { unlistedFiles } from '../../core/outlineFiles';
 import { type NodeLocation, nodeLocations, walk } from '../../core/tree';
-import { deepEqual } from '../../core/util';
+import { deepEqual, mapLimited } from '../../core/util';
+import { findWikilinks, linkTargets, TitleIndex } from '../../core/wikilinks';
 import { countWords } from '../../core/wordcount';
 import { projectWords, wordTotals } from '../../core/words';
 import { listFiles, readText } from '../fsUtil';
 
 export const MANIFEST_FILE = 'scribbler.yaml';
+
+/** How many scribble files a refresh reads at once. */
+const READ_LIMIT = 8;
 
 /** What the extension knows about one scribble's file. */
 export interface ScribbleFile {
@@ -42,6 +46,11 @@ export interface ScribbleFile {
    */
   meta: ScribbleMeta;
   words: number;
+  /**
+   * The normalised targets of the scribble's wikilinks, each once, sorted.
+   * Like `words`, they follow unsaved changes.
+   */
+  links: string[];
   /** 0-based lines of the front matter keys, for diagnostics. */
   keyLines: Record<string, number>;
   frontMatterError?: string;
@@ -77,6 +86,9 @@ export class Project implements vscode.Disposable {
   private brokenText: string | undefined;
   private resolver: MetaResolver | undefined;
   private totals: ReturnType<typeof wordTotals> | undefined;
+  private titles: TitleIndex | undefined;
+  /** Per scribble id: the scribbles whose links lead to it. */
+  private linkedFrom: Map<string, string[]> | undefined;
   /** Node locations of one manifest version, looked up by `locate`. */
   private locations:
     { manifest: Manifest; byId: Map<string, NodeLocation> } | undefined;
@@ -138,10 +150,62 @@ export class Project implements vscode.Disposable {
     );
   }
 
+  /**
+   * The scribbles by title, to resolve wikilinks: every scribble of the
+   * outline, those in the Trash marked as such. Titles are those on disk.
+   */
+  titleIndex(): TitleIndex {
+    if (!this.titles) {
+      const trash = new Set(
+        (this.manifest?.sections ?? [])
+          .filter((section) => section.kind === 'trash')
+          .map((section) => section.id),
+      );
+      this.titles = new TitleIndex(
+        [...this.scribbles.values()].map((scribble) => ({
+          id: scribble.id,
+          title: scribble.title,
+          trash: trash.has(scribble.sectionId),
+        })),
+      );
+    }
+    return this.titles;
+  }
+
+  /**
+   * The scribbles with a wikilink that leads to `nodeId` (in or out of the
+   * Trash, not an ambiguous one), in outline order, itself included when
+   * it links to itself.
+   */
+  backlinks(nodeId: string): string[] {
+    if (!this.linkedFrom) {
+      const index = this.titleIndex();
+      const map = new Map<string, string[]>();
+      walk(this.manifest?.sections ?? [], ({ node }) => {
+        for (const target of this.scribbles.get(node.id)?.links ?? []) {
+          const id = index.target(target);
+          if (id !== undefined) {
+            map.set(id, [...(map.get(id) ?? []), node.id]);
+          }
+        }
+      });
+      this.linkedFrom = map;
+    }
+    return this.linkedFrom.get(nodeId) ?? [];
+  }
+
   /** Drops what is computed from the manifest and the files. */
   private forgetDerived(): void {
     this.resolver = undefined;
     this.totals = undefined;
+    this.titles = undefined;
+    this.linkedFrom = undefined;
+  }
+
+  /** Drops what words and links change, but not the cascade or titles. */
+  private forgetCounts(): void {
+    this.totals = undefined;
+    this.linkedFrom = undefined;
   }
 
   /** The cascade over the current manifest and files; see `MetaResolver`. */
@@ -240,9 +304,9 @@ export class Project implements vscode.Disposable {
   }
 
   /**
-   * Takes an editor's unsaved text for the scribble at `uri`: its words and
-   * metadata (not its title, which stays as saved). Says what changed:
-   * nothing, only the word count, or more.
+   * Takes an editor's unsaved text for the scribble at `uri`: its words,
+   * links and metadata (not its title, which stays as saved). Says what
+   * changed: nothing, only the word count or links, or more.
    */
   applyUnsavedText(
     uri: vscode.Uri,
@@ -257,6 +321,7 @@ export class Project implements vscode.Disposable {
       ...scribble,
       meta: readScribbleMeta(data),
       words: countWords(text),
+      links: linkTargets(findWikilinks(text)),
       keyLines: frontMatterKeyLines(text),
     };
     delete next.frontMatterError;
@@ -267,9 +332,14 @@ export class Project implements vscode.Disposable {
       return { changed: 'nothing' };
     }
     this.scribbles.set(scribble.id, next);
-    if (deepEqual({ ...next, words: scribble.words }, scribble)) {
-      // The cascade does not depend on words.
-      this.totals = undefined;
+    if (
+      deepEqual(
+        { ...next, words: scribble.words, links: scribble.links },
+        scribble,
+      )
+    ) {
+      // The cascade and the titles depend on neither words nor links.
+      this.forgetCounts();
       return { changed: 'words', nodeId: scribble.id };
     }
     this.forgetDerived();
@@ -280,7 +350,8 @@ export class Project implements vscode.Disposable {
    * Lists the section folders and reads the scribbles' files. Files are read
    * again when `all` is set, when their uri is in `changed`, or when their
    * place or existence changed. Says what changed: nothing, only the word
-   * counts of some scribbles (by id), or more.
+   * counts or links of some scribbles (by id), or more. A bounded number
+   * of files is read at a time.
    */
   async refreshFiles(
     options: { all?: boolean; changed?: ReadonlySet<string> } = {},
@@ -312,7 +383,7 @@ export class Project implements vscode.Disposable {
       }
     }
 
-    const reads: Promise<ScribbleFile>[] = [];
+    const reads: (() => Promise<ScribbleFile>)[] = [];
     const seen = new Set<string>();
     const sections = new Map(manifest.sections.map((s) => [s.id, s]));
     walk(manifest.sections, ({ node, sectionId }) => {
@@ -332,7 +403,7 @@ export class Project implements vscode.Disposable {
         cached.sectionId === sectionId &&
         cached.exists === exists;
       if (!fresh) {
-        reads.push(
+        reads.push(() =>
           this.readScribble(
             manifest,
             node.id,
@@ -344,13 +415,17 @@ export class Project implements vscode.Disposable {
         );
       }
     });
-    for (const scribble of await Promise.all(reads)) {
+    const read = await mapLimited(reads, READ_LIMIT, (start) => start());
+    for (const scribble of read) {
       const previous = this.scribbles.get(scribble.id);
       if (!sameFile(previous, scribble)) {
         this.scribbles.set(scribble.id, scribble);
         if (
           previous &&
-          sameFile({ ...previous, words: scribble.words }, scribble)
+          sameFile(
+            { ...previous, words: scribble.words, links: scribble.links },
+            scribble,
+          )
         ) {
           words.push(scribble.id);
         } else {
@@ -369,8 +444,8 @@ export class Project implements vscode.Disposable {
       return 'all';
     }
     if (words.length > 0) {
-      // The cascade does not depend on words.
-      this.totals = undefined;
+      // The cascade and the titles depend on neither words nor links.
+      this.forgetCounts();
       return { words };
     }
     return 'none';
@@ -415,6 +490,7 @@ export class Project implements vscode.Disposable {
       }),
       meta: readScribbleMeta(current?.data ?? data),
       words: countWords(live ?? text ?? ''),
+      links: linkTargets(findWikilinks(live ?? text ?? '')),
       keyLines: frontMatterKeyLines(live ?? text ?? ''),
     };
     const problem = current ? current.error : error;

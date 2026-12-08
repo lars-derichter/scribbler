@@ -212,6 +212,13 @@ their ancestors and section, the status bar, the Inspector). Node locations are
 computed once per manifest version (`Project.locate`), and the metadata warnings
 are rebuilt only for files whose status, label or key lines changed.
 
+Each `ScribbleFile` also holds the normalised targets of its wikilinks, read
+with its words (unsaved text included) from the text `refreshFiles` reads
+anyway, at most eight files at a time. A change to links alone is a words-only
+change. `Project.titleIndex` (titles to scribbles) and `Project.backlinks` are
+computed from them on demand and dropped when titles or links change, so no file
+is read again for them.
+
 Export (`src/extension/export/exporter.ts`, commands in
 `src/extension/commands/exportCommands.ts`) reads the manifest and the text of
 every scribble in the sections the selection touches, unsaved editor text first,

@@ -202,6 +202,10 @@ export interface TestApi {
     };
     diskChanged(uri: vscode.Uri): void;
   };
+  links: {
+    targets(folder: string, id: string): string[];
+    backlinks(folder: string, id: string): string[];
+  };
   inspector: {
     state(): InspectorState;
     post(message: Record<string, unknown>): Promise<void>;

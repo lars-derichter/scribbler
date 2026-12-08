@@ -1,0 +1,30 @@
+# Fixture for the wikilink and link upkeep e2e tests. Tests copy it to a
+# temp folder before changing it.
+version: 1
+title: Links
+titleMode: heading
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: open
+        file: opening.md
+        children:
+          - { id: stor, file: the-storm.md }
+      - { id: calm, file: calm.md }
+      - { id: twd, file: twin.md }
+  - id: notes
+    title: Notes
+    folder: notes
+    children:
+      - { id: char, file: characters.md }
+      - { id: twn, file: twin.md }
+  - id: trash
+    title: Trash
+    folder: trash
+    kind: trash
+    children:
+      - id: cut
+        file: cut.md
+        trashedFrom: { section: draft, parent: null, index: 2 }
