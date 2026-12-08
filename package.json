@@ -281,6 +281,11 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.createLinkedScribble",
+        "title": "Create Scribble for Link",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.export",
         "title": "Export…",
         "category": "Scribbler",
@@ -767,6 +772,10 @@
         },
         {
           "command": "scribbler.removeMetaKey",
+          "when": "false"
+        },
+        {
+          "command": "scribbler.createLinkedScribble",
           "when": "false"
         },
         {
@@ -1272,7 +1281,7 @@
         "scribbler.wikilinks.enabled": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Complete, open and preview wikilinks (`[[Title]]`) in scribbles and the Scroll. Turn it off when another extension (Foam, Markdown Memo) already does this, to avoid suggestions twice."
+          "markdownDescription": "Complete, open, preview and check wikilinks (`[[Title]]`) in scribbles and the Scroll. Turn it off when another extension (Foam, Markdown Memo) already does this, to avoid suggestions twice."
         }
       }
     },

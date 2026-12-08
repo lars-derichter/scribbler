@@ -196,6 +196,20 @@ async function newScribble(
     return undefined;
   }
 
+  return createScribble(services, project, ref, child, title);
+}
+
+/**
+ * Creates a scribble called `title` next to `ref` (or as its last child),
+ * selects it in the outline and opens it. Returns its id.
+ */
+export async function createScribble(
+  services: Services,
+  project: Project,
+  ref: OutlineRef | undefined,
+  child: boolean,
+  title: string,
+): Promise<string | undefined> {
   let created: { id: string; uri: vscode.Uri; cursorLine: number } | undefined;
   await project.run(() =>
     applyEdit(services.manager, project, (state) => {

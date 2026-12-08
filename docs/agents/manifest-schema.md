@@ -205,5 +205,5 @@ defaults) as `excludedVia`.
 
 `scribbler.wikilinks.enabled` (VS Code setting, not in the manifest, default
 `true`) turns off the wikilink editor features only: completion, document links,
-hover. What the text holds is read the same either way
+hover, warnings. What the text holds is read the same either way
 (`src/core/wikilinks.ts`).

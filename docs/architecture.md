@@ -180,6 +180,11 @@ which documents they work in (a scribble's file or a Scroll, with its project)
 and reads their links; `wikilinkProviders.ts` registers completion after `[[`,
 the document links Cmd/Ctrl+click follows, and the hover. They resolve through
 `Project.titleIndex` and check `scribbler.wikilinks.enabled` on every call.
+`linkDiagnostics.ts` warns about unknown, ambiguous and trashed targets in open
+documents (a moment after typing, and again on every project change, since a
+title elsewhere decides) and offers the quick fixes: `createScribble` in
+`scribbleCommands.ts` behind the hidden `scribbler.createLinkedScribble`, and
+`scribbler.renameScribble` for each candidate.
 
 ## The Inspector webview
 

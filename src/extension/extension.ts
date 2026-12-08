@@ -8,6 +8,7 @@ import { registerExportCommands } from './commands/exportCommands';
 import { registerFileCommands } from './commands/fileCommands';
 import { registerGitCommands } from './commands/gitCommands';
 import { registerImportCommands } from './commands/importCommands';
+import { registerLinkCommands } from './commands/linkCommands';
 import { registerMergeCommands } from './commands/mergeCommands';
 import { registerMetadataCommands } from './commands/metadataCommands';
 import {
@@ -111,6 +112,7 @@ export async function activate(
   registerSectionCommands(services);
   registerFileCommands(services);
   registerMetadataCommands(services);
+  registerLinkCommands(services);
   registerSplitCommands(services);
   registerMergeCommands(services);
   registerUndoCommands(services);

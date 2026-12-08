@@ -220,6 +220,135 @@ suite('Wikilinks', () => {
     }
   });
 
+  const warnings = (uri: vscode.Uri) =>
+    vscode.languages
+      .getDiagnostics(uri)
+      .filter((diagnostic) => diagnostic.source === 'Scribbler')
+      .map((diagnostic) => [
+        diagnostic.range.start.line,
+        diagnostic.range.start.character,
+        diagnostic.code as string,
+        diagnostic.severity,
+      ]);
+
+  async function quickFixes(
+    uri: vscode.Uri,
+    line: number,
+    character: number,
+  ): Promise<vscode.CodeAction[]> {
+    const position = new vscode.Position(line, character);
+    const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+      'vscode.executeCodeActionProvider',
+      uri,
+      new vscode.Range(position, position),
+    );
+    return actions.filter((action) =>
+      action.command?.command.startsWith('scribbler.'),
+    );
+  }
+
+  async function run(action: vscode.CodeAction | undefined): Promise<void> {
+    assert.ok(action?.command, 'no such quick fix');
+    await vscode.commands.executeCommand(
+      action.command.command,
+      ...((action.command.arguments ?? []) as unknown[]),
+    );
+    await api.idle();
+  }
+
+  test('unknown, ambiguous and trashed targets get warnings', async () => {
+    const editor = await open('draft', 'calm.md');
+    const { uri } = editor.document;
+    const warning = vscode.DiagnosticSeverity.Warning;
+    await waitFor(() => warnings(uri).length === 3);
+    assert.deepEqual(warnings(uri), [
+      [2, 48, 'unknown-link-target', warning],
+      [2, 65, 'ambiguous-link-target', warning],
+      [3, 0, 'trashed-link-target', warning],
+    ]);
+    const messages = vscode.languages
+      .getDiagnostics(uri)
+      .map((diagnostic) => diagnostic.message);
+    assert.deepEqual(messages, [
+      "No scribble is called 'Nowhere'.",
+      "2 scribbles are called 'Twin' (Draft, Notes), so the link cannot tell which one it means. Rename one of them.",
+      "'Cut' is in the Trash. Restore it, or link to another scribble.",
+    ]);
+    // Not in a scribble in the Trash.
+    const cut = await open('trash', 'cut.md');
+    await api.idle();
+    assert.deepEqual(warnings(cut.document.uri), []);
+  });
+
+  test('warnings follow titles changed elsewhere', async () => {
+    const { uri } = (await open('draft', 'calm.md')).document;
+    await waitFor(() => warnings(uri).length === 3);
+    fs.writeFileSync(file('notes', 'twin.md'), '# Twin Two\n\nThe other.\n');
+    await waitFor(() => warnings(uri).length === 2);
+    assert.ok(
+      warnings(uri).every(([, , code]) => code !== 'ambiguous-link-target'),
+    );
+    fs.writeFileSync(file('notes', 'twin.md'), '# Twin\n\nThe other one.\n');
+    await waitFor(() => warnings(uri).length === 3);
+  });
+
+  test('an ambiguous link offers to rename each candidate', async () => {
+    const { uri } = (await open('draft', 'calm.md')).document;
+    await waitFor(() => warnings(uri).length === 3);
+    const fixes = await quickFixes(uri, 2, 67);
+    assert.deepEqual(
+      fixes.map((fix) => fix.title),
+      ["Rename 'Twin' in Draft…", "Rename 'Twin' in Notes…"],
+    );
+    api.prompter.queue('Twin of the Notes');
+    await run(fixes[1]);
+    assert.equal(api.prompter.pending(), 0);
+    await waitFor(() => fs.existsSync(file('notes', 'twin-of-the-notes.md')));
+    await waitFor(() => warnings(uri).length === 2);
+  });
+
+  test('Create Scribble makes a sibling of the scribble with the link', async () => {
+    const { uri } = (await open('draft', 'calm.md')).document;
+    await waitFor(() =>
+      warnings(uri).some(([, , code]) => code === 'unknown-link-target'),
+    );
+    const fixes = await quickFixes(uri, 2, 50);
+    assert.deepEqual(
+      fixes.map((fix) => fix.title),
+      ["Create Scribble 'Nowhere'"],
+    );
+    await run(fixes[0]);
+    await waitFor(() => fs.existsSync(file('draft', 'nowhere.md')));
+    const draft = api
+      .projects()
+      .find((project) => project.folder === vscode.Uri.file(dir).fsPath)
+      ?.sections.find((section) => section.id === 'draft');
+    assert.deepEqual(
+      draft?.children.map((node) => node.file),
+      ['opening.md', 'calm.md', 'nowhere.md', 'twin.md'],
+    );
+    assert.match(
+      fs.readFileSync(file('draft', 'nowhere.md'), 'utf8'),
+      /^# Nowhere\n/,
+    );
+    await waitFor(() =>
+      warnings(uri).every(([, , code]) => code !== 'unknown-link-target'),
+    );
+  });
+
+  test('a Scroll gets warnings too', async () => {
+    const element = api.element(dir, 'draft');
+    const scroll = await vscode.commands.executeCommand<vscode.Uri>(
+      'scribbler.openScroll',
+      element,
+      [element],
+    );
+    await waitFor(() =>
+      warnings(scroll).some(([, , code]) => code === 'trashed-link-target'),
+    );
+    await closeAllEditors();
+  });
+
   test('a title changed on disk changes where links lead', async () => {
     fs.writeFileSync(file('draft', 'calm.md'), '# Calm Sea\n\nQuiet.\n');
     await waitFor(() => api.links.backlinks(dir, 'calm').length === 0);

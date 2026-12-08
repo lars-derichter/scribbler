@@ -1,3 +1,3 @@
 # Cut
 
-A cut scene.
+A cut scene, before [[Nowhere]].

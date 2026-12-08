@@ -13,9 +13,11 @@ and this project adheres to
 - **Wikilinks.** Link scribbles by title with `[[Title]]` or
   `[[Title|shown text]]`. Typing `[[` suggests the project's titles,
   Cmd/Ctrl+click opens the scribble a link leads to, and a hover shows its
-  synopsis, status, label and words, in scribbles and in the Scroll.
-  `scribbler.wikilinks.enabled` turns this off next to Foam and similar
-  extensions. See [Links](docs/links.md).
+  synopsis, status, label and words, in scribbles and in the Scroll. Links to an
+  unknown title, to a title two scribbles share or to a scribble in the Trash
+  get a warning, with quick fixes to create the missing scribble or rename one
+  of the two. `scribbler.wikilinks.enabled` turns this off next to Foam and
+  similar extensions. See [Links](docs/links.md).
 
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,
