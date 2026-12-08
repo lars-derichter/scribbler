@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { compositeMembers } from '../../core/composite';
+import { mapLimited } from '../../core/util';
 import { type PathMove, relinkEdits } from '../../core/links';
 import {
   editsStillApplying,
@@ -111,17 +112,22 @@ export class LinkUpkeep {
     const skipped: ScribbleFile[] = [];
     const unreadable: ScribbleFile[] = [];
     const unlocated: { scribble: ScribbleFile; count: number }[] = [];
-    const planned: FileEdits[] = [];
-    for (const scribble of project.scribbles.values()) {
-      const retitle =
-        titles.length > 0 &&
-        scribble.links.some((target) => wanted.has(target));
-      if (!scribble.exists || (!retitle && moves.length === 0)) {
-        continue;
-      }
+    let planned: FileEdits[] = [];
+    const retitled = (scribble: ScribbleFile) =>
+      titles.length > 0 && scribble.links.some((target) => wanted.has(target));
+    // After a move any scribble may link to the moved file: read them all,
+    // a few at a time.
+    const candidates = [...project.scribbles.values()].filter(
+      (scribble) => scribble.exists && (moves.length > 0 || retitled(scribble)),
+    );
+    const texts = await mapLimited(candidates, READ_LIMIT, (scribble) =>
+      readText(scribble.uri),
+    );
+    for (const [index, scribble] of candidates.entries()) {
+      const retitle = retitled(scribble);
       const path = projectPath(project, scribble.uri);
       const from = path === undefined ? undefined : movedFrom.get(fold(path));
-      const text = await this.textOf(project, scribble.uri);
+      const text = texts[index];
       if (text === undefined) {
         // Any file might link to a moved one; only these are known to.
         if (retitle || from !== undefined) {
@@ -157,6 +163,20 @@ export class LinkUpkeep {
         planned.push({ scribble, lines: text.split(/\r\n|\r|\n/), edits });
       }
     }
+    // Saving writes through links: a file to change must stay in the
+    // project. Checked only for those.
+    const writable = await mapLimited(planned, READ_LIMIT, (file) =>
+      assertWritable(file.scribble.uri, project.folder.uri, 'follow').then(
+        () => true,
+        () => false,
+      ),
+    );
+    unreadable.push(
+      ...planned
+        .filter((_, index) => !writable[index])
+        .map((file) => file.scribble),
+    );
+    planned = planned.filter((_, index) => writable[index]);
 
     const notes: string[] = [];
     const after = this.titlesAfter(project, titles);
@@ -255,24 +275,6 @@ export class LinkUpkeep {
     return held;
   }
 
-  /**
-   * The text of a scribble's file: its editor's, unsaved changes included,
-   * else what is on disk. Undefined when it cannot be rewritten.
-   */
-  private async textOf(
-    project: Project,
-    uri: vscode.Uri,
-  ): Promise<string | undefined> {
-    try {
-      // Saving writes through links: the file must stay in the project.
-      await assertWritable(uri, project.folder.uri, 'follow');
-      const open = openDocument(uri);
-      return open ? open.getText() : (await readTextToRewrite(uri)).text;
-    } catch {
-      return undefined;
-    }
-  }
-
   /** Applies the edits, saves what was clean, reports, offers Undo. */
   private async apply(
     project: Project,
@@ -367,6 +369,25 @@ export class LinkUpkeep {
     showInfo(
       `Put back ${plural(undone, 'link')} in ${plural(uris.length, 'scribble')}.${left}`,
     );
+  }
+}
+
+/** Files read at once. */
+const READ_LIMIT = 8;
+
+/**
+ * The text of a scribble's file: its editor's, unsaved changes included,
+ * else what is on disk. Undefined when it cannot be read as UTF-8.
+ */
+async function readText(uri: vscode.Uri): Promise<string | undefined> {
+  const open = openDocument(uri);
+  if (open) {
+    return open.getText();
+  }
+  try {
+    return (await readTextToRewrite(uri)).text;
+  } catch {
+    return undefined;
   }
 }
 
