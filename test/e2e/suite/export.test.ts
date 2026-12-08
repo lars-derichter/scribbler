@@ -773,24 +773,45 @@ suite('Export', () => {
     });
 
     test("pandoc's standard output is logged as a size, not as text", async function () {
-      skipOnWindows(this, 'the pandoc stand-in is a shell script');
-      const fake = path.join(
-        fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-pandoc-')),
-        'pandoc',
-      );
-      fs.writeFileSync(fake, "#!/bin/sh\nprintf 'The manuscript itself'\n", {
-        mode: 0o755,
-      });
-      await setPandoc(fake);
+      // A shell script can't stand in for pandoc on Windows: there the
+      // real one writes the manuscript as plain text.
+      let fake: string | undefined;
+      let pandoc: string | undefined;
+      if (process.platform === 'win32') {
+        pandoc = findPandoc();
+        if (!pandoc) {
+          console.log('      pandoc is not installed: skipping');
+          this.skip();
+        }
+      } else {
+        fake = path.join(
+          fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-pandoc-')),
+          'pandoc',
+        );
+        fs.writeFileSync(fake, "#!/bin/sh\nprintf 'The manuscript itself'\n", {
+          mode: 0o755,
+        });
+        pandoc = fake;
+      }
+      await setPandoc(pandoc);
       const before = api.log().length;
       await exportWith('preset:Pandoc to standard output');
       const lines = api.log().slice(before);
+      const size = fake ? '21' : '[1-9][0-9]*';
       assert.ok(
-        lines.includes('info: pandoc wrote 21 bytes to standard output'),
+        lines.some((line) =>
+          new RegExp(
+            `^info: pandoc wrote ${size} bytes to standard output$`,
+          ).test(line),
+        ),
         lines.join('\n'),
       );
-      assert.ok(!lines.some((line) => line.includes('manuscript itself')));
-      fs.rmSync(path.dirname(fake), { recursive: true, force: true });
+      for (const text of ['manuscript itself', 'Three days']) {
+        assert.ok(!lines.some((line) => line.includes(text)), text);
+      }
+      if (fake) {
+        fs.rmSync(path.dirname(fake), { recursive: true, force: true });
+      }
     });
 
     test('a missing pandoc says how to fix it', async () => {
@@ -826,15 +847,24 @@ suite('Export', () => {
       assert.ok(fs.existsSync(file('build', 'manuscript-docx.md')));
     });
 
-    test('a failing pandoc shows an error with its output', async function () {
-      skipOnWindows(this, '/usr/bin/false stands in for a failing pandoc');
-      // /usr/bin/false stands in for a pandoc that exits with an error.
-      await setPandoc('/usr/bin/false');
+    test('a failing pandoc shows an error with its output', async () => {
+      // git stands in for a pandoc that fails, on every platform: given
+      // pandoc's arguments it says the input is not a git command on
+      // standard error and exits with 1.
+      await setPandoc('git');
+      const before = api.log().length;
       await exportWith('preset:Manuscript docx');
       const message = lastMessage();
       assert.equal(message?.level, 'error');
       assert.match(message?.text ?? '', /^Pandoc failed \(exit code 1\)\. /);
       assert.deepEqual(message?.actions, ['Show Output']);
+      const lines = api.log().slice(before);
+      assert.ok(
+        lines.some((line) =>
+          /^warn: pandoc: .*is not a git command/.test(line),
+        ),
+        lines.join('\n'),
+      );
     });
   });
 });
