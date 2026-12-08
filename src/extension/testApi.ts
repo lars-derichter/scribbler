@@ -12,6 +12,7 @@ import type { ScribbleNode } from '../core/manifest';
 import { exportHooks, exportOutcomes } from './export/exporter';
 import { linkChecks } from './links/linkDiagnostics';
 import { linkHooks } from './links/linkUpkeep';
+import { reviewHooks } from './commands/reviewCommands';
 import { activeEditorFlags } from './commands/openCommands';
 import { pressMessageButton, shownMessages } from './notify';
 import type { InspectorState } from '../core/inspectorProtocol';
@@ -237,6 +238,11 @@ export interface TestApi {
   readonly review: {
     /** The CriticMarkup parts last drawn in a document, in order. */
     looks(uri: vscode.Uri): CriticLookRange[];
+    /**
+     * Runs `hook` in Accept All (and the others) on scribbles from the
+     * outline after it planned and before it writes; undefined removes it.
+     */
+    hook(hook: (() => Promise<void>) | undefined): void;
   };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
@@ -528,6 +534,9 @@ export function createTestApi(
     },
     review: {
       looks: (uri) => critic.looks(uri).map((look) => ({ ...look })),
+      hook: (hook) => {
+        reviewHooks.beforeApply = hook;
+      },
     },
     inspector: {
       state: () => structuredClone(inspector.state),

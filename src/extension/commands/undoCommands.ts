@@ -23,7 +23,9 @@ export function registerUndoCommands(services: Services): void {
         ? `Undid the split of '${snapshot.title}'`
         : snapshot.kind === 'merge'
           ? `Undid the merge into '${snapshot.title}'`
-          : `Undid the import into ${snapshot.title}`,
+          : snapshot.kind === 'review'
+            ? `Undid ${snapshot.title}`
+            : `Undid the import into ${snapshot.title}`,
     );
     if (snapshot.nodeId !== undefined) {
       await selectQuietly(services, project, snapshot.nodeId);

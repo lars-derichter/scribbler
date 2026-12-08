@@ -1,14 +1,36 @@
 import * as vscode from 'vscode';
+import { compositeMembers } from '../../core/composite';
 import {
+  actionResult,
+  applyMarks,
   type CriticKind,
+  type CriticMark,
+  findMarks,
+  isChange,
+  markAt,
+  markChanges,
+  marksIn,
   markTextProblem,
   type NewMark,
   newMarkChange,
+  type ReviewAction,
 } from '../../core/critic';
+import { quotedNames } from '../../core/linkReport';
+import { walk } from '../../core/tree';
+import { parseCompositeUri } from '../composite/compositeUri';
+import { readTextToRewrite } from '../fsUtil';
 import { linkProject } from '../links/linkDocuments';
-import { UserError } from '../notify';
-import type { Project } from '../project/project';
+import { saveAction, showInfo, showStatus, UserError } from '../notify';
+import type { OutlineElement } from '../outline/outlineProvider';
+import {
+  isElement,
+  OUTLINE_KEY,
+  OUTLINE_TOOLBAR,
+} from '../outline/outlineView';
+import type { Project, ScribbleFile } from '../project/project';
+import { applyEdit, type FileRewrite } from '../project/transaction';
 import { registerCommand, type Services } from '../services';
+import { plural, UNDO_COMMAND } from './structure';
 
 /** An editor whose text can be reviewed: a scribble or a Scroll. */
 interface ReviewEditor {
@@ -28,6 +50,381 @@ export function registerReviewCommands(services: Services): void {
   registerCommand(services, 'scribbler.suggestReplacement', () =>
     suggestReplacement(services),
   );
+  for (const [command, action] of [
+    ['scribbler.acceptChange', 'accept'],
+    ['scribbler.rejectChange', 'reject'],
+    ['scribbler.resolveComment', 'resolve'],
+  ] as const) {
+    registerCommand(services, command, (uri, offset) =>
+      decideOne(services, action, uri, offset),
+    );
+  }
+  for (const [command, action] of [
+    ['scribbler.acceptAllChanges', 'accept'],
+    ['scribbler.rejectAllChanges', 'reject'],
+    ['scribbler.resolveAllComments', 'resolve'],
+  ] as const) {
+    registerCommand(services, command, (arg, args) =>
+      decideAll(services, action, arg, args),
+    );
+  }
+}
+
+/**
+ * For tests: runs after Accept All (and the others) on scribbles from the
+ * outline has read and planned them, and before it writes anything.
+ */
+export const reviewHooks: { beforeApply?: () => Promise<void> } = {};
+
+/** How messages say what an action did. */
+const DONE: Record<ReviewAction, string> = {
+  accept: 'Accepted',
+  reject: 'Rejected',
+  resolve: 'Resolved',
+};
+
+/** What an action works on, in messages: "change" or "comment". */
+function noun(action: ReviewAction): string {
+  return action === 'resolve' ? 'comment' : 'change';
+}
+
+/**
+ * Accept Change, Reject Change, Resolve Comment: the mark at the cursor
+ * of the active editor, or at `offset` in the open document `uri` (from
+ * a code action).
+ */
+async function decideOne(
+  services: Services,
+  action: ReviewAction,
+  uriArg?: unknown,
+  offsetArg?: unknown,
+): Promise<void> {
+  let document: vscode.TextDocument;
+  let offset: number;
+  if (typeof uriArg === 'string' && typeof offsetArg === 'number') {
+    const found = vscode.workspace.textDocuments.find(
+      (candidate) => candidate.uri.toString() === uriArg,
+    );
+    if (!found) {
+      throw new UserError(
+        'That document is no longer open, so Scribbler changed nothing.',
+      );
+    }
+    document = found;
+    offset = offsetArg;
+  } else {
+    const { editor } = reviewEditor(services);
+    document = editor.document;
+    offset = document.offsetAt(editor.selection.active);
+  }
+  const where = linkProject(services.manager, document);
+  if (!where) {
+    throw new UserError(
+      'Open a scribble or a Scroll to suggest changes or comment in it.',
+    );
+  }
+  const text = document.getText();
+  const mark = markAt(
+    findMarks(text, { frontMatter: !where.scroll }).marks,
+    offset,
+  );
+  if (!mark) {
+    throw new UserError(
+      action === 'resolve'
+        ? 'There is no comment at the cursor.'
+        : 'There is no suggested change at the cursor.',
+    );
+  }
+  const result = actionResult(mark, action);
+  if (result === undefined) {
+    throw new UserError(
+      isChange(mark)
+        ? 'The mark at the cursor is a suggested change: accept or reject it.'
+        : 'The mark at the cursor is a comment: resolve it.',
+    );
+  }
+  await applyInDocument(document, text, [mark], () => result);
+}
+
+/**
+ * Applies what `choose` gives for `marks` to an open document as one
+ * `WorkspaceEdit`, so its editor's Undo takes it back. `text` must be the
+ * document's text now: nothing awaited since it was read.
+ */
+async function applyInDocument(
+  document: vscode.TextDocument,
+  text: string,
+  marks: readonly CriticMark[],
+  choose: (mark: CriticMark) => string | undefined,
+): Promise<void> {
+  const edit = new vscode.WorkspaceEdit();
+  for (const change of markChanges(text, marks, choose)) {
+    edit.replace(
+      document.uri,
+      new vscode.Range(
+        document.positionAt(change.start),
+        document.positionAt(change.end),
+      ),
+      change.insert,
+    );
+  }
+  if (!(await vscode.workspace.applyEdit(edit))) {
+    throw new UserError('VS Code did not apply the change.');
+  }
+}
+
+/**
+ * Accept All Changes, Reject All Changes, Resolve All Comments. From the
+ * outline (a context menu, its keys): the selected scribbles, and the
+ * scribbles of selected sections, in their files. From the palette: in
+ * the active scribble or Scroll, the selection if there is one, else the
+ * whole text; or the outline's selection when the writer used it last.
+ */
+async function decideAll(
+  services: Services,
+  action: ReviewAction,
+  arg?: unknown,
+  args?: unknown,
+): Promise<void> {
+  if (isElement(arg) || arg === OUTLINE_KEY || arg === OUTLINE_TOOLBAR) {
+    await decideInFiles(services, action, services.outline.targets(arg, args));
+    return;
+  }
+  const editor = vscode.window.activeTextEditor;
+  const where = editor && linkProject(services.manager, editor.document);
+  const targets = services.outline.targets();
+  const active = services.outline.activeScribble();
+  const editorFirst =
+    where !== undefined &&
+    (where.scroll ||
+      targets.length === 0 ||
+      (targets.length === 1 && targets[0] === active));
+  if (editor && editorFirst) {
+    await decideInEditor(editor, where.scroll, action);
+    return;
+  }
+  if (targets.length === 0) {
+    throw new UserError(
+      'Open a scribble or a Scroll, or select scribbles in the Scribbler view, to review them.',
+    );
+  }
+  await decideInFiles(services, action, targets);
+}
+
+/** The action for every mark it applies to in an editor's selection or text. */
+async function decideInEditor(
+  editor: vscode.TextEditor,
+  scroll: boolean,
+  action: ReviewAction,
+): Promise<void> {
+  const { document, selection } = editor;
+  const text = document.getText();
+  const all = findMarks(text, { frontMatter: !scroll }).marks;
+  const marks = (
+    selection.isEmpty
+      ? all
+      : marksIn(
+          all,
+          document.offsetAt(selection.start),
+          document.offsetAt(selection.end),
+        )
+  ).filter((mark) => actionResult(mark, action) !== undefined);
+  const where = selection.isEmpty ? '' : ' in the selection';
+  if (marks.length === 0) {
+    throw new UserError(
+      action === 'resolve'
+        ? `There are no comments to resolve${where}.`
+        : `There are no suggested changes to ${action}${where}.`,
+    );
+  }
+  await applyInDocument(document, text, marks, (mark) =>
+    actionResult(mark, action),
+  );
+  showStatus(`${DONE[action]} ${plural(marks.length, noun(action))}${where}`);
+}
+
+/** The action in the files of the scribbles `elements` name. */
+async function decideInFiles(
+  services: Services,
+  action: ReviewAction,
+  elements: readonly OutlineElement[],
+): Promise<void> {
+  const reviewable = elements.filter(
+    (element) => element.kind === 'scribble' || element.kind === 'section',
+  );
+  if (new Set(reviewable.map((element) => element.projectKey)).size > 1) {
+    throw new UserError(
+      'The selected scribbles belong to different projects. Select scribbles and sections of one project to review them.',
+    );
+  }
+  const [first] = reviewable;
+  const project = first && services.outline.provider.project(first);
+  const manifest = project?.manifest;
+  if (!project || !manifest) {
+    throw new UserError(
+      'Select scribbles or sections in the Scribbler view to review them.',
+    );
+  }
+  const wanted = new Set(
+    reviewable.map((element) =>
+      element.kind === 'scribble' ? element.nodeId : '',
+    ),
+  );
+  const sections = new Set(
+    reviewable.map((element) =>
+      element.kind === 'section' ? element.sectionId : '',
+    ),
+  );
+  const ids: string[] = [];
+  walk(manifest.sections, ({ node, sectionId }) => {
+    if (wanted.has(node.id) || sections.has(sectionId)) {
+      ids.push(node.id);
+    }
+  });
+  await reviewScribbles(services, project, ids, action);
+}
+
+/** "accepting the changes", "resolving the comments". */
+function doing(action: ReviewAction): string {
+  return action === 'accept'
+    ? 'accepting the changes'
+    : action === 'reject'
+      ? 'rejecting the changes'
+      : 'resolving the comments';
+}
+
+/** `'Calm'`, or `3 scribbles`. */
+function which(scribbles: readonly ScribbleFile[]): string {
+  return scribbles.length === 1
+    ? `'${scribbles[0]?.title ?? ''}'`
+    : plural(scribbles.length);
+}
+
+/**
+ * Accepts, rejects or resolves every mark the action applies to in the
+ * files of the scribbles `ids`, as one transaction (`applyEdit`), and
+ * offers Undo. Refused, changing nothing, while one of them has unsaved
+ * changes in an editor (with a Save button) or is shown by a Scroll with
+ * unsaved changes. Each file is read and planned inside the transaction,
+ * which writes nothing when a file changed on disk or got unsaved changes
+ * since.
+ */
+export async function reviewScribbles(
+  services: Services,
+  project: Project,
+  ids: readonly string[],
+  action: ReviewAction,
+): Promise<void> {
+  const scribbles = ids
+    .map((id) => project.scribbles.get(id))
+    .filter((scribble): scribble is ScribbleFile => scribble?.exists === true);
+  if (scribbles.length === 0) {
+    throw new UserError('There is no scribble with a file to review.');
+  }
+  const choose = (mark: CriticMark) => actionResult(mark, action);
+  let count = 0;
+  let changed: ScribbleFile[] = [];
+  let snapshotId: number | undefined;
+  const title = `${doing(action)} in ${which(scribbles)}`;
+  const applied = await project.run(() =>
+    applyEdit(services.manager, project, async (state) => {
+      const dirty = scribbles.filter((scribble) => isDirty(scribble.uri));
+      if (dirty.length > 0) {
+        throw new UserError(
+          `${quotedNames(dirty.map((scribble) => scribble.title))} ${dirty.length === 1 ? 'has' : 'have'} unsaved changes. Save ${dirty.length === 1 ? 'it' : 'them'}, then try again; Scribbler changed nothing.`,
+          [saveAction(dirty.map((scribble) => scribble.uri))],
+        );
+      }
+      const held = heldByScrolls(project);
+      const shown = scribbles.filter((scribble) => held.has(scribble.id));
+      if (shown.length > 0) {
+        throw new UserError(
+          `A Scroll with unsaved changes shows ${quotedNames(shown.map((scribble) => scribble.title))}. Save or revert the Scroll, then try again; Scribbler changed nothing.`,
+        );
+      }
+      count = 0;
+      changed = [];
+      const rewrites: FileRewrite[] = [];
+      for (const scribble of scribbles) {
+        const { text, bom } = await readTextToRewrite(scribble.uri);
+        const marks = findMarks(text).marks.filter(
+          (mark) => choose(mark) !== undefined,
+        );
+        if (marks.length === 0) {
+          continue;
+        }
+        rewrites.push({
+          uri: scribble.uri,
+          before: bom + text,
+          after: bom + applyMarks(text, marks, choose),
+        });
+        count += marks.length;
+        changed.push(scribble);
+      }
+      if (rewrites.length === 0) {
+        return undefined;
+      }
+      await reviewHooks.beforeApply?.();
+      return {
+        manifest: state.manifest,
+        rewrites,
+        onApplied: (manifest) => {
+          snapshotId = services.undo.record(project, {
+            kind: 'review',
+            title,
+            nodeId: undefined,
+            manifest,
+            rewrites,
+            creates: [],
+            moves: [],
+          });
+        },
+      };
+    }),
+  );
+  if (!applied) {
+    showInfo(
+      action === 'resolve'
+        ? `There are no comments to resolve in ${which(scribbles)}.`
+        : `There are no suggested changes to ${action} in ${which(scribbles)}.`,
+    );
+    return;
+  }
+  const id = snapshotId;
+  showInfo(
+    `${DONE[action]} ${plural(count, noun(action))} in ${which(changed)}.`,
+    id === undefined
+      ? []
+      : [
+          {
+            title: 'Undo',
+            run: () =>
+              vscode.commands.executeCommand(UNDO_COMMAND, project.key, id),
+          },
+        ],
+  );
+}
+
+function isDirty(uri: vscode.Uri): boolean {
+  return vscode.workspace.textDocuments.some(
+    (document) =>
+      document.isDirty && document.uri.toString() === uri.toString(),
+  );
+}
+
+/** The scribbles an open Scroll with unsaved changes shows. */
+function heldByScrolls(project: Project): Set<string> {
+  const held = new Set<string>();
+  const sections = project.manifest?.sections ?? [];
+  for (const document of vscode.workspace.textDocuments) {
+    const key = parseCompositeUri(document.uri);
+    if (document.isDirty && key?.projectKey === project.key) {
+      for (const id of compositeMembers(sections, key.roots).ids) {
+        held.add(id);
+      }
+    }
+  }
+  return held;
 }
 
 /** The active editor, when it shows a scribble or a Scroll. */

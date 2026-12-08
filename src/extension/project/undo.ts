@@ -14,17 +14,20 @@ import {
 const encoder = new TextEncoder();
 
 /**
- * What a split, merge or import changed, to put it back: the manifest and
+ * What a split, merge, import or review (accepting, rejecting or
+ * resolving all CriticMarkup in several scribbles) changed, to put it
+ * back: the manifest and
  * each rewritten file as they were before, and a hash of what the operation
  * left in each touched file, to tell whether anything changed since.
  */
 export interface UndoSnapshot {
   /** Tells an Undo button of an older operation that it is stale. */
   readonly id: number;
-  readonly kind: 'split' | 'merge' | 'import';
+  readonly kind: 'split' | 'merge' | 'import' | 'review';
   /**
    * The title of the scribble that was split or merged into; for an
-   * import, where it went as messages name it (`Draft`, `'Chapter One'`).
+   * import, where it went as messages name it (`Draft`, `'Chapter One'`);
+   * for a review, what it did (`accepting the changes in 'Calm'`).
    */
   readonly title: string;
   /** The node to select after the undo, if any. */
@@ -76,8 +79,8 @@ function list(names: readonly string[]): string {
 }
 
 /**
- * One level of undo per project for split, merge and import. A new
- * operation replaces the snapshot of the previous one.
+ * One level of undo per project for split, merge, import and review. A
+ * new operation replaces the snapshot of the previous one.
  */
 export class UndoStore {
   private readonly snapshots = new Map<string, UndoSnapshot>();
@@ -167,7 +170,7 @@ export class UndoStore {
 
   /**
    * Puts the files and the manifest back as they were before the last
-   * split, merge or import: rewritten files get their old text (before
+   * split, merge, import or review: rewritten files get their old text (before
    * they move back), moved files go back,
    * created files are deleted. Refused, changing nothing, when any of them
    * or the manifest changed since, or has unsaved changes. With `id`, only
@@ -181,12 +184,12 @@ export class UndoStore {
     const snapshot = this.snapshots.get(project.key);
     if (!snapshot) {
       throw new UserError(
-        'There is no split, merge or import to undo in this project.',
+        'There is no split, merge, import or review to undo in this project.',
       );
     }
     if (id !== undefined && snapshot.id !== id) {
       throw new UserError(
-        `That ${snapshot.kind} can no longer be undone: a later split, merge or import took its place.`,
+        `That ${snapshot.kind} can no longer be undone: a later split, merge, import or review took its place.`,
       );
     }
     const what = describeSnapshot(snapshot);
@@ -272,11 +275,19 @@ export class UndoStore {
   }
 }
 
-/** "the split of 'The Storm'", "the import into Draft". */
+/**
+ * "the split of 'The Storm'", "the import into Draft", "accepting the
+ * changes in 'Calm'".
+ */
 export function describeSnapshot(snapshot: UndoSnapshot): string {
-  return snapshot.kind === 'import'
-    ? `the import into ${snapshot.title}`
-    : `the ${snapshot.kind} of '${snapshot.title}'`;
+  switch (snapshot.kind) {
+    case 'import':
+      return `the import into ${snapshot.title}`;
+    case 'review':
+      return snapshot.title;
+    default:
+      return `the ${snapshot.kind} of '${snapshot.title}'`;
+  }
 }
 
 /** Closes the (unchanged) editors of files the undo deleted. */

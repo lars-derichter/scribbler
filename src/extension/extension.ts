@@ -43,6 +43,7 @@ import { WikilinkProviders } from './links/wikilinkProviders';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
 import { CriticDecorations } from './review/criticDecorations';
+import { ReviewCodeActions } from './review/reviewCodeActions';
 import { UndoStore } from './project/undo';
 import { QueuedPrompter, windowPrompter } from './prompts';
 import type { Services } from './services';
@@ -153,6 +154,11 @@ export async function activate(
     gitStatusBar,
     new WikilinkProviders(manager),
     critic,
+    vscode.languages.registerCodeActionsProvider(
+      ReviewCodeActions.selector,
+      new ReviewCodeActions(manager),
+      { providedCodeActionKinds: ReviewCodeActions.kinds },
+    ),
   );
 
   await manager.start();

@@ -132,9 +132,9 @@ not in the outline, they show under **Unlisted files** in their section, where
 
 ## Undo an import
 
-The notification's **Undo** button, or **Scribbler: Undo Last Split, Merge or
-Import** in the Command Palette, takes the last import back: the files it
-created are deleted, moved files go back where they were with their old text,
+The notification's **Undo** button, or **Scribbler: Undo Last Split, Merge,
+Import or Review** in the Command Palette, takes the last import back: the files
+it created are deleted, moved files go back where they were with their old text,
 and the outline is as it was. Scribbler remembers one split, merge or import per
 project, the last one. Undo refuses, and changes nothing, when one of the
 imported files or the outline changed since: undo those changes first.

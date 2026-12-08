@@ -345,7 +345,7 @@ function sameElements(
   return a.length === b.length && a.every((element) => b.includes(element));
 }
 
-function isElement(value: unknown): value is OutlineElement {
+export function isElement(value: unknown): value is OutlineElement {
   return (
     typeof value === 'object' &&
     value !== null &&

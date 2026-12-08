@@ -132,10 +132,11 @@ one stands in the way.
 
 After a split or merge, a notification says what happened ("Split 'The Storm'
 into 2 scribbles", "Merged 3 scribbles into 'The Storm'") and has an **Undo**
-button. **Scribbler: Undo Last Split, Merge or Import** in the Command Palette
-does the same. Undo puts every file and the outline back exactly as they were:
-the original text returns, scribbles a split created are deleted (their editors
-close), and merged scribbles come back from the Trash with their children.
+button. **Scribbler: Undo Last Split, Merge, Import or Review** in the Command
+Palette does the same. Undo puts every file and the outline back exactly as they
+were: the original text returns, scribbles a split created are deleted (their
+editors close), and merged scribbles come back from the Trash with their
+children.
 
 Scribbler remembers one split or merge per project: the last one. A new split,
 merge or [import](import.md) takes its place. Undo also refuses, and changes

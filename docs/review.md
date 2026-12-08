@@ -62,6 +62,43 @@ Comments Scribbler writes carry no author. A comment that starts with `@Name:`
 names its author, `{>>@Ed: Cut this?<<}`, which is what the export to Word
 shows; type it that way to sign your comments.
 
+## Accept, reject and resolve
+
+Put the cursor in a mark and run **Accept Change** or **Reject Change** for a
+suggested change, **Resolve Comment** for a comment or highlight. They are in
+the **Review** menu and the Command Palette, and in the light bulb that shows on
+a mark (Cmd+. or Ctrl+.).
+
+| Mark         | Accept             | Reject             |
+| ------------ | ------------------ | ------------------ |
+| Insertion    | keeps the text     | removes it         |
+| Deletion     | removes the text   | keeps it           |
+| Substitution | keeps the new text | keeps the old text |
+
+Resolving a comment removes it; resolving a highlight keeps the highlighted text
+and removes its comment.
+
+**Accept All Changes** and **Reject All Changes** do the same for every
+suggested change, and leave the comments; **Resolve All Comments** removes every
+comment and keeps highlighted text. In a scribble or the Scroll they work on the
+selected text when there is a selection (every mark it touches), else on the
+whole text. Each is one edit, which Undo (Cmd+Z or Ctrl+Z) takes back.
+
+To review several scribbles at once, select them (or a section, for all its
+scribbles) in the Scribbler view, right-click and choose **Review**, then
+**Accept All Changes**, **Reject All Changes** or **Resolve All Comments**. This
+changes their files on disk in one go, and the message that says how many marks
+changed has an **Undo** button; **Scribbler: Undo Last Split, Merge, Import or
+Review** in the Command Palette does the same. Scribbler changes nothing while
+one of the scribbles has unsaved changes (the message offers **Save**), or while
+a Scroll that shows one of them has unsaved changes, or when a file changed on
+disk while it worked.
+
+Where a mark goes without a trace, Scribbler tidies the space around it: no two
+spaces between words, no space before punctuation or at the end of a line, and a
+line that held nothing but the mark goes with it. A line that was empty before
+stays, so paragraphs never run together.
+
 ## Colours
 
 Scribbler colours the marks in scribbles and in the Scroll. Inserted text and

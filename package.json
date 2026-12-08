@@ -252,7 +252,7 @@
       },
       {
         "command": "scribbler.undoSplitOrMerge",
-        "title": "Undo Last Split, Merge or Import",
+        "title": "Undo Last Split, Merge, Import or Review",
         "category": "Scribbler"
       },
       {
@@ -455,6 +455,42 @@
         "title": "Suggest Replacement…",
         "category": "Scribbler",
         "icon": "$(diff-modified)"
+      },
+      {
+        "command": "scribbler.acceptChange",
+        "title": "Accept Change",
+        "category": "Scribbler",
+        "icon": "$(check)"
+      },
+      {
+        "command": "scribbler.rejectChange",
+        "title": "Reject Change",
+        "category": "Scribbler",
+        "icon": "$(close)"
+      },
+      {
+        "command": "scribbler.resolveComment",
+        "title": "Resolve Comment",
+        "category": "Scribbler",
+        "icon": "$(pass)"
+      },
+      {
+        "command": "scribbler.acceptAllChanges",
+        "title": "Accept All Changes",
+        "category": "Scribbler",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "scribbler.rejectAllChanges",
+        "title": "Reject All Changes",
+        "category": "Scribbler",
+        "icon": "$(close-all)"
+      },
+      {
+        "command": "scribbler.resolveAllComments",
+        "title": "Resolve All Comments",
+        "category": "Scribbler",
+        "icon": "$(pass-filled)"
       }
     ],
     "viewsContainers": {
@@ -929,6 +965,30 @@
         {
           "command": "scribbler.suggestReplacement",
           "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly && editorHasSelection"
+        },
+        {
+          "command": "scribbler.acceptChange",
+          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
+        },
+        {
+          "command": "scribbler.rejectChange",
+          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
+        },
+        {
+          "command": "scribbler.resolveComment",
+          "when": "(scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
+        },
+        {
+          "command": "scribbler.acceptAllChanges",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.rejectAllChanges",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.resolveAllComments",
+          "when": "scribbler.hasProject"
         }
       ],
       "view/title": [
@@ -1073,6 +1133,11 @@
           "submenu": "scribbler.metadata",
           "when": "view == scribbler.outline && viewItem =~ /^scribble(?!.*\\bmissing\\b)/",
           "group": "3_edit@3"
+        },
+        {
+          "submenu": "scribbler.reviewScribbles",
+          "when": "view == scribbler.outline && (viewItem =~ /^scribble(?!.*\\bmissing\\b)/ || viewItem =~ /^section/)",
+          "group": "3_edit@4"
         },
         {
           "command": "scribbler.importMarkdownHere",
@@ -1312,6 +1377,44 @@
           "command": "scribbler.suggestReplacement",
           "when": "editorHasSelection",
           "group": "2_suggest@3"
+        },
+        {
+          "command": "scribbler.acceptChange",
+          "group": "3_change@1"
+        },
+        {
+          "command": "scribbler.rejectChange",
+          "group": "3_change@2"
+        },
+        {
+          "command": "scribbler.resolveComment",
+          "group": "3_change@3"
+        },
+        {
+          "command": "scribbler.acceptAllChanges",
+          "group": "4_all@1"
+        },
+        {
+          "command": "scribbler.rejectAllChanges",
+          "group": "4_all@2"
+        },
+        {
+          "command": "scribbler.resolveAllComments",
+          "group": "4_all@3"
+        }
+      ],
+      "scribbler.reviewScribbles": [
+        {
+          "command": "scribbler.acceptAllChanges",
+          "group": "1_all@1"
+        },
+        {
+          "command": "scribbler.rejectAllChanges",
+          "group": "1_all@2"
+        },
+        {
+          "command": "scribbler.resolveAllComments",
+          "group": "1_all@3"
         }
       ]
     },
@@ -1525,6 +1628,10 @@
       },
       {
         "id": "scribbler.review",
+        "label": "Review"
+      },
+      {
+        "id": "scribbler.reviewScribbles",
         "label": "Review"
       }
     ]

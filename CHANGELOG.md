@@ -38,8 +38,12 @@ and this project adheres to
   Scroll, deletions struck through. A mark that is not closed gets a warning.
   **Add Comment…**, **Suggest Insertion…**, **Suggest Deletion** and **Suggest
   Replacement…** write the marks for you, from the Command Palette or the
-  **Review** menu when you right-click the text. Word counts leave out deleted
-  text and comments. See [Revising and commenting](docs/review.md).
+  **Review** menu when you right-click the text. **Accept Change**, **Reject
+  Change** and **Resolve Comment** act on the mark at the cursor (also from the
+  light bulb), **Accept All Changes**, **Reject All Changes** and **Resolve All
+  Comments** on a selection, a scribble, the Scroll, or several scribbles
+  selected in the Scribbler view, with Undo. Word counts leave out deleted text
+  and comments. See [Revising and commenting](docs/review.md).
 
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,

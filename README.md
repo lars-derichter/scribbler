@@ -171,7 +171,8 @@ repository the project is already in.
   to a scribble you changed, or a VS Code restart with unsaved text. Nothing is
   written then, and the message says how to go on.
 - **Split and merge write to disk.** The editor's own Undo (Cmd+Z) does not take
-  them back; use the Undo button or **Undo Last Split, Merge or Import**.
+  them back; use the Undo button or **Undo Last Split, Merge, Import or
+  Review**.
 - **Only UTF-8 files** are rewritten or imported. Scribbler leaves files in
   other encodings alone rather than garble them.
 - **A moved project loses sight of its save points** when it lives inside a

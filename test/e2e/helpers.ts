@@ -211,6 +211,11 @@ export interface TestApi {
   review: {
     /** The CriticMarkup parts last drawn in a document. */
     looks(uri: vscode.Uri): { look: string; range: string; text: string }[];
+    /**
+     * Runs `hook` in Accept All (and the others) on scribbles from the
+     * outline after it planned and before it writes; undefined removes it.
+     */
+    hook(hook: (() => Promise<void>) | undefined): void;
   };
   inspector: {
     state(): InspectorState;
