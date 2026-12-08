@@ -168,3 +168,21 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   verbruikslimiet en hervat. QC vond twaalf punten, waaronder een pull die op de
   verkeerde branch kon landen; veertien fix-commits. Zie
   [mijlpalen/M12-audit.md](mijlpalen/M12-audit.md).
+
+## 8 december 2026
+
+- **M13 afgerond:** negentien commits voor robuustheid (padcontrole via links,
+  Pandoc-opties, de Inspector, het commandopalet, exports, de Scroll, de
+  woordtelling, CI op Windows en in Restricted Mode, vastgepinde actions,
+  Dependabot, het advies in mocha). QC vond elf punten. De eerste CI-run op
+  Windows faalde op 34 e2e-tests. Lars:
+
+  > Fix all of Windows now
+
+  en over drie grote upgrades die Dependabot meteen voorstelde:
+
+  > Try them in M13's fix round
+
+  Zestien fix-commits; markdown-it 15 genomen, TypeScript 7 en @types/node 26
+  niet. Linux en macOS groen; Windows gaat naar M14. Zie
+  [mijlpalen/M13-robuustheid.md](mijlpalen/M13-robuustheid.md).
