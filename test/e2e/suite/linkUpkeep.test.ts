@@ -521,7 +521,7 @@ suite('Relative links follow moved files', () => {
     assert.ok(
       shownSince(shown).some((text) =>
         text.includes(
-          "1 link in 'The Storm' could not be told apart in the text (the same link in code, or split over lines), so it was left as written: check it.",
+          "1 link in 'The Storm' could not be told apart in the text (in a table, split over lines, or the same link also in code), so it was left as written: check it.",
         ),
       ),
       shownSince(shown).join('\n'),

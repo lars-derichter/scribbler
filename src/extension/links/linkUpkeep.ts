@@ -246,7 +246,7 @@ export class LinkUpkeep {
     if (unlocated.length > 0) {
       const count = unlocated.reduce((sum, file) => sum + file.count, 0);
       notes.push(
-        `${count === 1 ? '1 link' : `${count} links`} in ${names(unlocated.map((file) => file.scribble))} could not be told apart in the text (the same link in code, or split over lines), so ${count === 1 ? 'it was' : 'they were'} left as written: check ${count === 1 ? 'it' : 'them'}.`,
+        `${count === 1 ? '1 link' : `${count} links`} in ${names(unlocated.map((file) => file.scribble))} could not be told apart in the text (in a table, split over lines, or the same link also in code), so ${count === 1 ? 'it was' : 'they were'} left as written: check ${count === 1 ? 'it' : 'them'}.`,
       );
     }
     if (skipped.length > 0) {
