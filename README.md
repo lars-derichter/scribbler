@@ -39,6 +39,15 @@ follow your typing, with targets for the project and for each day.
 
 <!-- ![Set Label… with the label colours and the inherited value](docs/images/set-label.png) -->
 
+### Links between scribbles
+
+Link scenes and notes by title with `[[The Storm]]`, as in Obsidian and Foam.
+Typing `[[` suggests titles, a click opens the scribble and a hover shows its
+synopsis. Rename a scribble or move its file, and links to it follow, relative
+markdown links included. The Inspector lists what links to a scribble, and an
+export turns wikilinks into links that work in Word, EPUB and PDF.
+[Links](docs/links.md)
+
 ### Split and merge
 
 Split a scribble at the cursor (Cmd+Alt+K, Ctrl+Alt+K on Windows and Linux), at
@@ -131,13 +140,14 @@ The outline keys work while the Scribbler view has focus. Change any of them in
 
 ## Settings
 
-| Setting                                | Default  | What it does                                                                                                        |
-| -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbler view.                                                          |
-| `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                   |
-| `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip. |
-| `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.       |
-| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbler runs no git command.                                                       |
+| Setting                                | Default  | What it does                                                                                                                   |
+| -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbler view.                                                                     |
+| `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                              |
+| `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip.            |
+| `scribbler.wikilinks.enabled`          | `true`   | Complete, open, preview and check wikilinks in the editor. Turn it off when another extension (Foam, Markdown Memo) does this. |
+| `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.                  |
+| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbler runs no git command.                                                                  |
 
 Project-wide options, such as statuses, labels, targets and export presets, live
 in `scribbler.yaml`: see the
@@ -178,6 +188,7 @@ repository the project is already in.
 - [Getting started](docs/getting-started.md)
 - [The outliner](docs/outliner.md)
 - [Metadata](docs/metadata.md)
+- [Links between scribbles](docs/links.md)
 - [Split and merge](docs/split-and-merge.md)
 - [The Scroll](docs/scroll.md)
 - [Export](docs/export-and-pandoc.md)
