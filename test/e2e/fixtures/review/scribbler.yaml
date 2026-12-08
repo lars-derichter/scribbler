@@ -1,0 +1,41 @@
+# Fixture for the CriticMarkup e2e tests. Tests copy it to a temp folder
+# before changing it.
+version: 1
+title: Review
+titleMode: heading
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: open
+        file: opening.md
+        children:
+          - { id: stor, file: the-storm.md }
+      - { id: calm, file: calm.md }
+      - { id: plain, file: plain.md }
+  - id: notes
+    title: Notes
+    folder: notes
+    children:
+      - { id: char, file: characters.md }
+  - id: trash
+    title: Trash
+    folder: trash
+    kind: trash
+    children:
+      - id: cut
+        file: cut.md
+        trashedFrom: { section: draft, parent: null, index: 3 }
+exports:
+  - name: Book
+    select: [draft]
+    output: build/book.md
+  - name: Book accepted
+    select: [draft]
+    output: build/accepted.md
+    critic: accept
+  - name: Book docx
+    select: [draft]
+    output: build/book-docx.md
+    pandoc: { args: [-o, build/book.docx] }

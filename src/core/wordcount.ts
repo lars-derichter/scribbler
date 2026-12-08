@@ -14,11 +14,16 @@
  * and fenced code as written, comment and tag syntax included. A comment
  * that is not closed hides nothing, as in pandoc's output.
  *
+ * CriticMarkup counts as the text reads once its changes are accepted:
+ * insertions, highlighted text and a substitution's new side count;
+ * deletions, a substitution's old side and comments do not.
+ *
  * Block and inline structure come from markdown-it, so comments and tags are
  * taken out of raw HTML only, never out of code or of text written with
  * entities or escapes (`&lt;!--`).
  */
 import MarkdownIt, { type Env, type StateBlock, type Token } from 'markdown-it';
+import { type CriticMeta, criticPlugin } from './critic';
 
 const md = new MarkdownIt({ html: true });
 // Emphasis marks never hold words: left in the text, `*a*` is one word as
@@ -26,6 +31,7 @@ const md = new MarkdownIt({ html: true });
 md.inline.ruler.disable(['emphasis', 'strikethrough']);
 md.inline.ruler2.disable(['emphasis', 'strikethrough', 'balance_pairs']);
 md.block.ruler.before('reference', 'footnote_text', footnoteDefinition);
+criticPlugin(md);
 // Inline markup is parsed per paragraph, and only where it can change the
 // words (see `visibleText`).
 md.core.ruler.disable(['inline', 'text_join']);
@@ -57,11 +63,11 @@ function countParsed(text: string): number {
 /**
  * What the fast path can't read the way markdown-it does: raw HTML and
  * entities, code (backticks, `~~~` fences, a line indented four spaces or a
- * tab), links and footnotes (`[`), escapes, tables, and a line that starts
- * with a number and `.` or `)` (an ordered list item, or not, depending on
- * the line above).
+ * tab), links and footnotes (`[`), escapes, tables, CriticMarkup (`{`), and
+ * a line that starts with a number and `.` or `)` (an ordered list item, or
+ * not, depending on the line above).
  */
-const PLAIN_RISK = /[<&`[\\|]|~~~|^(?: {4}|\t)|^[ \t>]*\d{1,9}[.)]/m;
+const PLAIN_RISK = /[<&`[\\|{]|~~~|^(?: {4}|\t)|^[ \t>]*\d{1,9}[.)]/m;
 
 /**
  * The words of markdown without anything `PLAIN_RISK` finds: only the
@@ -169,8 +175,11 @@ function footnoteDefinition(
   return true;
 }
 
-/** Inline markup that can hide or change words: HTML, entities, code, links. */
-const INLINE_RISK = /[<&`[\\]/;
+/**
+ * Inline markup that can hide or change words: HTML, entities, code, links,
+ * CriticMarkup.
+ */
+const INLINE_RISK = /[<&`[\\{]/;
 
 /**
  * Inline tokens for `content`, as markdown-it's own inline step makes them
@@ -205,7 +214,7 @@ function visibleText(tokens: Token[], env: Env): string {
         const task =
           tokens[index - 1]?.type === 'paragraph_open' &&
           tokens[index - 2]?.type === 'list_item_open';
-        inlineText(inlineTokens(token.content, env), out, task);
+        inlineText(inlineTokens(token.content, env), out, task, env);
         out.push('\n');
         return;
       }
@@ -218,7 +227,12 @@ function visibleText(tokens: Token[], env: Env): string {
  * Text and code count as written (markdown-it has decoded their entities
  * and escapes: `&lt;!--` is text, not a comment); raw HTML is taken out.
  */
-function inlineText(children: Token[], out: string[], task: boolean): void {
+function inlineText(
+  children: Token[],
+  out: string[],
+  task: boolean,
+  env: Env,
+): void {
   children.forEach((child, index) => {
     switch (child.type) {
       // text_special: an escaped character or an entity, decoded.
@@ -238,8 +252,15 @@ function inlineText(children: Token[], out: string[], task: boolean): void {
         out.push(stripHtml(child.content));
         return;
       case 'image':
-        inlineText(child.children ?? [], out, false);
+        inlineText(child.children ?? [], out, false, env);
         return;
+      case 'critic': {
+        // What the text holds once its changes are accepted, as markdown
+        // of its own (a link in an insertion counts as a link).
+        const { accepted } = child.meta as CriticMeta;
+        inlineText(inlineTokens(accepted, env), out, false, env);
+        return;
+      }
       case 'softbreak':
       case 'hardbreak':
         out.push('\n');

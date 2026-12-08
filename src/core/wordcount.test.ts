@@ -273,6 +273,37 @@ describe('countWords', () => {
   });
 });
 
+describe('CriticMarkup', () => {
+  it.each([
+    ['one {++two three++} four', 4],
+    ['one {--two three--} four', 2],
+    ['one {~~two three~>new~~} four', 3],
+    ['one {==two three==}{>>a long note here<<} four', 4],
+    ['one {==two==} four', 3],
+    ['one {>>a note of five words<<} four', 2],
+    ['wor{++d++}s and {--old --}text', 3],
+    ['{++See [the storm](storm.md).++}', 3],
+    ['{++See [[The Storm]].++} {--[[Calm]]--}', 3],
+    ['# Title {--old--}{++new++}', 2],
+    ['| a {--b--} | c {++d++} |\n|---|---|\n', 3],
+    ['- one {--two\n  three--} four', 2],
+  ])('counts %j as %i', (input, expected) => {
+    expect(countWords(input)).toBe(expected);
+  });
+
+  it('counts broken marks and marks in code as text', () => {
+    expect(countWords('{++one\n\ntwo++}')).toBe(2);
+    expect(countWords('`{--one--}` {--two--}')).toBe(1);
+    expect(countWords('\\{--one--}')).toBe(1);
+  });
+
+  it('counts the same with CRLF, a BOM and front matter', () => {
+    expect(
+      countWords('\uFEFF---\ntitle: x\n---\r\nA {--b--} c\r\n{>>d<<}\r\n'),
+    ).toBe(2);
+  });
+});
+
 describe('the fast path for plain text', () => {
   /** A small deterministic generator, so a failure can be replayed. */
   function random(seed: number): () => number {
@@ -368,7 +399,7 @@ describe('the fast path for plain text', () => {
       expect(countWords(text), JSON.stringify(text)).toBe(
         countWordsParsed(text),
       );
-      if (!/[<&`[\\|]|~~~|^(?: {4}|\t)|^[ \t>]*\d{1,9}[.)]/m.test(text)) {
+      if (!/[<&`[\\|{]|~~~|^(?: {4}|\t)|^[ \t>]*\d{1,9}[.)]/m.test(text)) {
         plain++;
       }
     }

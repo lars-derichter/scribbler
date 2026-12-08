@@ -124,6 +124,11 @@ export interface CriticMeta extends Record<string, unknown> {
   separator?: number;
   /** A highlight's comment, inside `{>>` and `<<}`. */
   comment?: [number, number];
+  /**
+   * What the mark leaves once its changes are accepted (see
+   * `acceptedText`), as inline markdown: what a word count counts.
+   */
+  accepted: string;
 }
 
 /** What the inline rule records of an opening that is not a mark. */
@@ -219,10 +224,12 @@ export function criticRule(state: StateInline, silent: boolean): boolean {
     offset: pos,
     end: found.close + 3,
     inner: [pos + 3, found.close],
+    accepted: '',
   };
   if (found.separator !== undefined) {
     meta.separator = found.separator;
   }
+  meta.accepted = acceptedText(meta, src);
   if (kind === 'highlight' && src.startsWith(OPENINGS.comment, meta.end)) {
     const comment = findClose(src, meta.end + 3, posMax, 'comment');
     if (comment.ok) {
@@ -247,7 +254,10 @@ export function criticPlugin(md: Parser): void {
  * sees: inserted and highlighted text and a substitution's new side; a
  * deletion and a comment add nothing.
  */
-export function acceptedText(meta: CriticMeta, src: string): string {
+function acceptedText(
+  meta: Pick<CriticMeta, 'kind' | 'inner' | 'separator'>,
+  src: string,
+): string {
   switch (meta.kind) {
     case 'insertion':
     case 'highlight':

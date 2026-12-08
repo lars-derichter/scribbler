@@ -150,6 +150,14 @@ written without spaces between words, is split into words by the system's
 dictionary for that script, so a sentence counts as several words rather than
 one.
 
+Suggested changes and comments in [CriticMarkup](https://criticmarkup.com) count
+as the text would read with the changes accepted: inserted text, the new side of
+a replacement and highlighted text count; deleted text, the old side of a
+replacement and comments do not. So `The {~~wind~>gale~~} rose{>>Why?<<}` counts
+three words. A mark without its closing (`{++` and no `++}`) is text, and counts
+as such. This holds wherever Scribbler counts words: the outline, the status bar
+and today's session, targets, the Scroll and the export summary.
+
 **Set Word Target…** sets how many words a scribble should get; leave the box
 empty to remove the target. Thousands separators are fine: `1,500`, `1.500` and
 `1 500` are read as 1500. A separator anywhere else is an error, so `2.5` is
