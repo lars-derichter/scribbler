@@ -62,20 +62,33 @@ const UNSAFE_CHARS =
   /[\p{Cc}\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
 
 /**
- * `text` from outside Scribbler (a file name, a title, a link in an
- * imported file) made safe to put in a notification, the output channel
- * or a markdown document. Control characters, line breaks and
- * bidirectional controls become U+FFFD, so the text can't start a line of
- * its own (and pass for a line of a plan) or reorder what follows it. `[`
- * and `]` are escaped, and so is a `(` right after a `]`: no `](` is left,
- * which a notification needs to show a link, `command:` links included,
- * and none forms in markdown either. A `\` stays as it is: a notification
- * shows an escape as typed, so a Windows path would show each `\` twice.
+ * `text` from outside Scribbler (a file name, a title, a path) made safe
+ * to put in a notification or the output channel, which show text as
+ * typed. Control characters, line breaks and bidirectional controls
+ * become U+FFFD, so the text can't start a line of its own (and pass for a
+ * line of a plan) or reorder what follows it. `[` and `]` are escaped, and
+ * so is a `(` right after a `]`: no `](` is left, which a notification
+ * needs to show a link, `command:` links included. A `\` stays as it is,
+ * so a Windows path shows as written. Not for a markdown document, where
+ * a `\` could undo an escape: use `markdownSafe` there.
  */
 export function displaySafe(text: string): string {
   return text
     .replace(UNSAFE_CHARS, '\uFFFD')
     .replace(/[[\]]/g, '\\$&')
+    .replace(/\\\]\(/g, '\\]\\(');
+}
+
+/**
+ * `text` from outside Scribbler made safe to put in a markdown document
+ * (the Import Plan): as `displaySafe`, and `\` and `<` are escaped too, so
+ * no escape is undone (`\[u\]` would otherwise read as a link to a
+ * definition `[u\\]`) and no autolink (`<command:x>`) or HTML forms.
+ */
+export function markdownSafe(text: string): string {
+  return text
+    .replace(UNSAFE_CHARS, '\uFFFD')
+    .replace(/[\\[\]<]/g, '\\$&')
     .replace(/\\\]\(/g, '\\]\\(');
 }
 

@@ -82,7 +82,8 @@ scribble that **Create Project…** adds.
 - A name or title with line breaks, control characters or invisible direction
   marks shows each of them as `�` in the plan and in messages, and brackets show
   with a backslash (`\[draft\]`), so a name can't pass for a line of the plan or
-  a link. The files keep their text.
+  a link. In the plan, a markdown document, `\` and `<` get a backslash too. The
+  files keep their text.
 
 ## How titles are chosen
 

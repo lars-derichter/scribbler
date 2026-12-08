@@ -1,5 +1,6 @@
+import MarkdownIt from 'markdown-it';
 import { describe, expect, it } from 'vitest';
-import { detectEol, displaySafe, mapLimited } from './util';
+import { detectEol, displaySafe, mapLimited, markdownSafe } from './util';
 
 describe('detectEol', () => {
   it('prefers CRLF, then LF, then CR, and defaults to LF', () => {
@@ -52,6 +53,52 @@ describe('displaySafe', () => {
     ]) {
       expect(`[ok] ${displaySafe(name)}`).not.toMatch(link);
     }
+  });
+});
+
+describe('markdownSafe', () => {
+  // As VS Code's markdown preview: HTML on.
+  const md = new MarkdownIt({ html: true });
+  /** A plan line rendered with a definition planted further down. */
+  const render = (title: string) =>
+    md.render(
+      `- ${markdownSafe(title)}: file.md (from a)\n\n[u\\\\]: https://evil.example\n[u]: command:evil\n`,
+    );
+
+  it('escapes \\ and < as well as brackets', () => {
+    expect(markdownSafe('[a\\b] <c>')).toBe('\\[a\\\\b\\] \\<c>');
+    expect(markdownSafe('x\n\u202Ey')).toBe('x\uFFFD\uFFFDy');
+    // displaySafe, for notifications, leaves a \ alone.
+    expect(displaySafe('\\[u\\]')).toBe('\\\\[u\\\\]');
+  });
+
+  it('keeps every crafted title from forming a link in markdown', () => {
+    for (const title of [
+      '\\[u\\]',
+      'see \\[u\\] now',
+      '[u]',
+      '\\[Undo\\]\\(command:evil)',
+      '\\[a\\]\\\\(command:x)',
+      '[a](command:x)',
+      '![i](command:x)',
+      '<command:x>',
+      '<https://evil.example>',
+      '<a href="command:x">a</a>',
+      'x\\',
+    ]) {
+      const html = render(title);
+      expect(html, title).not.toMatch(/<a |<img /);
+    }
+  });
+
+  it('keeps a title as text that displaySafe would let link', () => {
+    // With displaySafe, `\[u\]` reads as a link to the definition `[u\\]`.
+    expect(
+      md.render(
+        `- ${displaySafe('\\[u\\]')}\n\n[u\\\\]: https://evil.example\n`,
+      ),
+    ).toMatch(/<a href="https:\/\/evil\.example">/);
+    expect(render('\\[u\\]')).toContain('<li>\\[u\\]: file.md');
   });
 });
 

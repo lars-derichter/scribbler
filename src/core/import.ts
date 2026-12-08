@@ -23,7 +23,13 @@ import type { ScribbleNode, TitleMode } from './manifest/types';
 import { getTitleHeading, withTitleHeading } from './markdown';
 import { newScribbleText } from './project';
 import { FileNameSet, slugify, uniqueFileName } from './slug';
-import { deepEqual, detectEol, displaySafe, isMarkdownName } from './util';
+import {
+  deepEqual,
+  detectEol,
+  displaySafe,
+  isMarkdownName,
+  markdownSafe,
+} from './util';
 import { stringifyYaml } from './yamlText';
 
 /**
@@ -67,8 +73,9 @@ export interface ImportEntry {
 }
 
 /**
- * Where the import goes, for links and messages. The labels go into
- * messages as they are: make names in them safe with `displaySafe`.
+ * Where the import goes, for links and messages. The labels are plain
+ * text, made safe where they are shown: `displaySafe` in a notification,
+ * `markdownSafe` in the plan.
  */
 export interface ImportTarget {
   /** How messages name it: `Draft`, or `'Chapter One'` for a scribble. */
@@ -515,7 +522,7 @@ function fromText(
   const { broken } = file;
   if (broken.length > 0) {
     context.linkWarnings.push(
-      `${shown}: the ${broken.length === 1 ? 'link' : 'links'} to ${list(broken.map(displaySafe))} will not resolve from ${context.options.target.folderLabel}; copy what ${broken.length === 1 ? 'it points' : 'they point'} to or fix the ${broken.length === 1 ? 'link' : 'links'}`,
+      `${shown}: the ${broken.length === 1 ? 'link' : 'links'} to ${list(broken.map(markdownSafe))} will not resolve from ${markdownSafe(context.options.target.folderLabel)}; copy what ${broken.length === 1 ? 'it points' : 'they point'} to or fix the ${broken.length === 1 ? 'link' : 'links'}`,
     );
   }
   return {
@@ -680,11 +687,11 @@ function parentPath(path: string): string {
 
 /**
  * The entry's path below `base` (the folder of the picked entry), safe to
- * show: names come from anywhere.
+ * show in the plan, a markdown document: names come from anywhere.
  */
 function displayPath(entry: ImportEntry, base: string): string {
   const prefix = `${base}/`;
-  const relative = displaySafe(
+  const relative = markdownSafe(
     entry.path.startsWith(prefix)
       ? entry.path.slice(prefix.length)
       : entry.name,
@@ -750,14 +757,18 @@ export function importNodes(plan: ImportPlan): ScribbleNode[] {
 /**
  * The preview's question: "Import 23 files into Draft as 4 scribbles with
  * 19 nested scribbles. 2 files will be skipped." Nested scribbles are all
- * those below the top-level ones, at any depth.
+ * those below the top-level ones, at any depth. `safe` makes the target's
+ * label safe for where the text goes: a notification by default.
  */
-export function describeImport(plan: ImportPlan): string {
+export function describeImport(
+  plan: ImportPlan,
+  safe: (text: string) => string = displaySafe,
+): string {
   const total = plannedScribbles(plan).length;
   const top = plan.scribbles.length;
   const nested = total - top;
   const verb = plan.mode === 'move' ? 'Move' : 'Import';
-  let text = `${verb} ${count(plan.files, 'file')} into ${plan.target.label} as ${count(top, 'scribble')}`;
+  let text = `${verb} ${count(plan.files, 'file')} into ${safe(plan.target.label)} as ${count(top, 'scribble')}`;
   if (nested > 0) {
     text += ` with ${count(nested, 'nested scribble')}`;
   }
@@ -775,7 +786,7 @@ export function describeImport(plan: ImportPlan): string {
 /** The question once the plan is open: "Import 23 files into Draft?" */
 export function importQuestion(plan: ImportPlan): string {
   const verb = plan.mode === 'move' ? 'Move' : 'Import';
-  return `${verb} ${count(plan.files, 'file')} into ${plan.target.label}?`;
+  return `${verb} ${count(plan.files, 'file')} into ${displaySafe(plan.target.label)}?`;
 }
 
 /** Files (not folders) the import leaves out, hidden ones not counted. */
@@ -789,11 +800,12 @@ export function skippedFiles(plan: ImportPlan): number {
  * warnings.
  */
 export function planDocument(plan: ImportPlan): string {
-  const lines = ['# Import plan', '', describeImport(plan), ''];
+  const lines = ['# Import plan', '', describeImport(plan, markdownSafe), ''];
+  const folder = markdownSafe(plan.target.folderLabel);
   lines.push(
     plan.mode === 'move'
-      ? `The files move into ${plan.target.folderLabel} and get new names; the folders they were in stay where they are.`
-      : `New files go into ${plan.target.folderLabel}; the originals are not changed.`,
+      ? `The files move into ${folder} and get new names; the folders they were in stay where they are.`
+      : `New files go into ${folder}; the originals are not changed.`,
     '',
     '## Scribbles',
     '',
@@ -805,7 +817,7 @@ export function planDocument(plan: ImportPlan): string {
         notes.push(scribble.source ? 'title added' : 'new file');
       }
       lines.push(
-        `${'  '.repeat(depth)}- ${displaySafe(scribble.title)}: ${scribble.file} (${notes.join(', ')})`,
+        `${'  '.repeat(depth)}- ${markdownSafe(scribble.title)}: ${scribble.file} (${notes.join(', ')})`,
       );
       write(scribble.children, depth + 1);
     }

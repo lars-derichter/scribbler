@@ -71,6 +71,9 @@ and this project adheres to
 - **On Windows**, messages that name a file outside the project (an import, a
   link Scribbler can't follow) show its path with single backslashes, not every
   `\` twice. A name with a `\` in it shows it once on every system.
+- **The Import Plan** escapes `<` and `\` in names and titles as well as
+  brackets, so a name like `<command:x>` can't form a link when the plan is
+  shown as markdown.
 - **Two exports to the same file** are published in the order you started them,
   also when the later one finishes its checks first.
 - **The Inspector's selects** apply a value picked from the list that Space,

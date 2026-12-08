@@ -221,11 +221,9 @@ function liveSections(sections: readonly Section[]): Section[] {
 /** How messages name the place: `Draft`, or `'Chapter One'`. */
 function placeLabel(project: LoadedProject, place: ImportPlace): string {
   if (place.parentId !== null) {
-    return `'${displaySafe(project.scribbles.get(place.parentId)?.title ?? place.parentId)}'`;
+    return `'${project.scribbles.get(place.parentId)?.title ?? place.parentId}'`;
   }
-  return displaySafe(
-    project.section(place.sectionId)?.title ?? place.sectionId,
-  );
+  return project.section(place.sectionId)?.title ?? place.sectionId;
 }
 
 /**
@@ -249,7 +247,7 @@ async function importInto(
   }
   const label = placeLabel(project, place);
   const picked = await services.prompter.pickSources({
-    title: `Import Markdown into ${label}`,
+    title: `Import Markdown into ${displaySafe(label)}`,
     kind: 'filesAndFolders',
     defaultUri: project.folder.uri,
   });
@@ -463,7 +461,7 @@ async function importFolderAsProject(
       titleMode: manifest.titleMode,
       mode,
       scan,
-      target: importTarget(displaySafe(draft.title), draftUri, draft),
+      target: importTarget(draft.title, draftUri, draft),
       existingNames,
       takenIds: collectIds(manifest.sections),
     });
@@ -504,7 +502,7 @@ export function importTarget(
   return {
     label,
     folderPath: folder.path,
-    folderLabel: `${displaySafe(section.folder)}/`,
+    folderLabel: `${section.folder}/`,
   };
 }
 
@@ -657,8 +655,8 @@ export async function confirmPlan(
 ): Promise<boolean> {
   const detail = `${changed ? 'The plan changed since you saw it: check it again. ' : ''}${
     plan.mode === 'move'
-      ? `The files move into ${plan.target.folderLabel} and are renamed after their titles; git keeps their history. You can undo the import afterwards.`
-      : `Scribbler writes new files into ${plan.target.folderLabel} and leaves the originals unchanged. You can undo the import afterwards.`
+      ? `The files move into ${displaySafe(plan.target.folderLabel)} and are renamed after their titles; git keeps their history. You can undo the import afterwards.`
+      : `Scribbler writes new files into ${displaySafe(plan.target.folderLabel)} and leaves the originals unchanged. You can undo the import afterwards.`
   }`;
   const answer = await services.prompter.choose({
     message: describeImport(plan),
@@ -712,7 +710,7 @@ export async function writeImport(
           'The section to import into is no longer in the outline. Scribbler changed nothing.',
         );
       }
-      let label = displaySafe(section.title);
+      let name = section.title;
       if (place.parentId !== null) {
         const location = findNode(sections, place.parentId);
         if (location?.sectionId !== section.id) {
@@ -720,8 +718,9 @@ export async function writeImport(
             'The scribble to import into is no longer in that place. Scribbler changed nothing.',
           );
         }
-        label = `'${displaySafe(project.scribbles.get(place.parentId)?.title ?? location.node.file)}'`;
+        name = `'${project.scribbles.get(place.parentId)?.title ?? location.node.file}'`;
       }
+      const label = displaySafe(name);
       const folder = project.sectionUri(section);
       // The preview can stay open while the writer edits: no source may
       // have unsaved changes now, and moving needs every pick still
@@ -744,7 +743,7 @@ export async function writeImport(
         titleMode: state.manifest.titleMode,
         mode,
         scan,
-        target: importTarget(label, folder, section),
+        target: importTarget(name, folder, section),
         existingNames: takenNames(state, section),
         takenIds: collectIds(sections),
       });
