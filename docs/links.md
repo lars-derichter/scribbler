@@ -53,6 +53,11 @@ changes: **Rename Scribble…** (F2), the title in the Inspector, a new heading
 Scroll, and a merge, whose merged scribbles' links then lead to the scribble
 they went into.
 
+With `files.autoSave` set to `afterDelay`, the saves at a pause in typing do not
+count, so a half-typed title rewrites no links: they follow on the next save you
+make yourself, or when auto-save saves because the editor or the window loses
+focus.
+
 Scribbler then says what it did, "Updated 3 links in 2 scribbles", with an
 **Undo** button that puts the old titles back in those links. Undo leaves a link
 alone when you have changed it since. When no link pointed to the scribble, you
@@ -70,7 +75,10 @@ see no message.
   could have meant stays as it is. When the new title is one another scribble
   has too, the message says that links to it are now ambiguous.
 - **Changes from outside** do not rewrite links: a title changed by git (pull,
-  Restore, Go Back), by undoing a split, merge or import, or in another program.
+  Restore Project to Save Point, Go Back), by undoing a split, merge or import,
+  or in another program. **Restore This Version** is different: it puts the
+  earlier text in the editor unsaved, and saving it counts as a title change you
+  made.
 
 ## When a file moves
 
@@ -78,7 +86,8 @@ Ordinary markdown links and images with a relative path, such as
 `[the calm](calm.md#after)` or `![Map](img/map.png)`, keep working when a file
 moves or gets a new name. This happens when you rename a scribble (its file name
 follows the title), drag scribbles to another section, move them to the Trash or
-restore them, locate a missing file, merge, or save a new title in the Scroll.
+restore them, locate a missing file, merge, drop a file of the project from the
+Explorer on the outline, or save a new title in the Scroll.
 
 - **Links in the moved file** are written from its new folder: `img/map.png`
   becomes `../draft/img/map.png` when the scribble moves from `draft/` to
@@ -91,12 +100,14 @@ restore them, locate a missing file, merge, or save a new title in the Scroll.
 
 These changes count in the same message as the title changes, "Updated 2 links
 in 2 scribbles", with the same Undo, and follow the same rules for unsaved
-changes and an open Scroll. A link Scribbler cannot tell apart in the text (the
-same destination also in a code span, or a link split over two lines) stays as
-written, and the message names the scribble so you can check it. Links in files
-outside the outline, links with a full address (`https://…`) and links that
-start with `/` are left alone. Moving files in the Explorer or in another
-program changes no links, nor does an undo of a split, merge or import.
+changes and an open Scroll. A link Scribbler cannot tell apart in the text stays
+as written, and the message names the scribble so you can check it: a link in a
+table cell, a link split over two lines, a destination that is also written in a
+code span, and a footnote whose line also holds a code span. Links in footnotes
+and destinations with escaped parentheses (`notes\(1\).md`) do follow. Links in
+files outside the outline, links with a full address (`https://…`) and links
+that start with `/` are left alone. Moving files in the Explorer itself or in
+another program changes no links, nor does an undo of a split, merge or import.
 
 ## Links in an export
 

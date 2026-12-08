@@ -30,8 +30,8 @@ and this project adheres to
   `links: text` in a preset keeps only the text.
 - **Relative links follow moved files.** When a scribble's file moves or gets a
   new name (a rename, a drag to another section, the Trash and back, a merge,
-  Locate File), relative markdown links and images in it and to it are rewritten
-  to keep working, `#heading` included.
+  Locate File, a project file dropped on the outline), relative markdown links
+  and images in it and to it are rewritten to keep working, `#heading` included.
 
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,
