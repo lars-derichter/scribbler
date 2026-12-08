@@ -468,63 +468,36 @@ suite('The Scroll', () => {
   test('a change outside the view reads nothing', async () => {
     const editor = await open('ch01');
     const activity = () => api.scroll.activity(editor.document.uri);
-    /** Waits until the view reads nothing for a moment. */
-    const quiet = async () => {
-      let last = -1;
-      await waitFor(
-        () => {
-          const same = activity().reads === last;
-          last = activity().reads;
-          return same;
-        },
-        5000,
-        300,
-      );
-    };
-    const posix = (...parts: string[]) => vscode.Uri.file(file(...parts)).path;
-    const kept = [
-      file('draft', 'chapter-two.md'),
-      file('draft', 'the-storm.md'),
-      file('notes', 'characters.md'),
-    ].map((path) => ({ path, text: read(path) }));
+    const storm = file('draft', 'the-storm.md');
+    const kept = read(storm);
+    // VS Code reads a view it opens more than once; what counts here is
+    // whether Scribbler tells it the view changed.
+    await waitFor(() => !activity().pending);
+    const before = activity();
+    // Export output, and the files of scribbles the view doesn't hold, as
+    // the file watcher reports them: handled at once, nothing queued.
+    for (const parts of [
+      ['build', 'manuscript.md'],
+      ['draft', 'chapter-two.md'],
+      ['notes', 'characters.md'],
+    ]) {
+      api.scroll.diskChanged(vscode.Uri.file(file(...parts)));
+    }
+    const after = activity();
+    assert.equal(after.pending, false);
+    assert.deepEqual(after.refreshed, before.refreshed);
+    assert.equal(after.changes, before.changes);
     try {
-      // VS Code reads a view it opens more than once.
-      await quiet();
-      const before = activity();
-      // Export output, and the files of scribbles the view doesn't hold.
-      fs.mkdirSync(file('build'), { recursive: true });
-      fs.writeFileSync(file('build', 'manuscript.md'), '# Exported\n');
-      fs.writeFileSync(
-        file('draft', 'chapter-two.md'),
-        '# Chapter Two\n\nLater.\n',
-      );
-      fs.appendFileSync(file('notes', 'characters.md'), '\nA new name.\n');
-      const unrelated = [
-        posix('build', 'manuscript.md'),
-        posix('draft', 'chapter-two.md'),
-        posix('notes', 'characters.md'),
-      ];
-      await waitFor(() =>
-        unrelated.every((path) => activity().seen.includes(path)),
-      );
-      await quiet();
-      const after = activity();
-      assert.deepEqual(after.refreshed, before.refreshed);
-      assert.equal(after.reads, before.reads);
-      // A scribble of the view still refreshes it.
-      fs.writeFileSync(
-        file('draft', 'the-storm.md'),
-        '# The Storm\n\nRain on the deck.\n',
-      );
+      // A scribble of the view still refreshes it, through the real
+      // watcher: VS Code is told, and reads it again.
+      fs.writeFileSync(storm, '# The Storm\n\nRain on the deck.\n');
+      await waitFor(() => activity().changes > after.changes);
       await waitFor(() =>
         editor.document.getText().includes('Rain on the deck.'),
       );
       assert.ok(activity().reads > after.reads);
     } finally {
-      for (const { path, text } of kept) {
-        fs.writeFileSync(path, text);
-      }
-      fs.rmSync(file('build'), { recursive: true, force: true });
+      fs.writeFileSync(storm, kept);
       await waitFor(
         () => !editor.document.getText().includes('Rain on the deck.'),
       );

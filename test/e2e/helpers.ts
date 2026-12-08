@@ -173,7 +173,10 @@ export interface TestApi {
       seen: string[];
       reads: number;
       refreshed: string[];
+      changes: number;
+      pending: boolean;
     };
+    diskChanged(uri: vscode.Uri): void;
   };
   inspector: {
     state(): InspectorState;

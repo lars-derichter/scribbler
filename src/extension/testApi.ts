@@ -198,13 +198,18 @@ export interface TestApi {
     knows(uri: vscode.Uri): boolean;
     /**
      * The last changes on disk seen, as paths; for the view of `uri` the
-     * files read so far and the last changes that refreshed it.
+     * files read so far, the last changes that refreshed it, how often VS
+     * Code was told it changed, and whether such a change is queued.
      */
     activity(uri: vscode.Uri): {
       seen: string[];
       reads: number;
       refreshed: string[];
+      changes: number;
+      pending: boolean;
     };
+    /** Handles a change on disk at `uri` as the file watcher would. */
+    diskChanged(uri: vscode.Uri): void;
   };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
@@ -460,6 +465,7 @@ export function createTestApi(
       forgetClosed: () => composites.files.forgetClosed(),
       knows: (uri) => composites.files.knows(uri),
       activity: (uri) => composites.files.activityOf(uri),
+      diskChanged: (uri) => composites.files.diskChanged(uri),
       folding: (uri) => {
         const document = vscode.workspace.textDocuments.find(
           (candidate) => candidate.uri.toString() === uri.toString(),

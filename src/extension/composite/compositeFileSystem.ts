@@ -136,12 +136,14 @@ export class CompositeFileSystem
   private forgetTimer: ReturnType<typeof setTimeout> | undefined;
   /**
    * Test hook: the last changes on disk seen, as paths; per view (by
-   * `viewKey`) the files read and the last changes that refreshed it.
+   * `viewKey`) the files read, the last changes that refreshed it and how
+   * often VS Code was told it changed.
    */
   private readonly activity = {
     seen: [] as string[],
     reads: new Map<string, number>(),
     refreshed: new Map<string, string[]>(),
+    changes: new Map<string, number>(),
   };
 
   constructor(
@@ -239,6 +241,8 @@ export class CompositeFileSystem
     seen: string[];
     reads: number;
     refreshed: string[];
+    changes: number;
+    pending: boolean;
   } {
     const key = parseCompositeUri(uri);
     const view = key ? viewKey(key) : '';
@@ -246,7 +250,14 @@ export class CompositeFileSystem
       seen: [...this.activity.seen],
       reads: this.activity.reads.get(view) ?? 0,
       refreshed: [...(this.activity.refreshed.get(view) ?? [])],
+      changes: this.activity.changes.get(view) ?? 0,
+      pending: this.states.get(compositeKey(uri))?.timer !== undefined,
     };
+  }
+
+  /** Test hook: handles a change on disk at `uri` as the watcher would. */
+  diskChanged(uri: vscode.Uri): void {
+    this.fileChanged(uri);
   }
 
   /** Test hook: whether the file system keeps state for a view. */
@@ -506,6 +517,11 @@ export class CompositeFileSystem
           mtime: Math.max(Date.now(), state.stat.mtime + 1),
         };
       }
+      const view = viewKey(state.key);
+      this.activity.changes.set(
+        view,
+        (this.activity.changes.get(view) ?? 0) + 1,
+      );
       this.emitter.fire([
         { type: vscode.FileChangeType.Changed, uri: state.uri },
       ]);
