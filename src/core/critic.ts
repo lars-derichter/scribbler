@@ -631,7 +631,8 @@ export interface WordReview {
  * `[text]{.insertion author="…" date="…"}`, a deletion the same with
  * `.deletion`, a substitution a deletion then an insertion. A comment is
  * `[note]{.comment-start id="n" …}` before the highlighted text and
- * `[]{.comment-end id="n"}` after it, both at one place for a comment
+ * `[]{.comment-end id="n"}` after it (the highlighted text itself in a
+ * `[…]{}` span, escaped), both at one place for a comment
  * without a highlight; `ids.next` numbers them, unique in the export. A
  * comment's own `@Name` is its author. A highlight without a comment
  * keeps only its text. Text in a span has its unpaired brackets escaped,
@@ -669,7 +670,10 @@ export function wordResult(
         author ?? review.author,
         review.date,
       );
-      return `[${spanText(note)}]{${start}}${text}[]{.comment-end id=${quoted(id)}}`;
+      // The highlighted text in a span of its own, so its brackets and a
+      // final backslash can't run into the comment's end.
+      const range = text === '' ? '' : `[${spanText(text)}]{}`;
+      return `[${spanText(note)}]{${start}}${range}[]{.comment-end id=${quoted(id)}}`;
     }
   }
 }

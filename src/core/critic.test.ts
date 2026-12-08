@@ -487,7 +487,7 @@ describe('Word tracked changes', () => {
         date: '',
       }),
     ).toBe(
-      'See [Why?]{.comment-start id="0" author="Ed"}this[]{.comment-end id="0"} and that.[Check]{.comment-start id="1" author="Anna"}[]{.comment-end id="1"}',
+      'See [Why?]{.comment-start id="0" author="Ed"}[this]{}[]{.comment-end id="0"} and that.[Check]{.comment-start id="1" author="Anna"}[]{.comment-end id="1"}',
     );
     // A highlight without a comment keeps its text.
     expect(word('A {==bright==} light.')).toBe('A bright light.');
@@ -502,6 +502,12 @@ describe('Word tracked changes', () => {
     );
     expect(spanText('ends in \\')).toBe('ends in \\\\');
     expect(spanText('`` a ` ] ``')).toBe('`` a ` ] ``');
+    // The highlighted text of a comment too.
+    expect(
+      word('{==see [1] and ]==}{>>n<<} {==C:\\dir\\==}{>>m<<}', { date: '' }),
+    ).toBe(
+      '[n]{.comment-start id="0"}[see [1] and \\]]{}[]{.comment-end id="0"} [m]{.comment-start id="1"}[C:\\dir\\\\]{}[]{.comment-end id="1"}',
+    );
   });
 
   it('keeps whitespace at the edges of a span as text pandoc cannot trim', () => {

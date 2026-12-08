@@ -707,7 +707,7 @@ describe('CriticMarkup in an export', () => {
       review: { author: 'Anna', date: '2026-12-08T21:30:00Z' },
     });
     expect(result.markdown).toBe(
-      '# Chapter Two\n\nA [new]{.insertion author="Anna" date="2026-12-08T21:30:00Z"} line.[One]{.comment-start id="0" author="Anna" date="2026-12-08T21:30:00Z"}[]{.comment-end id="0"}\n\n## Scene Three\n\nThe [Two]{.comment-start id="1" author="Ed" date="2026-12-08T21:30:00Z"}end[]{.comment-end id="1"}.\n',
+      '# Chapter Two\n\nA [new]{.insertion author="Anna" date="2026-12-08T21:30:00Z"} line.[One]{.comment-start id="0" author="Anna" date="2026-12-08T21:30:00Z"}[]{.comment-end id="0"}\n\n## Scene Three\n\nThe [Two]{.comment-start id="1" author="Ed" date="2026-12-08T21:30:00Z"}[end]{}[]{.comment-end id="1"}.\n',
     );
   });
 
