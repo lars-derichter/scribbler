@@ -173,6 +173,14 @@ unsaved changes block an edit. Save points need a git identity first:
 `src/extension/git/identity.ts` asks for the name and email and whether they are
 for all projects or this one, then retries the command.
 
+## Wikilinks in editors
+
+`src/extension/links/` holds the wikilink features. `linkDocuments.ts` says
+which documents they work in (a scribble's file or a Scroll, with its project)
+and reads their links; `wikilinkProviders.ts` registers completion after `[[`,
+the document links Cmd/Ctrl+click follows, and the hover. They resolve through
+`Project.titleIndex` and check `scribbler.wikilinks.enabled` on every call.
+
 ## The Inspector webview
 
 `src/extension/inspector/` holds the Inspector view. The extension computes an

@@ -1268,6 +1268,11 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Turn on save points: autosaves, named save points, undo and restore, kept in the project's git history. When off, Scribbler runs no git command. In an untrusted workspace save points are always off."
+        },
+        "scribbler.wikilinks.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Complete, open and preview wikilinks (`[[Title]]`) in scribbles and the Scroll. Turn it off when another extension (Foam, Markdown Memo) already does this, to avoid suggestions twice."
         }
       }
     },

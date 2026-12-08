@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyLineEdits,
   bodyWikilinks,
+  canHoldLink,
   findWikilinks,
   isLinkableTitle,
   linkTargets,
@@ -307,5 +308,43 @@ describe('escaped pipes outside tables', () => {
     const links = findWikilinks(text);
     expect(show(links)).toEqual(['0:4-14 Y|why']);
     expect(targets(text, links)).toEqual(['Y']);
+  });
+});
+
+describe('canHoldLink', () => {
+  const text = [
+    '---',
+    'title: x',
+    '---',
+    'Prose [[',
+    '```',
+    'code [[',
+    '```',
+    '<div>',
+    '[[',
+    '</div>',
+    '',
+    '    indented [[',
+  ].join('\n');
+
+  it('says no in front matter, code and HTML blocks', () => {
+    expect(
+      [0, 1, 2, 3, 4, 5, 7, 8, 10, 11].map((line) => canHoldLink(text, line)),
+    ).toEqual([
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('reads a body without front matter when asked', () => {
+    expect(canHoldLink('---\n[[', 1, { frontMatter: false })).toBe(true);
   });
 });

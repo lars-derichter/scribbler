@@ -200,3 +200,10 @@ defaults) as `excludedVia`.
   creating a folder: mode `follow`) resolves the whole path. A link whose
   destination does not exist yet counts as that destination. When a link cannot
   be resolved (a loop, no permission) the write is refused with the error code.
+
+## Settings that touch scribble text
+
+`scribbler.wikilinks.enabled` (VS Code setting, not in the manifest, default
+`true`) turns off the wikilink editor features only: completion, document links,
+hover. What the text holds is read the same either way
+(`src/core/wikilinks.ts`).

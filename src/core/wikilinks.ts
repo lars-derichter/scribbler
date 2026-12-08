@@ -181,6 +181,36 @@ export function bodyWikilinks(body: string): Wikilink[] {
   return scan(body.replace(/\r\n?/g, '\n').split('\n'), 0);
 }
 
+/**
+ * Whether a link typed on `line` (0-based, counted in the whole text)
+ * could be one: not in front matter (with `frontMatter`), and not in a
+ * code block, fence or HTML block. Code spans are not looked at.
+ */
+export function canHoldLink(
+  text: string,
+  line: number,
+  { frontMatter = true }: { frontMatter?: boolean } = {},
+): boolean {
+  const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const offset = frontMatter ? splitFrontMatter(normalized).bodyOffsetLines : 0;
+  if (line < offset) {
+    return false;
+  }
+  const body = normalized.split('\n').slice(offset).join('\n');
+  const at = line - offset;
+  return !md
+    .parse(body, {})
+    .some(
+      (token) =>
+        (token.type === 'fence' ||
+          token.type === 'code_block' ||
+          token.type === 'html_block') &&
+        token.map !== null &&
+        at >= token.map[0] &&
+        at < token.map[1],
+    );
+}
+
 function scan(lines: readonly string[], offset: number): Wikilink[] {
   const tokens = md.parse(lines.join('\n'), {});
   const links: Wikilink[] = [];

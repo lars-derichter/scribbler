@@ -36,6 +36,7 @@ import {
   VersionDiffContext,
 } from './git/versions';
 import { InspectorView } from './inspector/inspectorView';
+import { WikilinkProviders } from './links/wikilinkProviders';
 import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
 import { UndoStore } from './project/undo';
@@ -137,7 +138,12 @@ export async function activate(
     inspector,
   );
   const gitStatusBar = new GitStatusBar(manager, git);
-  context.subscriptions.push(inspector, statusBar, gitStatusBar);
+  context.subscriptions.push(
+    inspector,
+    statusBar,
+    gitStatusBar,
+    new WikilinkProviders(manager),
+  );
 
   await manager.start();
   await vscode.commands.executeCommand('setContext', 'scribbler.ready', true);

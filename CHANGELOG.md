@@ -10,6 +10,13 @@ and this project adheres to
 
 ### Added
 
+- **Wikilinks.** Link scribbles by title with `[[Title]]` or
+  `[[Title|shown text]]`. Typing `[[` suggests the project's titles,
+  Cmd/Ctrl+click opens the scribble a link leads to, and a hover shows its
+  synopsis, status, label and words, in scribbles and in the Scroll.
+  `scribbler.wikilinks.enabled` turns this off next to Foam and similar
+  extensions. See [Links](docs/links.md).
+
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,
   autosave, Go Back and the Restore and Compare pickers find your save points
