@@ -104,6 +104,14 @@ over subtrees and sections, formats counts and progress, and builds the
 accessible name a screenreader reads for an outline item
 (`scribbleAccessibleLabel`: title, status, label, words, excluded).
 
+**`wikilinks.ts`** reads wikilinks (`[[Title]]`, `[[Title|shown]]`) with their
+lines and columns, through markdown-it with an inline rule of its own, so code,
+HTML, front matter, embeds (`![[...]]`) and escaped brackets hold none.
+`normalizeTitle` is the one way titles are compared (NFKC, lower case,
+whitespace collapsed, curly quotes as straight ones); `TitleIndex` resolves a
+target to one scribble, one in the Trash, several (ambiguous) or none.
+`retargetEdits` gives the edits that point links at a new title.
+
 **`git/`** is the git core. It never spawns a process: every command goes
 through an injected runner (`GitRunner` in `runner.ts`), which the extension
 implements with `execFile` (`src/extension/git/runner.ts`) and the unit tests
