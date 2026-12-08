@@ -1,0 +1,539 @@
+import { describe, expect, it } from 'vitest';
+import {
+  actionResult,
+  applyMarks,
+  countMarks,
+  type CriticMark,
+  excerpt,
+  exportResult,
+  findMarks,
+  formatNote,
+  isChange,
+  markAt,
+  type MarkChoice,
+  markChanges,
+  marksIn,
+  markTextProblem,
+  mayHoldMarks,
+  newMarkChange,
+  parseNote,
+  type ReviewAction,
+} from './critic';
+import type { TextChange } from './textEdit';
+
+/** Each mark as `kind "as written"`. */
+function show(text: string): string[] {
+  return findMarks(text).marks.map(
+    (mark) =>
+      `${mark.kind} ${JSON.stringify(text.slice(mark.start, mark.end))}`,
+  );
+}
+
+function broken(text: string, frontMatter = true): string[] {
+  return findMarks(text, { frontMatter }).broken.map(
+    (mark) =>
+      `${mark.kind} ${mark.reason} ${JSON.stringify(text.slice(mark.start, mark.end))}@${mark.start}`,
+  );
+}
+
+/** Accept or reject the changes, resolve the comments. */
+function decide(text: string, action: 'accept' | 'reject'): string {
+  return applyMarks(text, findMarks(text).marks, (mark) =>
+    exportResult(mark, action),
+  );
+}
+
+function act(text: string, action: ReviewAction): string {
+  return applyMarks(text, findMarks(text).marks, (mark) =>
+    actionResult(mark, action),
+  );
+}
+
+function applyChanges(text: string, changes: readonly TextChange[]): string {
+  let result = text;
+  for (const change of [...changes].reverse()) {
+    result =
+      result.slice(0, change.start) + change.insert + result.slice(change.end);
+  }
+  return result;
+}
+
+describe('findMarks', () => {
+  it('finds the five marks with their parts', () => {
+    const text =
+      'A {++new++} and {--old--}, {~~this~>that~~}, {==this==}{>>@Ed: why?<<} and {>>a note<<}.';
+    const { marks, broken: none } = findMarks(text);
+    expect(none).toEqual([]);
+    expect(marks.map((mark) => mark.kind)).toEqual([
+      'insertion',
+      'deletion',
+      'substitution',
+      'highlight',
+      'comment',
+    ]);
+    const [insertion, deletion, substitution, highlight, comment] = marks as [
+      CriticMark,
+      CriticMark,
+      CriticMark,
+      CriticMark,
+      CriticMark,
+    ];
+    expect(text.slice(insertion.start, insertion.end)).toBe('{++new++}');
+    expect(insertion.text).toBe('new');
+    expect(deletion.text).toBe('old');
+    expect(substitution.text).toBe('this');
+    expect(substitution.replacement).toBe('that');
+    expect(highlight.text).toBe('this');
+    expect(highlight.comment).toBe('@Ed: why?');
+    expect(text.slice(highlight.start, highlight.end)).toBe(
+      '{==this==}{>>@Ed: why?<<}',
+    );
+    expect(comment.text).toBe('a note');
+    // Spans and delimiters point at the source.
+    const slices = (mark: CriticMark) =>
+      mark.delimiters.map((span) => text.slice(span.start, span.end));
+    expect(slices(insertion)).toEqual(['{++', '++}']);
+    expect(slices(substitution)).toEqual(['{~~', '~>', '~~}']);
+    expect(slices(highlight)).toEqual(['{==', '==}', '{>>', '<<}']);
+    expect(slices(comment)).toEqual(['{>>', '<<}']);
+    const span = substitution.replacementSpan;
+    expect(span && text.slice(span.start, span.end)).toBe('that');
+    const note = highlight.commentSpan;
+    expect(note && text.slice(note.start, note.end)).toBe('@Ed: why?');
+    expect(text.slice(deletion.textSpan.start, deletion.textSpan.end)).toBe(
+      'old',
+    );
+  });
+
+  it('returns nothing quickly for text without marks', () => {
+    expect(mayHoldMarks('Just {braces} and ++ here.')).toBe(false);
+    expect(findMarks('Just {braces} and ++ here.')).toEqual({
+      marks: [],
+      broken: [],
+    });
+    expect(mayHoldMarks('a {++b')).toBe(true);
+  });
+
+  it('allows empty marks and a highlight without a comment', () => {
+    expect(show('a {++++} b {==plain==} c')).toEqual([
+      'insertion "{++++}"',
+      'highlight "{==plain==}"',
+    ]);
+    expect(findMarks('{==plain==}').marks[0]?.comment).toBeUndefined();
+  });
+
+  it('keeps a highlight apart from a comment that is not right after it', () => {
+    expect(show('{==a==} {>>b<<}')).toEqual([
+      'highlight "{==a==}"',
+      'comment "{>>b<<}"',
+    ]);
+  });
+
+  it('counts offsets past a byte order mark and front matter', () => {
+    const text = '﻿---\ntitle: "{++no++}"\n---\nBody {++yes++}.\n';
+    const [mark] = findMarks(text).marks;
+    expect(findMarks(text).marks).toHaveLength(1);
+    expect(mark && text.slice(mark.start, mark.end)).toBe('{++yes++}');
+  });
+
+  it('reads front matter as text when asked not to skip it', () => {
+    const text = '---\na {++b++}\n---\n';
+    expect(findMarks(text).marks).toHaveLength(0);
+    expect(findMarks(text, { frontMatter: false }).marks).toHaveLength(1);
+  });
+
+  it('reads CRLF and CR line endings', () => {
+    const crlf = 'One {++a\r\nb++} two\r\n\r\nThree {--c--}\r\n';
+    expect(show(crlf)).toEqual([
+      'insertion "{++a\\r\\nb++}"',
+      'deletion "{--c--}"',
+    ]);
+    expect(show('x\r{--y--}')).toEqual(['deletion "{--y--}"']);
+  });
+
+  it('finds no marks in code or HTML', () => {
+    const text = [
+      'Code `{++no++}` and ``{--no `--}` ``, <b title="{++no++}">x</b>.',
+      '',
+      '```',
+      '{++no++}',
+      '```',
+      '',
+      '    {--no--}',
+      '',
+      '<div>',
+      '{++no++}',
+      '</div>',
+      '',
+      '<!-- {++no++} -->',
+      '',
+      'Text <!-- {>>no<<} --> and {++yes++}.',
+    ].join('\n');
+    expect(show(text)).toEqual(['insertion "{++yes++}"']);
+    expect(broken(text)).toEqual([]);
+  });
+
+  it('skips a code span inside a mark when looking for its closing', () => {
+    expect(show('{++see `++}` here++} after')).toEqual([
+      'insertion "{++see `++}` here++}"',
+    ]);
+  });
+
+  it('opens no mark at an escaped brace', () => {
+    expect(show('\\{++no++} and \\\\{++yes++}')).toEqual([
+      'insertion "{++yes++}"',
+    ]);
+    expect(broken('\\{++ never closed')).toEqual([]);
+  });
+
+  it('spans lines in a paragraph, a quote and a list item', () => {
+    expect(show('One {++two\nthree++} four.')).toEqual([
+      'insertion "{++two\\nthree++}"',
+    ]);
+    const quote = '> A {--b\n> c--} d';
+    const [mark] = findMarks(quote).marks;
+    expect(mark?.text).toBe('b\n> c');
+    expect(show('- a {==b\n  c==}{>>n<<}\n- d')).toEqual([
+      'highlight "{==b\\n  c==}{>>n<<}"',
+    ]);
+  });
+
+  it('finds marks in headings and table cells', () => {
+    expect(
+      show('# The {--Old--}{++New++} Storm\n\nSetext {++x++}\n---\n'),
+    ).toEqual([
+      'deletion "{--Old--}"',
+      'insertion "{++New++}"',
+      'insertion "{++x++}"',
+    ]);
+    const table = '| a | {++b++} |\n|---|---|\n| {--c--} | d \\| e {==f==} |\n';
+    expect(show(table)).toEqual([
+      'insertion "{++b++}"',
+      'deletion "{--c--}"',
+      'highlight "{==f==}"',
+    ]);
+  });
+
+  it('keeps wikilinks inside marks', () => {
+    expect(show('{++See [[The Storm]].++} [see {--[[Calm]]--}](a.md)')).toEqual(
+      ['insertion "{++See [[The Storm]].++}"', 'deletion "{--[[Calm]]--}"'],
+    );
+  });
+
+  it('reports an opening that is not closed in its block', () => {
+    expect(broken('{++one\n\ntwo++}')).toEqual(['insertion unclosed "{++"@0']);
+    expect(broken('# a {--b\n\nc--}')).toEqual(['deletion unclosed "{--"@4']);
+    expect(broken('- a {==b\n- c==}')).toEqual(['highlight unclosed "{=="@4']);
+    expect(broken('| a {>>b | c<<} |\n|---|---|\n')).toHaveLength(1);
+  });
+
+  it('reports a mark that holds another, and keeps the inner one', () => {
+    expect(broken('{++a {--b--} c++}')).toEqual(['insertion nested "{++"@0']);
+    expect(show('{++a {--b--} c++}')).toEqual(['deletion "{--b--}"']);
+  });
+
+  it('reports a substitution without ~>', () => {
+    expect(broken('{~~a b~~}')).toEqual(['substitution separator "{~~"@0']);
+  });
+
+  it('lets a highlight stand alone when its comment is not closed', () => {
+    const text = '{==a==}{>>b';
+    expect(show(text)).toEqual(['highlight "{==a==}"']);
+    expect(broken(text)).toEqual(['comment unclosed "{>>"@7']);
+  });
+
+  it('reads a Scroll: markers end marks', () => {
+    const scroll =
+      '<!-- scribble:a1 -->\nOne {++x\n<!-- scribble:b2 -->\ny++}\n';
+    expect(broken(scroll, false)).toEqual(['insertion unclosed "{++"@25']);
+  });
+});
+
+describe('notes and authors', () => {
+  it('reads an author from @Name:', () => {
+    expect(parseNote('@Ed: Cut this?')).toEqual({
+      author: 'Ed',
+      note: 'Cut this?',
+    });
+    expect(parseNote('@Ann Smith:no space')).toEqual({
+      author: 'Ann Smith',
+      note: 'no space',
+    });
+    expect(parseNote(' plain note ')).toEqual({ note: 'plain note' });
+    expect(parseNote('@: empty')).toEqual({ note: '@: empty' });
+    expect(parseNote('@   : blank')).toEqual({ note: '@   : blank' });
+    expect(parseNote(`@${'x'.repeat(41)}: long`).author).toBeUndefined();
+    expect(parseNote(`@${'x'.repeat(40)}: long`).author).toBe('x'.repeat(40));
+    expect(parseNote('@a\nb: c').author).toBeUndefined();
+    expect(parseNote('mail @Ed: no').author).toBeUndefined();
+  });
+
+  it('writes a note that parseNote reads back', () => {
+    expect(formatNote('Cut this?')).toBe('Cut this?');
+    expect(formatNote('Cut this?', 'Ed')).toBe('@Ed: Cut this?');
+    expect(parseNote(formatNote('x', 'A: B\nC'))).toEqual({
+      author: 'A B C',
+      note: 'x',
+    });
+    expect(parseNote(formatNote('x', 'y'.repeat(50))).author).toBe(
+      'y'.repeat(40),
+    );
+    expect(formatNote('x', ' : ')).toBe('x');
+  });
+});
+
+describe('kinds, counts and places', () => {
+  const text = '{++a++} {--b--} {~~c~>d~~} {==e==} {>>f<<}';
+  const { marks } = findMarks(text);
+
+  it('tells changes from comments', () => {
+    expect(marks.map(isChange)).toEqual([true, true, true, false, false]);
+    expect(countMarks(marks)).toEqual({ changes: 3, comments: 2 });
+  });
+
+  it('shortens text for a list', () => {
+    expect(excerpt('  a\n  b  ')).toBe('a b');
+    expect(excerpt('word '.repeat(20), 12)).toBe('word word…');
+    expect(excerpt('exactly', 7)).toBe('exactly');
+  });
+
+  it('finds the mark at an offset, its edges included', () => {
+    expect(markAt(marks, 0)?.kind).toBe('insertion');
+    expect(markAt(marks, 7)?.kind).toBe('insertion');
+    expect(markAt(marks, 8)?.kind).toBe('deletion');
+    expect(markAt(marks, text.length + 5)).toBeUndefined();
+  });
+
+  it('finds the marks a range touches', () => {
+    expect(marksIn(marks, 3, 10).map((mark) => mark.kind)).toEqual([
+      'insertion',
+      'deletion',
+    ]);
+    expect(marksIn(marks, 0, text.length)).toHaveLength(5);
+    expect(marksIn(marks, 7, 7).map((mark) => mark.kind)).toEqual([
+      'insertion',
+    ]);
+    expect(marksIn(marks, 7, 8)).toEqual([]);
+  });
+});
+
+describe('accepting, rejecting and resolving', () => {
+  it('gives each mark its result per action', () => {
+    const text = '{++a++} {--b--} {~~c~>d~~} {==e==}{>>n<<} {==h==} {>>f<<}';
+    const { marks } = findMarks(text);
+    const results = (action: ReviewAction) =>
+      marks.map((mark) => actionResult(mark, action) ?? null);
+    expect(results('accept')).toEqual(['a', '', 'd', null, null, null]);
+    expect(results('reject')).toEqual(['', 'b', 'c', null, null, null]);
+    expect(results('resolve')).toEqual([null, null, null, 'e', 'h', '']);
+    expect(marks.map((mark) => exportResult(mark, 'accept'))).toEqual([
+      'a',
+      '',
+      'd',
+      'e',
+      'h',
+      '',
+    ]);
+    expect(marks.map((mark) => exportResult(mark, 'reject'))).toEqual([
+      '',
+      'b',
+      'c',
+      'e',
+      'h',
+      '',
+    ]);
+  });
+
+  it('accepts and rejects all changes, leaving comments', () => {
+    const text = 'The {~~quick~>slow~~} fox {++really ++}jumps{>>why?<<}.';
+    expect(act(text, 'accept')).toBe('The slow fox really jumps{>>why?<<}.');
+    expect(act(text, 'reject')).toBe('The quick fox jumps{>>why?<<}.');
+    expect(act(text, 'resolve')).toBe(
+      'The {~~quick~>slow~~} fox {++really ++}jumps.',
+    );
+    expect(decide(text, 'accept')).toBe('The slow fox really jumps.');
+  });
+
+  it('never leaves two spaces between words', () => {
+    expect(decide('one {--two--} three', 'accept')).toBe('one three');
+    expect(decide('one {++two++} three', 'reject')).toBe('one three');
+    expect(decide('a {>>x<<} b', 'accept')).toBe('a b');
+    expect(decide('a {--x--} {--y--} b', 'accept')).toBe('a b');
+    expect(decide('a {--x--}{--y--} b', 'accept')).toBe('a b');
+  });
+
+  it('never leaves a space before punctuation or at a line end', () => {
+    expect(decide('the end {--here--}.', 'accept')).toBe('the end.');
+    expect(decide('one {++two++}, three', 'reject')).toBe('one, three');
+    expect(decide('(a {>>n<<})', 'accept')).toBe('(a)');
+    expect(decide('the end {--here--}\nnext', 'accept')).toBe('the end\nnext');
+  });
+
+  it('never leaves a space at a line start or after an opening bracket', () => {
+    expect(decide('{--Old--} start', 'accept')).toBe('start');
+    expect(decide('a\n{--Old--} start', 'accept')).toBe('a\nstart');
+    expect(decide('({--x--} y)', 'accept')).toBe('(y)');
+  });
+
+  it('keeps the spaces that were there around the mark', () => {
+    expect(decide('one{--two--} three', 'accept')).toBe('one three');
+    expect(decide('one {--two--}three', 'accept')).toBe('one three');
+    expect(decide('word{--s--}.', 'accept')).toBe('word.');
+    expect(decide('- {--x--}', 'accept')).toBe('-');
+  });
+
+  it('removes a line that only held the mark, never joining paragraphs', () => {
+    expect(decide('A\n{--x--}\nB', 'accept')).toBe('A\nB');
+    expect(decide('A\n\n{>>note<<}\n\nB', 'accept')).toBe('A\n\n\nB');
+    expect(decide('A\n\n  {--x--}  \n\nB', 'accept')).toBe('A\n\n\nB');
+    expect(decide('A\n{--x--}', 'accept')).toBe('A');
+    expect(decide('A\r\n{--x--}', 'accept')).toBe('A');
+    expect(decide('{--x--}\r\nB', 'accept')).toBe('B');
+    expect(decide('{--x--}', 'accept')).toBe('');
+    expect(decide('A {--x\ny--}\nB', 'accept')).toBe('A\nB');
+  });
+
+  it('keeps CRLF line endings', () => {
+    expect(decide('one {--two--}\r\nthree {++four++}\r\n', 'accept')).toBe(
+      'one\r\nthree four\r\n',
+    );
+  });
+
+  it('keeps wikilinks, and drops those in removed text', () => {
+    expect(decide('{++See [[A]].++} {--Not [[B]].--}', 'accept')).toBe(
+      'See [[A]].',
+    );
+  });
+
+  it('accepts multi-line marks in quotes and lists', () => {
+    expect(decide('> a {++b\n> c++} d', 'accept')).toBe('> a b\n> c d');
+    expect(decide('> a {++b\n> c++} d', 'reject')).toBe('> a d');
+    expect(decide('- a {--b\n  c--}\n- d', 'accept')).toBe('- a\n- d');
+  });
+
+  it('leaves broken marks as text', () => {
+    expect(decide('{++a\n\nb++} {--c--}', 'accept')).toBe('{++a\n\nb++}');
+  });
+});
+
+describe('markChanges', () => {
+  const cases = [
+    'A {++new++} and {--old--} and {~~a~>b~~}.',
+    'Line {--one--}\n\nfar\n\naway\n\n{--two--} end\n\nand {++three++}',
+    'A\n{--x--}\nB\n{--y--}\nC',
+    'x {--a--}\r\ny\r\nz\r\n\r\nw {++b++}\r\n',
+    '{--x--}',
+    'a\n\nb\n\nc {--d--}',
+  ];
+
+  it.each(cases)('changes %j as applyMarks does', (text) => {
+    const { marks } = findMarks(text);
+    for (const action of ['accept', 'reject'] as const) {
+      const choose: MarkChoice = (mark) => exportResult(mark, action);
+      const changes = markChanges(text, marks, choose);
+      expect(applyChanges(text, changes)).toBe(applyMarks(text, marks, choose));
+      for (let i = 1; i < changes.length; i++) {
+        expect((changes[i] as TextChange).start).toBeGreaterThanOrEqual(
+          (changes[i - 1] as TextChange).end,
+        );
+      }
+    }
+  });
+
+  it('keeps changes small and apart', () => {
+    const text = 'Line {--one--}\n\nfar\n\naway\n\n{--two--} end';
+    const changes = markChanges(text, findMarks(text).marks, (mark) =>
+      actionResult(mark, 'accept'),
+    );
+    expect(changes).toHaveLength(2);
+    expect(changes[0]).toEqual({ start: 4, end: 14, insert: '' });
+  });
+
+  it('changes nothing when no mark is chosen', () => {
+    const text = 'a {>>b<<}';
+    expect(
+      markChanges(text, findMarks(text).marks, (mark) =>
+        actionResult(mark, 'accept'),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('writing marks', () => {
+  const at = (start: number, end = start) => ({ start, end });
+  const write = (
+    text: string,
+    range: { start: number; end: number },
+    mark: Parameters<typeof newMarkChange>[2],
+    options?: { frontMatter?: boolean },
+  ) => {
+    const result = newMarkChange(text, range, mark, options);
+    return result.ok ? applyChanges(text, [result.change]) : result.reason;
+  };
+
+  it('writes each mark', () => {
+    expect(write('one two', at(3), { kind: 'comment', note: 'n' })).toBe(
+      'one{>>n<<} two',
+    );
+    expect(write('one two', at(4, 7), { kind: 'comment', note: 'n' })).toBe(
+      'one {==two==}{>>n<<}',
+    );
+    expect(write('one two', at(4), { kind: 'insertion', text: 'new ' })).toBe(
+      'one {++new ++}two',
+    );
+    expect(write('one two', at(0, 3), { kind: 'deletion' })).toBe(
+      '{--one--} two',
+    );
+    expect(
+      write('one two', at(0, 3), { kind: 'substitution', text: 'ONE' }),
+    ).toBe('{~~one~>ONE~~} two');
+  });
+
+  it('refuses a mark in or across another', () => {
+    const text = 'a {++bc++} d';
+    expect(write(text, at(5), { kind: 'comment', note: 'n' })).toMatch(
+      /in or across a CriticMarkup mark/,
+    );
+    expect(write(text, at(0, 6), { kind: 'deletion' })).toMatch(/in or across/);
+    // Right before or after a mark is fine.
+    expect(write(text, at(2), { kind: 'comment', note: 'n' })).toBe(
+      'a {>>n<<}{++bc++} d',
+    );
+    expect(write(text, at(10), { kind: 'comment', note: 'n' })).toBe(
+      'a {++bc++}{>>n<<} d',
+    );
+  });
+
+  it('refuses a mark in code, front matter or across paragraphs', () => {
+    expect(write('`code`', at(2), { kind: 'comment', note: 'n' })).toMatch(
+      /cannot go there/,
+    );
+    expect(write('---\nt: x\n---\nb', at(5), { kind: 'deletion' })).toMatch(
+      /cannot go there/,
+    );
+    expect(write('a\n\nb', at(0, 4), { kind: 'deletion' })).toMatch(
+      /cannot go there/,
+    );
+    expect(
+      write(
+        '---\nt: x\n---\nb',
+        at(4, 5),
+        { kind: 'deletion' },
+        {
+          frontMatter: false,
+        },
+      ),
+    ).toBe('---\n{--t--}: x\n---\nb');
+  });
+
+  it('says when typed text holds mark characters', () => {
+    expect(markTextProblem('plain', 'insertion')).toBeUndefined();
+    expect(markTextProblem('a ++} b', 'insertion')).toMatch(
+      /can't hold \+\+\}/,
+    );
+    expect(markTextProblem('a {== b', 'comment')).toMatch(/\{==/);
+    expect(markTextProblem('a ~> b', 'substitution')).toMatch(/~>/);
+    expect(markTextProblem('a ~> b', 'insertion')).toBeUndefined();
+    expect(markTextProblem('a <<} b', 'comment')).toMatch(/<<\}/);
+  });
+});

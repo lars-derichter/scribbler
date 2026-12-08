@@ -11,8 +11,9 @@
  * CommonMark reads a markdown link: `[[A]](a.md)` is a link with the text
  * `[A]`, and `[see [[A]]](a.md)` holds a wikilink in its text.
  */
-import MarkdownIt, { type StateInline, type Token } from 'markdown-it';
+import MarkdownIt, { type StateInline } from 'markdown-it';
 import { splitFrontMatter } from './frontmatter';
+import { codeSpanEnd, escapePipes, inlineBlocks } from './inlineSource';
 
 /** One wikilink as written. Lines and columns are 0-based. */
 export interface Wikilink {
@@ -133,31 +134,6 @@ function markdownLinkAt(state: StateInline): boolean {
   return found;
 }
 
-/** Where a code span opened by `length` backticks ends, if it does. */
-function codeSpanEnd(
-  src: string,
-  from: number,
-  max: number,
-  length: number,
-): number | undefined {
-  let i = from;
-  while (i < max) {
-    const at = src.indexOf('`', i);
-    if (at < 0 || at >= max) {
-      return undefined;
-    }
-    let end = at;
-    while (end < max && src.charCodeAt(end) === 0x60) {
-      end++;
-    }
-    if (end - at === length) {
-      return end;
-    }
-    i = end;
-  }
-  return undefined;
-}
-
 /** Target and shown text of a link's inner text; undefined when empty. */
 function splitInner(
   inner: string,
@@ -236,56 +212,10 @@ export function canHoldLink(
 }
 
 function scan(lines: readonly string[], offset: number): Wikilink[] {
-  const tokens = md.parse(lines.join('\n'), {});
   const links: Wikilink[] = [];
-  /** Per line: where the next table cell's search starts. */
-  const cursors = new Map<number, number>();
-  let blockLine = 0;
-  let opener: Token | undefined;
-  for (const token of tokens) {
-    if (token.map && token.type !== 'inline') {
-      blockLine = token.map[0];
-    }
-    if (token.nesting === 1) {
-      opener = token;
-    }
-    if (token.type !== 'inline' || !token.children) {
-      continue;
-    }
-    const kind =
-      opener?.type === 'heading_open' && opener.markup.startsWith('#')
-        ? 'atx'
-        : opener?.type === 'td_open' || opener?.type === 'th_open'
-          ? 'cell'
-          : 'lines';
-    const base = token.map ? token.map[0] : blockLine;
-    const contentLines = token.content.split('\n');
-    const starts = contentLines.map((content, k) => {
-      const line = base + k;
-      const source = lines[line] ?? '';
-      if (kind === 'lines') {
-        return suffixStart(source, content);
-      }
-      const from =
-        kind === 'atx'
-          ? (/^ {0,3}#{1,6}/.exec(source)?.[0].length ?? 0)
-          : (cursors.get(line) ?? 0);
-      // A table cell's text has its escaped pipes (`\\|`) unescaped.
-      const written = kind === 'cell' ? escapePipes(content) : content;
-      const at = source.indexOf(written, from);
-      if (kind === 'cell' && at >= 0) {
-        cursors.set(line, at + written.length);
-      }
-      return at;
-    });
-    const lineStarts = [0];
-    for (let k = 0; k < token.content.length; k++) {
-      if (token.content.charCodeAt(k) === 0x0a) {
-        lineStarts.push(k + 1);
-      }
-    }
+  for (const { token, kind, point } of inlineBlocks(md, lines)) {
     let linkDepth = 0;
-    for (const child of token.children) {
+    for (const child of token.children ?? []) {
       if (child.type === 'link_open') {
         linkDepth++;
       } else if (child.type === 'link_close') {
@@ -302,26 +232,16 @@ function scan(lines: readonly string[], offset: number): Wikilink[] {
       if (!parts) {
         continue;
       }
-      let k = lineStarts.length - 1;
-      while (k > 0 && (lineStarts[k] as number) > meta.offset) {
-        k--;
-      }
-      const lineStart = starts[k] ?? -1;
-      if (lineStart < 0) {
+      const raw = `[[${meta.inner}]]`;
+      const from = point(meta.offset);
+      const to = point(meta.offset + raw.length);
+      const targetEnd = point(meta.offset + 2 + parts.targetLength);
+      if (!from || !to || !targetEnd || to.line !== from.line) {
         continue;
       }
-      const line = base + k;
-      const content = contentLines[k] ?? '';
-      const column = meta.offset - (lineStarts[k] as number);
-      /** A column of the content line in the source line. */
-      const at = (col: number): number =>
-        lineStart +
-        col +
-        (kind === 'cell' ? content.slice(0, col).split('|').length - 1 : 0);
-      const raw = `[[${meta.inner}]]`;
       const written = kind === 'cell' ? escapePipes(raw) : raw;
-      const start = at(column);
-      const end = at(column + raw.length);
+      const { line, column: start } = from;
+      const end = to.column;
       if ((lines[line] ?? '').slice(start, end) !== written) {
         continue; // Could not be told apart in the source: left alone.
       }
@@ -331,7 +251,7 @@ function scan(lines: readonly string[], offset: number): Wikilink[] {
         end,
         target: parts.target,
         targetStart: start + 2,
-        targetEnd: at(column + 2 + parts.targetLength),
+        targetEnd: targetEnd.column,
       };
       if (parts.shown !== undefined) {
         link.shown = parts.shown;
@@ -343,26 +263,6 @@ function scan(lines: readonly string[], offset: number): Wikilink[] {
     }
   }
   return links;
-}
-
-function escapePipes(text: string): string {
-  return text.replace(/\|/g, '\\|');
-}
-
-/**
- * Where `content` (a line of a paragraph's inline text) starts in its
- * source line: the inline text is the source line with the block's prefix
- * (`> `, a list marker, indentation) taken off, and trimmed at the end.
- */
-function suffixStart(source: string, content: string): number {
-  if (source.endsWith(content)) {
-    return source.length - content.length;
-  }
-  const trimmed = source.replace(/[ \t]+$/, '');
-  if (trimmed.endsWith(content)) {
-    return trimmed.length - content.length;
-  }
-  return source.indexOf(content);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,808 @@
+/**
+ * CriticMarkup (https://criticmarkup.com): suggested changes and comments
+ * written into the text. See docs/review.md.
+ *
+ * Five marks: an insertion `{++text++}`, a deletion `{--text--}`, a
+ * substitution `{~~old~>new~~}`, a highlight `{==text==}` (with a comment
+ * right after it, `{==text==}{>>note<<}`, it is a comment on that text)
+ * and a comment at a point `{>>note<<}`.
+ *
+ * A mark is found where markdown reads running text: not in code spans,
+ * fenced or indented code, HTML (comments included) or front matter, and
+ * an escaped brace (`\{++`) opens none. A mark may span lines, but stays
+ * in the paragraph, heading, list item or table cell it starts in, so it
+ * never crosses a blank line. Marks don't nest. An opening that is not
+ * closed in its block, that holds another mark before its closing, or a
+ * substitution without `~>`, is no mark: it stays text and is reported as
+ * broken, for a warning. Marks are found through markdown-it, as
+ * wikilinks are, with an inline rule of their own.
+ */
+import MarkdownIt, {
+  type MarkdownIt as Parser,
+  type StateInline,
+} from 'markdown-it';
+import { splitFrontMatter } from './frontmatter';
+import { codeSpanEnd, inlineBlocks } from './inlineSource';
+import { minimalChange, type TextChange } from './textEdit';
+
+export type CriticKind =
+  'insertion' | 'deletion' | 'substitution' | 'highlight' | 'comment';
+
+/** `[start, end)` in a text. */
+export interface Span {
+  start: number;
+  end: number;
+}
+
+/**
+ * One mark as written. Offsets count in the text given to `findMarks`,
+ * byte order mark and line endings as they are.
+ */
+export interface CriticMark {
+  kind: CriticKind;
+  /** The whole mark, a highlight's comment included. */
+  start: number;
+  end: number;
+  /**
+   * What the mark holds, as written: the inserted or deleted text, the
+   * old side of a substitution, the highlighted text, or the comment.
+   */
+  text: string;
+  textSpan: Span;
+  /** A substitution's new side. */
+  replacement?: string;
+  replacementSpan?: Span;
+  /** A highlight's comment, as written. */
+  comment?: string;
+  commentSpan?: Span;
+  /** The mark's own characters: `{++`, `++}`, `~>`, `{>>` and so on. */
+  delimiters: Span[];
+}
+
+/** Why an opening is not a mark. */
+export type BrokenReason =
+  /** No closing in the paragraph, heading, list item or cell. */
+  | 'unclosed'
+  /** Another mark opens before its closing. */
+  | 'nested'
+  /** A substitution without `~>`. */
+  | 'separator';
+
+/** An opening that is not a mark, for a warning. */
+export interface BrokenMark {
+  kind: CriticKind;
+  /** The opening's three characters. */
+  start: number;
+  end: number;
+  reason: BrokenReason;
+}
+
+export interface CriticScan {
+  marks: CriticMark[];
+  broken: BrokenMark[];
+}
+
+export const OPENINGS: Readonly<Record<CriticKind, string>> = {
+  insertion: '{++',
+  deletion: '{--',
+  substitution: '{~~',
+  highlight: '{==',
+  comment: '{>>',
+};
+
+export const CLOSINGS: Readonly<Record<CriticKind, string>> = {
+  insertion: '++}',
+  deletion: '--}',
+  substitution: '~~}',
+  highlight: '==}',
+  comment: '<<}',
+};
+
+const SEPARATOR = '~>';
+
+const KIND_OF_OPENING = new Map(
+  (Object.entries(OPENINGS) as [CriticKind, string][]).map(
+    ([kind, opening]) => [opening, kind] as const,
+  ),
+);
+
+/** Whether a text could hold a mark at all: the fast path. */
+const MARK_HINT = /\{(?:\+\+|--|~~|==|>>)/;
+
+/** Whether `text` holds anything that looks like the start of a mark. */
+export function mayHoldMarks(text: string): boolean {
+  return MARK_HINT.test(text);
+}
+
+/** What the inline rule records of a mark, in offsets of its inline text. */
+export interface CriticMeta extends Record<string, unknown> {
+  kind: CriticKind;
+  offset: number;
+  end: number;
+  inner: [number, number];
+  /** A substitution's `~>`. */
+  separator?: number;
+  /** A highlight's comment, inside `{>>` and `<<}`. */
+  comment?: [number, number];
+}
+
+/** What the inline rule records of an opening that is not a mark. */
+export interface BrokenMeta extends Record<string, unknown> {
+  kind: CriticKind;
+  offset: number;
+  reason: BrokenReason;
+}
+
+type Close =
+  | { ok: true; close: number; separator?: number }
+  | { ok: false; reason: BrokenReason };
+
+/**
+ * Where the mark of `kind` whose text starts at `from` closes: at the
+ * first closing that no code span holds, unless another mark opens first.
+ */
+function findClose(
+  src: string,
+  from: number,
+  max: number,
+  kind: CriticKind,
+): Close {
+  const closing = CLOSINGS[kind];
+  let separator: number | undefined;
+  let i = from;
+  while (i < max) {
+    const c = src.charCodeAt(i);
+    if (c === closing.charCodeAt(0) && src.startsWith(closing, i)) {
+      if (i + closing.length > max) {
+        break;
+      }
+      if (kind === 'substitution' && separator === undefined) {
+        return { ok: false, reason: 'separator' };
+      }
+      return separator === undefined
+        ? { ok: true, close: i }
+        : { ok: true, close: i, separator };
+    }
+    if (c === 0x7b && KIND_OF_OPENING.has(src.slice(i, i + 3))) {
+      return { ok: false, reason: 'nested' };
+    }
+    if (
+      kind === 'substitution' &&
+      separator === undefined &&
+      src.startsWith(SEPARATOR, i)
+    ) {
+      separator = i;
+      i += SEPARATOR.length;
+      continue;
+    }
+    if (c === 0x60) {
+      const run = /^`+/.exec(src.slice(i, max))?.[0] ?? '`';
+      const after = codeSpanEnd(src, i + run.length, max, run.length);
+      i = after ?? i + run.length;
+      continue;
+    }
+    i++;
+  }
+  return { ok: false, reason: 'unclosed' };
+}
+
+/**
+ * The markdown-it rule: a `critic` token for each mark, a `critic_broken`
+ * token for an opening that is not one (its three characters only, so
+ * what follows is read as usual).
+ */
+export function criticRule(state: StateInline, silent: boolean): boolean {
+  // As wikilinks: skipped as a whole while markdown-it looks for the end
+  // of a link's text, a mark would end that link.
+  if (silent) {
+    return false;
+  }
+  const { src, pos, posMax } = state;
+  if (src.charCodeAt(pos) !== 0x7b) {
+    return false;
+  }
+  const kind = KIND_OF_OPENING.get(src.slice(pos, pos + 3));
+  if (!kind || pos + 3 > posMax) {
+    return false;
+  }
+  const found = findClose(src, pos + 3, posMax, kind);
+  if (!found.ok) {
+    const token = state.push('critic_broken', '', 0);
+    token.content = src.slice(pos, pos + 3);
+    const meta: BrokenMeta = { kind, offset: pos, reason: found.reason };
+    token.meta = meta;
+    state.pos = pos + 3;
+    return true;
+  }
+  const meta: CriticMeta = {
+    kind,
+    offset: pos,
+    end: found.close + 3,
+    inner: [pos + 3, found.close],
+  };
+  if (found.separator !== undefined) {
+    meta.separator = found.separator;
+  }
+  if (kind === 'highlight' && src.startsWith(OPENINGS.comment, meta.end)) {
+    const comment = findClose(src, meta.end + 3, posMax, 'comment');
+    if (comment.ok) {
+      meta.comment = [meta.end + 3, comment.close];
+      meta.end = comment.close + 3;
+    }
+  }
+  const token = state.push('critic', '', 0);
+  token.content = src.slice(pos, meta.end);
+  token.meta = meta;
+  state.pos = meta.end;
+  return true;
+}
+
+/** Adds the CriticMarkup rule to a markdown-it instance. */
+export function criticPlugin(md: Parser): void {
+  md.inline.ruler.before('link', 'critic', criticRule);
+}
+
+/**
+ * What a mark's token adds to the text a reader of the accepted version
+ * sees: inserted and highlighted text and a substitution's new side; a
+ * deletion and a comment add nothing.
+ */
+export function acceptedText(meta: CriticMeta, src: string): string {
+  switch (meta.kind) {
+    case 'insertion':
+    case 'highlight':
+      return src.slice(meta.inner[0], meta.inner[1]);
+    case 'substitution':
+      return src.slice((meta.separator ?? 0) + SEPARATOR.length, meta.inner[1]);
+    default:
+      return '';
+  }
+}
+
+const md = new MarkdownIt({ html: true });
+criticPlugin(md);
+
+/**
+ * The marks and broken openings of a text. With `frontMatter` (the
+ * default) the text is a whole file and front matter holds none; a Scroll
+ * or a body without front matter passes false. Line endings may be `\n`,
+ * `\r\n` or `\r`.
+ */
+export function findMarks(
+  text: string,
+  { frontMatter = true }: { frontMatter?: boolean } = {},
+): CriticScan {
+  const scan: CriticScan = { marks: [], broken: [] };
+  if (!MARK_HINT.test(text)) {
+    return scan;
+  }
+  const bom = text.startsWith('﻿') ? 1 : 0;
+  const source = text.slice(bom);
+  const normalized = source.replace(/\r\n?/g, '\n');
+  const skip = frontMatter ? splitFrontMatter(normalized).bodyOffsetLines : 0;
+  const starts = lineStarts(source);
+  const lines = normalized.split('\n');
+  const offsetOf = (line: number, column: number) =>
+    bom + (starts[line + skip] ?? source.length) + column;
+  for (const { token, point } of inlineBlocks(md, lines.slice(skip))) {
+    const at = (offset: number): number | undefined => {
+      const found = point(offset);
+      return found && offsetOf(found.line, found.column);
+    };
+    for (const child of token.children ?? []) {
+      if (child.type === 'critic_broken') {
+        const meta = child.meta as BrokenMeta;
+        const start = at(meta.offset);
+        if (
+          start !== undefined &&
+          text.startsWith(OPENINGS[meta.kind], start)
+        ) {
+          scan.broken.push({
+            kind: meta.kind,
+            start,
+            end: start + 3,
+            reason: meta.reason,
+          });
+        }
+        continue;
+      }
+      if (child.type !== 'critic') {
+        continue;
+      }
+      const mark = toMark(child.meta as CriticMeta, at, text);
+      if (mark) {
+        scan.marks.push(mark);
+      }
+    }
+  }
+  return scan;
+}
+
+/**
+ * A mark's offsets in the source, checked against its characters there;
+ * undefined when it could not be told apart in the source.
+ */
+function toMark(
+  meta: CriticMeta,
+  at: (offset: number) => number | undefined,
+  text: string,
+): CriticMark | undefined {
+  const { kind } = meta;
+  const start = at(meta.offset);
+  const innerStart = at(meta.inner[0]);
+  const innerEnd = at(meta.inner[1]);
+  const textEnd = meta.separator === undefined ? innerEnd : at(meta.separator);
+  const end = at(meta.end);
+  if (
+    start === undefined ||
+    innerStart === undefined ||
+    innerEnd === undefined ||
+    textEnd === undefined ||
+    end === undefined ||
+    !text.startsWith(OPENINGS[kind], start) ||
+    !text.startsWith(CLOSINGS[kind], innerEnd)
+  ) {
+    return undefined;
+  }
+  const delimiters: Span[] = [
+    { start, end: start + 3 },
+    { start: innerEnd, end: innerEnd + 3 },
+  ];
+  const mark: CriticMark = {
+    kind,
+    start,
+    end,
+    text: text.slice(innerStart, textEnd),
+    textSpan: { start: innerStart, end: textEnd },
+    delimiters,
+  };
+  if (meta.separator !== undefined) {
+    if (!text.startsWith(SEPARATOR, textEnd)) {
+      return undefined;
+    }
+    const from = textEnd + SEPARATOR.length;
+    mark.replacement = text.slice(from, innerEnd);
+    mark.replacementSpan = { start: from, end: innerEnd };
+    delimiters.splice(1, 0, { start: textEnd, end: from });
+  }
+  if (meta.comment) {
+    const from = at(meta.comment[0]);
+    const to = at(meta.comment[1]);
+    if (
+      from === undefined ||
+      to === undefined ||
+      !text.startsWith(OPENINGS.comment, from - 3) ||
+      !text.startsWith(CLOSINGS.comment, to)
+    ) {
+      return undefined;
+    }
+    mark.comment = text.slice(from, to);
+    mark.commentSpan = { start: from, end: to };
+    delimiters.push({ start: from - 3, end: from }, { start: to, end: to + 3 });
+  }
+  return mark;
+}
+
+/** The offset where each line of `text` starts (any line ending). */
+function lineStarts(text: string): number[] {
+  const starts = [0];
+  for (const match of text.matchAll(/\r\n|\r|\n/g)) {
+    starts.push(match.index + match[0].length);
+  }
+  return starts;
+}
+
+// ---------------------------------------------------------------------------
+// Comments and authors
+
+/** The longest author name a comment can give. */
+export const AUTHOR_MAX = 40;
+
+const AUTHOR = new RegExp(`^@([^:\\r\\n]{1,${AUTHOR_MAX}}):[ \\t]*`);
+
+/**
+ * A comment's author and note: `@Name: note` names its author (up to 40
+ * characters, no line break, no colon); otherwise it has none and all of
+ * it is the note. The note is trimmed.
+ */
+export function parseNote(raw: string): { author?: string; note: string } {
+  const match = AUTHOR.exec(raw);
+  const author = match?.[1]?.trim();
+  if (!match || !author) {
+    return { note: raw.trim() };
+  }
+  return { author, note: raw.slice(match[0].length).trim() };
+}
+
+/**
+ * A comment's text for a note by `author`, as `parseNote` reads it back:
+ * `@Name: note`. An author's colons and line breaks become spaces, and a
+ * name is cut at 40 characters.
+ */
+export function formatNote(note: string, author?: string): string {
+  const name = author
+    ?.replace(/[:\r\n]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, AUTHOR_MAX)
+    .trim();
+  return name ? `@${name}: ${note}` : note;
+}
+
+// ---------------------------------------------------------------------------
+// Kinds, counts and excerpts
+
+export function isChange(mark: Pick<CriticMark, 'kind'>): boolean {
+  return (
+    mark.kind === 'insertion' ||
+    mark.kind === 'deletion' ||
+    mark.kind === 'substitution'
+  );
+}
+
+/** How many changes and comments (highlights included) there are. */
+export function countMarks(marks: readonly Pick<CriticMark, 'kind'>[]): {
+  changes: number;
+  comments: number;
+} {
+  const changes = marks.filter(isChange).length;
+  return { changes, comments: marks.length - changes };
+}
+
+/**
+ * Text shortened for a list: runs of whitespace as one space, at most
+ * `max` characters, with `…` where it was cut (at the end of a word
+ * when one ends in the second half).
+ */
+export function excerpt(text: string, max = 40): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  if (flat.length <= max) {
+    return flat;
+  }
+  const cut = flat.slice(0, max - 1);
+  // At a word's end when one ends in the second half.
+  const space = cut.lastIndexOf(' ');
+  const end = flat[max - 1] !== ' ' && space > max / 2 ? space : cut.length;
+  return `${cut.slice(0, end).trimEnd()}…`;
+}
+
+/** The mark that holds `offset`, its first and last character included. */
+export function markAt(
+  marks: readonly CriticMark[],
+  offset: number,
+): CriticMark | undefined {
+  return marks.find((mark) => offset >= mark.start && offset <= mark.end);
+}
+
+/**
+ * The marks a range touches; an empty range touches the mark it is in.
+ */
+export function marksIn(
+  marks: readonly CriticMark[],
+  start: number,
+  end: number,
+): CriticMark[] {
+  if (start === end) {
+    const mark = markAt(marks, start);
+    return mark ? [mark] : [];
+  }
+  return marks.filter((mark) => mark.start < end && start < mark.end);
+}
+
+// ---------------------------------------------------------------------------
+// Accepting, rejecting and resolving
+
+/** What can be done with a mark. */
+export type ReviewAction = 'accept' | 'reject' | 'resolve';
+
+/**
+ * The text that takes a mark's place for `action`, or undefined when the
+ * action does not apply: accept and reject apply to changes, resolve to
+ * comments and highlights (which keep their highlighted text).
+ */
+export function actionResult(
+  mark: CriticMark,
+  action: ReviewAction,
+): string | undefined {
+  switch (mark.kind) {
+    case 'insertion':
+      return action === 'resolve'
+        ? undefined
+        : action === 'accept'
+          ? mark.text
+          : '';
+    case 'deletion':
+      return action === 'resolve'
+        ? undefined
+        : action === 'accept'
+          ? ''
+          : mark.text;
+    case 'substitution':
+      return action === 'resolve'
+        ? undefined
+        : action === 'accept'
+          ? (mark.replacement ?? '')
+          : mark.text;
+    case 'highlight':
+      return action === 'resolve' ? mark.text : undefined;
+    case 'comment':
+      return action === 'resolve' ? '' : undefined;
+  }
+}
+
+/**
+ * What an export that accepts or rejects all changes writes for a mark:
+ * changes as `mode` says, comments resolved (their highlighted text
+ * kept).
+ */
+export function exportResult(
+  mark: CriticMark,
+  mode: 'accept' | 'reject',
+): string {
+  return actionResult(mark, isChange(mark) ? mode : 'resolve') ?? '';
+}
+
+/** What takes a mark's place; undefined leaves the mark as it is. */
+export type MarkChoice = (mark: CriticMark) => string | undefined;
+
+const SPACE = /[ \t]/;
+const LINE_BREAK = /[\r\n]/;
+const CLOSING_PUNCTUATION = /[.,;:!?)\]}»”’…]/;
+const OPENING_PUNCTUATION = /[([{«“‘]/;
+
+/**
+ * `text` with each mark replaced by what `choose` gives for it. Where a
+ * mark goes without a trace, the space around it is tidied: never two
+ * spaces between words, a space before punctuation or at the end of a
+ * line, or one at the start of a line, that the text around the mark did
+ * not have; and a line left empty by it is removed, line break and all
+ * (a line that was empty stays: paragraphs never join). Marks must not
+ * overlap, as `findMarks` gives them.
+ */
+export function applyMarks(
+  text: string,
+  marks: readonly CriticMark[],
+  choose: MarkChoice,
+): string {
+  let result = text;
+  for (const mark of [...marks].sort((a, b) => b.start - a.start)) {
+    const replacement = choose(mark);
+    if (replacement === undefined) {
+      continue;
+    }
+    result = result.slice(0, mark.start) + replacement + result.slice(mark.end);
+    if (replacement === '') {
+      result = tidy(result, mark.start);
+    }
+  }
+  return result;
+}
+
+/** Tidies the space around `at`, where a mark was removed. */
+function tidy(text: string, at: number): string {
+  let lineStart = at;
+  while (lineStart > 0 && !LINE_BREAK.test(text[lineStart - 1] ?? '')) {
+    lineStart--;
+  }
+  let lineEnd = at;
+  while (lineEnd < text.length && !LINE_BREAK.test(text[lineEnd] ?? '')) {
+    lineEnd++;
+  }
+  if (text.slice(lineStart, lineEnd).trim() === '') {
+    // The line held nothing but the mark: it goes, with one line break.
+    if (lineEnd < text.length) {
+      const breakLength = text.startsWith('\r\n', lineEnd) ? 2 : 1;
+      return text.slice(0, lineStart) + text.slice(lineEnd + breakLength);
+    }
+    if (lineStart > 0) {
+      const breakLength =
+        lineStart >= 2 && text.startsWith('\r\n', lineStart - 2) ? 2 : 1;
+      return text.slice(0, lineStart - breakLength) + text.slice(lineEnd);
+    }
+    return text.slice(0, lineStart) + text.slice(lineEnd);
+  }
+  const before = text[at - 1] ?? '';
+  const after = text[at] ?? '';
+  const atLineStart = at === lineStart;
+  const atLineEnd = at === lineEnd;
+  if (SPACE.test(before) && SPACE.test(after)) {
+    return text.slice(0, at) + text.slice(at + 1);
+  }
+  if (SPACE.test(before) && (atLineEnd || CLOSING_PUNCTUATION.test(after))) {
+    return text.slice(0, at - 1) + text.slice(at);
+  }
+  if (SPACE.test(after) && (atLineStart || OPENING_PUNCTUATION.test(before))) {
+    return text.slice(0, at) + text.slice(at + 1);
+  }
+  return text;
+}
+
+/**
+ * The changes `applyMarks` makes, as replacements of the text given:
+ * one for each group of marks on neighbouring lines, as small as it can
+ * be, so an editor keeps its cursors and undo history elsewhere. They do
+ * not overlap, in order.
+ */
+export function markChanges(
+  text: string,
+  marks: readonly CriticMark[],
+  choose: MarkChoice,
+): TextChange[] {
+  const chosen = [...marks]
+    .filter((mark) => choose(mark) !== undefined)
+    .sort((a, b) => a.start - b.start);
+  if (chosen.length === 0) {
+    return [];
+  }
+  const starts = lineStarts(text);
+  const lineOf = (offset: number): number => {
+    let low = 0;
+    let high = starts.length - 1;
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if ((starts[middle] as number) <= offset) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return low;
+  };
+  // Groups that leave a whole line untouched between them: what tidying
+  // one group does never reaches into another.
+  const groups: { marks: CriticMark[]; first: number; last: number }[] = [];
+  for (const mark of chosen) {
+    const first = lineOf(mark.start);
+    const last = lineOf(mark.end);
+    const group = groups.at(-1);
+    if (group && first <= group.last + 2) {
+      group.marks.push(mark);
+      group.last = Math.max(group.last, last);
+    } else {
+      groups.push({ marks: [mark], first, last });
+    }
+  }
+  const changes: TextChange[] = [];
+  for (const group of groups) {
+    const from = starts[Math.max(0, group.first - 1)] ?? 0;
+    const to = starts[group.last + 2] ?? text.length;
+    const region = text.slice(from, to);
+    const local = group.marks.map((mark) => shift(mark, -from));
+    const change = minimalChange(region, applyMarks(region, local, choose));
+    if (change) {
+      changes.push({
+        start: change.start + from,
+        end: change.end + from,
+        insert: change.insert,
+      });
+    }
+  }
+  return changes;
+}
+
+/** A mark with every offset moved by `by`. */
+function shift(mark: CriticMark, by: number): CriticMark {
+  const span = (s: Span): Span => ({ start: s.start + by, end: s.end + by });
+  const moved: CriticMark = {
+    ...mark,
+    start: mark.start + by,
+    end: mark.end + by,
+    textSpan: span(mark.textSpan),
+    delimiters: mark.delimiters.map(span),
+  };
+  if (mark.replacementSpan) {
+    moved.replacementSpan = span(mark.replacementSpan);
+  }
+  if (mark.commentSpan) {
+    moved.commentSpan = span(mark.commentSpan);
+  }
+  return moved;
+}
+
+// ---------------------------------------------------------------------------
+// Writing marks
+
+/** A mark to write, by a command. */
+export type NewMark =
+  /** A comment at a point (an empty range) or on the range's text. */
+  | { kind: 'comment'; note: string }
+  /** An insertion at a point. */
+  | { kind: 'insertion'; text: string }
+  /** The range's text, marked for deletion. */
+  | { kind: 'deletion' }
+  /** The range's text, to be replaced by `text`. */
+  | { kind: 'substitution'; text: string };
+
+/**
+ * Why `text` cannot go inside a mark of `kind` as typed: it holds a mark's
+ * characters, which would end the mark early or nest one; undefined when
+ * it can.
+ */
+export function markTextProblem(
+  text: string,
+  kind: CriticKind,
+): string | undefined {
+  const found = [
+    ...Object.values(OPENINGS),
+    CLOSINGS[kind],
+    ...(kind === 'substitution' ? [SEPARATOR] : []),
+  ].find((characters) => text.includes(characters));
+  return found === undefined
+    ? undefined
+    : `The text can't hold ${found}: CriticMarkup would read it as part of a mark.`;
+}
+
+/**
+ * The change that writes `mark` over `range` of `text`, checked by
+ * reading the text again: the new mark must be one, where it was put,
+ * and every other mark must stay as it was. Otherwise a reason why not.
+ */
+export function newMarkChange(
+  text: string,
+  range: Span,
+  mark: NewMark,
+  options: { frontMatter?: boolean } = {},
+): { ok: true; change: TextChange } | { ok: false; reason: string } {
+  const selected = text.slice(range.start, range.end);
+  let insert: string;
+  let kind: CriticKind;
+  switch (mark.kind) {
+    case 'comment':
+      kind = range.start === range.end ? 'comment' : 'highlight';
+      insert =
+        kind === 'comment'
+          ? `{>>${mark.note}<<}`
+          : `{==${selected}==}{>>${mark.note}<<}`;
+      break;
+    case 'insertion':
+      kind = 'insertion';
+      insert = `${selected}{++${mark.text}++}`;
+      break;
+    case 'deletion':
+      kind = 'deletion';
+      insert = `{--${selected}--}`;
+      break;
+    case 'substitution':
+      kind = 'substitution';
+      insert = `{~~${selected}~>${mark.text}~~}`;
+      break;
+  }
+  const before = findMarks(text, options);
+  if (
+    before.marks.some(
+      (other) => other.start < range.end && range.start < other.end,
+    ) ||
+    before.broken.some(
+      (other) => other.start < range.end && range.start < other.end,
+    )
+  ) {
+    return {
+      ok: false,
+      reason:
+        'The selection is in or across a CriticMarkup mark, and marks cannot hold one another.',
+    };
+  }
+  const start = mark.kind === 'insertion' ? range.end : range.start;
+  const written =
+    mark.kind === 'insertion' ? insert.slice(selected.length) : insert;
+  const after = text.slice(0, range.start) + insert + text.slice(range.end);
+  const found = findMarks(after, options);
+  const made = found.marks.find((other) => other.start === start);
+  if (
+    !made ||
+    made.kind !== kind ||
+    made.end !== start + written.length ||
+    found.marks.length !== before.marks.length + 1 ||
+    found.broken.length !== before.broken.length
+  ) {
+    return {
+      ok: false,
+      reason:
+        'A mark cannot go there: marks go in running text, not in code, HTML or front matter, and stay within one paragraph, heading, list item or table cell.',
+    };
+  }
+  return {
+    ok: true,
+    change: { start: range.start, end: range.end, insert },
+  };
+}

@@ -116,6 +116,21 @@ HTML, front matter, embeds (`![[...]]`) and escaped brackets hold none.
 whitespace collapsed, curly quotes as straight ones); `TitleIndex` resolves a
 target to one scribble, one in the Trash, several (ambiguous) or none.
 `retargetEdits` gives the edits that point links at a new title.
+**`inlineSource.ts`** is what wikilinks and CriticMarkup share: it walks
+markdown-it's inline blocks and maps an offset of a block's inline text back to
+a line and column of the file (past `> ` and list markers, a heading's `#`s and
+a table cell's escaped pipes).
+
+**`critic.ts`** reads [CriticMarkup](https://criticmarkup.com) the same way,
+with an inline rule of its own: `findMarks` gives every insertion, deletion,
+substitution, highlight and comment with the offsets of its parts, and every
+opening that is no mark (not closed in its block, holding another mark, a
+substitution without `~>`) for a warning. `parseNote` and `formatNote` are the
+one place a comment's `@Name:` author is read and written. `actionResult` says
+what a mark becomes when it is accepted, rejected or resolved; `applyMarks`
+applies that to a text and tidies the space where a mark went, and `markChanges`
+gives the same as small, separate replacements for an editor. `newMarkChange`
+writes a new mark and checks, by reading the text again, that it is one.
 
 **`git/`** is the git core. It never spawns a process: every command goes
 through an injected runner (`GitRunner` in `runner.ts`), which the extension
