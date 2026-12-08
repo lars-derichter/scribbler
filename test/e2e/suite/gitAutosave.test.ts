@@ -9,6 +9,7 @@ import {
   getApi,
   git,
   GIT_TIMEOUT,
+  GIT_WAIT,
   read,
   removeFolder,
   type TestApi,
@@ -98,11 +99,22 @@ suite('Save points: autosave', function () {
     assert.match(bar.tooltip, /Last autosave: just now/);
     assert.match(bar.tooltip, /Autosave runs every 10 min/);
 
+    // The file watcher, then a refresh: several git processes.
     fs.writeFileSync(file('draft', 'calm.md'), '# Calm\n\nChanged again.\n');
-    await waitFor(() =>
-      /Changes not in the history yet: 1 file\./.test(
-        api.git.statusBar().tooltip,
-      ),
+    await waitFor(
+      () =>
+        /Changes not in the history yet: 1 file\./.test(
+          api.git.statusBar().tooltip,
+        ),
+      {
+        timeoutMs: GIT_WAIT,
+        explain: () => ({
+          tooltip: api.git.statusBar().tooltip,
+          state: api.git.state(dir)?.kind,
+          changes: api.git.state(dir)?.changes,
+          status: git(dir, 'status', '--porcelain'),
+        }),
+      },
     );
   });
 
