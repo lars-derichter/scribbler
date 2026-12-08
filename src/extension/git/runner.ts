@@ -152,7 +152,21 @@ export function gitHost(
       const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'scribbler-index-'));
       return {
         path: dir,
-        release: () => fs.rm(dir, { recursive: true, force: true }),
+        // Runs in a `finally`: an error here would hide how the git
+        // commands before it went (a save point made, or why not). On
+        // Windows a git that just exited can keep a file locked a moment;
+        // a temp folder left behind is harmless.
+        release: () =>
+          fs
+            .rm(dir, {
+              recursive: true,
+              force: true,
+              maxRetries: 5,
+              retryDelay: 100,
+            })
+            .catch((error: unknown) =>
+              log.warn(`Could not remove ${dir}: ${String(error)}`),
+            ),
       };
     },
   };

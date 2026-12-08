@@ -49,6 +49,9 @@ and this project adheres to
   no longer fail with `EPERM` when another program (a virus scanner, the search
   indexer) has the file open for a moment: Scribbler tries again for about two
   seconds.
+- **On Windows**, a save point, restore or permanent delete no longer reports an
+  error when only the temporary folder Scribbler used for git can't be removed
+  yet; it is left in the temp folder.
 - **On Windows**, a file dropped from inside the project folder moves into the
   section, instead of being copied, also when its path spells the drive letter
   in another case than the workspace folder (`C:` and `c:`).
