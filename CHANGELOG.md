@@ -45,6 +45,10 @@ and this project adheres to
 
 ### Fixed
 
+- **On Windows**, Scribbler's writes to `scribbler.yaml`, scribbles and exports
+  no longer fail with `EPERM` when another program (a virus scanner, the search
+  indexer) has the file open for a moment: Scribbler tries again for about two
+  seconds.
 - **Two exports to the same file** are published in the order you started them,
   also when the later one finishes its checks first.
 - **The Inspector's selects** apply a value picked from the list that Space,

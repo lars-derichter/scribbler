@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { decodeUtf8, type Utf8Text } from '../core/encoding';
+import { retryWhileBusy } from '../core/retry';
 import { displaySafe } from '../core/util';
 import { type WriteMode, writeProblem } from '../core/writePolicy';
 import { openFile } from './editors';
@@ -170,14 +171,16 @@ export async function writeTextAtomic(
 /**
  * Renames `from` over `to` in one step: on disk node's rename, since POSIX
  * rename(2) and Windows MoveFileEx replace the target atomically (and
- * replace a link there instead of following it).
+ * replace a link there instead of following it). Windows refuses the
+ * rename while another program (a virus scanner, the search indexer, a
+ * watcher) has `to` open, so there it is tried again for about 2 s.
  */
 export async function renameOver(
   from: vscode.Uri,
   to: vscode.Uri,
 ): Promise<void> {
   if (from.scheme === 'file' && to.scheme === 'file') {
-    await fs.rename(from.fsPath, to.fsPath);
+    await retryWhileBusy(() => fs.rename(from.fsPath, to.fsPath));
   } else {
     await vscode.workspace.fs.rename(from, to, { overwrite: true });
   }
