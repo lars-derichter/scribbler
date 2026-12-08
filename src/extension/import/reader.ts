@@ -14,6 +14,7 @@ import {
   type ImportEntry,
   isIgnoredName,
 } from '../../core/import';
+import { comparableUri } from '../../core/uriCompare';
 import { displaySafe, isMarkdownName } from '../../core/util';
 import { exists, readablePathOf } from '../fsUtil';
 import { MANIFEST_FILE } from '../project/project';
@@ -359,10 +360,10 @@ export async function relate(
   target: vscode.Uri,
   folder: vscode.Uri,
 ): Promise<string> {
-  if (
-    target.scheme !== folder.scheme ||
-    target.authority !== folder.authority
-  ) {
+  // A share's name ignores case on Windows (see comparableUri).
+  const one = comparableUri(target, process.platform);
+  const other = comparableUri(folder, process.platform);
+  if (one.scheme !== other.scheme || one.authority !== other.authority) {
     return 'outside';
   }
   if (target.scheme !== 'file') {

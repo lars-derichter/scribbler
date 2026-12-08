@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { decodeUtf8, type Utf8Text } from '../core/encoding';
 import { retryWhileBusy } from '../core/retry';
+import { uriInside } from '../core/uriCompare';
 import { displaySafe } from '../core/util';
 import { type WriteMode, writeProblem } from '../core/writePolicy';
 import { openFile } from './editors';
@@ -204,30 +205,42 @@ export function baseName(uri: vscode.Uri): string {
   return uri.path.split('/').pop() ?? '';
 }
 
-/** True when `child` is `parent` or lies inside it. */
+/**
+ * True when `child` is `parent` or lies inside it, as spelled: on Windows
+ * letter case and long paths aside (see `comparableUri`). Links and short
+ * 8.3 names are not resolved; `isInsideOnDisk` does that for a real file.
+ */
 export function isInside(child: vscode.Uri, parent: vscode.Uri): boolean {
-  if (child.scheme !== parent.scheme || child.authority !== parent.authority) {
-    return false;
-  }
-  const inner = drivePath(child);
-  const outer = drivePath(parent);
-  const base = outer.endsWith('/') ? outer : `${outer}/`;
-  return inner === outer || inner.startsWith(base);
+  return uriInside(child, parent, process.platform);
 }
 
 /**
- * A file URI's path with a Windows drive letter in lower case. `Uri.file`
- * keeps the letter as given (`/C:/Users` from `C:\Users`, as `os.tmpdir()`
- * and other programs write it), while a URI that went through `toString()`,
- * like the workspace folders, has `/c:/Users`: the same folder.
+ * `isInside` for a file on disk that the user picked or dropped: when the
+ * spelling says outside, the real folders decide, so a file named through
+ * a short 8.3 name (`C:\Users\RUNNER~1`) or a linked folder is inside
+ * too. The file's own name is not resolved: a link at the file itself
+ * stays a file of its own. A path that can't be resolved counts as
+ * outside.
  */
-function drivePath(uri: vscode.Uri): string {
-  return uri.scheme === 'file'
-    ? uri.path.replace(
-        /^\/([A-Z]):/,
-        (_, letter: string) => `/${letter.toLowerCase()}:`,
-      )
-    : uri.path;
+export async function isInsideOnDisk(
+  child: vscode.Uri,
+  parent: vscode.Uri,
+): Promise<boolean> {
+  if (isInside(child, parent)) {
+    return true;
+  }
+  if (child.scheme !== 'file' || parent.scheme !== 'file') {
+    return false;
+  }
+  try {
+    const [folder, base] = await Promise.all([
+      realPathOf(path.dirname(child.fsPath)),
+      realPathOf(parent.fsPath),
+    ]);
+    return realInside(path.join(folder, path.basename(child.fsPath)), base);
+  } catch {
+    return false;
+  }
 }
 
 /** Links followed before a path counts as a loop. */

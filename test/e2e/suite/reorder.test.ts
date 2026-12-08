@@ -12,6 +12,7 @@ import {
   projectAt,
   read,
   removeFolder,
+  skipWithoutLinks,
   type TestApi,
   upperDrive,
 } from '../helpers';
@@ -193,5 +194,26 @@ suite('Reordering', () => {
       vscode.Uri.file(path.join(elsewhere, 'list.txt')),
     ]);
     assert.match(api.messages[before]?.text ?? '', /Only markdown/);
+  });
+
+  test('a file dropped through another name of the project folder moves', async function () {
+    skipWithoutLinks(this);
+    // A link elsewhere to the project folder: the spelling says outside,
+    // the real folder says inside, as with a short 8.3 name on Windows.
+    fs.writeFileSync(file('aside.md'), '# Aside\n');
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-drop-'));
+    const alias = path.join(elsewhere, 'novel');
+    fs.symlinkSync(dir, alias, 'dir');
+    try {
+      await api.drop(element('notes'), [
+        vscode.Uri.file(path.join(alias, 'aside.md')),
+      ]);
+      const notes = project().sections[1]?.children ?? [];
+      assert.equal(notes.at(-1)?.file, 'aside.md');
+      assert.equal(read(file('notes', 'aside.md')), '# Aside\n');
+      assert.equal(fs.existsSync(file('aside.md')), false, 'moved, not copied');
+    } finally {
+      fs.rmSync(elsewhere, { recursive: true, force: true });
+    }
   });
 });

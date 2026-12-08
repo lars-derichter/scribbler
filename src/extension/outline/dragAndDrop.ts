@@ -14,7 +14,7 @@ import {
   trashNodes,
   walk,
 } from '../../core/tree';
-import { baseName, isInside, readForCopy } from '../fsUtil';
+import { baseName, isInsideOnDisk, readForCopy } from '../fsUtil';
 import { guard, showWarning, UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
@@ -172,7 +172,7 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
     // Read files from outside the project before touching anything.
     const copies = new Map<string, Uint8Array>();
     for (const uri of markdown) {
-      if (!isInside(uri, project.folder.uri)) {
+      if (!(await isInsideOnDisk(uri, project.folder.uri))) {
         copies.set(uri.toString(), await readForCopy(uri));
       }
     }

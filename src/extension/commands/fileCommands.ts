@@ -10,7 +10,7 @@ import {
   sectionFiles,
   updateNode,
 } from '../../core/tree';
-import { baseName, isInside, readForCopy } from '../fsUtil';
+import { baseName, isInside, isInsideOnDisk, readForCopy } from '../fsUtil';
 import { showInfo, showStatus, UserError } from '../notify';
 import type {
   ScribbleElement,
@@ -118,7 +118,7 @@ async function locateFile(services: Services, arg: unknown): Promise<void> {
     );
   }
   // Files from outside the project are copied in, so read them up front.
-  const copy = isInside(picked, project.folder.uri)
+  const copy = (await isInsideOnDisk(picked, project.folder.uri))
     ? undefined
     : await readForCopy(picked);
 
@@ -131,8 +131,8 @@ async function locateFile(services: Services, arg: unknown): Promise<void> {
         return undefined;
       }
       const folder = project.sectionUri(current);
-      const inFolder =
-        vscode.Uri.joinPath(picked, '..').toString() === folder.toString();
+      const parent = vscode.Uri.joinPath(picked, '..');
+      const inFolder = isInside(parent, folder) && isInside(folder, parent);
       let fileName = baseName(picked);
       const plan: EditPlan = { manifest: state.manifest };
       if (!inFolder) {

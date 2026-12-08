@@ -52,9 +52,15 @@ and this project adheres to
 - **On Windows**, a save point, restore or permanent delete no longer reports an
   error when only the temporary folder Scribbler used for git can't be removed
   yet; it is left in the temp folder.
-- **On Windows**, a file dropped from inside the project folder moves into the
-  section, instead of being copied, also when its path spells the drive letter
-  in another case than the workspace folder (`C:` and `c:`).
+- **On Windows**, a path spelled in another letter case than the workspace
+  folder (`C:` and `c:`, `\\NAS` and `\\nas`, `Novel` and `novel`) or as a long
+  path (`\\?\C:\...`) still counts as inside the project. A file dropped from
+  inside the project folder, or picked with **Locate File…**, moves into the
+  section instead of being copied, and the Scroll follows changes on disk to its
+  scribbles.
+- **A file dropped or picked with Locate File… through another name of the
+  project folder** (a linked folder, or a short 8.3 name such as `RUNNER~1` on
+  Windows) moves into the section instead of being copied.
 - **On Windows**, a `scribbler.pandoc.path` that points to a `.cmd` or `.bat`
   file is refused with a message that asks for `pandoc.exe`, instead of failing
   with an unclear error. Scribbler runs pandoc without the command prompt, so
