@@ -45,7 +45,7 @@
 - On Linux CI e2e runs under `xvfb-run -a`; a Windows job runs it too, without
   pandoc. A test that needs links, chmod or a shell script as a program starts
   with `skipOnWindows(this, reason)`, which logs the reason. Nothing else is
-  skipped on Windows.
+  skipped on Windows. See [Windows](#windows) for what else differs there.
 
 ### The harness
 
@@ -67,6 +67,43 @@ suite, `npx vscode-test --label e2e --run out/suite/export.test.js` (after
 `npm run build` and `npm run compile:e2e`); without `--label`, `--run` runs the
 file in both.
 
+### Windows
+
+What the Windows runners showed, and how the tests deal with it:
+
+- **Drive letters.** `os.tmpdir()` gives `C:\Users\...`, `Uri.fsPath` gives
+  `c:\Users\...`. `copyFixture` and `emptyFolder` return VS Code's spelling, so
+  compare a path built from them with an editor's or a tab's `uri.fsPath`
+  directly; pass any other path through `fsPathOf` first. `upperDrive(path)`
+  gives the `C:` spelling, for a test that hands the extension such a path (the
+  product must treat both as one folder).
+- **Separators.** Tests write project paths with `/`. Key file snapshots with
+  `relativeTo(root, file)`, never `path.relative`, which gives `draft\calm.md`.
+- **Git arguments.** Git prints `/`. Never pass a Windows path where git expects
+  a pattern (`git remote set-url --delete` takes a regex); use
+  `git config --unset-all` and the like.
+- **Slow processes.** Windows starts a process several times slower, and the
+  runners vary by a factor of 2 to 3. The git unit tests have a 20 s timeout
+  (`vi.setConfig` in `project.test.ts`); the e2e suites that run git through the
+  extension call `this.timeout(GIT_TIMEOUT)` (60 s on Windows, the usual 20 s
+  elsewhere). Don't raise other timeouts: a wait for a watcher event belongs on
+  a product signal (`api.idle()`, the test API) first.
+- **Deleting.** Windows won't delete a read-only file (git writes its objects
+  read-only) and keeps a file locked for a moment after a process closes it.
+  Remove a folder git wrote to with `await removeTree(dir)`; the unit testkit's
+  `cleanup` retries EBUSY and EPERM.
+- **Timeouts that explain.** `waitFor(predicate, { explain })` adds what
+  `explain` returns to the timeout error. Give waits on things only the CI
+  platform shows (a watcher event, a reload) an `explain` with the state behind
+  them, such as `api.scroll.activity(uri)`, so one CI run says why.
+
+The product handles what Windows does differently in `src/extension/fsUtil.ts`
+(atomic renames retried while the file is busy, through `src/core/retry.ts`;
+ENOTDIR for a path below a file, which Windows reports as ENOENT; drive letters
+compared without case) and in `src/extension/git/runner.ts` (a temp index folder
+that can't be removed yet is left behind). Unit-test such logic in core with the
+platform injected, as `retry.test.ts` does.
+
 ### Helpers (`test/e2e/helpers.ts`)
 
 - `getApi()` activates the extension and returns its test API.
@@ -80,6 +117,8 @@ file in both.
 - `findNode(api, dir, id)` finds a scribble or section node in that project's
   part of the outline.
 - `read(file)`, `closeAllEditors()` and `waitFor(...)`.
+- `fsPathOf`, `upperDrive`, `relativeTo`, `removeTree` and `GIT_TIMEOUT`: see
+  [Windows](#windows).
 - `golden(name)`: the expected output in `test/e2e/goldens/`.
 
 `TestApi` in `helpers.ts` mirrors `src/extension/testApi.ts` by hand, because
