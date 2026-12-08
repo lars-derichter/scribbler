@@ -64,6 +64,17 @@ save that could put a word in the wrong place. [The Scroll](docs/scroll.md)
 
 <!-- ![Chapter One in the Scroll, with a dimmed marker line before each scene](docs/images/scroll.png) -->
 
+### Revising and commenting
+
+Suggest changes and leave comments in the text itself with
+[CriticMarkup](https://criticmarkup.com): `{++add this++}`, `{--cut this--}`,
+`{~~old~>new~~}` and `{==text==}{>>a comment<<}`. Scribbler colours the marks,
+writes them for you from the editor's **Review** menu, and accepts or rejects
+them one by one, in a selection or in whole chapters, with Undo. The Review view
+lists what is still open. An export accepts or rejects them all, or turns them
+into tracked changes and comments in a Word document.
+[Revising and commenting](docs/review.md)
+
 ### Export
 
 Export the Draft, a selection or chosen sections to one markdown file. Heading
@@ -148,6 +159,7 @@ The outline keys work while the Scribbler view has focus. Change any of them in
 | `scribbler.wikilinks.enabled`          | `true`   | Complete, open, preview and check wikilinks in the editor. Turn it off when another extension (Foam, Markdown Memo) does this. |
 | `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.                  |
 | `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbler runs no git command.                                                                  |
+| `scribbler.review.author`              | empty    | Your name on the tracked changes and comments of an export to Word. Empty: the name on your save points.                       |
 
 Project-wide options, such as statuses, labels, targets and export presets, live
 in `scribbler.yaml`: see the
@@ -170,9 +182,9 @@ repository the project is already in.
   map to the files with certainty: after a damaged marker line, a change on disk
   to a scribble you changed, or a VS Code restart with unsaved text. Nothing is
   written then, and the message says how to go on.
-- **Split and merge write to disk.** The editor's own Undo (Cmd+Z) does not take
-  them back; use the Undo button or **Undo Last Split, Merge, Import or
-  Review**.
+- **Split, merge and reviewing scribbles from the Scribbler view write to
+  disk.** The editor's own Undo (Cmd+Z) does not take them back; use the Undo
+  button or **Undo Last Split, Merge, Import or Review**.
 - **Only UTF-8 files** are rewritten or imported. Scribbler leaves files in
   other encodings alone rather than garble them.
 - **A moved project loses sight of its save points** when it lives inside a
@@ -192,6 +204,7 @@ repository the project is already in.
 - [Links between scribbles](docs/links.md)
 - [Split and merge](docs/split-and-merge.md)
 - [The Scroll](docs/scroll.md)
+- [Revising and commenting](docs/review.md)
 - [Export](docs/export-and-pandoc.md)
 - [Save points](docs/git-save-points.md)
 - [Import](docs/import.md)
