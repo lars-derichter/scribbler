@@ -90,14 +90,16 @@ with **Edit Export Presets** for a preset and **Show Details** for the warnings.
   `[[The Storm|that night]]` becomes `[that night](#the-storm)`, and that title
   heading gets the id: `## The Storm {#the-storm}`. Pandoc turns these into
   working links in HTML, EPUB and PDF, and in Word documents. The id is made
-  from the title (two scenes called "Scene" get `scene` and `scene-2`); a title
-  heading that has an id already (`# The Storm {#storm}`) keeps it. A link
-  becomes plain text, its shown text or the title as typed, when its scribble is
-  not in this export, is exported without its title heading, is in the Trash, or
-  when no scribble or several have that title. The details say how many links
-  became plain text and why. Wikilinks in code stay as written. With
-  `links: text` in a preset, every wikilink becomes plain text and no heading
-  gets an id.
+  from the title (two scenes called "Scene" get `scene` and `scene-2`), and
+  never one pandoc gives another heading of its own accord (with a heading "The
+  Storm!" above it, the scene gets `the-storm-2`). A title heading that has an
+  id already (`# The Storm {#storm}`) keeps it; one with other attributes gets
+  the id among them (`# Appendix {.unnumbered #appendix}`). A link becomes plain
+  text, its shown text or the title as typed, when its scribble is not in this
+  export, is exported without its title heading, is in the Trash, or when no
+  scribble or several have that title. The details say how many links became
+  plain text and why. Wikilinks in code stay as written. With `links: text` in a
+  preset, every wikilink becomes plain text and no heading gets an id.
 - Front matter and Scroll markers are removed. Other HTML comments stay (pandoc
   leaves them out of most formats).
 - Each scribble is separated from the next by one blank line, and every heading

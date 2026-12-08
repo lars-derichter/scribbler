@@ -5,6 +5,7 @@ import { parse } from 'yaml';
 import {
   type CompileFile,
   type CompileOptions,
+  autoIdentifier,
   compile,
   emptyExport,
   emptyExportReason,
@@ -709,6 +710,54 @@ describe('wikilinks in an export', () => {
     expect(result.markdown).toBe(
       '# Credits {- #credits}\n\nSee [B](#given).\n\n# B {.unnumbered #given}\n\nBack to [Credits {-}](#credits).\n',
     );
+  });
+
+  it('chooses ids pandoc does not give a heading of its own accord', () => {
+    const files = new Map<string, CompileFile>([
+      [
+        'a',
+        {
+          text: '# Chapter\n\nSee [[The Storm]].\n\n## The Storm!\n\nWind.\n',
+          exists: true,
+        },
+      ],
+      ['b', { text: '# The Storm\n\nBack to [[Chapter]].\n', exists: true }],
+      ['c', { text: '# Calm\n\n## The *Storm*\n\nAgain.\n', exists: true }],
+    ]);
+    const sections: Manifest['sections'] = [
+      {
+        id: 'd',
+        title: 'Draft',
+        folder: 'draft',
+        children: [
+          { id: 'a', file: 'a.md' },
+          { id: 'b', file: 'b.md' },
+          { id: 'c', file: 'c.md' },
+        ],
+      },
+    ];
+    const { manifest } = project('links');
+    const result = compile({
+      manifest: { ...manifest, sections },
+      files,
+      selection: ['d'],
+    });
+    // Pandoc makes the-storm and the-storm-1 of the other two.
+    expect(result.markdown).toBe(
+      '# Chapter {#chapter}\n\nSee [The Storm](#the-storm-2).\n\n## The Storm!\n\nWind.\n\n' +
+        '# The Storm {#the-storm-2}\n\nBack to [Chapter](#chapter).\n\n' +
+        '# Calm\n\n## The *Storm*\n\nAgain.\n',
+    );
+  });
+
+  it("makes ids of heading text as pandoc's auto_identifiers do", () => {
+    expect(autoIdentifier('The Storm!')).toBe('the-storm');
+    expect(autoIdentifier('  Ça  va? ')).toBe('ça-va');
+    expect(autoIdentifier('1.2 Snake_case and dots.')).toBe(
+      'snake_case-and-dots.',
+    );
+    expect(autoIdentifier('2024')).toBe('section');
+    expect(autoIdentifier('')).toBe('section');
   });
 
   it('keeps an id the title heading has, and adds one in frontmatter mode', () => {

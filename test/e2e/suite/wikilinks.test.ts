@@ -437,7 +437,7 @@ suite('Wikilinks', () => {
     });
   });
 
-  test('ids go into an attribute block the heading has, for pandoc', async function () {
+  test('ids reach pandoc past attribute blocks and its own ids', async function () {
     const pandoc = findPandoc();
     if (!pandoc) {
       console.log('      pandoc is not installed: skipping the HTML check');
@@ -447,9 +447,10 @@ suite('Wikilinks', () => {
       file('draft', 'calm.md'),
       '# Calm {.unnumbered}\n\nQuiet.\n',
     );
+    // Pandoc gives the subheading the id the-storm.
     fs.writeFileSync(
       file('draft', 'opening.md'),
-      '# Opening\n\nSee [[Calm {.unnumbered}|the calm]].\n',
+      '# Opening\n\nSee [[Calm {.unnumbered}|the calm]] and [[The Storm]].\n\n## The Storm!\n\nWind.\n',
     );
     await waitFor(() => api.links.backlinks(dir, 'calm').join() === 'open', {
       explain: () => api.links.targets(dir, 'open'),
@@ -458,11 +459,21 @@ suite('Wikilinks', () => {
     await vscode.commands.executeCommand('scribbler.export');
     assert.equal(api.prompter.pending(), 0, 'unused answers');
     const output = file('build', 'book.md');
-    assert.match(read(output), /^# Calm \{\.unnumbered #calm\}$/m);
+    const markdown = read(output);
+    assert.match(markdown, /^# Calm \{\.unnumbered #calm\}$/m);
+    assert.match(markdown, /^## The Storm \{#the-storm-2\}$/m);
     const html = execFileSync(pandoc, [output, '-t', 'html'], {
       encoding: 'utf8',
     });
     assert.match(html, /<h1 class="unnumbered" id="calm">Calm<\/h1>/);
-    assert.match(html, / href="#calm"/);
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+    assert.equal(new Set(ids).size, ids.length, `an id twice:\n${html}`);
+    const anchors = [...html.matchAll(/ href="#([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    assert.deepEqual(anchors, ['calm', 'the-storm-2', 'opening']);
+    for (const anchor of anchors) {
+      assert.ok(ids.includes(anchor), `no heading with id ${anchor}:\n${html}`);
+    }
   });
 });

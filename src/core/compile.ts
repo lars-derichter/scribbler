@@ -11,6 +11,7 @@ import {
   escapeHeadingText,
   getHeadings,
   getTitleHeading,
+  inlineText,
   removeScribbleMarkers,
   removeTitleHeading,
   setHeadingLevel,
@@ -359,6 +360,14 @@ function planLinks(
   for (const id of given.values()) {
     used.add(id);
   }
+  // Nor one pandoc gives a heading of its own accord: two headings with
+  // one id, and the link goes to the first.
+  if (wanted.length > 0) {
+    const anchored = new Set(wanted.map((item) => item.node.id));
+    for (const id of pandocIds(items, anchored, manifest.titleMode, options)) {
+      used.add(id);
+    }
+  }
   for (const { node, part } of wanted) {
     const own = given.get(node.id);
     if (own !== undefined) {
@@ -418,12 +427,113 @@ function givenId(
 ): string | undefined {
   const titleHeading =
     titleMode === 'heading' ? getTitleHeading(body) : undefined;
-  if (!titleHeading) {
-    return undefined;
+  return titleHeading && headingId(titleHeading.text);
+}
+
+/** The id in the attribute block at the end of a heading's text. */
+function headingId(text: string): string | undefined {
+  return /\{[^}]*#([A-Za-z][\w:.-]*)[^}]*\}[ \t]*$/.exec(text)?.[1];
+}
+
+/**
+ * Every id the headings of an export will have in pandoc: the ones they
+ * have (`{#id}`), and the ones pandoc makes up for the others, in order
+ * and with its `-1`, `-2` for repeats. The title headings of `anchored`
+ * scribbles are left out: the export gives them an id.
+ */
+function pandocIds(
+  items: readonly Item[],
+  anchored: ReadonlySet<string>,
+  titleMode: Manifest['titleMode'],
+  options: CompileOptions,
+): Set<string> {
+  const explicit: string[] = [];
+  const auto: string[] = [];
+  const add = (text: string): void => {
+    const id = headingId(text);
+    if (id === undefined) {
+      auto.push(autoIdentifier(inlineText(withoutAttributes(text))));
+    } else {
+      explicit.push(id);
+    }
+  };
+  for (const item of items) {
+    if (item.kind === 'sectionTitle') {
+      const [first] = getHeadings(item.heading);
+      if (first) {
+        add(first.text);
+      }
+      continue;
+    }
+    if (item.kind !== 'node') {
+      continue;
+    }
+    const { node, part } = item;
+    const body = wikilinksAsText(removeScribbleMarkers(part.body));
+    const titleHeading =
+      titleMode === 'heading' ? getTitleHeading(body) : undefined;
+    if (emitsTitle(options, item.depth) && !anchored.has(node.id)) {
+      if (titleHeading) {
+        add(titleHeading.text);
+      } else {
+        const title = deriveTitle({
+          titleMode,
+          body,
+          data: part.data,
+          fileName: node.file,
+        });
+        auto.push(autoIdentifier(title));
+      }
+    }
+    for (const heading of getHeadings(body, { nested: true })) {
+      if (heading.startLine !== titleHeading?.startLine) {
+        add(heading.text);
+      }
+    }
   }
-  return /\{[^}]*#([A-Za-z][\w:.-]*)[^}]*\}[ \t]*$/.exec(
-    titleHeading.text,
-  )?.[1];
+  const ids = new Set(explicit);
+  for (const base of auto) {
+    let id = base;
+    for (let n = 1; ids.has(id); n++) {
+      id = `${base}-${n}`;
+    }
+    ids.add(id);
+  }
+  return ids;
+}
+
+/**
+ * The id pandoc's `auto_identifiers` makes of a heading's plain text,
+ * before it makes it unique: lower case, only letters, digits, spaces and
+ * `_-.`, hyphens between words, nothing before the first letter, and
+ * `section` when nothing is left.
+ */
+export function autoIdentifier(text: string): string {
+  const id = text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_.-]/gu, '')
+    .split(/\s+/)
+    .filter((word) => word !== '')
+    .join('-')
+    .replace(/^\P{L}+/u, '');
+  return id === '' ? 'section' : id;
+}
+
+/** `body` with each wikilink as its shown text, as in a `text` export. */
+function wikilinksAsText(body: string): string {
+  const wikilinks = bodyWikilinks(body);
+  if (wikilinks.length === 0) {
+    return body;
+  }
+  const lines = body.split('\n');
+  for (const link of [...wikilinks].reverse()) {
+    const line = lines[link.line] ?? '';
+    lines[link.line] =
+      line.slice(0, link.start) +
+      escapeBrackets(link.shown ?? link.target) +
+      line.slice(link.end);
+  }
+  return lines.join('\n');
 }
 
 /** What a wikilink becomes in the export. */

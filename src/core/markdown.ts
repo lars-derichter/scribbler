@@ -5,7 +5,7 @@
  * top-level headings count: headings inside block quotes and lists are left
  * alone, unless a function takes `nested: true`. Lines are 0-based.
  */
-import MarkdownIt from 'markdown-it';
+import MarkdownIt, { type Token } from 'markdown-it';
 import { bodyOf, readScribbleMeta, replaceBody } from './frontmatter';
 import type { TitleMode } from './manifest/types';
 import { detectEol } from './util';
@@ -320,6 +320,33 @@ export function deriveTitle(input: {
       ? getTitleHeading(input.body)?.text
       : readScribbleMeta(input.data).title;
   return title?.trim() || titleFromFileName(input.fileName);
+}
+
+/**
+ * The text of inline markdown without its formatting, as pandoc's
+ * `stringify` gives it: the text of links and images and of code spans,
+ * no raw HTML.
+ */
+export function inlineText(inline: string): string {
+  const collect = (tokens: readonly Token[]): string =>
+    tokens
+      .map((token) => {
+        switch (token.type) {
+          case 'text':
+          case 'text_special':
+          case 'code_inline':
+            return token.content;
+          case 'softbreak':
+          case 'hardbreak':
+            return ' ';
+          case 'image':
+            return collect(token.children ?? []);
+          default:
+            return '';
+        }
+      })
+      .join('');
+  return collect(md.parseInline(inline, {})[0]?.children ?? []);
 }
 
 export function titleFromFileName(fileName: string): string {

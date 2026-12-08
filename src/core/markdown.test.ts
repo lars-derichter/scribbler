@@ -7,6 +7,7 @@ import {
   escapeHeadingText,
   getHeadings,
   getTitleHeading,
+  inlineText,
   removeScribbleMarkers,
   removeTitleHeading,
   setHeadingLevel,
@@ -454,5 +455,16 @@ describe('blankBeforeHeadings', () => {
 
   it('keeps CRLF line endings', () => {
     expect(blankBeforeHeadings('Para\r\n# H\r\n')).toBe('Para\r\n\r\n# H\r\n');
+  });
+});
+
+describe('inlineText', () => {
+  it('keeps the text and drops the formatting, as pandoc does', () => {
+    expect(inlineText('*The* `Storm` [at sea](x.md) ![map](m.png)')).toBe(
+      'The Storm at sea map',
+    );
+    expect(inlineText('A \\*star\\* &amp; <span>raw</span>')).toBe(
+      'A *star* & raw',
+    );
   });
 });
