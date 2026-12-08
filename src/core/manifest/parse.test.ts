@@ -295,6 +295,27 @@ ${MINIMAL}`),
     }
   });
 
+  it('reads critic: word only with a pandoc step that writes a .docx', () => {
+    const preset = (pandoc: string) => `exports:
+  - name: Book
+    select: [draft]
+    output: build/book.md
+    critic: word
+${pandoc}${MINIMAL}`;
+    const manifest = ok(
+      parseManifest(preset('    pandoc: { args: [-o, build/Book.DOCX] }\n')),
+    );
+    expect(manifest.exports[0]?.critic).toBe('word');
+    const message =
+      "Export preset 'Book' has critic: word, which needs a pandoc step that writes a .docx file, such as pandoc: { args: [-o, build/book.docx] }";
+    expect(errors(preset('')).map((error) => error.message)).toContain(message);
+    expect(
+      errors(preset('    pandoc: { args: [-o, build/book.epub] }\n')).map(
+        (error) => error.message,
+      ),
+    ).toContain(message);
+  });
+
   it('refuses a critic value it does not know', () => {
     const result = errors(`exports:
   - name: Book
@@ -303,7 +324,7 @@ ${MINIMAL}`),
     critic: yes
 ${MINIMAL}`);
     expect(result.map((error) => error.message)).toContain(
-      "Export preset 'Book' has an invalid critic value; expected accept, reject, keep",
+      "Export preset 'Book' has an invalid critic value; expected accept, reject, keep, word",
     );
   });
 

@@ -457,6 +457,15 @@ export class GitProject {
     return true;
   }
 
+  /** The name git writes on commits here (`user.name`), if it has one. */
+  async userName(): Promise<string | undefined> {
+    const result = await this.git(['config', 'user.name'], {
+      allowFail: true,
+    });
+    const name = result.stdout.trim();
+    return result.code === 0 && name !== '' ? name : undefined;
+  }
+
   /**
    * Checks everything a write needs, in the order a writer can fix them:
    * a repository, on a branch, nothing half done, a name and email.

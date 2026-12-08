@@ -95,21 +95,23 @@ project). `headings.baseLevel` is 1 to 6; `headings.emit` maps a depth to
 `true`/`false`; `headings.sectionTitles` is `true`/`false`. `yamlHeader` is
 `true`/`false` (unset: a header when there is metadata). `links` is `crossref`
 or `text` (unset: `crossref`; `CompileOptions.links`, applied in `render()` in
-`compile.ts`); anything else is an error. `critic` is `accept`, `reject` or
-`keep` (`CRITIC_EXPORTS`; `CompileOptions.critic`, applied to each exported body
-before links and headings are read, in `criticPass` in `compile.ts`); anything
-else is an error. Unset, the export asks when the text holds marks and can save
-the answer with `setPresetCritic`. `metadata` is a map merged over the top-level
-`metadata` for this preset. `pandoc.args` is a list of strings. Unknown keys on
-a preset are kept. `presetOptions` and `presetFor` (`src/core/exportPresets.ts`)
-convert between a preset and compile options; `addPreset` appends one (Save as
-Preset). The output path is checked when the export runs, not when the manifest
-is parsed: a `.md` or `.markdown` file inside the project folder, no segment
-starting with `.`, not through a link out of the project (`presetOutputProblem`,
-`checkWrite`), not over the manifest, a scribble or into a section folder
-(`outputProblem`). The last rules apply to the declared path and again to where
-it lands with links resolved, so `build` linked to `draft` does not carry an
-export into the Draft folder.
+`compile.ts`); anything else is an error. `critic` is `accept`, `reject`, `keep`
+or `word` (`CRITIC_EXPORTS`; `CompileOptions.critic`, applied to each exported
+body before links and headings are read, in `criticPass` in `compile.ts`);
+anything else is an error, and so is `word` without a pandoc step whose output
+(`pandocOutput`) ends in `.docx` (`writesDocx`), checked again by
+`setPresetCritic` and before an export runs. Unset, the export asks when the
+text holds marks and can save the answer with `setPresetCritic`. `metadata` is a
+map merged over the top-level `metadata` for this preset. `pandoc.args` is a
+list of strings. Unknown keys on a preset are kept. `presetOptions` and
+`presetFor` (`src/core/exportPresets.ts`) convert between a preset and compile
+options; `addPreset` appends one (Save as Preset). The output path is checked
+when the export runs, not when the manifest is parsed: a `.md` or `.markdown`
+file inside the project folder, no segment starting with `.`, not through a link
+out of the project (`presetOutputProblem`, `checkWrite`), not over the manifest,
+a scribble or into a section folder (`outputProblem`). The last rules apply to
+the declared path and again to where it lands with links resolved, so `build`
+linked to `draft` does not carry an export into the Draft folder.
 
 ### Validation
 
@@ -213,3 +215,7 @@ defaults) as `excludedVia`.
 `true`) turns off the wikilink editor features only: completion, document links,
 hover, warnings. What the text holds is read the same either way
 (`src/core/wikilinks.ts`).
+
+`scribbler.review.author` (VS Code setting, default empty) is the author of the
+tracked changes, and of comments without an `@Name`, in a `critic: word` export;
+empty falls back to git's `user.name` when git may run (`GitProject.userName`).

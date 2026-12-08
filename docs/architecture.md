@@ -73,16 +73,19 @@ target's title heading, which gets a unique `{#id}` (`links: crossref`), or
 plain text, counted per reason in the warnings. Before that, `criticPass` counts
 the CriticMarkup of each exported body (`stats.critic`) and, for
 `critic: accept` or `reject`, replaces the body with the text the marks leave,
-so links and headings are read from what is exported. The extension passes the
-project's titles (`CompileInput.titles`) so links resolve as in the editor. A
-pandoc YAML metadata block from the manifest's `metadata` opens the document. It
-returns the markdown, what it counted and skipped, and warnings.
-**`exportPaths.ts`** decides where an export may write: inside the project, not
-over the manifest or a scribble, not into a section folder.
-**`exportPresets.ts`** turns a preset from the manifest into compile options and
-back, describes what a preset selects, and adds a preset to the manifest;
-`PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps that Save as
-Preset offers.
+so links and headings are read from what is exported; for `critic: word` with
+the pandoc spans of Word tracked changes and comments (`wordMarks` in
+`critic.ts`, comment ids numbered through the export, author and date from
+`CompileInput.review`, which the exporter fills from `scribbler.review.author`
+or git's `user.name`). The extension passes the project's titles
+(`CompileInput.titles`) so links resolve as in the editor. A pandoc YAML
+metadata block from the manifest's `metadata` opens the document. It returns the
+markdown, what it counted and skipped, and warnings. **`exportPaths.ts`**
+decides where an export may write: inside the project, not over the manifest or
+a scribble, not into a section folder. **`exportPresets.ts`** turns a preset
+from the manifest into compile options and back, describes what a preset
+selects, and adds a preset to the manifest; `PANDOC_FORMATS` and `formatStep`
+are the Word, EPUB and PDF steps that Save as Preset offers.
 
 **`composite.ts`** is the Scroll: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the

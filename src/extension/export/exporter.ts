@@ -8,8 +8,13 @@ import {
   emptyExportReason,
   exportSummary,
 } from '../../core/compile';
+import type { WordReview } from '../../core/critic';
 import { decodeUtf8 } from '../../core/encoding';
-import type { CriticExport, Manifest } from '../../core/manifest';
+import {
+  CRITIC_EXPORTS,
+  type CriticExport,
+  type Manifest,
+} from '../../core/manifest';
 import {
   normalizeOutput,
   outputProblem,
@@ -31,6 +36,7 @@ import {
   pandocExecutableProblem,
   pandocOutputProblem,
   pandocStep,
+  writesDocx,
 } from '../../core/pandoc';
 import { walk } from '../../core/tree';
 import type { LinkCandidate } from '../../core/wikilinks';
@@ -158,12 +164,25 @@ async function checkAndPublish(
       request.options = { ...request.options, critic };
     }
   }
+  if (
+    request.options.critic === 'word' &&
+    !writesDocx(request.pandoc?.args ?? [])
+  ) {
+    throw new UserError(
+      `The export '${request.label}' makes Word tracked changes (critic: word), but it has no pandoc step that writes a .docx file. Add one, such as pandoc: { args: [-o, build/book.docx] }, or choose another critic value.`,
+      [{ title: 'Open scribbler.yaml', run: () => openManifest(project) }],
+    );
+  }
+  const review =
+    request.options.critic === 'word'
+      ? await wordReview(services, project)
+      : undefined;
   const step = pandocStep(request, vscode.workspace.isTrusted);
 
   await (
     await turn
   ).ahead;
-  return publish(services, project, request, snapshot, step);
+  return publish(services, project, request, snapshot, step, review);
 }
 
 /**
@@ -176,6 +195,7 @@ function publish(
   request: ExportRequest,
   { manifest, titles, files, warnings }: Snapshot,
   step: ReturnType<typeof pandocStep>,
+  review: WordReview | undefined,
 ): Thenable<ExportOutcome | undefined> {
   return vscode.window.withProgress(
     {
@@ -185,12 +205,12 @@ function publish(
       cancellable: step.kind === 'run',
     },
     async (progress, token) => {
-      const result = compileSnapshot(project, request, {
-        manifest,
-        titles,
-        files,
-        warnings,
-      });
+      const result = compileSnapshot(
+        project,
+        request,
+        { manifest, titles, files, warnings },
+        review,
+      );
       result.warnings.unshift(...warnings);
       const shownPath = request.relative ?? request.output.fsPath;
       const empty = emptyExportReason(
@@ -326,6 +346,7 @@ function compileSnapshot(
   project: Project,
   request: ExportRequest,
   { manifest, titles, files }: Snapshot,
+  review?: WordReview,
 ): CompileResult {
   return compile({
     manifest,
@@ -333,11 +354,36 @@ function compileSnapshot(
     selection: request.select,
     options: request.options,
     titles,
+    ...(review ? { review } : {}),
     paths: {
       project: project.folder.uri.path,
       output: path.posix.dirname(request.output.path),
     },
   });
+}
+
+/**
+ * Who a Word export says made the changes, and when (now, in UTC): the
+ * `scribbler.review.author` setting, else git's `user.name` when git may
+ * run, else no one.
+ */
+async function wordReview(
+  services: Services,
+  project: Project,
+): Promise<WordReview> {
+  const date = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const setting = vscode.workspace
+    .getConfiguration('scribbler.review', project.folder.uri)
+    .get<string>('author', '')
+    .trim();
+  if (setting !== '') {
+    return { author: setting, date };
+  }
+  const git = services.git.gate() === 'on' && services.git.get(project);
+  const author = git
+    ? await git.core.userName().catch(() => undefined)
+    : undefined;
+  return author ? { author, date } : { date };
 }
 
 /** `3 suggested changes and 1 comment`. */
@@ -374,6 +420,11 @@ const CRITIC_CHOICES: Record<CriticExport, { label: string; detail: string }> =
       label: 'Keep the marks',
       detail: 'Export the CriticMarkup as written',
     },
+    word: {
+      label: 'Word tracked changes',
+      detail:
+        'Make tracked changes and comments in the Word document, to accept or reject in Word',
+    },
   };
 
 /**
@@ -393,8 +444,9 @@ async function askCritic(
     return undefined;
   }
   const title = `Export ${request.presetName === undefined ? request.label : `'${request.presetName}'`}`;
+  const docx = writesDocx(request.pandoc?.args ?? []);
   const choice = await services.prompter.pick(
-    (Object.keys(CRITIC_CHOICES) as CriticExport[]).map((id) => ({
+    CRITIC_EXPORTS.filter((id) => id !== 'word' || docx).map((id) => ({
       id,
       ...CRITIC_CHOICES[id],
     })),
@@ -853,6 +905,9 @@ function criticOutcome(
   const comments = `${found.comments} ${found.comments === 1 ? 'comment' : 'comments'}`;
   if (mode === 'keep') {
     return `Kept ${criticCounts(found)} as CriticMarkup`;
+  }
+  if (mode === 'word') {
+    return `Made Word tracked changes and comments of ${criticCounts(found)}`;
   }
   const done = mode === 'accept' ? 'Accepted' : 'Rejected';
   if (found.comments === 0) {

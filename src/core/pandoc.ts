@@ -334,6 +334,11 @@ export function pandocOutput(args: readonly string[]): string | undefined {
   return pandocOutputs(args).at(-1);
 }
 
+/** Whether the file pandoc writes (`pandocOutput`) is a Word document. */
+export function writesDocx(args: readonly string[]): boolean {
+  return /\.docx$/i.test(pandocOutput(args) ?? '');
+}
+
 /**
  * Every file the arguments tell pandoc to write with `-o`/`--output`, in
  * order; `-` (standard output) is left out.

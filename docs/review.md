@@ -126,6 +126,12 @@ An export can accept or reject every change, leaving out the comments, or keep
 the marks as written. Each export preset says which with `critic`; when it does
 not, the export asks. See [Export](export-and-pandoc.md#what-goes-in).
 
+A preset that makes a Word document can also turn the marks into Word's tracked
+changes and comments (`critic: word`), so an editor who works in Word can
+accept, reject and answer them there. Set your name for them in the
+`scribbler.review.author` setting. See
+[Word tracked changes](export-and-pandoc.md#word-tracked-changes).
+
 ## Colours
 
 Scribbler colours the marks in scribbles and in the Scroll. Inserted text and

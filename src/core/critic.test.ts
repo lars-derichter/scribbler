@@ -19,6 +19,8 @@ import {
   newMarkChange,
   parseNote,
   type ReviewAction,
+  spanText,
+  wordMarks,
 } from './critic';
 import type { TextChange } from './textEdit';
 
@@ -457,6 +459,49 @@ describe('accepting, rejecting and resolving', () => {
 
   it('leaves broken marks as text', () => {
     expect(decide('{++a\n\nb++} {--c--}', 'accept')).toBe('{++a\n\nb++}');
+  });
+});
+
+describe('Word tracked changes', () => {
+  const review = { author: 'Anna', date: '2026-12-08T21:30:00Z' };
+  const word = (
+    text: string,
+    given: { author?: string; date: string } = review,
+  ) => {
+    return wordMarks(text, findMarks(text).marks, given, { next: 0 });
+  };
+
+  it('writes changes as insertion and deletion spans', () => {
+    expect(word('A {++new++} and {--old--} word.')).toBe(
+      'A [new]{.insertion author="Anna" date="2026-12-08T21:30:00Z"} and [old]{.deletion author="Anna" date="2026-12-08T21:30:00Z"} word.',
+    );
+    expect(word('The {~~wind~>gale~~}.', { date: '' })).toBe(
+      'The [wind]{.deletion}[gale]{.insertion}.',
+    );
+  });
+
+  it('writes comments as ranges with unique ids and their own author', () => {
+    expect(
+      word('See {==this==}{>>@Ed: Why?<<} and that.{>>Check<<}', {
+        author: 'Anna',
+        date: '',
+      }),
+    ).toBe(
+      'See [Why?]{.comment-start id="0" author="Ed"}this[]{.comment-end id="0"} and that.[Check]{.comment-start id="1" author="Anna"}[]{.comment-end id="1"}',
+    );
+    // A highlight without a comment keeps its text.
+    expect(word('A {==bright==} light.')).toBe('A bright light.');
+  });
+
+  it('escapes what could end a span or an attribute early', () => {
+    expect(
+      word('{++a ] b [c] d [++}', { author: 'Jo "J" \\ K', date: '' }),
+    ).toBe('[a \\] b [c] d \\[]{.insertion author="Jo \\"J\\" \\\\ K"}');
+    expect(spanText('see [[The Storm]] and `a]` and \\]')).toBe(
+      'see [[The Storm]] and `a]` and \\]',
+    );
+    expect(spanText('ends in \\')).toBe('ends in \\\\');
+    expect(spanText('`` a ` ] ``')).toBe('`` a ` ] ``');
   });
 });
 

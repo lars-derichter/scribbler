@@ -1515,6 +1515,11 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Complete, open, preview and check wikilinks (`[[Title]]`) in scribbles and the Scroll. Turn it off when another extension (Foam, Markdown Memo) already does this, to avoid suggestions twice."
+        },
+        "scribbler.review.author": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Your name on the tracked changes and comments of an export to Word (`critic: word`), for example `Anna De Smet`. A comment that names its own author (`{>>@Ed: Cut this?<<}`) keeps that name. Empty: the name git writes on your save points (`user.name`), if save points are on."
         }
       }
     },

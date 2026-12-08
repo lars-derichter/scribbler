@@ -166,6 +166,31 @@ describe('setPresetCritic', () => {
     );
   });
 
+  it('refuses word for a preset without a .docx pandoc step', () => {
+    const { manifest } = parsed();
+    const added = addPreset(manifest, {
+      name: 'Book',
+      select: ['draft'],
+      output: 'build/book.md',
+    });
+    expect(added.ok && setPresetCritic(added.manifest, 'Book', 'word')).toEqual(
+      {
+        ok: false,
+        error:
+          "The export preset 'Book' has no pandoc step that writes a .docx file, so it can't make Word tracked changes. Scribbler saved nothing.",
+      },
+    );
+    const docx = addPreset(manifest, {
+      name: 'Word',
+      select: ['draft'],
+      output: 'build/book.md',
+      pandoc: { args: ['-o', 'build/book.docx'] },
+    });
+    expect(docx.ok && setPresetCritic(docx.manifest, 'Word', 'word').ok).toBe(
+      true,
+    );
+  });
+
   it('refuses a preset that is gone', () => {
     const { manifest } = parsed();
     expect(setPresetCritic(manifest, 'Book', 'keep')).toEqual({

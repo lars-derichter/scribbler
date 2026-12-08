@@ -1,4 +1,5 @@
 import { type Document, isScalar, LineCounter } from 'yaml';
+import { writesDocx } from '../pandoc';
 import { isPlainObject } from '../util';
 import { convertYaml, parseYaml } from '../yamlText';
 import {
@@ -813,6 +814,15 @@ class Reader {
               `Export preset '${name}' has invalid pandoc settings; expected { args: [...] }`,
             );
           }
+        }
+        if (
+          preset.critic === 'word' &&
+          !writesDocx(preset.pandoc?.args ?? [])
+        ) {
+          this.fail(
+            [...path, 'critic'],
+            `Export preset '${name}' has critic: word, which needs a pandoc step that writes a .docx file, such as pandoc: { args: [-o, build/book.docx] }`,
+          );
         }
         return [preset];
       },

@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -6,10 +7,12 @@ import {
   addFolder,
   closeAllEditors,
   copyFixture,
+  findPandoc,
   getApi,
   read,
   removeFolder,
   type TestApi,
+  waitFor,
 } from '../helpers';
 
 const QUESTION =
@@ -58,6 +61,11 @@ suite('Export CriticMarkup', () => {
     await closeAllEditors();
     await removeFolder(dir);
   });
+
+  const setting = (key: string, value: string | undefined) =>
+    vscode.workspace
+      .getConfiguration('scribbler')
+      .update(key, value, vscode.ConfigurationTarget.Global);
 
   test('a preset without critic asks, and Keep the marks keeps them', async () => {
     await exportWith('preset:Book', 'keep', 'once');
@@ -144,5 +152,87 @@ suite('Export CriticMarkup', () => {
     assert.match(text, /The sea lay still\.\n/);
     assert.match(text, /A line to cut here and there\./);
     assert.doesNotMatch(manifest(), /Selection/);
+  });
+
+  test('critic: word needs a pandoc step that writes a .docx', async () => {
+    fs.writeFileSync(
+      file('scribbler.yaml'),
+      manifest().replace(
+        'output: build/book.md\n',
+        'output: build/book.md\n    critic: word\n',
+      ),
+    );
+    await waitFor(() =>
+      (api.projects().find((p) => p.folder === dir)?.errors ?? []).some(
+        (error) =>
+          error.message ===
+          "Export preset 'Book' has critic: word, which needs a pandoc step that writes a .docx file, such as pandoc: { args: [-o, build/book.docx] }",
+      ),
+    );
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'plain.md')),
+    );
+    api.prompter.queue('preset:Book');
+    await run('export');
+    assert.equal(
+      api.messages.at(-1)?.text,
+      'Fix the errors in scribbler.yaml first, then export again.',
+    );
+    assert.equal(fs.existsSync(file('build', 'book.md')), false);
+  });
+
+  test('Word tracked changes read back with pandoc', async function () {
+    const pandoc = findPandoc();
+    if (!pandoc) {
+      console.log('      pandoc is not installed: skipping the Word test');
+      this.skip();
+    }
+    await setting('pandoc.path', pandoc);
+    await setting('review.author', 'Tester');
+    try {
+      await exportWith('preset:Book docx', 'word', 'once');
+      const choices = api.prompter.picks.at(-2)?.choices.map((c) => c.id);
+      assert.deepEqual(choices, ['accept', 'reject', 'keep', 'word']);
+      assert.ok(
+        api
+          .log()
+          .includes(
+            'info: Made Word tracked changes and comments of 5 suggested changes and 2 comments',
+          ),
+      );
+      const text = execFileSync(
+        pandoc,
+        [
+          file('build', 'book.docx'),
+          '-t',
+          'markdown',
+          '--track-changes=all',
+          '--wrap=none',
+        ],
+        { encoding: 'utf8' },
+      );
+      const by = (author: string) =>
+        `author="${author}" date="\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ"`;
+      for (const pattern of [
+        `The night was \\[very ?\\]\\{\\.insertion ${by('Tester')}\\}`,
+        `\\[quite ?\\]\\{\\.deletion ${by('Tester')}\\}`,
+        `The \\[wind\\]\\{\\.deletion ${by('Tester')}\\}\\[gale\\]\\{\\.insertion ${by('Tester')}\\}`,
+        `\\[Which light\\?\\]\\{\\.comment-start comment-id="\\d+" ${by('Ed')}\\}the light\\[\\]\\{\\.comment-end comment-id="\\d+"\\}`,
+        `\\[Add a scene here\\]\\{\\.comment-start comment-id="\\d+" ${by('Tester')}\\}`,
+      ]) {
+        assert.match(text, new RegExp(pattern), text);
+      }
+
+      // Without the setting, the name git writes on save points.
+      await setting('review.author', undefined);
+      await exportWith('preset:Book docx', 'word', 'once');
+      assert.match(
+        read(file('build', 'book-docx.md')),
+        /\[very \]\{\.insertion author="Scribbler Test" date="/,
+      );
+    } finally {
+      await setting('review.author', undefined);
+      await setting('pandoc.path', undefined);
+    }
   });
 });

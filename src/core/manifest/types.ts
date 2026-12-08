@@ -69,14 +69,18 @@ export interface ExportHeadings {
   sectionTitles?: boolean;
 }
 
-/** What an export makes of CriticMarkup. */
-export type CriticExport = 'accept' | 'reject' | 'keep';
+/**
+ * What an export makes of CriticMarkup. `word` writes the pandoc spans
+ * of Word tracked changes and comments; only for a .docx pandoc step.
+ */
+export type CriticExport = 'accept' | 'reject' | 'keep' | 'word';
 
 /** The values of `critic`, in the order the export offers them. */
 export const CRITIC_EXPORTS: readonly CriticExport[] = [
   'accept',
   'reject',
   'keep',
+  'word',
 ];
 
 export interface ExportPreset {
@@ -98,7 +102,8 @@ export interface ExportPreset {
   links?: 'crossref' | 'text';
   /**
    * What CriticMarkup becomes: `accept` or `reject` all changes (comments
-   * dropped, highlighted text kept), or `keep` the marks as written.
+   * dropped, highlighted text kept), `keep` the marks as written, or
+   * `word`: tracked changes and comments in the .docx pandoc writes.
    * Unset: the export asks when the text holds marks.
    */
   critic?: CriticExport;

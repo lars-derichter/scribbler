@@ -685,8 +685,16 @@ describe('preconditions', () => {
     git(root, 'config', 'user.name', 'Repo Writer');
     git(root, 'config', 'user.email', 'repo@example.com');
     expect(await project.hasIdentity()).toBe(true);
+    expect(await project.userName()).toBe('Repo Writer');
     await project.savePoint('Mine', '');
     expect(git(root, 'log', '-1', '--format=%an')).toBe('Repo Writer');
+  });
+
+  it('has no user name when git has none', async () => {
+    const project = await novelInCode(
+      nodeRunner({ GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' }),
+    );
+    expect(await project.userName()).toBeUndefined();
   });
 });
 

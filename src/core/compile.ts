@@ -6,9 +6,12 @@ import { stringify } from 'yaml';
 import {
   applyMarks,
   countMarks,
+  type CriticMark,
   exportResult,
   findMarks,
   mayHoldMarks,
+  wordMarks,
+  type WordReview,
 } from './critic';
 import { readScribbleMeta, splitFrontMatter } from './frontmatter';
 import type {
@@ -75,8 +78,9 @@ export interface CompileOptions {
   links?: 'crossref' | 'text';
   /**
    * What CriticMarkup becomes: `accept` or `reject` every change (and
-   * drop comments, keeping highlighted text), or `keep` it as written,
-   * the default.
+   * drop comments, keeping highlighted text), `keep` it as written (the
+   * default), or `word`: the spans pandoc makes Word tracked changes and
+   * comments of, with `CompileInput.review`.
    */
   critic?: CriticExport;
 }
@@ -134,6 +138,8 @@ export interface CompileInput {
    * the file names of the others.
    */
   titles?: readonly LinkCandidate[];
+  /** Who made the changes, and when, for `critic: word`. */
+  review?: WordReview;
 }
 
 /** Deepest markdown heading level. */
@@ -245,7 +251,7 @@ export function compile(input: CompileInput): CompileResult {
     }
   }
 
-  criticPass(items, options.critic ?? 'keep', result);
+  criticPass(items, options.critic ?? 'keep', input.review, result);
   const links = planLinks(input, items, parts);
   const blocks: string[] = [];
   /** A section title, written once its section exports something. */
@@ -312,9 +318,17 @@ export function compile(input: CompileInput): CompileResult {
 function criticPass(
   items: Item[],
   mode: CriticExport,
+  review: WordReview = { date: '' },
   result: CompileResult,
 ): void {
   const { critic } = result.stats;
+  const ids = { next: 0 };
+  const resolve = (text: string, marks: readonly CriticMark[]): string =>
+    mode === 'word'
+      ? wordMarks(text, marks, review, ids)
+      : applyMarks(text, marks, (mark) =>
+          exportResult(mark, mode === 'reject' ? 'reject' : 'accept'),
+        );
   items.forEach((item, index) => {
     if (item.kind !== 'node') {
       return;
@@ -333,9 +347,7 @@ function criticPass(
         ...item,
         part: {
           ...item.part,
-          body: applyMarks(body, scan.marks, (mark) =>
-            exportResult(mark, mode),
-          ),
+          body: resolve(body, scan.marks),
         },
       };
     }

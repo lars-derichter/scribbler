@@ -45,7 +45,9 @@ and this project adheres to
   selected in the Scribbler view, with Undo. The **Review** view lists the open
   changes and comments per scribble: click one to go to it, or accept, reject or
   resolve it there. An export accepts or rejects every change, or keeps the
-  marks, as the preset's `critic` says, and asks when it does not. Word counts
+  marks, as the preset's `critic` says, and asks when it does not; a preset that
+  makes a Word document can turn them into Word tracked changes and comments
+  (`critic: word`, with your name from `scribbler.review.author`). Word counts
   leave out deleted text and comments. See
   [Revising and commenting](docs/review.md).
 

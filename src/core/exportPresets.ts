@@ -4,6 +4,7 @@
  */
 import type { CompileOptions } from './compile';
 import type { CriticExport, ExportPreset, Manifest } from './manifest/types';
+import { writesDocx } from './pandoc';
 import { findNode } from './tree';
 
 /** The compile options a preset asks for. */
@@ -84,10 +85,17 @@ export function setPresetCritic(
   name: string,
   critic: CriticExport,
 ): { ok: true; manifest: Manifest } | { ok: false; error: string } {
-  if (!manifest.exports.some((preset) => preset.name === name)) {
+  const found = manifest.exports.find((preset) => preset.name === name);
+  if (!found) {
     return {
       ok: false,
       error: `There is no export preset '${name}' in scribbler.yaml anymore, so Scribbler saved nothing.`,
+    };
+  }
+  if (critic === 'word' && !writesDocx(found.pandoc?.args ?? [])) {
+    return {
+      ok: false,
+      error: `The export preset '${name}' has no pandoc step that writes a .docx file, so it can't make Word tracked changes. Scribbler saved nothing.`,
     };
   }
   return {

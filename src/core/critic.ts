@@ -617,6 +617,144 @@ export function exportResult(
   return actionResult(mark, isChange(mark) ? mode : 'resolve') ?? '';
 }
 
+/** Who made the changes of a Word export, and when. */
+export interface WordReview {
+  /** For changes, and for comments that name no author of their own. */
+  author?: string;
+  /** UTC ISO time, such as `2026-12-08T21:30:00Z`; empty leaves it out. */
+  date: string;
+}
+
+/**
+ * What a Word export writes for a mark: the pandoc spans its docx writer
+ * makes tracked changes and comments of. An insertion is
+ * `[text]{.insertion author="…" date="…"}`, a deletion the same with
+ * `.deletion`, a substitution a deletion then an insertion. A comment is
+ * `[note]{.comment-start id="n" …}` before the highlighted text and
+ * `[]{.comment-end id="n"}` after it, both at one place for a comment
+ * without a highlight; `ids.next` numbers them, unique in the export. A
+ * comment's own `@Name` is its author. A highlight without a comment
+ * keeps only its text. Text in a span has its unpaired brackets escaped,
+ * so the span ends where it should.
+ */
+export function wordResult(
+  mark: CriticMark,
+  review: WordReview,
+  ids: { next: number },
+): string {
+  const change = (kind: 'insertion' | 'deletion', text: string): string =>
+    text === ''
+      ? ''
+      : `[${spanText(text)}]{${spanAttributes(`.${kind}`, review.author, review.date)}}`;
+  switch (mark.kind) {
+    case 'insertion':
+    case 'deletion':
+      return change(mark.kind, mark.text);
+    case 'substitution':
+      return (
+        change('deletion', mark.text) +
+        change('insertion', mark.replacement ?? '')
+      );
+    case 'highlight':
+    case 'comment': {
+      const raw = mark.kind === 'comment' ? mark.text : mark.comment;
+      const text = mark.kind === 'highlight' ? mark.text : '';
+      if (raw === undefined) {
+        return text;
+      }
+      const { author, note } = parseNote(raw);
+      const id = String(ids.next++);
+      const start = spanAttributes(
+        `.comment-start id=${quoted(id)}`,
+        author ?? review.author,
+        review.date,
+      );
+      return `[${spanText(note)}]{${start}}${text}[]{.comment-end id=${quoted(id)}}`;
+    }
+  }
+}
+
+/**
+ * `text` with every mark as `wordResult` writes it, comments numbered in
+ * the order they come in the text, from `ids.next` on.
+ */
+export function wordMarks(
+  text: string,
+  marks: readonly CriticMark[],
+  review: WordReview,
+  ids: { next: number },
+): string {
+  const results = new Map(
+    marks.map((mark) => [mark, wordResult(mark, review, ids)]),
+  );
+  return applyMarks(text, marks, (mark) => results.get(mark));
+}
+
+function spanAttributes(
+  head: string,
+  author: string | undefined,
+  date: string,
+): string {
+  return [
+    head,
+    author ? `author=${quoted(author)}` : '',
+    date ? `date=${quoted(date)}` : '',
+  ]
+    .filter((part) => part !== '')
+    .join(' ');
+}
+
+/** A pandoc attribute value: in double quotes, `"` and `\` escaped. */
+function quoted(value: string): string {
+  return `"${value.replace(/[\\"]/g, (char) => `\\${char}`)}"`;
+}
+
+/**
+ * Markdown to put between a span's brackets: brackets without a partner
+ * escaped (brackets in code spans and escaped ones left alone), and a
+ * backslash at the end doubled, so the closing bracket stays one.
+ */
+export function spanText(text: string): string {
+  const unpaired = new Set<number>();
+  const open: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === '\\') {
+      i++;
+      continue;
+    }
+    if (char === '`') {
+      const run = /^`+/.exec(text.slice(i))?.[0] ?? '`';
+      const close = text.indexOf(run, i + run.length);
+      // A run without a partner is plain backticks.
+      if (close >= 0 && text[close + run.length] !== '`') {
+        i = close + run.length - 1;
+      } else {
+        i += run.length - 1;
+      }
+      continue;
+    }
+    if (char === '[') {
+      open.push(i);
+    } else if (char === ']') {
+      if (open.length > 0) {
+        open.pop();
+      } else {
+        unpaired.add(i);
+      }
+    }
+  }
+  for (const i of open) {
+    unpaired.add(i);
+  }
+  let result = '';
+  for (let i = 0; i < text.length; i++) {
+    result += (unpaired.has(i) ? '\\' : '') + text[i];
+  }
+  const trailing = /\\+$/.exec(result)?.[0].length ?? 0;
+  return trailing % 2 === 1 ? `${result}\\` : result;
+}
+
 /** What takes a mark's place; undefined leaves the mark as it is. */
 export type MarkChoice = (mark: CriticMark) => string | undefined;
 
