@@ -503,6 +503,29 @@ describe('Word tracked changes', () => {
     expect(spanText('ends in \\')).toBe('ends in \\\\');
     expect(spanText('`` a ` ] ``')).toBe('`` a ` ] ``');
   });
+
+  it('keeps whitespace at the edges of a span as text pandoc cannot trim', () => {
+    expect(
+      word('The night was {++very ++}dark and {-- quite--}cold.', {
+        date: '',
+      }),
+    ).toBe(
+      'The night was [very&#32;]{.insertion}dark and [&#32;quite]{.deletion}cold.',
+    );
+    expect(word('A {~~big ~>small ~~}dog.', { date: '' })).toBe(
+      'A [big&#32;]{.deletion}[small&#32;]{.insertion}dog.',
+    );
+    expect(word('Wait.{>> Why? <<}', { date: '' })).toBe(
+      'Wait.[Why?]{.comment-start id="0"}[]{.comment-end id="0"}',
+    );
+    // Runs, tabs and line breaks become one space; inner ones stay.
+    expect(spanText('\t a  b \n')).toBe('&#32;a  b&#32;');
+    expect(spanText('   ')).toBe('&#32;');
+    // An escaped space is a non-breaking space, not an edge.
+    expect(spanText('a\\ ')).toBe('a\\ ');
+    expect(spanText('a\\\\ ')).toBe('a\\\\&#32;');
+    expect(spanText(' ends in \\ \n')).toBe('&#32;ends in \\ &#32;');
+  });
 });
 
 describe('markChanges', () => {

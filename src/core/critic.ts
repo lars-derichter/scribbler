@@ -710,11 +710,30 @@ function quoted(value: string): string {
 }
 
 /**
- * Markdown to put between a span's brackets: brackets without a partner
- * escaped (brackets in code spans and escaped ones left alone), and a
- * backslash at the end doubled, so the closing bracket stays one.
+ * Markdown to put between a span's brackets. Whitespace at either end
+ * becomes `&#32;`: some pandoc versions (3.7) trim spaces at the edges of
+ * bracketed text, which would join `[very ]{.insertion}dark` into
+ * "verydark" in Word, but a character reference is text they keep. An
+ * escaped space (`\ `, a non-breaking space) stays as it is. Brackets
+ * without a partner are escaped (brackets in code spans and escaped ones
+ * left alone), and a backslash at the end doubled, so the closing bracket
+ * stays one.
  */
 export function spanText(text: string): string {
+  const lead = /^[ \t\r\n]+/.exec(text)?.[0] ?? '';
+  let core = text.slice(lead.length);
+  let trail = /[ \t\r\n]+$/.exec(core)?.[0] ?? '';
+  core = core.slice(0, core.length - trail.length);
+  if (trail !== '' && (/\\+$/.exec(core)?.[0].length ?? 0) % 2 === 1) {
+    core += trail.slice(0, 1);
+    trail = trail.slice(1);
+  }
+  const edge = (space: string): string => (space === '' ? '' : '&#32;');
+  return edge(lead) + bracketSafe(core) + edge(trail);
+}
+
+/** `text` with unpaired brackets escaped and a final backslash doubled. */
+function bracketSafe(text: string): string {
   const unpaired = new Set<number>();
   const open: number[] = [];
   for (let i = 0; i < text.length; i++) {

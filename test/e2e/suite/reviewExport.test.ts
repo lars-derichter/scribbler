@@ -228,7 +228,7 @@ suite('Export CriticMarkup', () => {
       await exportWith('preset:Book docx', 'word', 'once');
       assert.match(
         read(file('build', 'book-docx.md')),
-        /\[very \]\{\.insertion author="Scribbler Test" date="/,
+        /\[very&#32;\]\{\.insertion author="Scribbler Test" date="/,
       );
     } finally {
       await setting('review.author', undefined);

@@ -349,7 +349,9 @@ Each change and comment is dated with the time of the export and carries an
 author: a comment's own `@Name` (`{>>@Ed: Cut this?<<}`), else the
 `scribbler.review.author` setting, else the name git writes on your save points
 (`user.name`), else none. In the markdown, pandoc reads them from spans such as
-`[new]{.insertion author="Anna" date="2026-12-08T21:30:00Z"}`.
+`[new]{.insertion author="Anna" date="2026-12-08T21:30:00Z"}`. A space at the
+start or end of a change is written there as `&#32;`, so that pandoc versions
+that trim spaces at the edges of a span (such as 3.7) keep it.
 
 `critic: word` needs a pandoc step that writes a `.docx` file: a preset without
 one is an error in `scribbler.yaml`, and the export question offers **Word
