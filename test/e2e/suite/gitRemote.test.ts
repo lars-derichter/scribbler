@@ -8,6 +8,7 @@ import {
   copyFixture,
   getApi,
   git,
+  GIT_TIMEOUT,
   read,
   removeFolder,
   removeTree,
@@ -40,7 +41,8 @@ function changeElsewhere(other: string, text: string, subject: string): void {
   git(other, 'push', '-q');
 }
 
-suite('Save points: sending save points to a remote', () => {
+suite('Save points: sending save points to a remote', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   let remote: string;
@@ -132,7 +134,8 @@ suite('Save points: sending save points to a remote', () => {
   });
 });
 
-suite('Save points: getting the latest changes on open', () => {
+suite('Save points: getting the latest changes on open', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   let second: string;
@@ -321,125 +324,129 @@ suite('Save points: getting the latest changes on open', () => {
   });
 });
 
-suite('Save points: sending from a project inside a larger repository', () => {
-  let api: TestApi;
-  let dir: string;
-  let remote: string;
-  const key = () => vscode.Uri.file(dir).toString();
-  const save = async (name: string, ...answers: unknown[]) => {
-    fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), `${name}.\n`);
-    await api.idle();
-    api.prompter.queue(name, '', ...answers);
-    await vscode.commands.executeCommand('scribbler.createSavePoint', key());
-    await api.idle();
-    assert.equal(api.prompter.pending(), 0, 'unused answers');
-  };
+suite(
+  'Save points: sending from a project inside a larger repository',
+  function () {
+    this.timeout(GIT_TIMEOUT);
+    let api: TestApi;
+    let dir: string;
+    let remote: string;
+    const key = () => vscode.Uri.file(dir).toString();
+    const save = async (name: string, ...answers: unknown[]) => {
+      fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), `${name}.\n`);
+      await api.idle();
+      api.prompter.queue(name, '', ...answers);
+      await vscode.commands.executeCommand('scribbler.createSavePoint', key());
+      await api.idle();
+      assert.equal(api.prompter.pending(), 0, 'unused answers');
+    };
 
-  suiteSetup(async () => {
-    api = await getApi();
-    dir = copyFixture('basic');
-    const repo = path.dirname(dir);
-    remote = `${repo}-remote.git`;
-    setting(dir, 'pushOnSavePoint: true');
-    fs.writeFileSync(path.join(repo, 'code.txt'), 'code\n');
-    git(repo, 'init', '-q', '-b', 'main');
-    git(repo, 'add', '-A');
-    git(repo, 'commit', '-q', '-m', 'Code and book');
-    git(repo, 'init', '-q', '--bare', '-b', 'main', remote);
-    git(repo, 'remote', 'add', 'origin', remote);
-    git(repo, 'push', '-q', '-u', 'origin', 'main');
-    api.prompter.queue(true);
-    await addFolder(dir);
-  });
+    suiteSetup(async () => {
+      api = await getApi();
+      dir = copyFixture('basic');
+      const repo = path.dirname(dir);
+      remote = `${repo}-remote.git`;
+      setting(dir, 'pushOnSavePoint: true');
+      fs.writeFileSync(path.join(repo, 'code.txt'), 'code\n');
+      git(repo, 'init', '-q', '-b', 'main');
+      git(repo, 'add', '-A');
+      git(repo, 'commit', '-q', '-m', 'Code and book');
+      git(repo, 'init', '-q', '--bare', '-b', 'main', remote);
+      git(repo, 'remote', 'add', 'origin', remote);
+      git(repo, 'push', '-q', '-u', 'origin', 'main');
+      api.prompter.queue(true);
+      await addFolder(dir);
+    });
 
-  suiteTeardown(async () => {
-    await closeAllEditors();
-    await removeFolder(dir);
-    await removeTree(remote);
-  });
+    suiteTeardown(async () => {
+      await closeAllEditors();
+      await removeFolder(dir);
+      await removeTree(remote);
+    });
 
-  test('asks before sending the whole repository, until the answer is yes', async () => {
-    const asked = () => api.prompter.asked.length;
-    const before = asked();
-    await save('First', false);
-    assert.equal(asked(), before + 3);
-    assert.match(
-      api.prompter.asked.at(-1) ?? '',
-      /^Send the save points of Basic to the server\?/,
-    );
-    assert.equal(
-      git(remote, 'log', '-1', '--format=%s', 'main'),
-      'Code and book',
-    );
-    assert.match(api.messages.at(-1)?.text ?? '', /stays on this computer/);
-
-    await save('Second', true);
-    assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Second');
-
-    const now = asked();
-    await save('Third');
-    assert.equal(asked(), now + 2, 'asked again');
-    assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Third');
-  });
-
-  test('asks again when save points would go to another address', async () => {
-    const repo = path.dirname(dir);
-    const elsewhere = `${repo}-elsewhere.git`;
-    git(repo, 'init', '-q', '--bare', '-b', 'main', elsewhere);
-    git(repo, 'remote', 'set-url', '--push', 'origin', elsewhere);
-    try {
-      const before = api.prompter.asked.length;
-      await save('Fourth', true);
-      assert.equal(api.prompter.asked.length, before + 3, 'asked again');
-      assert.ok(
-        (api.prompter.details.at(-1) ?? '').includes(
-          `It goes to ${elsewhere}, branch main.`,
-        ),
-        api.prompter.details.at(-1),
-      );
-      // The save point goes to the address shown; the fetch address keeps
-      // what it had.
-      assert.equal(
-        git(elsewhere, 'log', '-1', '--format=%s', 'main'),
-        'Fourth',
+    test('asks before sending the whole repository, until the answer is yes', async () => {
+      const asked = () => api.prompter.asked.length;
+      const before = asked();
+      await save('First', false);
+      assert.equal(asked(), before + 3);
+      assert.match(
+        api.prompter.asked.at(-1) ?? '',
+        /^Send the save points of Basic to the server\?/,
       );
       assert.equal(
-        git(elsewhere, 'rev-parse', 'main'),
-        git(repo, 'rev-parse', 'HEAD'),
+        git(remote, 'log', '-1', '--format=%s', 'main'),
+        'Code and book',
       );
+      assert.match(api.messages.at(-1)?.text ?? '', /stays on this computer/);
+
+      await save('Second', true);
+      assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Second');
+
+      const now = asked();
+      await save('Third');
+      assert.equal(asked(), now + 2, 'asked again');
       assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Third');
-    } finally {
-      // Not `set-url --delete`: it takes a regex, and the backslashes of a
-      // Windows path don't match themselves in one.
-      git(repo, 'config', '--unset-all', 'remote.origin.pushurl');
-      await removeTree(elsewhere);
-    }
-  });
+    });
 
-  test('sends nothing when the address changes while it asks', async () => {
-    const repo = path.dirname(dir);
-    const first = `${repo}-first.git`;
-    const second = `${repo}-second.git`;
-    git(repo, 'init', '-q', '--bare', '-b', 'main', first);
-    git(repo, 'init', '-q', '--bare', '-b', 'main', second);
-    git(repo, 'remote', 'set-url', '--push', 'origin', first);
-    try {
-      await save('Sixth', () => {
-        // Another tool points the remote elsewhere while the question is open.
-        git(repo, 'remote', 'set-url', '--push', 'origin', second);
-        return true;
-      });
-      assert.equal(
-        api.messages.at(-1)?.text,
-        'Where Basic sends its save points changed while Scribbler was getting ready to send, so the save point was not sent. It is safe on this computer; it goes along with the next save point.',
-      );
-      for (const bare of [first, second]) {
-        assert.equal(git(bare, 'rev-list', '--all'), '');
+    test('asks again when save points would go to another address', async () => {
+      const repo = path.dirname(dir);
+      const elsewhere = `${repo}-elsewhere.git`;
+      git(repo, 'init', '-q', '--bare', '-b', 'main', elsewhere);
+      git(repo, 'remote', 'set-url', '--push', 'origin', elsewhere);
+      try {
+        const before = api.prompter.asked.length;
+        await save('Fourth', true);
+        assert.equal(api.prompter.asked.length, before + 3, 'asked again');
+        assert.ok(
+          (api.prompter.details.at(-1) ?? '').includes(
+            `It goes to ${elsewhere}, branch main.`,
+          ),
+          api.prompter.details.at(-1),
+        );
+        // The save point goes to the address shown; the fetch address keeps
+        // what it had.
+        assert.equal(
+          git(elsewhere, 'log', '-1', '--format=%s', 'main'),
+          'Fourth',
+        );
+        assert.equal(
+          git(elsewhere, 'rev-parse', 'main'),
+          git(repo, 'rev-parse', 'HEAD'),
+        );
+        assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Third');
+      } finally {
+        // Not `set-url --delete`: it takes a regex, and the backslashes of a
+        // Windows path don't match themselves in one.
+        git(repo, 'config', '--unset-all', 'remote.origin.pushurl');
+        await removeTree(elsewhere);
       }
-    } finally {
-      git(repo, 'config', '--unset-all', 'remote.origin.pushurl');
-      await removeTree(first);
-      await removeTree(second);
-    }
-  });
-});
+    });
+
+    test('sends nothing when the address changes while it asks', async () => {
+      const repo = path.dirname(dir);
+      const first = `${repo}-first.git`;
+      const second = `${repo}-second.git`;
+      git(repo, 'init', '-q', '--bare', '-b', 'main', first);
+      git(repo, 'init', '-q', '--bare', '-b', 'main', second);
+      git(repo, 'remote', 'set-url', '--push', 'origin', first);
+      try {
+        await save('Sixth', () => {
+          // Another tool points the remote elsewhere while the question is open.
+          git(repo, 'remote', 'set-url', '--push', 'origin', second);
+          return true;
+        });
+        assert.equal(
+          api.messages.at(-1)?.text,
+          'Where Basic sends its save points changed while Scribbler was getting ready to send, so the save point was not sent. It is safe on this computer; it goes along with the next save point.',
+        );
+        for (const bare of [first, second]) {
+          assert.equal(git(bare, 'rev-list', '--all'), '');
+        }
+      } finally {
+        git(repo, 'config', '--unset-all', 'remote.origin.pushurl');
+        await removeTree(first);
+        await removeTree(second);
+      }
+    });
+  },
+);

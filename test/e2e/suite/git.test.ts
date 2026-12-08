@@ -8,13 +8,15 @@ import {
   copyFixture,
   getApi,
   git,
+  GIT_TIMEOUT,
   read,
   removeFolder,
   type TestApi,
   waitFor,
 } from '../helpers';
 
-suite('Save points: starting a history', () => {
+suite('Save points: starting a history', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   const key = () => vscode.Uri.file(dir).toString();
@@ -84,7 +86,8 @@ suite('Save points: starting a history', () => {
   });
 });
 
-suite('Save points: a name and email for git', () => {
+suite('Save points: a name and email for git', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   // The test run's own git config (see .vscode-test.mjs), never the
@@ -163,7 +166,8 @@ suite('Save points: a name and email for git', () => {
   });
 });
 
-suite('Save points: a project inside a larger repository', () => {
+suite('Save points: a project inside a larger repository', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let repo: string;
   let dir: string;
@@ -239,7 +243,8 @@ suite('Save points: a project inside a larger repository', () => {
   });
 });
 
-suite('Save points: declining the repository around the project', () => {
+suite('Save points: declining the repository around the project', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let repo: string;
   let dir: string;
@@ -276,7 +281,8 @@ suite('Save points: declining the repository around the project', () => {
   });
 });
 
-suite('Save points: project files that git ignores', () => {
+suite('Save points: project files that git ignores', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let repo: string;
   let dir: string;

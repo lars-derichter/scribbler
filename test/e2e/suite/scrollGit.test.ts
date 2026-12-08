@@ -8,6 +8,7 @@ import {
   copyFixture,
   getApi,
   git,
+  GIT_TIMEOUT,
   read,
   removeFolder,
   type TestApi,
@@ -16,7 +17,8 @@ import {
 
 const STORM = '# The Storm\n\nRain hit the deck.\n\nThe mast held.\n';
 
-suite('The Scroll and save points', () => {
+suite('The Scroll and save points', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   let start: string;

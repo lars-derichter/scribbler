@@ -8,12 +8,14 @@ import {
   copyFixture,
   getApi,
   git,
+  GIT_TIMEOUT,
   projectAt,
   removeFolder,
   type TestApi,
 } from '../helpers';
 
-suite('Save points: named save points', () => {
+suite('Save points: named save points', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   const file = (...parts: string[]) => path.join(dir, ...parts);
@@ -116,7 +118,8 @@ suite('Save points: named save points', () => {
   });
 });
 
-suite('Save points: a permanent delete', () => {
+suite('Save points: a permanent delete', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   const file = (...parts: string[]) => path.join(dir, ...parts);

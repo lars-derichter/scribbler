@@ -8,13 +8,15 @@ import {
   copyFixture,
   getApi,
   git,
+  GIT_TIMEOUT,
   read,
   removeFolder,
   type TestApi,
   waitFor,
 } from '../helpers';
 
-suite('Save points: autosave', () => {
+suite('Save points: autosave', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   const file = (...parts: string[]) => path.join(dir, ...parts);

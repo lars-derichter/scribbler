@@ -46,6 +46,16 @@ export async function waitFor(
 
 export const EXTENSION_ID = 'lars-derichter.scribbler';
 
+/**
+ * The Mocha timeout of the suites whose tests and hooks run git through
+ * the extension (`this.timeout(GIT_TIMEOUT)` in the suite). They start
+ * dozens of git processes, which Windows starts several times slower: a
+ * restore suite's setup that takes 7 s on one Windows runner took over 20 s
+ * on a slower one, its steps 2 to 4 times their usual time, no step stuck.
+ * Elsewhere the default 20 s stays, so a hang still fails at 20 s there.
+ */
+export const GIT_TIMEOUT = process.platform === 'win32' ? 60_000 : 20_000;
+
 /** A node of the outline as the test API returns it. */
 export interface OutlineNode {
   id: string;

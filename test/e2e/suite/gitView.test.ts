@@ -8,12 +8,14 @@ import {
   copyFixture,
   getApi,
   git,
+  GIT_TIMEOUT,
   removeFolder,
   type TestApi,
   waitFor,
 } from '../helpers';
 
-suite('Save points: the Save Points view', () => {
+suite('Save points: the Save Points view', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   const file = (...parts: string[]) => path.join(dir, ...parts);
@@ -159,7 +161,8 @@ suite('Save points: the Save Points view', () => {
   });
 });
 
-suite('Save points: a history longer than the view reads', () => {
+suite('Save points: a history longer than the view reads', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   const key = () => vscode.Uri.file(dir).toString();
@@ -241,7 +244,8 @@ suite('Save points: a history longer than the view reads', () => {
   });
 });
 
-suite('Save points: a project that moved inside its repository', () => {
+suite('Save points: a project that moved inside its repository', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
 

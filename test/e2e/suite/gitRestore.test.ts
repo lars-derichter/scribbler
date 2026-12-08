@@ -8,6 +8,7 @@ import {
   copyFixture,
   getApi,
   git,
+  GIT_TIMEOUT,
   read,
   removeFolder,
   type TestApi,
@@ -39,7 +40,8 @@ async function savePoint(api: TestApi, dir: string, name: string) {
   await api.idle();
 }
 
-suite('Save points: restore and undo', () => {
+suite('Save points: restore and undo', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   let start: string;
@@ -207,7 +209,8 @@ suite('Save points: restore and undo', () => {
   });
 });
 
-suite('Save points: earlier versions of a scribble', () => {
+suite('Save points: earlier versions of a scribble', function () {
+  this.timeout(GIT_TIMEOUT);
   let api: TestApi;
   let dir: string;
   const file = (...parts: string[]) => path.join(dir, ...parts);
