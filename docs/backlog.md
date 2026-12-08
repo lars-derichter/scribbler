@@ -112,3 +112,26 @@ release workflow) and Open VSX.
   drive letter and the UNC host; only `isInside` folds case on Windows.
 - **The auto-rename wait after a manual save** (5 s) fails on a loaded machine;
   see also the focus item under the M10 follow-ups.
+
+## Follow-ups from M15 (links)
+
+- **Status:** decided, later
+- **Raised:** 2026-12-08, by the M15 implementation agent and QC reviewer
+
+- Undoing a merge leaves relative links that the merge sent to `../trash/…`
+  pointing at the Trash, and wikilinks pointing at the surviving scribble. Only
+  the separate link Undo brings them back.
+- Text merged into a scribble in another folder keeps its relative links as they
+  were (from before M15); `relinkEdits` in `src/core/links.ts` could rebase
+  them.
+- A wikilink inside inline math (`$[[B]]$`) becomes a link on export, which
+  breaks the math in Pandoc.
+- The rename prefilter uses the model's links, so a link another program wrote
+  just before the rename, not yet read by the watcher, is not updated.
+- A heading with an attribute block keeps the block in its title
+  (`# Appendix {.unnumbered}` has the title "Appendix {.unnumbered}"), so a link
+  has to include it. Fixing it touches every place a title is derived.
+- The check against text typed during a link update covers open documents only;
+  a file changed on disk between the read and the edit is not read again.
+- `[[A]][ref]` is still read as a wikilink; only `[[A]](…)` is treated as a
+  markdown link.
