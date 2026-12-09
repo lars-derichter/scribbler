@@ -9,9 +9,18 @@ import type { MarkdownIt as Parser, StateBlock } from 'markdown-it';
 
 const FOOTNOTE_DEFINITION = /^\[\^[^\]\n]+\]:/;
 
-/** Registers the footnote rule on `md`. */
-export function footnotePlugin(md: Parser): void {
-  md.block.ruler.before('reference', 'footnote_text', footnoteDefinition);
+/**
+ * Registers the footnote rule on `md`. With `wrap`, a definition's blocks
+ * come between a `footnote_open` token (its `meta.label` the note's label)
+ * and a `footnote_close`.
+ */
+export function footnotePlugin(md: Parser, { wrap = false } = {}): void {
+  md.block.ruler.before(
+    'reference',
+    'footnote_text',
+    (state, startLine, endLine, silent) =>
+      footnoteDefinition(state, startLine, endLine, silent, wrap),
+  );
 }
 
 /**
@@ -25,6 +34,7 @@ function footnoteDefinition(
   startLine: number,
   endLine: number,
   silent: boolean,
+  wrap: boolean,
 ): boolean {
   if ((state.sCount[startLine] ?? 0) - state.blkIndent >= 4) {
     return false;
@@ -67,7 +77,15 @@ function footnoteDefinition(
   if ((state.sCount[startLine] ?? 0) < state.blkIndent) {
     state.sCount[startLine] = (state.sCount[startLine] ?? 0) + state.blkIndent;
   }
+  if (wrap) {
+    const open = state.push('footnote_open', '', 1);
+    open.meta = { label: marker[0].slice(2, -2) };
+    open.map = [startLine, startLine + 1];
+  }
   state.md.block.tokenize(state, startLine, endLine);
+  if (wrap) {
+    state.push('footnote_close', '', -1);
+  }
   state.parentType = oldParentType;
   state.blkIndent -= 4;
   state.bMarks[startLine] = oldBMark;

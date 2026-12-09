@@ -31,6 +31,11 @@ export interface InlineBlock {
   /** What kind of text it is, which decides how columns are found. */
   kind: 'atx' | 'cell' | 'lines';
   /**
+   * The open containers it is in, outermost first: list items, block
+   * quotes, table cells and the like (their opening tokens).
+   */
+  parents: Token[];
+  /**
    * Where an offset of the inline text sits in the source, or undefined
    * when its line could not be told apart in the source.
    */
@@ -52,12 +57,16 @@ export function inlineBlocks(
   const cursors = new Map<number, number>();
   let blockLine = 0;
   let opener: Token | undefined;
+  const open: Token[] = [];
   for (const token of tokens) {
     if (token.map && token.type !== 'inline') {
       blockLine = token.map[0];
     }
     if (token.nesting === 1) {
       opener = token;
+      open.push(token);
+    } else if (token.nesting === -1) {
+      open.pop();
     }
     if (token.type !== 'inline' || !token.children) {
       continue;
@@ -113,7 +122,7 @@ export function inlineBlocks(
           (kind === 'cell' ? content.slice(0, col).split('|').length - 1 : 0),
       };
     };
-    blocks.push({ token, opener, kind, point });
+    blocks.push({ token, opener, kind, point, parents: open.slice(0, -1) });
   }
   return blocks;
 }

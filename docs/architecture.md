@@ -94,12 +94,25 @@ word changed inside becomes the word as it was, deleted, and as it is,
 inserted), plus the comments with the words they cover. Formatting is read as
 plain text, a footnote's paragraphs come where its reference is, and nodes it
 does not know are searched for text, since the AST differs between pandoc
-versions (`id` or `comment-id` on comments). **`exportPaths.ts`** decides where
-an export may write: inside the project, not over the manifest or a scribble,
-not into a section folder. **`exportPresets.ts`** turns a preset from the
-manifest into compile options and back, describes what a preset selects, and
-adds a preset to the manifest; `PANDOC_FORMATS` and `formatStep` are the Word,
-EPUB and PDF steps that Save as Preset offers.
+versions (`id` or `comment-id` on comments). **`markdownWords.ts`** reads
+markdown into the same kind of words, each with the characters it came from,
+skipping markup, front matter and attribute blocks, and notes the constructs a
+mark must not cut through (code, links, citations, wikilinks, existing marks).
+**`wordDiff.ts`** lines up two lists of words (exact below a size, anchored on
+words found once in both above it), after `normalizeWord` makes quotes, dashes
+and ellipses equal. **`reviewAlign.ts`** uses both: the document as it was
+before the reviewer's tracked changes against the exported markdown (where they
+differ, the reviewer changed text without tracking), then each scribble's part
+of it against the scribble's text as the export read it. What comes out are
+edits and comments in words of that recorded text, plus what fits no scribble (a
+paragraph split or joined, a change to a title the export made). For a
+`critic: word` export it skips the export's own marks coming back and counts
+those accepted or rejected in Word. **`exportPaths.ts`** decides where an export
+may write: inside the project, not over the manifest or a scribble, not into a
+section folder. **`exportPresets.ts`** turns a preset from the manifest into
+compile options and back, describes what a preset selects, and adds a preset to
+the manifest; `PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps
+that Save as Preset offers.
 
 **`composite.ts`** is the Scroll: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the

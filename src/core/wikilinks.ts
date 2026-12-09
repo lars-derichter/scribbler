@@ -47,7 +47,7 @@ const md = new MarkdownIt({ html: true });
 footnotePlugin(md);
 md.inline.ruler.before('link', 'wikilink', wikilinkRule);
 
-interface WikilinkMeta extends Record<string, unknown> {
+export interface WikilinkMeta extends Record<string, unknown> {
   /** Offset of `[[` in the inline content. */
   offset: number;
   /** Everything between `[[` and `]]`. */
@@ -60,7 +60,7 @@ interface WikilinkMeta extends Record<string, unknown> {
  * `[[` up to the first `]]`. A code span that starts inside wins over a
  * `]]` within it, as it does over the brackets of a markdown link.
  */
-function wikilinkRule(state: StateInline, silent: boolean): boolean {
+export function wikilinkRule(state: StateInline, silent: boolean): boolean {
   const { src, pos, posMax } = state;
   // Silent is how markdown-it skips a token while it looks for the end of
   // a link's text. Skipped as a whole, a wikilink would end that link;
@@ -134,6 +134,15 @@ function markdownLinkAt(state: StateInline): boolean {
   const found = rule?.fn(state, true) ?? false;
   state.pos = pos;
   return found;
+}
+
+/**
+ * What a wikilink shows, from its inner text (between `[[` and `]]`): the
+ * shown text, else the target; undefined when it is no link.
+ */
+export function wikilinkText(inner: string): string | undefined {
+  const parts = splitInner(inner);
+  return parts && (parts.shown ?? parts.target);
 }
 
 /** Target and shown text of a link's inner text; undefined when empty. */
