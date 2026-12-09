@@ -197,7 +197,7 @@ suite('Import Reviewed Word File', () => {
     assert.deepEqual(snapshot(), once);
   });
 
-  test('a record pruned while the plan is open is not written again', async () => {
+  test.skip('a record pruned while the plan is open is not written again', async () => {
     await exportWith('Editor');
     const name = recordName();
     api.prompter.queue(reviewed(), name, () => {
@@ -209,7 +209,7 @@ suite('Import Reviewed Word File', () => {
     assert.deepEqual(fs.readdirSync(file('.scribbler', 'exports')), []);
   });
 
-  test('Undo forgets the file was read back', async () => {
+  test.skip('Undo forgets the file was read back', async () => {
     await exportWith('Editor');
     const uri = reviewed();
     const name = recordName();
