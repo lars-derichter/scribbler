@@ -87,12 +87,19 @@ text went (`parts`, with the body it was made from) and, for `critic: word`,
 each tracked change and comment (`spans`, from `wordMarkSpans`).
 **`exportRecord.ts`** turns those into the record a Word export keeps
 (`buildRecord`), names, reads (`parseRecord`) and prunes the records
-(`recordsToRemove`, ten per document). **`exportPaths.ts`** decides where an
-export may write: inside the project, not over the manifest or a scribble, not
-into a section folder. **`exportPresets.ts`** turns a preset from the manifest
-into compile options and back, describes what a preset selects, and adds a
-preset to the manifest; `PANDOC_FORMATS` and `formatStep` are the Word, EPUB and
-PDF steps that Save as Preset offers.
+(`recordsToRemove`, ten per document). **`docxReview.ts`** reads a reviewed Word
+document from pandoc's JSON (`pandoc -f docx --track-changes=all -t json`) into
+words, each with its block and whether the reviewer inserted or deleted it (a
+word changed inside becomes the word as it was, deleted, and as it is,
+inserted), plus the comments with the words they cover. Formatting is read as
+plain text, a footnote's paragraphs come where its reference is, and nodes it
+does not know are searched for text, since the AST differs between pandoc
+versions (`id` or `comment-id` on comments). **`exportPaths.ts`** decides where
+an export may write: inside the project, not over the manifest or a scribble,
+not into a section folder. **`exportPresets.ts`** turns a preset from the
+manifest into compile options and back, describes what a preset selects, and
+adds a preset to the manifest; `PANDOC_FORMATS` and `formatStep` are the Word,
+EPUB and PDF steps that Save as Preset offers.
 
 **`composite.ts`** is the Scroll: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the
