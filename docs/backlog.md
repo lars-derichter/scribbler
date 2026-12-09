@@ -135,3 +135,17 @@ release workflow) and Open VSX.
   a file changed on disk between the read and the edit is not read again.
 - `[[A]][ref]` is still read as a wikilink; only `[[A]](…)` is treated as a
   markdown link.
+
+## Follow-ups from M16 (CriticMarkup)
+
+- **Status:** decided, later
+- **Raised:** 2026-12-09, by the M16 implementation agent and QC reviewer
+
+- `spanText` in `src/core/critic.ts` finds code spans roughly: an unusual
+  backtick run can make it escape a bracket inside code, which shows a backslash
+  in the Word document.
+- A highlight without a comment keeps only its text in a Word export. Pandoc
+  3.14 turns `[text]{.mark}` into a Word highlight and reads it back, which M17
+  could use.
+- When a preset does not set `critic`, the export compiles the project once more
+  only to count the marks before it asks.
