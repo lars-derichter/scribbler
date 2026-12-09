@@ -5,6 +5,7 @@ import {
   addFolder,
   closeAllEditors,
   copyFixture,
+  EXTENSION_ID,
   getApi,
   removeFolder,
   type TestApi,
@@ -76,6 +77,25 @@ suite('Comment and suggest changes', () => {
       line(editor, 2),
       'Nothing to {==review==}{>>Which kind?<<} in this scene.',
     );
+  });
+
+  test('Add Comment has a shortcut in scribbles and the Scroll', () => {
+    const extension = vscode.extensions.getExtension(EXTENSION_ID);
+    const bindings = (
+      extension?.packageJSON as {
+        contributes: { keybindings: Record<string, string>[] };
+      }
+    ).contributes.keybindings.filter(
+      (binding) => binding.command === 'scribbler.addComment',
+    );
+    assert.deepEqual(bindings, [
+      {
+        command: 'scribbler.addComment',
+        key: 'ctrl+alt+m',
+        mac: 'cmd+alt+m',
+        when: 'editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly',
+      },
+    ]);
   });
 
   test('Suggest Insertion at the cursor', async () => {

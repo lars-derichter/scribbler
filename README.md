@@ -145,6 +145,7 @@ it. Or read [Getting started](docs/getting-started.md).
 | Move to Trash (outline)           | Delete or Cmd+Backspace | Delete or Ctrl+Backspace |
 | Delete Permanently (in the Trash) | Delete or Cmd+Backspace | Delete or Ctrl+Backspace |
 | Split at Cursor (editor)          | Cmd+Alt+K               | Ctrl+Alt+K               |
+| Add Comment… (editor)             | Cmd+Alt+M               | Ctrl+Alt+M               |
 
 The outline keys work while the Scribbler view has focus. Change any of them in
 **Preferences: Open Keyboard Shortcuts**.

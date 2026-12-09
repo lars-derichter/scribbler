@@ -43,7 +43,9 @@ right-click the text:
 
 - **Add Comment…** asks for a comment. With text selected, it highlights the
   text and attaches the comment to it (`{==text==}{>>comment<<}`); without a
-  selection, it puts the comment at the cursor (`{>>comment<<}`).
+  selection, it puts the comment at the cursor (`{>>comment<<}`). Its shortcut
+  is **Cmd+Alt+M** on macOS and **Ctrl+Alt+M** on Windows and Linux, as in
+  Google Docs and in Word on Windows.
 - **Suggest Insertion…** asks for text and puts it at the cursor as an
   insertion.
 - **Suggest Deletion** marks the selected text for deletion. A list marker, `>`
@@ -59,6 +61,11 @@ line) or where it would change the text around it (before a heading's `#`), and
 says why before it asks for any text. A mark cannot go inside another mark
 either, and the text you type cannot hold the characters of a mark (`++}`,
 `<<}`, `{==` and the like).
+
+The Add Comment shortcut works while a scribble or the Scroll has the focus. On
+Windows, Ctrl+Alt is AltGr on many keyboard layouts, so Ctrl+Alt+M may type a
+character there (AltGr+M is µ on a German layout). To change the shortcut, open
+**Keyboard Shortcuts** and search for `scribbler.addComment`.
 
 Comments Scribbler writes carry no author. A comment that starts with `@Name:`
 names its author, `{>>@Ed: Cut this?<<}`, which is what the export to Word
