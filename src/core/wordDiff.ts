@@ -2,8 +2,9 @@
  * Lining up two lists of words: which words of one are the same words of
  * the other, in order. A patience diff (words that occur once in both
  * anchor the rest) with Myers' diff between the anchors, so a long text
- * with a few edits lines up quickly, and a text compared with the wrong
- * one gives up instead of taking ages.
+ * with a few edits lines up quickly. Where Myers takes too many steps,
+ * the anchors split the stretch again; a stretch without any lines up
+ * nothing, so a text compared with the wrong one does not take ages.
  */
 
 /**
@@ -55,13 +56,19 @@ export function diffWords(a: readonly string[], b: readonly string[]): Match[] {
     if (a0 === a1 || b0 === b1) {
       continue;
     }
-    // Small stretches get the exact diff; anchors only split big ones.
-    const anchors =
-      (a1 - a0) * (b1 - b0) <= EXACT_SIZE
-        ? []
-        : uniqueAnchors(a, a0, a1, b, b0, b1);
+    // Small stretches get the exact diff; anchors split big ones, and
+    // small ones that take Myers too many steps.
+    const small = (a1 - a0) * (b1 - b0) <= EXACT_SIZE;
+    const exact = small ? myers(a, a0, a1, b, b0, b1) : undefined;
+    if (exact) {
+      matches.push(...exact);
+      continue;
+    }
+    const anchors = uniqueAnchors(a, a0, a1, b, b0, b1);
     if (anchors.length === 0) {
-      matches.push(...myers(a, a0, a1, b, b0, b1));
+      matches.push(
+        ...((small ? undefined : myers(a, a0, a1, b, b0, b1)) ?? []),
+      );
       continue;
     }
     let ai = a0;
@@ -147,7 +154,7 @@ function longestIncreasing(pairs: readonly Match[]): Match[] {
 
 /**
  * Myers' diff of two stretches: the pairs of a longest common
- * subsequence, or none when it takes more than `MAX_STEPS` edits.
+ * subsequence, or undefined when it takes more than `MAX_STEPS` edits.
  */
 function myers(
   a: readonly string[],
@@ -156,7 +163,7 @@ function myers(
   b: readonly string[],
   b0: number,
   b1: number,
-): Match[] {
+): Match[] | undefined {
   const n = a1 - a0;
   const m = b1 - b0;
   const max = Math.min(n + m, MAX_STEPS);
@@ -186,7 +193,7 @@ function myers(
     }
   }
   if (found < 0) {
-    return [];
+    return undefined;
   }
   const matches: Match[] = [];
   let x = n;

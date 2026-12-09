@@ -107,6 +107,20 @@ describe('diffWords', () => {
     expect(Date.now() - started).toBeLessThan(5000);
   });
 
+  it('falls back on anchors where the exact diff takes too long', () => {
+    // Small enough for Myers alone, but more than its steps apart: ten
+    // shared words in 200 and in 1200.
+    const x = Array.from({ length: 200 }, (_, i) =>
+      i % 20 === 10 ? `k${i / 20}` : `a${i}`,
+    );
+    const y = Array.from({ length: 1200 }, (_, i) =>
+      i % 120 === 60 ? `k${(i - 60) / 120 + 0.5}` : `b${i}`,
+    );
+    expect(diffWords(x, y).map(([i]) => x[i])).toEqual(
+      Array.from({ length: 10 }, (_, i) => `k${i + 0.5}`),
+    );
+  });
+
   it('gives up on two texts that have nothing in order', () => {
     const x = Array.from({ length: 3000 }, (_, i) => `a${i % 2}`);
     const y = Array.from({ length: 3000 }, (_, i) => `b${i % 2}`);
