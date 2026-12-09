@@ -248,6 +248,56 @@ suite('Review view', () => {
     assert.equal(editor.document.lineAt(2).text, 'All new.');
   });
 
+  test('a mark found again by its place in the list must hold the same text', async () => {
+    const editor = await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'opening.md')),
+    );
+    // Run before the view catches up with the edit: the item still stands
+    // for `{--quite --}`, now somewhere else, and its place in the list
+    // holds a deletion of other text.
+    await editor.edit((edit) =>
+      edit.replace(
+        new vscode.Range(2, 0, 2, 100),
+        'It was {++very ++}dark and {--bitter --}cold.',
+      ),
+    );
+    await vscode.commands.executeCommand(
+      'scribbler.acceptChange',
+      item('open', 1),
+    );
+    assert.equal(
+      lastMessage()?.text,
+      "That mark is no longer in 'Opening', so Scribbler changed nothing.",
+    );
+    assert.equal(
+      editor.document.lineAt(2).text,
+      'It was {++very ++}dark and {--bitter --}cold.',
+    );
+
+    // The same text somewhere else is the same mark.
+    await editor.edit((edit) =>
+      edit.replace(
+        new vscode.Range(2, 0, 2, 100),
+        'Then {++very ++}dark and {--quite --}cold.',
+      ),
+    );
+    await api.idle();
+    await editor.edit((edit) =>
+      edit.replace(
+        new vscode.Range(2, 0, 2, 100),
+        'So {++very ++}dark and {--quite --}cold.',
+      ),
+    );
+    await vscode.commands.executeCommand(
+      'scribbler.acceptChange',
+      item('open', 1),
+    );
+    assert.equal(
+      editor.document.lineAt(2).text,
+      'So {++very ++}dark and cold.',
+    );
+  });
+
   test('Accept All, Reject All and Resolve All on a group', async () => {
     await vscode.commands.executeCommand(
       'scribbler.rejectAllChanges',

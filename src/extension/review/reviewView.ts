@@ -4,6 +4,7 @@ import {
   type CriticMark,
   findMarks,
   type MarkSummary,
+  markSummaries,
 } from '../../core/critic';
 import { walk } from '../../core/tree';
 import { escapeMarkdown } from '../outline/outlineProvider';
@@ -312,19 +313,31 @@ function countText(marks: readonly MarkSummary[]): string {
 /**
  * The mark a Review item stands for, found again in the text an editor
  * now has: the one that starts where the model says, else the one at its
- * index when it is of the same kind. Undefined when it is gone.
+ * index when it is of the same kind and holds the same text. Undefined
+ * when it is gone.
  */
 export function locateMark(
   document: vscode.TextDocument,
   summary: MarkSummary,
   index: number,
 ): CriticMark | undefined {
-  const marks = findMarks(document.getText()).marks;
+  const text = document.getText();
+  const marks = findMarks(text).marks;
   const offset = document.offsetAt(
     new vscode.Position(summary.start.line, summary.start.character),
   );
-  return (
-    marks.find((mark) => mark.start === offset && mark.kind === summary.kind) ??
-    (marks[index]?.kind === summary.kind ? marks[index] : undefined)
+  const atStart = marks.find(
+    (mark) => mark.start === offset && mark.kind === summary.kind,
   );
+  if (atStart) {
+    return atStart;
+  }
+  const seen = markSummaries(text)[index];
+  return seen &&
+    seen.kind === summary.kind &&
+    seen.excerpt === summary.excerpt &&
+    seen.note === summary.note &&
+    seen.author === summary.author
+    ? marks[index]
+    : undefined;
 }
