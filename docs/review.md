@@ -145,7 +145,10 @@ not, the export asks. See [Export](export-and-pandoc.md#what-goes-in).
 A preset that makes a Word document can also turn the marks into Word's tracked
 changes and comments (`critic: word`), so an editor who works in Word can
 accept, reject and answer them there. Set your name for them in the
-`scribbler.review.author` setting. See
+`scribbler.review.author` setting. Comment notes are read as markdown, so
+`*this*` in a note is italic in Word. A change that starts inside emphasis and
+ends outside it (`*dark {++and* cold++}`) shows the asterisks in Word as they
+are typed. See
 [Word tracked changes](export-and-pandoc.md#word-tracked-changes).
 
 ## Colours

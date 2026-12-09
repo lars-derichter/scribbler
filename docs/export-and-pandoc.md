@@ -353,6 +353,13 @@ author: a comment's own `@Name` (`{>>@Ed: Cut this?<<}`), else the
 start or end of a change is written there as `&#32;`, so that pandoc versions
 that trim spaces at the edges of a span (such as 3.7) keep it.
 
+Pandoc reads the text of a change and the note of a comment as markdown: a
+comment `{>>Use *this* word<<}` shows _this_ in italics in Word. Emphasis can't
+run across the edge of a change, though. In `*dark {++and* cold++}` the
+asterisks open on one side of the edge and close on the other, so Word shows
+them as literal asterisks. Keep a change inside the emphasis
+(`*dark {++and++}* cold`) or around all of it (`{++*dark and*++}`).
+
 `critic: word` needs a pandoc step that writes a `.docx` file: a preset without
 one is an error in `scribbler.yaml`, and the export question offers **Word
 tracked changes** only for such a preset. In a workspace you have not trusted
