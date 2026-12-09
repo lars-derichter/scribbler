@@ -52,6 +52,11 @@ and this project adheres to
   changes the scribble's title. Word counts leave out deleted text and comments.
   See [Revising and commenting](docs/review.md).
 
+- **A record of each Word export.** An export that makes a Word document keeps a
+  record of what it exported in `.scribbler/exports`, the ten newest per
+  document, so a reviewed copy can be read back. Save points include it. See
+  [Export](docs/export-and-pandoc.md#a-record-of-each-word-export).
+
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,
   autosave, Go Back and the Restore and Compare pickers find your save points

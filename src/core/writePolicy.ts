@@ -45,3 +45,23 @@ export function writeProblem(
   }
   return undefined;
 }
+
+/**
+ * Why a record of an export (see `exportRecord.ts`) may not be written to,
+ * or deleted from, `declared`, landing on `real`; undefined when it may.
+ * Records are the one thing Scribbler writes in a folder whose name starts
+ * with a dot: only a JSON file right in `.scribbler/exports`, reached
+ * without any link on the way, so a committed link can't carry the write
+ * elsewhere.
+ */
+export function recordWriteProblem(
+  declared: string,
+  real: string,
+): string | undefined {
+  if (declared !== real) {
+    return `it leads to ${real} through a link`;
+  }
+  return /^\.scribbler\/exports\/[^./][^/]*\.json$/.test(real)
+    ? undefined
+    : `it is not a record in .scribbler/exports`;
+}

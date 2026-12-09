@@ -1,0 +1,212 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildRecord,
+  isRecordName,
+  parseRecord,
+  RECORD_VERSION,
+  recordFileName,
+  recordStem,
+  recordsToRemove,
+  recordTime,
+} from './exportRecord';
+
+const result = {
+  markdown: '# Calm\n\nThe sea.\n',
+  parts: [
+    {
+      id: 'k3f9',
+      path: 'draft/calm.md',
+      start: 0,
+      end: 17,
+      body: '# Calm\n\nThe sea.\n',
+    },
+  ],
+  spans: [{ kind: 'insertion' as const, start: 9, end: 12, text: 'The' }],
+};
+
+describe('buildRecord', () => {
+  it('keeps what the export wrote and where each scribble went', () => {
+    const record = buildRecord({
+      time: new Date('2026-12-09T14:03:22.456Z'),
+      preset: undefined,
+      docx: 'build/book.docx',
+      critic: 'accept',
+      result,
+      titles: new Map([['k3f9', 'Calm']]),
+    });
+    expect(record).toEqual({
+      version: RECORD_VERSION,
+      time: '2026-12-09T14:03:22Z',
+      preset: null,
+      docx: 'build/book.docx',
+      critic: 'accept',
+      markdown: result.markdown,
+      scribbles: [
+        {
+          id: 'k3f9',
+          path: 'draft/calm.md',
+          title: 'Calm',
+          body: '# Calm\n\nThe sea.\n',
+          start: 0,
+          end: 17,
+        },
+      ],
+      marks: [],
+    });
+  });
+
+  it('keeps the Word marks of a critic: word export', () => {
+    const record = buildRecord({
+      time: new Date(0),
+      preset: 'Editor',
+      docx: 'book.docx',
+      critic: 'word',
+      result,
+      titles: new Map(),
+    });
+    expect(record.preset).toBe('Editor');
+    expect(record.marks).toEqual(result.spans);
+    expect(record.scribbles[0]?.title).toBe('draft/calm.md');
+  });
+
+  it('reads back what it wrote', () => {
+    const record = buildRecord({
+      time: new Date(0),
+      preset: 'Editor',
+      docx: 'book.docx',
+      critic: 'word',
+      result,
+      titles: new Map(),
+    });
+    expect(parseRecord(JSON.stringify(record))).toEqual({ ok: true, record });
+  });
+});
+
+describe('record names', () => {
+  it('names a record by time and document', () => {
+    expect(recordTime(new Date('2026-12-09T14:03:22.9Z'))).toBe(
+      '2026-12-09T14:03:22Z',
+    );
+    expect(recordFileName('2026-12-09T14:03:22Z', 'build/book.docx')).toBe(
+      '2026-12-09T14-03-22Z-book.json',
+    );
+    expect(recordFileName('2026-12-09T14:03:22Z', 'book.DOCX', 2)).toBe(
+      '2026-12-09T14-03-22Z-book-2.json',
+    );
+    expect(recordStem('out/Mijn boek (v2).docx')).toBe('Mijn-boek-v2');
+    expect(recordStem('été.docx')).toBe('t');
+    expect(recordStem('…….docx')).toBe('document');
+  });
+
+  it('tells a record from other files', () => {
+    expect(isRecordName('2026-12-09T14-03-22Z-book.json')).toBe(true);
+    expect(isRecordName('2026-12-09T14-03-22Z-book-2.json')).toBe(true);
+    expect(isRecordName('notes.json')).toBe(false);
+    expect(
+      isRecordName('.2026-12-09T14-03-22Z-book.json.x.scribbler-tmp'),
+    ).toBe(false);
+  });
+});
+
+describe('parseRecord', () => {
+  const good = {
+    version: 1,
+    time: 'T',
+    preset: null,
+    docx: 'a.docx',
+    critic: 'keep',
+    markdown: 'abc',
+    scribbles: [
+      { id: 'a', path: 'd/a.md', title: 'A', body: 'abc', start: 0, end: 3 },
+    ],
+  };
+
+  it('reads a record without marks', () => {
+    const parsed = parseRecord(JSON.stringify(good));
+    expect(parsed.ok && parsed.record.marks).toEqual([]);
+  });
+
+  it('refuses what is not a record', () => {
+    expect(parseRecord('{')).toEqual({
+      ok: false,
+      reason: 'it is not valid JSON',
+    });
+    expect(parseRecord('[]')).toEqual({
+      ok: false,
+      reason: 'it is not a record of an export',
+    });
+    expect(parseRecord(JSON.stringify({ ...good, version: 2 }))).toEqual({
+      ok: false,
+      reason: 'a newer version of Scribbler wrote it',
+    });
+    for (const bad of [
+      { ...good, critic: 'maybe' },
+      { ...good, preset: 3 },
+      { ...good, markdown: 1 },
+      { ...good, scribbles: [{ ...good.scribbles[0], end: 9 }] },
+      { ...good, scribbles: [{ ...good.scribbles[0], start: 2, end: 1 }] },
+      { ...good, scribbles: [{ ...good.scribbles[0], id: 1 }] },
+      { ...good, marks: {} },
+    ]) {
+      expect(parseRecord(JSON.stringify(bad)).ok).toBe(false);
+    }
+  });
+
+  it('drops marks it can not read', () => {
+    const parsed = parseRecord(
+      JSON.stringify({
+        ...good,
+        marks: [
+          { kind: 'insertion', start: 0, end: 1, text: 'a' },
+          { kind: 'move', start: 0, end: 1, text: 'a' },
+          { kind: 'comment', start: 0, end: 9, text: 'a' },
+          {
+            kind: 'comment',
+            start: 1,
+            end: 1,
+            text: '',
+            note: 'n',
+            author: 'E',
+          },
+        ],
+      }),
+    );
+    expect(parsed.ok && parsed.record.marks.map((mark) => mark.kind)).toEqual([
+      'insertion',
+      'comment',
+    ]);
+  });
+});
+
+describe('recordsToRemove', () => {
+  it('keeps the newest records of one document', () => {
+    const entries = Array.from({ length: 12 }, (_, i) => ({
+      name: `n${String(i).padStart(2, '0')}`,
+      docx: 'a.docx',
+      time: `2026-12-${String(i + 1).padStart(2, '0')}T00:00:00Z`,
+    }));
+    entries.push({
+      name: 'other',
+      docx: 'b/a.docx',
+      time: '2000-01-01T00:00:00Z',
+    });
+    expect(recordsToRemove(entries, 'a.docx')).toEqual(['n01', 'n00']);
+    expect(recordsToRemove(entries, 'b/a.docx')).toEqual([]);
+    expect(recordsToRemove(entries, 'a.docx', 11)).toEqual(['n00']);
+  });
+
+  it('orders records of the same second by name', () => {
+    const time = '2026-12-01T00:00:00Z';
+    expect(
+      recordsToRemove(
+        [
+          { name: 'x-2.json', docx: 'a', time },
+          { name: 'x-10.json', docx: 'a', time },
+          { name: 'x.json', docx: 'a', time },
+        ],
+        'a',
+        1,
+      ),
+    ).toEqual(['x-2.json', 'x.json']);
+  });
+});

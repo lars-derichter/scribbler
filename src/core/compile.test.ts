@@ -711,6 +711,76 @@ describe('CriticMarkup in an export', () => {
     );
   });
 
+  it('says where each scribble and each Word span went', () => {
+    const { manifest } = project('novel');
+    const files = new Map<string, CompileFile>([
+      [
+        'ch2',
+        {
+          text: '---\nstatus: draft\n---\n## Chapter Two\n\nA {++new++} line.{>>One<<}\n',
+          exists: true,
+        },
+      ],
+      [
+        's3',
+        {
+          text: '# Scene Three\n\nThe {==end==}{>>@Ed: Two<<} {~~is~>was~~}.\n',
+          exists: true,
+        },
+      ],
+    ]);
+    const result = compile({
+      manifest: { ...manifest, metadata: { lang: 'en' } },
+      files,
+      selection: ['ch2'],
+      options: { critic: 'word' },
+      review: { author: 'Anna', date: 'D' },
+    });
+    const { markdown } = result;
+    expect(result.parts.map(({ id, path }) => ({ id, path }))).toEqual([
+      { id: 'ch2', path: 'draft/chapter-two.md' },
+      { id: 's3', path: 'draft/scene-three.md' },
+    ]);
+    const [chapter, scene] = result.parts;
+    expect(markdown.slice(chapter?.start, chapter?.end)).toMatch(
+      /^# Chapter Two\n\nA \[new\][^\n]*\[\]\{\.comment-end id="0"\}$/,
+    );
+    expect(markdown.slice(scene?.start, scene?.end)).toMatch(
+      /^## Scene Three\n\nThe .*\.$/,
+    );
+    expect(chapter?.body).toBe(
+      '## Chapter Two\n\nA {++new++} line.{>>One<<}\n',
+    );
+    expect(
+      result.spans.map(({ start, end, ...span }) => ({
+        ...span,
+        covered: markdown.slice(start, end),
+      })),
+    ).toEqual([
+      { kind: 'insertion', text: 'new', covered: 'new' },
+      { kind: 'comment', text: '', note: 'One', author: 'Anna', covered: '' },
+      {
+        kind: 'comment',
+        text: 'end',
+        note: 'Two',
+        author: 'Ed',
+        covered: 'end',
+      },
+      { kind: 'deletion', text: 'is', covered: 'is' },
+      { kind: 'insertion', text: 'was', covered: 'was' },
+    ]);
+    const point = result.spans[1];
+    expect(markdown.slice(point?.start)).toMatch(/^\[\]\{\.comment-end/);
+  });
+
+  it('records no spans outside a Word export', () => {
+    const result = one('## Chapter Two\n\nA {++new++} line.\n', {
+      critic: 'keep',
+    });
+    expect(result.spans).toEqual([]);
+    expect(result.parts).toHaveLength(2);
+  });
+
   it('writes Word spans after links, so links and citations in marks stay', () => {
     const result = one(
       '## Chapter Two\n\nOn to {++[[Scene Three]]++} and {--[[Scene Three|gone]]--}, as {++[@key]++} and {~~[@a]~>[@b]~~} say.\n',

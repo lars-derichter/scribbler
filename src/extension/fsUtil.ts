@@ -5,7 +5,11 @@ import { decodeUtf8, type Utf8Text } from '../core/encoding';
 import { retryWhileBusy } from '../core/retry';
 import { uriInside, uriKey } from '../core/uriCompare';
 import { displaySafe } from '../core/util';
-import { type WriteMode, writeProblem } from '../core/writePolicy';
+import {
+  recordWriteProblem,
+  type WriteMode,
+  writeProblem,
+} from '../core/writePolicy';
 import { openFile } from './editors';
 import { saveAction, UserError } from './notify';
 
@@ -419,6 +423,35 @@ export async function checkWrite(
   }
   const problem = writeProblem(relativePath(target, root), real, mode);
   return problem ? { ok: false, reason: problem } : { ok: true, real };
+}
+
+/**
+ * Refuses to write or delete `target` as a record of an export unless it
+ * lands, with no link on the way, right in `.scribbler/exports` of `root`
+ * (see `recordWriteProblem`).
+ */
+export async function assertRecordWritable(
+  target: vscode.Uri,
+  root: vscode.Uri,
+): Promise<void> {
+  let real: string | undefined;
+  try {
+    real = await landing(target, root, 'replace');
+  } catch (error) {
+    throw new Error(
+      `Scribbler won't write ${relativePath(target, root)}: ${unfollowable(error)}`,
+      { cause: error },
+    );
+  }
+  const problem =
+    real === undefined
+      ? 'it leads outside the project folder through a link'
+      : recordWriteProblem(relativePath(target, root), real);
+  if (problem) {
+    throw new Error(
+      `Scribbler won't write ${relativePath(target, root)}: ${problem}`,
+    );
+  }
 }
 
 /**

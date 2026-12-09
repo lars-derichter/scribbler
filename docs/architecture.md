@@ -82,12 +82,17 @@ or git's `user.name`): a link in a mark is already a link, and a span's brackets
 are never read as a wikilink or a citation. The extension passes the project's
 titles (`CompileInput.titles`) so links resolve as in the editor. A pandoc YAML
 metadata block from the manifest's `metadata` opens the document. It returns the
-markdown, what it counted and skipped, and warnings. **`exportPaths.ts`**
-decides where an export may write: inside the project, not over the manifest or
-a scribble, not into a section folder. **`exportPresets.ts`** turns a preset
-from the manifest into compile options and back, describes what a preset
-selects, and adds a preset to the manifest; `PANDOC_FORMATS` and `formatStep`
-are the Word, EPUB and PDF steps that Save as Preset offers.
+markdown, what it counted and skipped, and warnings, and where each scribble's
+text went (`parts`, with the body it was made from) and, for `critic: word`,
+each tracked change and comment (`spans`, from `wordMarkSpans`).
+**`exportRecord.ts`** turns those into the record a Word export keeps
+(`buildRecord`), names, reads (`parseRecord`) and prunes the records
+(`recordsToRemove`, ten per document). **`exportPaths.ts`** decides where an
+export may write: inside the project, not over the manifest or a scribble, not
+into a section folder. **`exportPresets.ts`** turns a preset from the manifest
+into compile options and back, describes what a preset selects, and adds a
+preset to the manifest; `PANDOC_FORMATS` and `formatStep` are the Word, EPUB and
+PDF steps that Save as Preset offers.
 
 **`composite.ts`** is the Scroll: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the
@@ -346,7 +351,13 @@ writes: `pandocArgWrites` parses the arguments the way pandoc's getopt does
 (abbreviated long options, bundled short ones), `defaultsFileWrites` reads `-d`
 defaults files, and each path goes through the preset output rules and
 `checkWrite` in `follow` mode. A step that `formatStep` made (`builtInFormat`)
-writes to a temporary file that `renameOver` moves into place.
+writes to a temporary file that `renameOver` moves into place. When the step
+wrote a `.docx`, `keepRecord` writes the export's record into
+`.scribbler/exports` (`src/extension/export/exportRecords.ts`): the one place
+Scribbler writes in a folder whose name starts with a dot, checked by
+`assertRecordWritable` (`recordWriteProblem` in `src/core/writePolicy.ts`: a
+JSON file right in that folder, no link on the way). A record that can't be
+written is a line in the output channel, never a failed export.
 
 The Scroll (`src/extension/composite/`) is a `FileSystemProvider` for the
 `scribbler-scroll` scheme, so VS Code handles the view as a file: dirty state,

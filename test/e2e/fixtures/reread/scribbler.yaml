@@ -1,0 +1,44 @@
+# Fixture for reading a reviewed Word file back. Tests copy it to a temp
+# folder before changing it.
+version: 1
+title: Reread
+titleMode: heading
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: open
+        file: opening.md
+        children:
+          - { id: stor, file: the-storm.md }
+      - { id: calm, file: calm.md }
+      - { id: harb, file: harbour.md }
+  - id: notes
+    title: Notes
+    folder: notes
+    children:
+      - { id: char, file: characters.md }
+  - id: trash
+    title: Trash
+    folder: trash
+    kind: trash
+    children:
+      - id: cut
+        file: cut.md
+        trashedFrom: { section: draft, parent: null, index: 3 }
+exports:
+  - name: Editor
+    select: [draft]
+    output: build/editor.md
+    critic: accept
+    pandoc: { args: [-o, build/editor.docx] }
+  - name: Editor word
+    select: [draft]
+    output: build/word.md
+    critic: word
+    pandoc: { args: [-o, build/word.docx] }
+  - name: Markdown
+    select: [draft]
+    output: build/book.md
+    critic: accept

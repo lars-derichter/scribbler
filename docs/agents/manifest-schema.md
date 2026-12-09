@@ -208,6 +208,9 @@ defaults) as `excludedVia`.
   creating a folder: mode `follow`) resolves the whole path. A link whose
   destination does not exist yet counts as that destination. When a link cannot
   be resolved (a loop, no permission) the write is refused with the error code.
+  The one exception to the dot rule is the record of a Word export: a JSON file
+  right in `.scribbler/exports`, reached without a link on the way
+  (`recordWriteProblem`, `assertRecordWritable`).
 
 ## Settings that touch scribble text
 

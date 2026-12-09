@@ -1,0 +1,237 @@
+/**
+ * The record an export to a Word document keeps of what it exported, so a
+ * reviewed copy of that document can be read back into the scribbles (see
+ * docs/review.md). Word keeps no ids or bookmarks of Scribbler's, so the
+ * document's words are lined up with the record instead.
+ *
+ * Records live in `.scribbler/exports/` in the project folder, one JSON
+ * file per export, named by export time and the document's name. They are
+ * part of the project: save points keep them.
+ */
+import type { CompileResult } from './compile';
+import type { WordSpan } from './critic';
+import { CRITIC_EXPORTS, type CriticExport } from './manifest/types';
+import { isPlainObject } from './util';
+
+export const RECORD_VERSION = 1;
+
+/** The folder of the records, relative to the project folder. */
+export const RECORDS_FOLDER = '.scribbler/exports';
+
+/** How many records Scribbler keeps per Word document. */
+export const RECORDS_KEPT = 10;
+
+/** One exported scribble, as the export saw it. */
+export interface RecordScribble {
+  id: string;
+  /** Its file, relative to the project folder, with `/`. */
+  path: string;
+  title: string;
+  /**
+   * Its text without front matter, `\n` line endings, as the export read
+   * it: the source of what went into the document.
+   */
+  body: string;
+  /** Where its text is in the record's `markdown`: `[start, end)`. */
+  start: number;
+  end: number;
+}
+
+export interface ExportRecord {
+  version: typeof RECORD_VERSION;
+  /** UTC, such as `2026-12-09T14:03:22Z`. */
+  time: string;
+  /** The preset's name; null for an export without one. */
+  preset: string | null;
+  /** The Word document, relative to the project folder, with `/`. */
+  docx: string;
+  /** What the export made of CriticMarkup. */
+  critic: CriticExport;
+  /** The markdown exactly as it was handed to pandoc. */
+  markdown: string;
+  scribbles: RecordScribble[];
+  /**
+   * For `critic: word`: the tracked changes and comments the export wrote,
+   * offsets in `markdown`.
+   */
+  marks: WordSpan[];
+}
+
+/** What a record is made from. */
+export interface RecordInput {
+  time: Date;
+  preset: string | undefined;
+  docx: string;
+  critic: CriticExport;
+  result: Pick<CompileResult, 'markdown' | 'parts' | 'spans'>;
+  /** The title of each scribble, by id. */
+  titles: ReadonlyMap<string, string>;
+}
+
+export function buildRecord(input: RecordInput): ExportRecord {
+  const { result } = input;
+  return {
+    version: RECORD_VERSION,
+    time: recordTime(input.time),
+    preset: input.preset ?? null,
+    docx: input.docx,
+    critic: input.critic,
+    markdown: result.markdown,
+    scribbles: result.parts.map((part) => ({
+      id: part.id,
+      path: part.path,
+      title: input.titles.get(part.id) ?? part.path,
+      body: part.body,
+      start: part.start,
+      end: part.end,
+    })),
+    marks: input.critic === 'word' ? result.spans : [],
+  };
+}
+
+/** A time as a record keeps it: UTC to the second. */
+export function recordTime(time: Date): string {
+  return time.toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
+/**
+ * The file name of a record: its time (colons as `-`), then the Word
+ * document's name without its extension, characters that are not safe in
+ * a file name on every system as `-`: `2026-12-09T14-03-22Z-book.json`.
+ * `n` above 1 is added for a second record in the same second.
+ */
+export function recordFileName(time: string, docx: string, n = 1): string {
+  const stamp = time.replace(/:/g, '-');
+  return `${stamp}-${recordStem(docx)}${n > 1 ? `-${n}` : ''}.json`;
+}
+
+/** The part of a record's file name that comes from the document. */
+export function recordStem(docx: string): string {
+  const name = docx.split('/').pop() ?? docx;
+  const stem = name.replace(/\.docx$/i, '');
+  const safe = stem.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+  return safe === '' ? 'document' : safe.slice(0, 80);
+}
+
+/** Whether a file name in the records folder is a record's. */
+export function isRecordName(name: string): boolean {
+  return /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ-.+\.json$/.test(name);
+}
+
+/**
+ * Reads a record's JSON; a reason when it is not a record this version of
+ * Scribbler can read.
+ */
+export function parseRecord(
+  text: string,
+): { ok: true; record: ExportRecord } | { ok: false; reason: string } {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: 'it is not valid JSON' };
+  }
+  if (!isPlainObject(data)) {
+    return { ok: false, reason: 'it is not a record of an export' };
+  }
+  if (typeof data.version !== 'number' || data.version > RECORD_VERSION) {
+    return {
+      ok: false,
+      reason: 'a newer version of Scribbler wrote it',
+    };
+  }
+  const { time, preset, docx, critic, markdown, scribbles, marks } = data;
+  if (
+    typeof time !== 'string' ||
+    (preset !== null && typeof preset !== 'string') ||
+    typeof docx !== 'string' ||
+    !CRITIC_EXPORTS.includes(critic as CriticExport) ||
+    typeof markdown !== 'string' ||
+    !Array.isArray(scribbles) ||
+    !scribbles.every((scribble) => isScribble(scribble, markdown.length)) ||
+    (marks !== undefined && !Array.isArray(marks))
+  ) {
+    return { ok: false, reason: 'it is not a record of an export' };
+  }
+  return {
+    ok: true,
+    record: {
+      version: RECORD_VERSION,
+      time,
+      preset,
+      docx,
+      critic: critic as CriticExport,
+      markdown,
+      scribbles: scribbles as RecordScribble[],
+      marks: ((marks ?? []) as unknown[]).filter((mark) =>
+        isMark(mark, markdown.length),
+      ) as WordSpan[],
+    },
+  };
+}
+
+function isScribble(value: unknown, length: number): boolean {
+  return (
+    isPlainObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.path === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.body === 'string' &&
+    isRange(value.start, value.end, length)
+  );
+}
+
+function isMark(value: unknown, length: number): boolean {
+  return (
+    isPlainObject(value) &&
+    (value.kind === 'insertion' ||
+      value.kind === 'deletion' ||
+      value.kind === 'comment') &&
+    typeof value.text === 'string' &&
+    (value.note === undefined || typeof value.note === 'string') &&
+    (value.author === undefined || typeof value.author === 'string') &&
+    isRange(value.start, value.end, length)
+  );
+}
+
+function isRange(start: unknown, end: unknown, length: number): boolean {
+  return (
+    Number.isInteger(start) &&
+    Number.isInteger(end) &&
+    (start as number) >= 0 &&
+    (start as number) <= (end as number) &&
+    (end as number) <= length
+  );
+}
+
+/**
+ * Of two records of the same second, which was written later: the one
+ * with the longer name (`-2`, `-10` added), else the greater one. Positive
+ * when `b` is newer, as a sort for newest first wants.
+ */
+export function newerName(a: string, b: string): number {
+  return b.length - a.length || (b < a ? -1 : b > a ? 1 : 0);
+}
+
+/** What pruning needs to know of a record on disk. */
+export interface RecordEntry {
+  name: string;
+  docx: string;
+  time: string;
+}
+
+/**
+ * The records to delete so that at most `kept` are left for `docx`: the
+ * oldest of those written for that document (by time, then name).
+ */
+export function recordsToRemove(
+  entries: readonly RecordEntry[],
+  docx: string,
+  kept = RECORDS_KEPT,
+): string[] {
+  return entries
+    .filter((entry) => entry.docx === docx)
+    .sort((a, b) => b.time.localeCompare(a.time) || newerName(a.name, b.name))
+    .slice(kept)
+    .map((entry) => entry.name);
+}

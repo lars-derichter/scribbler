@@ -38,6 +38,7 @@ import {
   pandocStep,
   writesDocx,
 } from '../../core/pandoc';
+import { buildRecord } from '../../core/exportRecord';
 import { walk } from '../../core/tree';
 import type { LinkCandidate } from '../../core/wikilinks';
 import { openFile } from '../editors';
@@ -60,6 +61,7 @@ import { openManifest } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
 import type { Services } from '../services';
 import { runPandoc } from './pandoc';
+import { writeRecord } from './exportRecords';
 import { checkPandocWrites } from './pandocPaths';
 
 /** One export to run: what, where and how. */
@@ -246,7 +248,7 @@ function publish(
         result,
         request.options,
       );
-      const detailsAction = details
+      const detailsAction: { title: string; run: () => unknown }[] = details
         ? [{ title: 'Show Details', run: () => services.log.show(true) }]
         : [];
 
@@ -283,6 +285,19 @@ function publish(
           const targetUri = vscode.Uri.file(
             path.resolve(project.folder.uri.fsPath, target),
           );
+          if (/\.docx$/i.test(target)) {
+            const kept = await keepRecord(services, project, request, {
+              docx: target,
+              result,
+              titles,
+            });
+            if (!kept && detailsAction.length === 0) {
+              detailsAction.push({
+                title: 'Show Details',
+                run: () => services.log.show(true),
+              });
+            }
+          }
           showInfo(`${summary}; pandoc wrote ${target}`, [
             { title: 'Open', run: () => vscode.env.openExternal(targetUri) },
             {
@@ -333,6 +348,40 @@ function publish(
       return outcome;
     },
   );
+}
+
+/**
+ * Writes the record of an export that made a Word document, so the
+ * document can be read back after review. Never fails the export: when
+ * the record can't be written, the output channel says so in one line.
+ * True when it was written.
+ */
+async function keepRecord(
+  services: Services,
+  project: Project,
+  request: ExportRequest,
+  input: { docx: string; result: CompileResult; titles: LinkCandidate[] },
+): Promise<boolean> {
+  try {
+    const record = buildRecord({
+      time: new Date(),
+      preset: request.presetName,
+      docx: input.docx,
+      critic: request.options.critic ?? 'keep',
+      result: input.result,
+      titles: new Map(input.titles.map(({ id, title }) => [id, title])),
+    });
+    const uri = await writeRecord(project, record);
+    services.log.info(
+      `Kept a record of this export in ${vscode.workspace.asRelativePath(uri, false)}`,
+    );
+    return true;
+  } catch (error) {
+    services.log.warn(
+      `Scribbler could not keep a record of this export, so ${input.docx} can't be read back after review: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return false;
+  }
 }
 
 interface Snapshot {

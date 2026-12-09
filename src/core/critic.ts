@@ -654,9 +654,7 @@ export function wordResult(
   ids: { next: number },
 ): string {
   const change = (kind: 'insertion' | 'deletion', text: string): string =>
-    text === ''
-      ? ''
-      : `[${spanText(text)}]{${spanAttributes(`.${kind}`, review.author || UNKNOWN_AUTHOR, review.date)}}`;
+    changeSpan(kind, text, review);
   switch (mark.kind) {
     case 'insertion':
     case 'deletion':
@@ -688,6 +686,17 @@ export function wordResult(
   }
 }
 
+/** A tracked change as a Word export writes it; '' for no text. */
+function changeSpan(
+  kind: 'insertion' | 'deletion',
+  text: string,
+  review: WordReview,
+): string {
+  return text === ''
+    ? ''
+    : `[${spanText(text)}]{${spanAttributes(`.${kind}`, review.author || UNKNOWN_AUTHOR, review.date)}}`;
+}
+
 /**
  * `text` with every mark as `wordResult` writes it, comments numbered in
  * the order they come in the text, from `ids.next` on.
@@ -702,6 +711,117 @@ export function wordMarks(
     marks.map((mark) => [mark, wordResult(mark, review, ids)]),
   );
   return applyMarks(text, marks, (mark) => results.get(mark));
+}
+
+/**
+ * A mark a Word export wrote as a tracked change or a comment, found
+ * again in what `wordMarks` wrote: offsets in that text.
+ */
+export interface WordSpan {
+  kind: 'insertion' | 'deletion' | 'comment';
+  /**
+   * The text the change or comment covers: inside a change's brackets,
+   * the highlighted text of a comment (empty for one at a point).
+   */
+  start: number;
+  end: number;
+  /** The mark's text as written in the scribble. */
+  text: string;
+  /** A comment's note, its author taken off. */
+  note?: string;
+  /** A comment's author, as the export wrote it. */
+  author?: string;
+}
+
+/**
+ * `wordMarks`, and where each tracked change and comment went in the
+ * text it returns. A substitution gives a deletion and an insertion.
+ */
+export function wordMarkSpans(
+  text: string,
+  marks: readonly CriticMark[],
+  review: WordReview,
+  ids: { next: number },
+): { text: string; spans: WordSpan[] } {
+  const ordered = [...marks].sort((a, b) => a.start - b.start);
+  const results = new Map(
+    ordered.map((mark) => [mark, wordResult(mark, review, ids)]),
+  );
+  const written = applyMarks(text, ordered, (mark) => results.get(mark));
+  const spans: WordSpan[] = [];
+  let cursor = 0;
+  /** Finds `piece` from the cursor on; its offset, or -1. */
+  const find = (piece: string): number => {
+    const at = written.indexOf(piece, cursor);
+    if (at >= 0) {
+      cursor = at + piece.length;
+    }
+    return at;
+  };
+  for (const mark of ordered) {
+    const result = results.get(mark) ?? '';
+    if (result === '') {
+      continue;
+    }
+    const at = find(result);
+    if (at < 0) {
+      continue;
+    }
+    /** Records the change written from `from`; returns where it ends. */
+    const change = (
+      kind: 'insertion' | 'deletion',
+      raw: string,
+      from: number,
+    ): number => {
+      if (raw === '') {
+        return from;
+      }
+      const inner = spanText(raw);
+      spans.push({
+        kind,
+        start: from + 1,
+        end: from + 1 + inner.length,
+        text: raw,
+      });
+      return from + changeSpan(kind, raw, review).length;
+    };
+    switch (mark.kind) {
+      case 'insertion':
+      case 'deletion':
+        change(mark.kind, mark.text, at);
+        break;
+      case 'substitution':
+        change(
+          'insertion',
+          mark.replacement ?? '',
+          change('deletion', mark.text, at),
+        );
+        break;
+      case 'highlight':
+      case 'comment': {
+        const raw = mark.kind === 'comment' ? mark.text : mark.comment;
+        if (raw === undefined) {
+          break;
+        }
+        const { author, note } = parseNote(raw);
+        const highlighted = mark.kind === 'highlight' ? mark.text : '';
+        const range = highlighted === '' ? '' : `[${spanText(highlighted)}]{}`;
+        const close = result.length - result.lastIndexOf('[]{.comment-end');
+        const from = at + result.length - close - range.length;
+        spans.push({
+          kind: 'comment',
+          start: highlighted === '' ? from : from + 1,
+          end:
+            highlighted === '' ? from : from + 1 + spanText(highlighted).length,
+          text: highlighted,
+          note,
+          author: author ?? (review.author || UNKNOWN_AUTHOR),
+        });
+        break;
+      }
+    }
+  }
+  return { text: written, spans };
 }
 
 function spanAttributes(head: string, author: string, date: string): string {

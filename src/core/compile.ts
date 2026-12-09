@@ -10,8 +10,9 @@ import {
   exportResult,
   findMarks,
   mayHoldMarks,
-  wordMarks,
+  wordMarkSpans,
   type WordReview,
+  type WordSpan,
 } from './critic';
 import { readScribbleMeta, splitFrontMatter } from './frontmatter';
 import type {
@@ -108,6 +109,28 @@ export interface CompileResult {
     critic: { changes: number; comments: number; broken: number };
   };
   warnings: string[];
+  /**
+   * Each scribble whose text is in the output, in order: where its text
+   * is in `markdown` (`[start, end)`), and its body (the file without
+   * front matter, `\n` line endings) as the export read it, before
+   * `critic` changed anything. What a record of the export keeps.
+   */
+  parts: ExportedPart[];
+  /**
+   * For `critic: word`: every tracked change and comment written, with
+   * offsets in `markdown`.
+   */
+  spans: WordSpan[];
+}
+
+/** Where a scribble's text went in an export. */
+export interface ExportedPart {
+  id: string;
+  /** The scribble's file, `folder/file`. */
+  path: string;
+  start: number;
+  end: number;
+  body: string;
 }
 
 export interface CompileInput {
@@ -174,6 +197,8 @@ export function compile(input: CompileInput): CompileResult {
       critic: { changes: 0, comments: 0, broken: 0 },
     },
     warnings: [],
+    parts: [],
+    spans: [],
   };
 
   const parts = new Map<string, Part>();
@@ -260,6 +285,11 @@ export function compile(input: CompileInput): CompileResult {
   const commentIds = { next: 0 };
   const links = planLinks(input, items, parts);
   const blocks: string[] = [];
+  /** The scribble each block of `blocks` holds, with its spans. */
+  const owners = new Map<
+    number,
+    { id: string; path: string; body: string; spans: WordSpan[] }
+  >();
   /** A section title, written once its section exports something. */
   let pendingTitle: string | undefined;
   for (const item of items) {
@@ -292,19 +322,28 @@ export function compile(input: CompileInput): CompileResult {
       links,
       anchor: links.anchors.get(node.id),
     });
+    let spans: WordSpan[] = [];
     if (mode === 'word' && mayHoldMarks(rendered.text)) {
-      rendered.text = wordMarks(
+      const written = wordMarkSpans(
         rendered.text,
         findMarks(rendered.text, { frontMatter: false }).marks,
         review,
         commentIds,
       );
+      rendered.text = written.text;
+      spans = written.spans;
     }
     if (rendered.text !== '') {
       if (pendingTitle !== undefined) {
         blocks.push(pendingTitle);
         pendingTitle = undefined;
       }
+      owners.set(blocks.length, {
+        id: node.id,
+        path: `${folder}/${node.file}`,
+        body: parts.get(node.id)?.body ?? part.body,
+        spans,
+      });
       blocks.push(rendered.text);
     }
     if (part.problem) {
@@ -317,6 +356,27 @@ export function compile(input: CompileInput): CompileResult {
   result.warnings.push(...linkWarnings(links.plain));
 
   const header = yamlHeader(manifest, options);
+  let offset = header === '' ? 0 : header.length + 2;
+  blocks.forEach((block, index) => {
+    const owner = owners.get(index);
+    if (owner) {
+      result.parts.push({
+        id: owner.id,
+        path: owner.path,
+        start: offset,
+        end: offset + block.length,
+        body: owner.body,
+      });
+      for (const span of owner.spans) {
+        result.spans.push({
+          ...span,
+          start: span.start + offset,
+          end: span.end + offset,
+        });
+      }
+    }
+    offset += block.length + 2;
+  });
   if (header !== '') {
     blocks.unshift(header);
   }

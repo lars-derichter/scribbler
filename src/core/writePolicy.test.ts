@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { writeProblem } from './writePolicy';
+import { recordWriteProblem, writeProblem } from './writePolicy';
 
 describe('writeProblem', () => {
   it('allows ordinary paths', () => {
@@ -38,5 +38,30 @@ describe('writeProblem', () => {
     expect(writeProblem('draft/a.md', 'Scribbler.yaml', 'follow')).toBe(
       'it leads to scribbler.yaml through a link',
     );
+  });
+});
+
+describe('recordWriteProblem', () => {
+  it('lets a record be written in .scribbler/exports only', () => {
+    expect(
+      recordWriteProblem(
+        '.scribbler/exports/2026-12-09T14-03-22Z-book.json',
+        '.scribbler/exports/2026-12-09T14-03-22Z-book.json',
+      ),
+    ).toBeUndefined();
+    expect(
+      recordWriteProblem('.scribbler/exports/a.json', 'elsewhere/a.json'),
+    ).toBe('it leads to elsewhere/a.json through a link');
+    for (const path of [
+      '.scribbler/a.json',
+      '.scribbler/exports/a.md',
+      '.scribbler/exports/.a.json',
+      '.scribbler/exports/sub/a.json',
+      '.git/exports/a.json',
+    ]) {
+      expect(recordWriteProblem(path, path)).toBe(
+        'it is not a record in .scribbler/exports',
+      );
+    }
   });
 });

@@ -163,6 +163,14 @@ ends outside it (`*dark {++and* cold++}`) shows the asterisks in Word as they
 are typed. See
 [Word tracked changes](export-and-pandoc.md#word-tracked-changes).
 
+## Reading a reviewed Word file back
+
+When you export a Word document for an editor, Scribbler keeps a record of what
+it exported (see
+[A record of each Word export](export-and-pandoc.md#a-record-of-each-word-export)),
+in `.scribbler/exports` in the project folder. Keep the records: without the
+record of an export, its Word document can't be read back.
+
 ## Colours
 
 Scribbler colours the marks in scribbles and in the Scroll. Inserted text and

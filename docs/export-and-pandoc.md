@@ -367,6 +367,31 @@ one is an error in `scribbler.yaml`, and the export question offers **Word
 tracked changes** only for such a preset. In a workspace you have not trusted
 the pandoc step does not run, and the markdown keeps the spans.
 
+### A record of each Word export
+
+Every export whose pandoc step writes a Word document (`.docx`) also keeps a
+record of what it exported, so that a copy an editor reviewed in Word can be
+[read back into the scribbles](review.md#reading-a-reviewed-word-file-back).
+This works whatever the preset's `critic` says: the usual case is a clean copy
+for an editor. Word keeps none of the markers Scribbler could hide in the
+document, so the record is how Scribbler finds out later which text came from
+which scribble.
+
+The record is a JSON file in the `.scribbler/exports` folder of the project,
+named after the time of the export and the document, such as
+`.scribbler/exports/2026-12-09T14-03-22Z-manuscript.json`. It holds the markdown
+handed to pandoc and, for each scribble in it, its file, title and text as they
+were. Scribbler keeps the ten newest records of each Word document and deletes
+older ones when it writes a new one. An export without a Word document, or whose
+pandoc step does not run, keeps no record. When a record can't be written (a
+full disk, a file in the way), the export still succeeds and the output channel
+says so; that document can't be read back then.
+
+The folder is outside the section folders, so its files never show up as
+unlisted scribbles. Save points include it: a review can take weeks, and the
+record has to travel with the project. Delete the folder whenever you like; you
+lose only the ability to read back the documents exported before.
+
 ### Trust
 
 A preset can run pandoc with any arguments, and pandoc filters (`--filter`,

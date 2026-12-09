@@ -23,6 +23,7 @@ import {
   spanText,
   UNKNOWN_AUTHOR,
   wordMarks,
+  wordMarkSpans,
 } from './critic';
 import type { TextChange } from './textEdit';
 
@@ -777,5 +778,47 @@ describe('writing marks', () => {
     expect(markTextProblem('a ~> b', 'substitution')).toMatch(/~>/);
     expect(markTextProblem('a ~> b', 'insertion')).toBeUndefined();
     expect(markTextProblem('a <<} b', 'comment')).toMatch(/<<\}/);
+  });
+});
+
+describe('wordMarkSpans', () => {
+  const review = { author: 'Anna', date: 'D' };
+  const spans = (text: string) => {
+    const written = wordMarkSpans(text, findMarks(text).marks, review, {
+      next: 0,
+    });
+    return {
+      text: written.text,
+      covered: written.spans.map(
+        (span) => `${span.kind}:${written.text.slice(span.start, span.end)}`,
+      ),
+    };
+  };
+
+  it('writes what wordMarks writes', () => {
+    const text = 'A {~~b~>c~~} {++ d++} {==e==} {>>@Ed: f<<} {--[g]--}.';
+    expect(spans(text).text).toBe(
+      wordMarks(text, findMarks(text).marks, review, { next: 0 }),
+    );
+  });
+
+  it('finds each change and comment in what it wrote', () => {
+    expect(
+      spans('A {~~b~>c~~} {++ d++} {==e==}{>>f<<} {--[g]--}{>>h<<}.').covered,
+    ).toEqual([
+      'deletion:b',
+      'insertion:c',
+      'insertion:&#32;d',
+      'comment:e',
+      'deletion:[g]',
+      'comment:',
+    ]);
+  });
+
+  it('skips sides and marks that write nothing', () => {
+    expect(spans('A {~~~>c~~} {~~b~>~~} {++++} {==e==}.').covered).toEqual([
+      'insertion:c',
+      'deletion:b',
+    ]);
   });
 });

@@ -96,6 +96,12 @@ Type a name, then, if you like, a sentence or two about what changed (press
 Enter to leave the description out). Scribbler saves your open editors first, so
 the save point holds exactly what you see.
 
+A save point also holds the records Scribbler keeps of Word exports, in
+`.scribbler/exports` (see
+[Revising and commenting](review.md#reading-a-reviewed-word-file-back)), so a
+document you sent out for review can still be read back after a restore or on
+another computer.
+
 If a `.gitignore` file tells git to ignore one of the project's scribbles or
 `scribbler.yaml`, a save point would quietly leave it out. Scribbler makes no
 save point (and no autosave) then, and names the file, so you can change the
