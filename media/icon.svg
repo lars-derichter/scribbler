@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <!-- Extension icon and site favicon. Source of media/icon.png: npm run icon.
-       The S is the glyph from Special Elite (SIL OFL 1.1) as an outline, in
+       The S is the glyph from Special Elite (Apache 2.0, licence in
+       media/LICENSE-special-elite.txt) as an outline, in
        the site's ink on its paper colour; the border is the site's rule grey.
        media/scribbler.svg (the activity bar icon) uses the same outline. -->
   <rect x="10" y="10" width="236" height="236" rx="50" fill="#fbfaf6" stroke="#9a968c" stroke-width="4"/>

@@ -248,3 +248,9 @@ The Inspector uses the [codicons](https://github.com/microsoft/vscode-codicons)
 icon font by Microsoft, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The VSIX includes the
 licence as `dist/codicons/LICENSE`.
+
+The S in the icon is drawn from the
+[Special Elite](https://fonts.google.com/specimen/Special+Elite) typeface by
+Brian J. Bonislawsky (Astigmatic), licensed under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The VSIX
+includes the licence as `media/LICENSE-special-elite.txt`.

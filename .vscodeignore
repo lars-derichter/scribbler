@@ -10,4 +10,5 @@
 # Not media/icon.svg: the icon's source, rendered to icon.png by npm run icon.
 !media/icon.png
 !media/scribbler.svg
+!media/LICENSE-special-elite.txt
 !media/walkthrough/**

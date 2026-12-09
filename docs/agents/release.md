@@ -14,9 +14,9 @@ for real; see "Public repository and Marketplace" in
   `vscode:prepublish`) and writes `scribbler-<version>.vsix`. It must finish
   without warnings.
 - `.vscodeignore` is an allowlist: `dist/` (no source maps), the codicons,
-  `media/icon.png`, `media/scribbler.svg`, `media/walkthrough/`, README,
-  CHANGELOG, LICENSE and package.json. Check with `npx vsce ls` after adding
-  files that must ship.
+  `media/icon.png`, `media/scribbler.svg`, `media/LICENSE-special-elite.txt`,
+  `media/walkthrough/`, README, CHANGELOG, LICENSE and package.json. Check with
+  `npx vsce ls` after adding files that must ship.
 - `npm run icon` renders `media/icon.png` (128×128) from `media/icon.svg` with
   `rsvg-convert` (MacPorts `librsvg`). Commit both.
 - vsce rewrites relative links in README.md to
