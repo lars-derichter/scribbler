@@ -249,3 +249,11 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   pauzeerde en liet verdergaan. Het bleken races in oudere tests, opgelost door
   te wachten op wat het product leest; drie groene runs na elkaar. Zie
   [mijlpalen/M17-word-reimport.md](mijlpalen/M17-word-reimport.md).
+
+- **v0.2.0 uitgebracht:** wikilinks en het bijhouden van links, CriticMarkup met
+  Word-export, en Word-re-import. De manager oordeelde op basis van twee
+  QC-rondes voor M17, eigen probes en drie groene Windows-runs na elkaar, met
+  het fiat van Lars van eerder die dag. De release-workflow en CI op de
+  releasecommit waren groen; de VSIX installeert in een apart profiel. De
+  handmatige checklist kreeg secties voor links, review en de rondgang door
+  echte Word, die Lars nog moet doen.
