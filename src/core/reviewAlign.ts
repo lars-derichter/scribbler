@@ -706,26 +706,66 @@ export function alignReview(
     }
   }
   const usedInserts = new Set<(typeof inserts)[number]>();
+  const matchedBlocks = new Set(matches.map(([d]) => D[d]?.block));
+  /**
+   * The document block whose inserted words replace a run: where its
+   * deleted words are, or the words matched next to it in its paragraph.
+   * A run that is a whole paragraph takes a whole new one.
+   */
+  const blockOf = (
+    first: (typeof deletes)[number],
+    last: (typeof deletes)[number],
+  ): ((block: number) => boolean) => {
+    const d =
+      last.d ??
+      first.d ??
+      (C[first.c - 1]?.block === C[first.c]?.block
+        ? dOfC.get(first.c - 1)
+        : undefined) ??
+      (C[last.c + 1]?.block === C[last.c]?.block
+        ? dOfC.get(last.c + 1)
+        : undefined);
+    if (d === undefined) {
+      return (block) => !matchedBlocks.has(block);
+    }
+    const block = D[d]?.block;
+    return (other) => other === block;
+  };
   for (const run of runs) {
     const first = run.ops[0] as (typeof deletes)[number];
     const last = run.ops.at(-1) as (typeof deletes)[number];
     const s = scribbleOf(first.c);
     // An insertion right after the run, or in the same gap between
-    // matched words, in the same block: a substitution.
+    // matched words, in one block: a substitution. Inserted words of
+    // other blocks stay insertions, paragraphs of their own.
+    const fits = blockOf(first, last);
     const insert = inserts.find(
       (op) =>
         !usedInserts.has(op) &&
         (op.after === last.c || (op.after < first.c && op.next > last.c)) &&
-        op.words.some((d) => sameDocBlock(D, d, last.d)),
+        op.words.some((d) => fits(D[d]?.block ?? -1)),
     );
     let insertWords: number[] = [];
     if (insert) {
-      insertWords = insert.words.filter((d) => sameDocBlock(D, d, last.d));
-      const rest = insert.words.filter((d) => !insertWords.includes(d));
-      if (rest.length === 0) {
-        usedInserts.add(insert);
-      } else {
-        insert.words = rest;
+      const block =
+        D[insert.words.find((d) => fits(D[d]?.block ?? -1)) as number]?.block;
+      insertWords = insert.words.filter((d) => D[d]?.block === block);
+      // The words before and after that block keep their place around
+      // the substitution.
+      usedInserts.add(insert);
+      const from = insertWords[0] as number;
+      const to = insertWords.at(-1) as number;
+      const before = insert.words.filter((d) => d < from);
+      const after = insert.words.filter((d) => d > to);
+      if (before.length > 0) {
+        inserts.push({
+          ...insert,
+          next: insert.after < first.c ? first.c : insert.next,
+          words: before,
+        });
+      }
+      if (after.length > 0) {
+        inserts.push({ ...insert, after: last.c, words: after });
       }
     }
     const dWords = run.ops.flatMap((op) => (op.d === undefined ? [] : [op.d]));
@@ -995,22 +1035,6 @@ function count<T>(items: readonly T[]): Map<T, number> {
 
 function range(from: number, to: number): number[] {
   return Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
-}
-
-/**
- * Whether inserted document word `d` is in the block of document word
- * `before` (the last deleted one), or failing that, not in the block of
- * the next matched word: an insertion that replaces deleted words.
- */
-function sameDocBlock(
-  D: readonly DocWord[],
-  d: number,
-  before: number | undefined,
-): boolean {
-  if (before === undefined) {
-    return true;
-  }
-  return D[d]?.block === D[before]?.block;
 }
 
 /** Document words, grouped into runs of one block. */

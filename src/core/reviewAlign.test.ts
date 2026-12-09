@@ -387,9 +387,7 @@ describe('paragraphs changed without tracking', () => {
     const result = placeReview(review, review.scribble.body, 'accept');
     return [
       result.text,
-      ...[...review.unplaced, ...result.unplaced].map(
-        (item) => `${item.kind} ${item.reason}`,
-      ),
+      ...result.unplaced.map((item) => `${item.kind} ${item.reason}`),
     ];
   };
 
@@ -399,6 +397,57 @@ describe('paragraphs changed without tracking', () => {
     ]);
     expect(placed('He waited.', 'The lamp was then lit.')).toEqual([
       '# A\n\nHe waited.\n\n{--The keeper climbed the stairs.--}\n\n{--He waited.--}\n\nThe lamp was {++then ++}lit.\n',
+    ]);
+  });
+
+  it('adds new paragraphs as paragraphs of their own', () => {
+    expect(
+      placed(
+        'He waited.',
+        'The keeper climbed the ladder.',
+        'A new paragraph here.',
+        'And another one.',
+        'He waited.',
+        'The lamp was lit.',
+      ),
+    ).toEqual([
+      '# A\n\nHe waited.\n\nThe keeper climbed the {~~stairs~>ladder~~}.\n\n{++A new paragraph here.++}\n\n{++And another one.++}\n\nHe waited.\n\nThe lamp was lit.\n',
+    ]);
+    // A paragraph rewritten as two: the first replaces it, in its place.
+    expect(
+      placed(
+        'He waited.',
+        'Something else entirely.',
+        'And another one.',
+        'He waited.',
+        'The lamp was lit.',
+      ),
+    ).toEqual([
+      '# A\n\nHe waited.\n\n{~~The keeper climbed the stairs~>Something else entirely~~}.\n\n{++And another one.++}\n\nHe waited.\n\nThe lamp was lit.\n',
+    ]);
+  });
+
+  it('lists a paragraph split in two', () => {
+    expect(
+      placed(
+        'He waited.',
+        'The keeper climbed',
+        'the stairs.',
+        'He waited.',
+        'The lamp was lit.',
+      ),
+    ).toEqual([P, 'split split']);
+    // Split after a word that changed: the new paragraph is one.
+    expect(
+      placed(
+        'He waited.',
+        'The keeper climbed the stair.',
+        'Slowly.',
+        'He waited.',
+        'The lamp was lit.',
+      ),
+    ).toEqual([
+      '# A\n\nHe waited.\n\nThe keeper climbed the {~~stairs~>stair~~}.\n\n{++Slowly.++}\n\nHe waited.\n\nThe lamp was lit.\n',
     ]);
   });
 });
