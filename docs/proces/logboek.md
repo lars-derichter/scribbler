@@ -223,3 +223,17 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   rode Linux-run. Lars pauzeerde midden in die ronde en liet daarna verdergaan.
   PR #3 gesloten. Alle jobs groen. Zie
   [mijlpalen/M15-links.md](mijlpalen/M15-links.md).
+
+## 9 december 2026
+
+- **M16 afgerond:** CriticMarkup. Tien commits; de eerste CI-run faalde op
+  Linux, waar Pandoc 3.7 de spaties rond Word-wijzigingen wegsneed. QC vond twee
+  blokkerende punten, beide op het kruispunt met M15: een wijziging met een
+  wikilink of citaat brak in Word, en een opmerking op een titelkop hernoemde de
+  scribble en herschreef alle links ernaar. Drieëntwintig fix-commits, met een
+  sneltoets voor Add Comment en een walkthroughstap. Alle jobs groen. Lars gaf
+  intussen het fiat om te releasen als de manager tevreden is:
+
+  > At the end, if you are happy with the result, do a release
+
+  Zie [mijlpalen/M16-criticmarkup.md](mijlpalen/M16-criticmarkup.md).
