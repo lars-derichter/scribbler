@@ -9,6 +9,7 @@ import {
   recordStem,
   recordsToRemove,
   recordTime,
+  withReadBack,
 } from './exportRecord';
 
 const result = {
@@ -191,6 +192,23 @@ describe('parseRecord', () => {
         parseRecord(JSON.stringify({ ...good, version: 2, baseline })).ok,
       ).toBe(false);
     }
+  });
+
+  it('keeps the documents read back against it', () => {
+    const hash = 'ab'.repeat(32);
+    const parsed = parseRecord(
+      JSON.stringify({ ...good, readBack: [hash, 'not a hash', 3] }),
+    );
+    expect(parsed.ok && parsed.record.readBack).toEqual([hash]);
+    if (!parsed.ok) {
+      return;
+    }
+    const once = withReadBack(parsed.record, 'cd'.repeat(32));
+    expect(once.readBack).toEqual([hash, 'cd'.repeat(32)]);
+    expect(withReadBack(once, hash)).toBe(once);
+    expect(
+      withReadBack({ ...once, readBack: undefined }, hash).readBack,
+    ).toEqual([hash]);
   });
 
   it('refuses what is not a record', () => {

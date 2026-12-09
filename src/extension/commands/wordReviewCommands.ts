@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import * as vscode from 'vscode';
 import type { Choice } from '../../core/choices';
 import type { ReviewedDocument } from '../../core/docxReview';
+import { withReadBack } from '../../core/exportRecord';
 import { quotedNames } from '../../core/linkReport';
 import type { Manifest } from '../../core/manifest';
 import { alignReview, matchScore } from '../../core/reviewAlign';
@@ -21,7 +23,11 @@ import {
 } from '../../core/reviewReport';
 import { findNode } from '../../core/tree';
 import { displaySafe } from '../../core/util';
-import { readRecords, type StoredRecord } from '../export/exportRecords';
+import {
+  readRecords,
+  rewriteRecord,
+  type StoredRecord,
+} from '../export/exportRecords';
 import { readDocx } from '../export/docxRead';
 import { fileKey, readTextToRewrite } from '../fsUtil';
 import { saveAction, showInfo, UserError } from '../notify';
@@ -154,6 +160,17 @@ async function importReviewedWord(
     return;
   }
   const { record } = stored;
+  if (record.readBack?.includes(doc.hash)) {
+    const answer = await services.prompter.choose({
+      message: `${displaySafe(name)} was read back against this export before.`,
+      detail:
+        'Read again, it adds only what is not in the scribbles yet: insertions and comments already there are left out.',
+      actions: ['Read Back Again'],
+    });
+    if (answer !== 'Read Back Again') {
+      return;
+    }
+  }
   const scribbles = record.scribbles
     .map((recorded) => project.scribbles.get(recorded.id))
     .filter((scribble): scribble is ScribbleFile => scribble?.exists === true);
@@ -244,6 +261,13 @@ async function importReviewedWord(
     return;
   }
   const snapshotId = await apply(services, project, planned, name);
+  try {
+    await rewriteRecord(project, stored, withReadBack(record, doc.hash));
+  } catch (error) {
+    services.log.warn(
+      `Scribbler could not note in ${stored.name} that ${name} was read back: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
   showInfo(doneMessage(totals), [
     {
       title: 'Undo',
@@ -257,6 +281,8 @@ async function importReviewedWord(
 /** The document read, and how well it matches a record. */
 interface ReadDocument {
   document: ReviewedDocument;
+  /** The SHA-256 of the file, hex. */
+  hash: string;
   score: (record: StoredRecord['record']) => number;
 }
 
@@ -279,9 +305,13 @@ async function readDocument(
     throw new UserError(read.message, read.actions);
   }
   const { document } = read;
+  const hash = createHash('sha256')
+    .update(await vscode.workspace.fs.readFile(file))
+    .digest('hex');
   const scores = new Map<StoredRecord['record'], number>();
   return {
     document,
+    hash,
     score: (record) => {
       let score = scores.get(record);
       if (score === undefined) {

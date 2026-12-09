@@ -66,6 +66,19 @@ export async function writeRecord(
   return written;
 }
 
+/** Writes `record` over the file of `stored`, as it was read. */
+export async function rewriteRecord(
+  project: Project,
+  stored: StoredRecord,
+  record: ExportRecord,
+): Promise<void> {
+  await assertRecordWritable(stored.uri, project.folder.uri);
+  await vscode.workspace.fs.writeFile(
+    stored.uri,
+    encoder.encode(`${JSON.stringify(record)}\n`),
+  );
+}
+
 async function statOf(uri: vscode.Uri): Promise<vscode.FileStat | undefined> {
   return vscode.workspace.fs.stat(uri).then(
     (stat) => stat,

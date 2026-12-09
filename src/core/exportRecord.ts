@@ -80,6 +80,11 @@ export interface ExportRecord {
    * them as the editor saw it. Unset in a record of version 1.
    */
   baseline?: Baseline;
+  /**
+   * The SHA-256 (hex) of each reviewed document read back against this
+   * record and applied, so the same file coming back again is noticed.
+   */
+  readBack?: string[];
 }
 
 /** What a record is made from. */
@@ -186,8 +191,17 @@ export function parseRecord(text: string):
       newer: true,
     };
   }
-  const { time, preset, docx, critic, markdown, scribbles, marks, baseline } =
-    data;
+  const {
+    time,
+    preset,
+    docx,
+    critic,
+    markdown,
+    scribbles,
+    marks,
+    baseline,
+    readBack,
+  } = data;
   if (
     typeof time !== 'string' ||
     (preset !== null && typeof preset !== 'string') ||
@@ -215,8 +229,24 @@ export function parseRecord(text: string):
         isMark(mark, markdown.length),
       ) as WordSpan[],
       ...(baseline !== undefined ? { baseline: baseline as Baseline } : {}),
+      ...(Array.isArray(readBack)
+        ? {
+            readBack: readBack.filter(
+              (hash): hash is string =>
+                typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash),
+            ),
+          }
+        : {}),
     },
   };
+}
+
+/** `record` with the document of SHA-256 `hash` read back against it. */
+export function withReadBack(record: ExportRecord, hash: string): ExportRecord {
+  const readBack = record.readBack ?? [];
+  return readBack.includes(hash)
+    ? record
+    : { ...record, readBack: [...readBack, hash] };
 }
 
 function isBaseline(value: unknown): boolean {

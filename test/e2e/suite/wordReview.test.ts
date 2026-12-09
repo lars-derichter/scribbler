@@ -173,6 +173,30 @@ suite('Import Reviewed Word File', () => {
     assert.deepEqual(snapshot(), before);
   });
 
+  test('the same file read back again is noticed, and adds nothing twice', async () => {
+    await exportWith('Editor');
+    const uri = reviewed();
+    api.prompter.queue(uri, recordName(), 'Apply');
+    await run();
+    const once = snapshot();
+    const record = JSON.parse(
+      read(file('.scribbler', 'exports', recordName())),
+    ) as { readBack?: string[] };
+    assert.equal(record.readBack?.length, 1);
+    api.prompter.queue(uri, recordName(), 'Read Back Again');
+    await run();
+    assert.equal(api.prompter.pending(), 0);
+    assert.match(
+      api.prompter.asked.at(-1) ?? '',
+      /^reviewed\.docx was read back against this export before\./,
+    );
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /^There is nothing to add from reviewed\.docx.* insertions or comments are in the scribbles already/,
+    );
+    assert.deepEqual(snapshot(), once);
+  });
+
   test('places what is still there in scribbles changed or renamed since', async () => {
     await exportWith('Editor');
     const uri = reviewed();
