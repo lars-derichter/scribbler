@@ -1,0 +1,17 @@
+---
+layout: base.njk
+---
+<div class="docs">
+{% include "docs-nav.njk" %}
+<article class="prose">
+<h1>{{ title }}</h1>
+{{ content | safe }}
+<nav class="pager" aria-label="Pages">
+{% set prev = site.docs[index - 1] if index > 0 %}
+{% set next = site.docs[index + 1] %}
+{% if prev %}<a href="/docs/{{ prev.slug }}/" rel="prev">Previous: {{ prev.nav }}</a>{% endif %}
+{% if next %}<a href="/docs/{{ next.slug }}/" rel="next">Next: {{ next.nav }}</a>{% endif %}
+<a class="edit" href="{{ site.repo }}/edit/main/docs/{{ name }}.md">Edit this page on GitHub</a>
+</nav>
+</article>
+</div>

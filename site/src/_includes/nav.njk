@@ -1,0 +1,5 @@
+<nav class="site-nav" aria-label="Site">
+<a href="/docs/"{% if page.url.startsWith('/docs/') %} aria-current="true"{% endif %}>Docs</a>
+<a href="/changelog/"{% if page.url == '/changelog/' %} aria-current="page"{% endif %}>Changelog</a>
+<a href="{{ site.repo }}">GitHub</a>
+</nav>

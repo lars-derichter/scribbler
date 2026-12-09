@@ -3,6 +3,7 @@ out
 .vscode-test
 node_modules
 coverage
+site/_site
 *.vsix
 package-lock.json
 src/core/__fixtures__

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if title and not home %}{{ title }} | {% endif %}{{ site.title }}</title>
+<meta name="description" content="{{ description or summary or site.description }}">
+<link rel="canonical" href="{{ site.url }}{{ page.url }}">
+<link rel="icon" type="image/png" href="/assets/icon.png">
+<link rel="stylesheet" href="/assets/css/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site.title }}">
+<meta property="og:title" content="{{ title or site.title }}">
+<meta property="og:description" content="{{ description or summary or site.description }}">
+<meta property="og:url" content="{{ site.url }}{{ page.url }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+{% if home %}
+<header class="topbar">{% include "nav.njk" %}</header>
+{% else %}
+<header class="masthead">
+<a class="brand" href="/">Scribbler<span class="ribbon">.md</span></a>
+{% include "nav.njk" %}
+</header>
+{% endif %}
+<main id="main">
+{{ content | safe }}
+</main>
+<footer class="site-footer">
+<span>Scribbler is free and open source under the MIT licence. <a href="{{ site.repo }}">Source on GitHub</a></span>
+{% if pageNumber %}<span class="folio" aria-hidden="true">- {{ pageNumber }} -</span>{% endif %}
+</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+/* Placeholder until the paper design lands. */
+body {
+  margin: 0;
+  font:
+    17px/1.6 system-ui,
+    sans-serif;
+}
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
+}

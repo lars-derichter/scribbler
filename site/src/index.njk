@@ -1,0 +1,67 @@
+---
+layout: base.njk
+home: true
+pageNumber: 1
+features:
+  - title: The outline
+    doc: outliner
+    text: Nest, reorder, rename and drag scenes in the sidebar. File names follow the titles.
+  - title: Metadata and targets
+    doc: metadata
+    text: Status, label, synopsis and word target per scribble, set in the Inspector.
+  - title: Links
+    doc: links
+    text: Link by title with [[The Storm]]. Links follow when a scribble is renamed or moved.
+  - title: Split and merge
+    doc: split-and-merge
+    text: Split at the cursor, at a title or at every heading. Merge a selection. Undo in one step.
+  - title: The Scroll
+    doc: scroll
+    text: Edit a whole chapter as one text. Every change goes back into its own file.
+  - title: Revising
+    doc: review
+    text: CriticMarkup suggestions and comments, accepted one by one or as tracked changes in Word.
+  - title: Export
+    doc: export-and-pandoc
+    text: One markdown manuscript, and a pandoc step to Word, EPUB or PDF.
+  - title: Save points
+    doc: git-save-points
+    text: A history of the whole project without learning git.
+  - title: Import
+    doc: import
+    text: Turn a folder of markdown notes into scribbles in one step.
+---
+<header class="hero">
+<h1 class="title">Scribbler<span class="ribbon">.md</span></h1>
+<p class="lede">Write a book in plain markdown files. Scribbler turns VS Code into a writing room in the spirit of Scrivener: an outline of your scenes, split and merge, and one manuscript for pandoc when the draft is done.</p>
+<div class="actions">
+<a class="button" href="{{ site.releases }}">Download the VSIX</a>
+<a href="/docs/getting-started/">Read the getting started guide</a>
+<span class="meta">Version {{ site.version }}, MIT licence</span>
+</div>
+</header>
+
+<section class="band why">
+<div>
+<h2>Why Scribbler</h2>
+<p class="meta">For a novel, a thesis or any text too long for one file.</p>
+</div>
+<div class="points">
+<p><strong>Your text stays plain markdown.</strong> Every scribble is an ordinary .md file. Any editor, any sync service and git can read it, with or without Scribbler.</p>
+<p><strong>The structure lives in one small file.</strong> scribbler.yaml holds the order and nesting, so moving a chapter never moves files around.</p>
+<p><strong>Nothing is lost by accident.</strong> A Trash for deleted scribbles, one-step undo for split, merge and import, and save points of the whole project.</p>
+<p><strong>You stay in VS Code.</strong> Your themes, keys, spell checker and markdown extensions keep working.</p>
+</div>
+</section>
+
+<section class="band">
+<h2>What it does</h2>
+<div class="features">
+{% for f in features %}
+<div>
+<h3><a href="/docs/{{ f.doc }}/">{{ f.title }}</a></h3>
+<p>{{ f.text }}</p>
+</div>
+{% endfor %}
+</div>
+</section>

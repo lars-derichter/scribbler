@@ -1,0 +1,18 @@
+{
+  "name": "scribbler-site",
+  "private": true,
+  "description": "The scribbler.md companion site, built with Eleventy.",
+  "type": "module",
+  "scripts": {
+    "build": "eleventy",
+    "serve": "eleventy --serve",
+    "test": "node --test",
+    "check": "node lib/check-links.js _site"
+  },
+  "devDependencies": {
+    "@11ty/eleventy": "^3.1.8",
+    "github-slugger": "^2.0.0",
+    "markdown-it": "^14.3.3",
+    "markdown-it-anchor": "^10.1.0"
+  }
+}

@@ -1,0 +1,8 @@
+<nav class="toc" aria-label="Documentation">
+<p class="toc-title">Contents</p>
+<ol>
+{% for doc in site.docs %}
+<li><a href="/docs/{{ doc.slug }}/"{% if page.url == '/docs/' + doc.slug + '/' %} aria-current="page"{% endif %}>{{ doc.nav }}</a></li>
+{% endfor %}
+</ol>
+</nav>

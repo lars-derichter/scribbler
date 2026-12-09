@@ -1,0 +1,21 @@
+---
+layout: base.njk
+title: Documentation
+description: How to write a book with Scribbler, from creating a project to exporting the manuscript.
+pageNumber: 2
+---
+<div class="docs">
+{% include "docs-nav.njk" %}
+<article class="prose">
+<h1>Documentation</h1>
+<p class="lede">Everything Scribbler does, one page per part. New here? Start with <a href="/docs/getting-started/">Getting started</a>.</p>
+<dl class="doc-list">
+{% for doc in collections.docs %}
+<div>
+<dt><a href="{{ doc.url }}">{{ doc.data.title }}</a></dt>
+<dd>{{ doc.data.summary | mdInline('docs') | safe }}</dd>
+</div>
+{% endfor %}
+</dl>
+</article>
+</div>
