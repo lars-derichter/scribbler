@@ -129,7 +129,8 @@ accept or reject it, or over a comment to resolve it, or right-click it for the
 same. This changes the scribble the way the commands do in an editor: Undo
 (Cmd+Z or Ctrl+Z) in its editor takes it back. A scribble that had no unsaved
 changes is saved afterwards; one that had unsaved changes stays that way, for
-you to save.
+you to save. While a Scroll that shows the scribble has unsaved changes,
+Scribbler refuses: save or revert the Scroll first.
 
 Right-click a scribble in the view for **Accept All Changes**, **Reject All
 Changes** or **Resolve All Comments** in it. These work on its file as they do
