@@ -72,8 +72,10 @@ Suggest changes and leave comments in the text itself with
 writes them for you from the editor's **Review** menu, and accepts or rejects
 them one by one, in a selection or in whole chapters, with Undo. The Review view
 lists what is still open. An export accepts or rejects them all, or turns them
-into tracked changes and comments in a Word document.
-[Revising and commenting](docs/review.md)
+into tracked changes and comments in a Word document. When an editor sends a
+Word document you exported back, their tracked changes, comments and untracked
+edits come back into the scribbles as marks, even in scribbles you changed
+since. [Revising and commenting](docs/review.md)
 
 ### Export
 
@@ -183,14 +185,16 @@ repository the project is already in.
   map to the files with certainty: after a damaged marker line, a change on disk
   to a scribble you changed, or a VS Code restart with unsaved text. Nothing is
   written then, and the message says how to go on.
-- **Split, merge and reviewing scribbles from the Scribbler view write to
-  disk.** The editor's own Undo (Cmd+Z) does not take them back; use the Undo
-  button or **Undo Last Split, Merge, Import or Review**.
+- **Split, merge, reviewing scribbles from the Scribbler view and reading a
+  reviewed Word file back write to disk.** The editor's own Undo (Cmd+Z) does
+  not take them back; use the Undo button or **Undo Last Split, Merge, Import or
+  Review**.
 - **Only UTF-8 files** are rewritten or imported. Scribbler leaves files in
   other encodings alone rather than garble them.
 - **A moved project loses sight of its save points** when it lives inside a
   larger git repository. They are still there; move the folder back or use git.
-- **In an untrusted workspace** save points are off and pandoc steps do not run.
+- **In an untrusted workspace** save points are off, pandoc steps do not run and
+  a reviewed Word file can't be read back.
 - **No import from Scrivener's `.scriv` format.** Compile or export from
   Scrivener to markdown files first, then import the folder.
 - **Tested on macOS and Linux.** The end-to-end tests run on both; Windows has
@@ -205,7 +209,8 @@ repository the project is already in.
 - [Links between scribbles](docs/links.md)
 - [Split and merge](docs/split-and-merge.md)
 - [The Scroll](docs/scroll.md)
-- [Revising and commenting](docs/review.md)
+- [Revising and commenting](docs/review.md), including
+  [reading a reviewed Word file back](docs/review.md#reading-a-reviewed-word-file-back)
 - [Export](docs/export-and-pandoc.md)
 - [Save points](docs/git-save-points.md)
 - [Import](docs/import.md)
