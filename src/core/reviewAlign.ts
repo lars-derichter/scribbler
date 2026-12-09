@@ -242,9 +242,14 @@ function lineUpBaseline(
       (construct) => construct.start < word.end && word.start < construct.end,
     );
   const toC = new Int32Array(words.length).fill(-1);
-  const matches = diffWords(
-    words.map((word) => normalizeWord(word.text)),
-    compiled.words.map((word) => normalizeWord(word.text)),
+  const texts = words.map((word) => normalizeWord(word.text));
+  const matches = awayFromConstructs(
+    diffWords(
+      texts,
+      compiled.words.map((word) => normalizeWord(word.text)),
+    ),
+    texts,
+    (c) => kept(compiled.words[c]),
   );
   const pairs: (readonly [number, number])[] = [
     [-1, -1],
@@ -268,6 +273,59 @@ function lineUpBaseline(
     }
   }
   return toC;
+}
+
+/**
+ * `matches` of baseline words (`texts`) with exported words, each run of
+ * them next to an exported construct left unmatched (a citation, a link,
+ * math: `atomic`) moved as far from it as equal words allow. What pandoc
+ * rendered of the construct ("Doe and Roe (2019)") then stays together
+ * at it, rather than lending a word to the prose beside it ("and").
+ */
+function awayFromConstructs(
+  matches: readonly Match[],
+  texts: readonly string[],
+  atomic: (c: number) => boolean,
+): Match[] {
+  const result = matches.map(([w, c]): Match => [w, c]);
+  const matched = new Set(result.map(([, c]) => c));
+  const loose = (c: number) => c >= 0 && !matched.has(c) && atomic(c);
+  let i = 0;
+  while (i < result.length) {
+    // A run: baseline and exported words both in a row.
+    let j = i;
+    while (
+      j + 1 < result.length &&
+      (result[j + 1] as Match)[0] === (result[j] as Match)[0] + 1 &&
+      (result[j + 1] as Match)[1] === (result[j] as Match)[1] + 1
+    ) {
+      j++;
+    }
+    const run = result.slice(i, j + 1);
+    const [w0, c0] = run[0] as Match;
+    const [w1, c1] = run.at(-1) as Match;
+    const fits = (shift: number) =>
+      run.every(([w]) => texts[w + shift] === texts[w]);
+    let shift = 0;
+    if (loose(c0 - 1)) {
+      // After the construct: as late as the next match allows.
+      const limit = (result[j + 1]?.[0] ?? texts.length) - 1 - w1;
+      for (let d = limit; d > 0 && shift === 0; d--) {
+        shift = fits(d) ? d : 0;
+      }
+    } else if (loose(c1 + 1)) {
+      // Before it: as early as the match before allows.
+      const limit = w0 - 1 - (result[i - 1]?.[0] ?? -1);
+      for (let d = limit; d > 0 && shift === 0; d--) {
+        shift = fits(-d) ? -d : 0;
+      }
+    }
+    for (const pair of run) {
+      pair[0] += shift;
+    }
+    i = j + 1;
+  }
+  return result;
 }
 
 /**

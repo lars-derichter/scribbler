@@ -375,6 +375,69 @@ describe("alignReview against the Word document's own words", () => {
     ).toEqual(['deletion generated']);
   });
 
+  it('keeps what a citation renders to at the citation', () => {
+    // What citeproc adds at the end: the diff can't line up from there.
+    const BIBLIOGRAPHY = 'Doe, John, and Rita Roe. 2019. An Article.';
+    /** Scribble a's text after the edit, and what is listed. */
+    const check = (source: string, rendered: string, edited: string) => {
+      const record = exported(
+        `# A\n\n${source}\n`,
+        '# B\n\nEnd.\n',
+        'accept',
+        {},
+        baselineOf(doc(`A\n${rendered}\nB\nEnd.\n${BIBLIOGRAPHY}`)),
+      );
+      return placed(
+        alignReview(doc(`A\n${edited}\nB\nEnd.\n${BIBLIOGRAPHY}`), record),
+      )[0];
+    };
+    const after = 'As Doe and Roe (2019) and others agree.';
+    expect(
+      check(
+        'As @doe2019 and others agree.',
+        after,
+        after.replace('9) and', '9) -and +plus'),
+      ),
+    ).toEqual({
+      text: '# A\n\nAs @doe2019 {~~and~>plus~~} others agree.\n',
+      unplaced: [],
+    });
+    expect(
+      check(
+        'As @doe2019 and others agree.',
+        after,
+        after.replace('Doe and', 'Doe -and +&'),
+      ),
+    ).toEqual({
+      text: '# A\n\nAs @doe2019 and others agree.\n',
+      unplaced: ['substitution generated'],
+    });
+    // The same word before the citation.
+    const before = 'Smith and Doe and Roe (2019) agree.';
+    expect(
+      check(
+        'Smith and @doe2019 agree.',
+        before,
+        before.replace('Smith and', 'Smith -and +or'),
+      ),
+    ).toEqual({
+      text: '# A\n\nSmith {~~and~>or~~} @doe2019 agree.\n',
+      unplaced: [],
+    });
+    // Two citations in a row.
+    const two = 'Doe and Roe (2019) Smith (2020) and more.';
+    expect(
+      check(
+        '@doe2019 @smith2020 and more.',
+        two,
+        two.replace('0) and', '0) -and +plus'),
+      ),
+    ).toEqual({
+      text: '# A\n\n@doe2019 @smith2020 {~~and~>plus~~} more.\n',
+      unplaced: [],
+    });
+  });
+
   it('compares with the markdown when the record has no words of the document', () => {
     const old = exported(RENDERED_A, RENDERED_B);
     expect(alignReview(base, old).fallback).toBe('old');
