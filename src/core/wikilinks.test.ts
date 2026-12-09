@@ -140,6 +140,22 @@ describe('findWikilinks', () => {
     expect(targets(text, links)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
   });
 
+  it('finds links in footnotes, their further paragraphs too', () => {
+    const text = [
+      'A claim.[^1]',
+      '',
+      '[^1]: [[A]]',
+      '',
+      '    See [[B]] and',
+      '    [[C]].',
+      '',
+      '[[D]]',
+    ].join('\n');
+    const links = findWikilinks(text);
+    expect(show(links)).toEqual(['2:6-11 A', '4:8-13 B', '5:4-9 C', '7:0-5 D']);
+    expect(targets(text, links)).toEqual(['A', 'B', 'C', 'D']);
+  });
+
   it('finds links in headings, with a closing sequence too', () => {
     const text = ['# On [[A]] #', '', 'Set [[B]]', '===', '', '## [[C]]'].join(
       '\n',

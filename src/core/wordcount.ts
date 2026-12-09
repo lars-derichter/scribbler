@@ -22,15 +22,16 @@
  * taken out of raw HTML only, never out of code or of text written with
  * entities or escapes (`&lt;!--`).
  */
-import MarkdownIt, { type Env, type StateBlock, type Token } from 'markdown-it';
+import MarkdownIt, { type Env, type Token } from 'markdown-it';
 import { type CriticMeta, criticPlugin } from './critic';
+import { footnotePlugin } from './footnotes';
 
 const md = new MarkdownIt({ html: true });
 // Emphasis marks never hold words: left in the text, `*a*` is one word as
 // `a` is. Without these rules markdown-it parses a good deal faster.
 md.inline.ruler.disable(['emphasis', 'strikethrough']);
 md.inline.ruler2.disable(['emphasis', 'strikethrough', 'balance_pairs']);
-md.block.ruler.before('reference', 'footnote_text', footnoteDefinition);
+footnotePlugin(md);
 criticPlugin(md);
 // Inline markup is parsed per paragraph, and only where it can change the
 // words (see `visibleText`).
@@ -132,47 +133,6 @@ function stripFrontMatter(text: string): string {
     text,
   );
   return match ? text.slice(match[0].length) : text;
-}
-
-const FOOTNOTE_DEFINITION = /^\[\^[^\]\n]+\]:[ \t]*/;
-
-/**
- * A footnote definition (`[^1]: The note.`) as a paragraph of its note, up
- * to the next blank line: markdown-it alone would read a one-word note as
- * a reference definition and drop it.
- */
-function footnoteDefinition(
-  state: StateBlock,
-  startLine: number,
-  endLine: number,
-  silent: boolean,
-): boolean {
-  if ((state.sCount[startLine] ?? 0) - state.blkIndent >= 4) {
-    return false;
-  }
-  const start = (state.bMarks[startLine] ?? 0) + (state.tShift[startLine] ?? 0);
-  const line = state.src.slice(start, state.eMarks[startLine]);
-  const marker = FOOTNOTE_DEFINITION.exec(line);
-  if (!marker) {
-    return false;
-  }
-  if (silent) {
-    return true;
-  }
-  let next = startLine + 1;
-  while (next < endLine && !state.isEmpty(next)) {
-    next++;
-  }
-  const rest = state.getLines(startLine + 1, next, state.blkIndent, false);
-  const map: [number, number] = [startLine, next];
-  state.push('paragraph_open', 'p', 1).map = map;
-  const inline = state.push('inline', '', 0);
-  inline.content = `${line.slice(marker[0].length)}\n${rest}`.trim();
-  inline.map = map;
-  inline.children = [];
-  state.push('paragraph_close', 'p', -1);
-  state.line = next;
-  return true;
 }
 
 /**

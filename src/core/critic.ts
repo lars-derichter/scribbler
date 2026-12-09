@@ -21,6 +21,7 @@ import MarkdownIt, {
   type MarkdownIt as Parser,
   type StateInline,
 } from 'markdown-it';
+import { footnotePlugin } from './footnotes';
 import { splitFrontMatter } from './frontmatter';
 import { codeSpanEnd, inlineBlocks } from './inlineSource';
 import { minimalChange, type TextChange } from './textEdit';
@@ -270,6 +271,7 @@ function acceptedText(
 }
 
 const md = new MarkdownIt({ html: true });
+footnotePlugin(md);
 criticPlugin(md);
 
 /**

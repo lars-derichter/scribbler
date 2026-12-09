@@ -12,6 +12,7 @@
  * `[A]`, and `[see [[A]]](a.md)` holds a wikilink in its text.
  */
 import MarkdownIt, { type StateInline } from 'markdown-it';
+import { footnotePlugin } from './footnotes';
 import { splitFrontMatter } from './frontmatter';
 import { codeSpanEnd, escapePipes, inlineBlocks } from './inlineSource';
 
@@ -43,6 +44,7 @@ export interface LineEdit {
 }
 
 const md = new MarkdownIt({ html: true });
+footnotePlugin(md);
 md.inline.ruler.before('link', 'wikilink', wikilinkRule);
 
 interface WikilinkMeta extends Record<string, unknown> {

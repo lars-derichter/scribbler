@@ -243,6 +243,12 @@ describe('countWords', () => {
       expect(countWords('A claim.[^1]\n\n[^1]: Source.')).toBe(3);
     });
 
+    it('counts the further paragraphs of a footnote as text', () => {
+      expect(
+        countWords('A claim.[^1]\n\n[^1]: Source.\n\n    More {--old--} text.'),
+      ).toBe(5);
+    });
+
     it('leaves a footnote marker in code as written', () => {
       expect(countWords('```\n[^1]: in code\n```')).toBe(3);
     });

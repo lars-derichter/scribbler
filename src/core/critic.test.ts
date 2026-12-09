@@ -217,6 +217,31 @@ describe('findMarks', () => {
     ]);
   });
 
+  it('finds marks in footnotes, their further paragraphs too', () => {
+    const text = [
+      'A claim.[^1] Another.[^2]',
+      '',
+      '[^1]: {++Source++}',
+      '',
+      '    More {--old--} text.',
+      '',
+      '[^2]:\t{==See==}{>>which?<<}',
+      '  lazy {~~a~>b~~}',
+      '',
+      'After {++z++}.',
+    ].join('\n');
+    const spans = findMarks(text).marks.map((mark) =>
+      text.slice(mark.start, mark.end),
+    );
+    expect(spans).toEqual([
+      '{++Source++}',
+      '{--old--}',
+      '{==See==}{>>which?<<}',
+      '{~~a~>b~~}',
+      '{++z++}',
+    ]);
+  });
+
   it('keeps wikilinks inside marks', () => {
     expect(show('{++See [[The Storm]].++} [see {--[[Calm]]--}](a.md)')).toEqual(
       ['insertion "{++See [[The Storm]].++}"', 'deletion "{--[[Calm]]--}"'],
