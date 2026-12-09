@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { feedPlugin } from '@11ty/eleventy-plugin-rss';
 import { slug } from 'github-slugger';
 import markdownItAnchor from 'markdown-it-anchor';
 import { DOCS, docLinks, splitTitle } from './lib/docs.js';
@@ -58,6 +59,32 @@ export default function (eleventyConfig) {
       .sort((a, b) => a.data.index - b.data.index),
   );
 
+  // Blog posts: src/blog/posts/*.md. A post with `draft: true` shows in
+  // `npm run serve` but is left out of the build.
+  eleventyConfig.addPreprocessor('drafts', '*', (data) => {
+    if (data.draft && process.env.ELEVENTY_RUN_MODE === 'build') return false;
+  });
+  const dateFormat = new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  });
+  eleventyConfig.addFilter('readableDate', (date) => dateFormat.format(date));
+  eleventyConfig.addFilter('isoDate', (date) =>
+    date.toISOString().slice(0, 10),
+  );
+  eleventyConfig.addPlugin(feedPlugin, {
+    type: 'atom',
+    outputPath: '/feed.xml',
+    collection: { name: 'post', limit: 20 },
+    metadata: {
+      language: 'en',
+      title: 'Scribbler.md',
+      subtitle: 'Writing a book in plain markdown, in VS Code.',
+      base: 'https://scribbler.md/',
+      author: { name: 'Lars De Richter' },
+    },
+  });
+
   const changelog = splitTitle(read('CHANGELOG.md'));
   eleventyConfig.addTemplate('changelog.md', changelog.body, {
     title: changelog.title,
@@ -77,6 +104,7 @@ export default function (eleventyConfig) {
     '../docs/images/*.{png,jpg,jpeg,gif,webp,svg}': 'docs/images',
     '../media/icon.png': 'assets/icon.png',
     'src/assets': 'assets',
+    'src/blog/img': 'blog/img',
     // Fonts, self-hosted from their npm packages, with their licences.
     'node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2':
       'assets/fonts/special-elite-latin-400-normal.woff2',

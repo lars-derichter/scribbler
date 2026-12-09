@@ -412,6 +412,26 @@ a:focus-visible {
   margin: 4px 0 0;
 }
 
+/* Blog */
+
+.prose .post-list {
+  display: grid;
+  gap: 28px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.post-list h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+.post-list p {
+  margin: 4px 0 0;
+}
+.post > .meta {
+  margin: -8px 0 28px;
+}
+
 /* Footer */
 
 .site-footer {

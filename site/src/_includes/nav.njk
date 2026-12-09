@@ -1,5 +1,6 @@
 <nav class="site-nav" aria-label="Site">
 <a href="/docs/"{% if page.url.startsWith('/docs/') %} aria-current="true"{% endif %}>Docs</a>
+{% if collections.post and collections.post.length %}<a href="/blog/"{% if page.url.startsWith('/blog/') %} aria-current="true"{% endif %}>Blog</a>{% endif %}
 <a href="/changelog/"{% if page.url == '/changelog/' %} aria-current="page"{% endif %}>Changelog</a>
 <a href="{{ site.repo }}">GitHub</a>
 </nav>

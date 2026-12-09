@@ -1,0 +1,12 @@
+---
+layout: base.njk
+---
+<article class="prose post">
+<h1>{{ title }}</h1>
+<p class="meta"><time datetime="{{ page.date | isoDate }}">{{ page.date | readableDate }}</time></p>
+{{ content | safe }}
+<nav class="pager" aria-label="Blog">
+<a href="/blog/">All posts</a>
+<a href="/feed.xml">Subscribe to the feed</a>
+</nav>
+</article>

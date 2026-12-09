@@ -1,0 +1,23 @@
+---
+layout: base.njk
+title: Blog
+description: Articles on writing long texts in VS Code with Scribbler.
+---
+<article class="prose">
+<h1>Blog</h1>
+<p class="lede">On writing long texts in VS Code. <a href="/feed.xml">Subscribe to the feed</a> to hear about new posts.</p>
+{% set posts = collections.post | reverse %}
+{% if posts.length %}
+<ol class="post-list" reversed>
+{% for post in posts %}
+<li>
+<h2><a href="{{ post.url }}">{{ post.data.title }}</a>{% if post.data.draft %} <span class="meta">(draft)</span>{% endif %}</h2>
+<p class="meta"><time datetime="{{ post.date | isoDate }}">{{ post.date | readableDate }}</time></p>
+{% if post.data.description %}<p>{{ post.data.description }}</p>{% endif %}
+</li>
+{% endfor %}
+</ol>
+{% else %}
+<p>No posts yet. In the meantime, the <a href="/docs/">documentation</a> covers everything Scribbler does.</p>
+{% endif %}
+</article>
