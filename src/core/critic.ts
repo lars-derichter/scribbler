@@ -787,15 +787,22 @@ const SPACE = /[ \t]/;
 const LINE_BREAK = /[\r\n]/;
 const CLOSING_PUNCTUATION = /[.,;:!?)\]}»”’…]/;
 const OPENING_PUNCTUATION = /[([{«“‘]/;
+/**
+ * Block markers alone: quote markers, list markers (a task box too) and a
+ * heading's `#`s, the start of a line whose text a mark took away.
+ */
+const BARE_MARKERS =
+  /^[ \t]*(?:>[ \t]*|(?:[-*+]|\d{1,9}[.)]|\[[ xX]\])(?:[ \t]+|$))*(#{1,6}(?:[ \t]+|$))?$/;
 
 /**
  * `text` with each mark replaced by what `choose` gives for it. Where a
  * mark goes without a trace, the space around it is tidied: never two
  * spaces between words, a space before punctuation or at the end of a
  * line, or one at the start of a line, that the text around the mark did
- * not have; and a line left empty by it is removed, line break and all
- * (a line that was empty stays: paragraphs never join). Marks must not
- * overlap, as `findMarks` gives them.
+ * not have; and a line left empty by it, or with nothing but its block
+ * markers (`- `, `> `, `# `) before where the mark was, is removed, line
+ * break and all (a line that was empty stays: paragraphs never join).
+ * Marks must not overlap, as `findMarks` gives them.
  */
 export function applyMarks(
   text: string,
@@ -826,8 +833,12 @@ function tidy(text: string, at: number): string {
   while (lineEnd < text.length && !LINE_BREAK.test(text[lineEnd] ?? '')) {
     lineEnd++;
   }
-  if (text.slice(lineStart, lineEnd).trim() === '') {
-    // The line held nothing but the mark: it goes, with one line break.
+  if (
+    text.slice(lineStart, lineEnd).trim() === '' ||
+    emptiedBlock(text.slice(lineStart, at), text.slice(at, lineEnd))
+  ) {
+    // The line held nothing but the mark, after its block markers: it
+    // goes, with one line break.
     if (lineEnd < text.length) {
       const breakLength = text.startsWith('\r\n', lineEnd) ? 2 : 1;
       return text.slice(0, lineStart) + text.slice(lineEnd + breakLength);
@@ -853,6 +864,22 @@ function tidy(text: string, at: number): string {
     return text.slice(0, at) + text.slice(at + 1);
   }
   return text;
+}
+
+/**
+ * Whether a line is no more than block markers now that a mark went from
+ * between `before` and `after`: `- {--salt--}` must not leave a bare `-`,
+ * which under a line of text makes it a heading. A heading may keep its
+ * closing `#`s.
+ */
+function emptiedBlock(before: string, after: string): boolean {
+  const markers = BARE_MARKERS.exec(before);
+  if (!markers || before.trim() === '') {
+    return false;
+  }
+  return markers[1] === undefined
+    ? after.trim() === ''
+    : /^[ \t]*(?:#+[ \t]*)?$/.test(after);
 }
 
 /**

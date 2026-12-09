@@ -109,8 +109,10 @@ disk while it worked.
 
 Where a mark goes without a trace, Scribbler tidies the space around it: no two
 spaces between words, no space before punctuation or at the end of a line, and a
-line that held nothing but the mark goes with it. A line that was empty before
-stays, so paragraphs never run together.
+line that held nothing but the mark goes with it. So does a line left with only
+its list marker, `>` or `#` in front of where the mark was: `- {--salt--}` does
+not leave a bare `-` behind. A line that was empty before stays, so paragraphs
+never run together.
 
 ## The Review view
 

@@ -450,7 +450,6 @@ describe('accepting, rejecting and resolving', () => {
     expect(decide('one{--two--} three', 'accept')).toBe('one three');
     expect(decide('one {--two--}three', 'accept')).toBe('one three');
     expect(decide('word{--s--}.', 'accept')).toBe('word.');
-    expect(decide('- {--x--}', 'accept')).toBe('-');
   });
 
   it('removes a line that only held the mark, never joining paragraphs', () => {
@@ -462,6 +461,25 @@ describe('accepting, rejecting and resolving', () => {
     expect(decide('{--x--}\r\nB', 'accept')).toBe('B');
     expect(decide('{--x--}', 'accept')).toBe('');
     expect(decide('A {--x\ny--}\nB', 'accept')).toBe('A\nB');
+  });
+
+  it('removes a line left with nothing but its block markers', () => {
+    expect(decide('Ingredients:\n- {--salt--}\n- pepper', 'accept')).toBe(
+      'Ingredients:\n- pepper',
+    );
+    expect(decide('A\n> {--x--}\n> b', 'accept')).toBe('A\n> b');
+    expect(decide('A\n> - [ ] {--x--}\nB', 'accept')).toBe('A\nB');
+    expect(decide('A\n\n# {--Old--}\n\nB', 'accept')).toBe('A\n\n\nB');
+    expect(decide('# {--Old--} #\r\nB', 'accept')).toBe('B');
+    expect(decide('1. {++x++}\n2. y', 'reject')).toBe('2. y');
+    expect(decide('- {--x--} {--y--}', 'accept')).toBe('');
+  });
+
+  it('keeps a marker that has text after the mark, or is text itself', () => {
+    expect(decide('- {--salt--} and pepper', 'accept')).toBe('- and pepper');
+    expect(decide('{--Chapter--} 1.', 'accept')).toBe('1.');
+    expect(decide('# {--Old--} #hash', 'accept')).toBe('# #hash');
+    expect(decide('a - {--b--}', 'accept')).toBe('a -');
   });
 
   it('keeps CRLF line endings', () => {
