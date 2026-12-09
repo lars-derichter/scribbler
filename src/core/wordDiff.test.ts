@@ -11,6 +11,10 @@ describe('normalizeWord', () => {
     expect(normalizeWord('ﬁne')).toBe('fine');
     expect(normalizeWord('Sea')).not.toBe(normalizeWord('sea'));
     expect(normalizeWord('a-b')).not.toBe(normalizeWord('a--b'));
+    // Word's non-breaking hyphen, the hyphen and the minus sign.
+    for (const dash of ['\u2010', '\u2011', '\u2212']) {
+      expect(normalizeWord(`well${dash}known`)).toBe('well-known');
+    }
   });
 });
 

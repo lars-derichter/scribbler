@@ -10,9 +10,9 @@
 /**
  * A word made comparable: Unicode NFKC, case kept, curly quotes and
  * apostrophes as straight ones, `--`, `---` and the en and em dash as one
- * dash, the ellipsis as `...` (NFKC), soft hyphens and zero-width
- * characters left out. What pandoc's smart punctuation and Word's
- * autocorrect change is the same word.
+ * dash, Unicode's hyphens and minus sign as `-`, the ellipsis as `...`
+ * (NFKC), soft hyphens and zero-width characters left out. What pandoc's
+ * smart punctuation and Word's autocorrect change is the same word.
  */
 export function normalizeWord(word: string): string {
   return word
@@ -20,7 +20,8 @@ export function normalizeWord(word: string): string {
     .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, '')
     .replace(/[‘’\u201a\u201b\u2032]/g, "'")
     .replace(/[“”\u201e\u201f\u2033]/g, '"')
-    .replace(/---|--|[\u2012-\u2015]/g, '—');
+    .replace(/---|--|[\u2012-\u2015]/g, '—')
+    .replace(/[\u2010\u2011\u2212]/g, '-');
 }
 
 /** Of a pair, the index in the first list and the one in the second. */
