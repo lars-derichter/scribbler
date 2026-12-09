@@ -107,12 +107,21 @@ of it against the scribble's text as the export read it. What comes out are
 edits and comments in words of that recorded text, plus what fits no scribble (a
 paragraph split or joined, a change to a title the export made). For a
 `critic: word` export it skips the export's own marks coming back and counts
-those accepted or rejected in Word. **`exportPaths.ts`** decides where an export
-may write: inside the project, not over the manifest or a scribble, not into a
-section folder. **`exportPresets.ts`** turns a preset from the manifest into
-compile options and back, describes what a preset selects, and adds a preset to
-the manifest; `PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps
-that Save as Preset offers.
+those accepted or rejected in Word. **`reviewPlace.ts`** lines those words up
+with the scribble as it is now (a third alignment) and writes CriticMarkup:
+insertions next to words still side by side, deletions and substitutions over
+words still there in a row, comments as highlights or at a point (a reply right
+after the comment it answers). A mark is kept out of code, links and existing
+marks, widened to formatting it cuts when that takes in no other words, or
+listed with a reason (`Unplaced`). Before anything is given back, rejecting the
+new marks as `findMarks` reads them must give the scribble's text byte for byte,
+with no mark broken that wasn't; otherwise nothing in the scribble is placed.
+**`exportPaths.ts`** decides where an export may write: inside the project, not
+over the manifest or a scribble, not into a section folder.
+**`exportPresets.ts`** turns a preset from the manifest into compile options and
+back, describes what a preset selects, and adds a preset to the manifest;
+`PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps that Save as
+Preset offers.
 
 **`composite.ts`** is the Scroll: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the
