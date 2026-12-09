@@ -28,6 +28,19 @@ All notable changes are documented here.
 [0.1.0]: https://example.com/releases/tag/v0.1.0
 `;
 
+// Prettier wraps a link definition whose URL does not fit on the line.
+const WRAPPED = `## [0.1.0] - 2026-12-07
+
+### Added
+
+- The outline.
+  Wrapped list text stays.
+
+[Unreleased]:
+  https://github.com/lars-derichter/scribbler/compare/v0.1.0...HEAD
+[0.1.0]: https://example.com/releases/tag/v0.1.0
+`;
+
 describe('changelogSection', () => {
   it('returns the body of a section up to the next one', () => {
     expect(changelogSection(CHANGELOG, '0.2.0')).toBe(
@@ -38,6 +51,12 @@ describe('changelogSection', () => {
   it('leaves out the link definitions after the last section', () => {
     expect(changelogSection(CHANGELOG, '0.1.0')).toBe(
       '### Added\n\n- The outline.\n',
+    );
+  });
+
+  it('leaves out a link definition that wraps onto a second line', () => {
+    expect(changelogSection(WRAPPED, '0.1.0')).toBe(
+      '### Added\n\n- The outline.\n  Wrapped list text stays.\n',
     );
   });
 

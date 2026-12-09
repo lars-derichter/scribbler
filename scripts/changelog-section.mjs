@@ -19,8 +19,15 @@ export function changelogSection(text, version) {
   }
   const rest = lines.slice(start + 1);
   const end = rest.findIndex((line) => line.startsWith('## '));
+  // A link definition can wrap: prettier moves a long URL to an indented
+  // line of its own. Drop the definition and its continuation lines.
+  let inDefinition = false;
   const body = (end === -1 ? rest : rest.slice(0, end))
-    .filter((line) => !/^\[[^\]]+\]:\s/.test(line))
+    .filter((line) => {
+      if (/^\[[^\]]+\]:/.test(line)) inDefinition = true;
+      else if (!/^\s+\S/.test(line)) inDefinition = false;
+      return !inDefinition;
+    })
     .join('\n')
     .trim();
   if (body === '') {
