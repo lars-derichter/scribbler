@@ -254,6 +254,25 @@ suite('Import Reviewed Word File', () => {
     assert.match(report, /The text around it changed since the export\./);
   });
 
+  test('changes to a scribble moved to the Trash since go in the report', async () => {
+    await exportWith('Editor');
+    const uri = reviewed();
+    await vscode.commands.executeCommand(
+      'scribbler.moveToTrash',
+      api.element(dir, 'calm'),
+    );
+    await api.idle();
+    const trashed = read(file('trash', 'calm.md'));
+    api.prompter.queue(uri, recordName(), 'Apply');
+    await run();
+    assert.equal(read(file('trash', 'calm.md')), trashed);
+    assert.match(draft('opening.md'), /\{\+\+very \+\+\}dark/);
+    await api.pressMessageButton('Open Report');
+    const report = api.wordReview().report ?? '';
+    assert.match(report, /### Calm \(trash\/calm\.md\)/);
+    assert.match(report, /The scribble is in the Trash\./);
+  });
+
   test('a Word export coming back unchanged adds nothing', async () => {
     await exportWith('Editor word');
     const before = snapshot();
