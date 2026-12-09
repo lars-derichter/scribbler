@@ -775,6 +775,45 @@ describe('restore and undo', () => {
     expect(existsSync(join(root, 'draft/b.md'))).toBe(false);
   });
 
+  /**
+   * After a restore, the export records in `at` are as they were on disk
+   * before it (Restore Project to Save Point and Go Back alike).
+   */
+  async function keepsRecords(project: GitProject, at: string) {
+    const record = (name: string) => `${at}.scribbler/exports/${name}.json`;
+    await writeFiles(root, { [record('old')]: '{"old":1}' });
+    await project.savePoint('Start', '');
+    const start = git(root, 'rev-parse', 'HEAD');
+    // After the save point: an export, and the old record changed.
+    await writeFiles(root, {
+      [record('new')]: '{"new":1}',
+      [record('old')]: '{"old":2}',
+      [`${at}draft/one.md`]: 'changed\n',
+    });
+    await project.savePoint('Exported', '');
+    await project.restoreTo(start, 'Restored "Start"');
+    expect(read(join(root, record('new')))).toBe('{"new":1}');
+    expect(read(join(root, record('old')))).toBe('{"old":2}');
+    expect(read(join(root, `${at}draft/one.md`))).not.toBe('changed\n');
+    expect(git(root, 'status', '--porcelain')).toBe('');
+    // A record removed since stays removed.
+    await fs.rm(join(root, record('new')));
+    await project.restoreTo(start, 'Restored "Start" again');
+    expect(existsSync(join(root, record('new')))).toBe(false);
+  }
+
+  it('leaves the export records as they are on disk', async () => {
+    const project = await repoWith(root, {
+      'scribbler.yaml': manifest([{ id: 'aaaa', file: 'one.md' }]),
+      'draft/one.md': 'one\n',
+    });
+    await keepsRecords(project, '');
+  });
+
+  it('leaves the export records as they are, in a folder of a repository', async () => {
+    await keepsRecords(await novelInCode(), 'book/');
+  });
+
   it('keeps ignored files that are not in the way', async () => {
     const project = await novelInCode();
     await writeFiles(root, { '.gitignore': 'book/build/\n' });

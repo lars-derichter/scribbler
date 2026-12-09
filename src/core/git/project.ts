@@ -5,6 +5,7 @@
  * plumbing in a temporary index, so the user's own index and files outside
  * the project folder are never touched; HEAD moves with a compare-and-swap.
  */
+import { RECORDS_FOLDER } from '../exportRecord';
 import { type Manifest, parseManifest, type Section } from '../manifest';
 import { walk } from '../tree';
 import { countWords } from '../wordcount';
@@ -987,9 +988,8 @@ export class GitProject {
               [head],
               autosaveMessage(location.projectPath),
             );
-      let tree: string;
       if (location.prefix === '') {
-        tree = await this.text(['rev-parse', `${target}^{tree}`]);
+        await this.git(['read-tree', target], { env });
       } else {
         // `<commit>:<path>^{tree}` would read `^{tree}` as part of the path.
         const subtree = await this.git(
@@ -1015,8 +1015,9 @@ export class GitProject {
           ['read-tree', `--prefix=${location.prefix}`, subtree.stdout.trim()],
           { env },
         );
-        tree = await this.text(['write-tree'], { env });
       }
+      await this.keepRecords(base, location, env);
+      const tree = await this.text(['write-tree'], { env });
       if (!allowEmpty && tree === (await this.treeOf(base))) {
         return undefined;
       }
@@ -1045,6 +1046,51 @@ export class GitProject {
       branch: context.branch,
       captured: base !== head,
     };
+  }
+
+  /**
+   * Puts the export records (`.scribbler/exports`) of `base`, the state on
+   * disk, into the temporary index `env` in place of the restored ones: a
+   * restore leaves them as they are. An export sent out for review stays
+   * sent, whatever the manuscript goes back to.
+   */
+  private async keepRecords(
+    base: string,
+    location: { prefix: string },
+    env: Record<string, string>,
+  ): Promise<void> {
+    await this.git(
+      [
+        'rm',
+        '-r',
+        '-q',
+        '-f',
+        '--cached',
+        '--ignore-unmatch',
+        '--',
+        RECORDS_FOLDER,
+      ],
+      { env },
+    );
+    const records = await this.git(
+      [
+        'rev-parse',
+        '-q',
+        '--verify',
+        `${base}:${location.prefix}${RECORDS_FOLDER}`,
+      ],
+      { allowFail: true },
+    );
+    if (records.code === 0) {
+      await this.git(
+        [
+          'read-tree',
+          `--prefix=${location.prefix}${RECORDS_FOLDER}/`,
+          records.stdout.trim(),
+        ],
+        { env },
+      );
+    }
   }
 
   /**

@@ -99,8 +99,10 @@ the save point holds exactly what you see.
 A save point also holds the records Scribbler keeps of Word exports, in
 `.scribbler/exports` (see
 [Revising and commenting](review.md#reading-a-reviewed-word-file-back)), so a
-document you sent out for review can still be read back after a restore or on
-another computer.
+document you sent out for review can still be read back on another computer.
+Restoring the project or going back leaves that folder as it is: the records are
+not part of the manuscript, and a document you sent to an editor stays sent
+whatever you restore.
 
 If a `.gitignore` file tells git to ignore one of the project's scribbles or
 `scribbler.yaml`, a save point would quietly leave it out. Scribbler makes no
@@ -220,9 +222,10 @@ becomes a new save point called `Restored '<name>'`. Changing your mind is one
 more restore away.
 
 Files that git ignores, such as your exports in `build/`, are in no save point,
-so a restore leaves them alone. If the save point you go back to has a file
-where you now have an ignored file, Scribbler stops before changing anything and
-names the file: move or rename it, then restore again.
+so a restore leaves them alone. The records of Word exports in
+`.scribbler/exports` stay as they are too. If the save point you go back to has
+a file where you now have an ignored file, Scribbler stops before changing
+anything and names the file: move or rename it, then restore again.
 
 When a restore fails half way (a full disk, another git program holding the
 history), Scribbler puts the history back where it was and keeps your files as
