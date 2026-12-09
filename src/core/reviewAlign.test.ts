@@ -257,6 +257,18 @@ describe('alignReview', () => {
       expect(a?.gone).toBe(0);
     });
 
+    it('knows its comments by text and place when Word renamed the authors', () => {
+      const aligned = alignReview(
+        doc(`A\nThe night was +Author:very dark. <1 1>\n${rest}`, {
+          1: { note: 'Why?', author: 'Author' },
+        }),
+        record,
+      );
+      const a = scribble(aligned, 'a');
+      expect(a?.comments).toEqual([]);
+      expect(a?.gone).toBe(0);
+    });
+
     it('counts its changes and comments accepted, rejected or removed', () => {
       const accepted = alignReview(
         doc(`A\nThe night was very dark.\n${rest}`),

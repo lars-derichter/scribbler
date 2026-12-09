@@ -508,12 +508,10 @@ export function alignReview(
             index,
           }
         : { after: before, index };
-    const back = exportedComments.find(({ mark, index: markIndex }) => {
+    // By text and place; the author only decides between two, as Word
+    // can replace every author's name ("remove personal information").
+    const candidates = exportedComments.filter(({ mark, index: markIndex }) => {
       if (gone.has(markIndex) || norm(mark.note ?? '') !== norm(comment.note)) {
-        return false;
-      }
-      const author = mark.author === UNKNOWN_AUTHOR ? undefined : mark.author;
-      if (author !== comment.author) {
         return false;
       }
       if (mark.start === mark.end) {
@@ -536,6 +534,12 @@ export function alignReview(
       }
       return covered.some((k) => k >= first && k <= last);
     });
+    const back =
+      candidates.find(
+        ({ mark }) =>
+          (mark.author === UNKNOWN_AUTHOR ? undefined : mark.author) ===
+          comment.author,
+      ) ?? candidates[0];
     if (back) {
       // Matched once only.
       gone.add(-1 - back.index);
