@@ -8,6 +8,7 @@ import {
   reviewPlan,
   reviewReport,
   reviewTotals,
+  type ScribbleOutcome,
 } from './reviewReport';
 
 const changed: Unplaced = {
@@ -101,6 +102,19 @@ describe('reviewPlan', () => {
     expect(plan).toContain(
       '- **Substitution** by Ed: "climbed → walked"\n  The text around it changed since the export.\n  In the document: "…The keeper walked the stairs.…"',
     );
+    // Nor emphasis, in names and titles.
+    const named = reviewPlan({
+      ...summary,
+      scribbles: [
+        {
+          ...(summary.scribbles[0] as ScribbleOutcome),
+          title: '*Draft* one',
+          unplaced: [{ ...changed, author: 'ed_smith' }],
+        },
+      ],
+    });
+    expect(named).toContain('### \\*Draft\\* one');
+    expect(named).toContain('by ed\\_smith');
     // Text from the document can't make HTML or links.
     expect(plan).toContain('"\\<b>New\\</b>"');
     expect(plan).toContain('### Outside the scribbles');

@@ -186,7 +186,8 @@ describe('planImport', () => {
     expect(textOf(heading, 'chapter-one.md')).toBe('# Chapter one\n\n');
     const [chapter] = heading.scribbles;
     expect(chapter?.source).toBeUndefined();
-    expect(chapter?.from).toBe('01-chapter_one/');
+    // Escaped for the plan, a markdown document.
+    expect(chapter?.from).toBe('01-chapter\\_one/');
     expect(heading.files).toBe(1);
 
     const frontmatter = plan(

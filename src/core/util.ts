@@ -83,12 +83,13 @@ export function displaySafe(text: string): string {
  * `text` from outside Scribbler made safe to put in a markdown document
  * (the Import Plan): as `displaySafe`, and `\` and `<` are escaped too, so
  * no escape is undone (`\[u\]` would otherwise read as a link to a
- * definition `[u\\]`) and no autolink (`<command:x>`) or HTML forms.
+ * definition `[u\\]`) and no autolink (`<command:x>`) or HTML forms; `*`
+ * and `_` too, so a name like `snake_case_title` or `*draft*` stays as it is.
  */
 export function markdownSafe(text: string): string {
   return text
     .replace(UNSAFE_CHARS, '\uFFFD')
-    .replace(/[\\[\]<]/g, '\\$&')
+    .replace(/[\\[\]<*_]/g, '\\$&')
     .replace(/\\\]\(/g, '\\]\\(');
 }
 

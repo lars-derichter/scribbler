@@ -68,6 +68,11 @@ describe('markdownSafe', () => {
   it('escapes \\ and < as well as brackets', () => {
     expect(markdownSafe('[a\\b] <c>')).toBe('\\[a\\\\b\\] \\<c>');
     expect(markdownSafe('x\n\u202Ey')).toBe('x\uFFFD\uFFFDy');
+    // Emphasis marks show as they are.
+    expect(markdownSafe('*draft* snake_case_title')).toBe(
+      '\\*draft\\* snake\\_case\\_title',
+    );
+    expect(render('*draft* a_b_c')).toContain('*draft* a_b_c');
     // displaySafe, for notifications, leaves a \ alone.
     expect(displaySafe('\\[u\\]')).toBe('\\\\[u\\\\]');
   });
