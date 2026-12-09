@@ -97,6 +97,15 @@ export function placeReview(
     unplaced: [...review.unplaced],
   };
   const now = markdownWords(current, { critic: criticReading(critic) });
+  /**
+   * Text in the scribble's quotes: Word's curly ones made straight, unless
+   * the scribble has curly ones itself (pandoc curls straight ones again).
+   */
+  const curly = /[\u2018\u2019\u201c\u201d]/.test(current);
+  const ownQuotes = (text: string): string =>
+    curly
+      ? text
+      : text.replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'");
   /** A blank line as the scribble writes it. */
   const paragraphBreak = detectEol(current).repeat(2);
   const F = now.words;
@@ -237,7 +246,7 @@ export function placeReview(
   }
 
   function placeInsertion(edit: BodyEdit): Piece | UnplacedReason {
-    const text = cleanText(edit.insert);
+    const text = ownQuotes(cleanText(edit.insert));
     if (markTextProblem(text, 'insertion')) {
       return 'characters';
     }
@@ -342,7 +351,7 @@ export function placeReview(
       fs.push(f);
     }
     // Only what differs: `stairs{-- slowly--}.`, `pears{++,++}`.
-    const trimmed = trimCommon(fs, cleanText(edit.insert));
+    const trimmed = trimCommon(fs, ownQuotes(cleanText(edit.insert)));
     if (!trimmed) {
       return undefined;
     }

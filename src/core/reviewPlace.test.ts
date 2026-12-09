@@ -311,6 +311,23 @@ describe('placeReview', () => {
     expect(at('pears and', '-pears +pears and').text).toBe(text);
   });
 
+  it('writes quotes as the scribble does', () => {
+    const text = '# A\n\nShe said "cold" and left.\n';
+    const straight = place(
+      text,
+      edit(text, '"cold" and', '-"cold" +\u201cchilly\u201d and +it\u2019s'),
+    );
+    expect(straight.text).toContain(
+      'She said "{~~cold~>chilly~~}" and {++it\'s ++}left.',
+    );
+    const curly = '# A\n\nShe said \u201ccold\u201d and left.\n';
+    const kept = place(
+      curly,
+      edit(curly, '\u201ccold\u201d', '-\u201ccold\u201d +\u201cchilly\u201d'),
+    );
+    expect(kept.text).toContain('She said \u201c{~~cold~>chilly~~}\u201d and');
+  });
+
   it('puts a comment after a mark it would hold, and lists a changed one', () => {
     const marked =
       '# A\n\nThe night was {==dark==}{>>Hm.<<} and cold.\n\nThe keeper climbed the stairs.\n';
