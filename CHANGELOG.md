@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- The extension's homepage is now [scribbler.md](https://scribbler.md), with the
+  documentation and news.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

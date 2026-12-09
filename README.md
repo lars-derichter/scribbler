@@ -7,6 +7,8 @@ sidebar: nest them, reorder them, split and merge them, give them a status and a
 word target. When the draft is ready, Scribbler exports it as one manuscript
 that pandoc turns into a Word document, an EPUB or a PDF.
 
+The documentation and news live at [scribbler.md](https://scribbler.md).
+
 <!-- ![The Scribbler view with statuses, POV labels and word targets, the Inspector and the word count in the status bar](docs/images/hero-outline.png) -->
 
 ## Why Scribbler
