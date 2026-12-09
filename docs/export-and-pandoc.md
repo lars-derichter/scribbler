@@ -113,8 +113,9 @@ with **Edit Export Presets** for a preset and **Show Details** for the warnings.
   (**Only this time**). Pressing Escape at either question cancels the export.
   An export without a preset asks too, and keeps the answer for **Run Last
   Export Again** and **Save as Preset…**. An export without marks never asks.
-  The details always say how many changes and comments the text held and what
-  became of them, and warn about marks that are not closed, which are exported
+  When the exported text holds marks, the details say how many changes and
+  comments it held and what became of them; they say nothing of marks when there
+  are none. They also warn about marks that are not closed, which are exported
   as written. Wikilinks in a mark the export keeps stay links.
 - Front matter and Scroll markers are removed. Other HTML comments stay (pandoc
   leaves them out of most formats).
