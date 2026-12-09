@@ -135,11 +135,19 @@ describe('parseRecord', () => {
       ok: false,
       reason: 'it is not a record of an export',
     });
-    expect(parseRecord(JSON.stringify({ ...good, version: 2 }))).toEqual({
+    expect(
+      parseRecord(JSON.stringify({ ...good, version: RECORD_VERSION + 1 })),
+    ).toEqual({
       ok: false,
       reason: 'a newer version of Scribbler wrote it',
+      newer: true,
     });
     for (const bad of [
+      { ...good, version: 0 },
+      { ...good, version: -1 },
+      { ...good, version: 1.5 },
+      { ...good, version: '1' },
+      { ...good, version: undefined },
       { ...good, critic: 'maybe' },
       { ...good, preset: 3 },
       { ...good, markdown: 1 },

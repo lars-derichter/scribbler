@@ -116,8 +116,13 @@ async function importReviewedWord(
       'Reading a Word file back runs pandoc, which Scribbler does not run in a workspace you have not trusted. Trust the workspace, then try again.',
     );
   }
-  const records = await readRecords(project);
+  const { records, newer } = await readRecords(project);
   const [newest] = records;
+  if (!newest && newer > 0) {
+    throw new UserError(
+      `The ${newer === 1 ? 'record' : 'records'} of Word exports in this project ${newer === 1 ? 'was' : 'were'} written by a newer version of Scribbler, which this one can't read. Update Scribbler, then try again.`,
+    );
+  }
   if (!newest) {
     throw new UserError(
       'Scribbler can only read a Word file back after it exported it, and this project has no record of a Word export. Export with a preset whose pandoc step writes a .docx file, have that file reviewed, then read it back.',

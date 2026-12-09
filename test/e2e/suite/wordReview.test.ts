@@ -290,6 +290,20 @@ suite('Import Reviewed Word File', () => {
     assert.equal(api.prompter.pending(), 0);
   });
 
+  test('records of a newer Scribbler are named as such', async () => {
+    const folder = file('.scribbler', 'exports');
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(
+      path.join(folder, '2026-12-09T10-00-00Z-editor.json'),
+      JSON.stringify({ version: 999, time: '2026-12-09T10:00:00Z' }),
+    );
+    await run();
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /^The record of Word exports in this project was written by a newer version of Scribbler/,
+    );
+  });
+
   test('cancelling at any step changes nothing', async () => {
     await exportWith('Editor');
     const uri = reviewed();

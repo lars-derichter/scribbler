@@ -82,9 +82,9 @@ async function pruneRecords(project: Project, docx: string): Promise<void> {
   );
   const entries: RecordEntry[] = [];
   for (const name of names) {
-    const read = await readRecordFile(vscode.Uri.joinPath(folder, name));
-    if (read) {
-      entries.push({ name, docx: read.docx, time: read.time });
+    const { record } = await readRecordFile(vscode.Uri.joinPath(folder, name));
+    if (record) {
+      entries.push({ name, docx: record.docx, time: record.time });
     }
   }
   for (const name of recordsToRemove(entries, docx)) {
@@ -98,16 +98,17 @@ async function pruneRecords(project: Project, docx: string): Promise<void> {
   }
 }
 
+/** A record file read: the record, or whether a newer Scribbler wrote it. */
 async function readRecordFile(
   uri: vscode.Uri,
-): Promise<ExportRecord | undefined> {
+): Promise<{ record?: ExportRecord; newer?: boolean }> {
   try {
     const parsed = parseRecord(
       decoder.decode(await vscode.workspace.fs.readFile(uri)),
     );
-    return parsed.ok ? parsed.record : undefined;
+    return parsed.ok ? { record: parsed.record } : { newer: !!parsed.newer };
   } catch {
-    return undefined;
+    return {};
   }
 }
 
@@ -120,23 +121,30 @@ export interface StoredRecord {
 
 /**
  * Every record of the project that this version of Scribbler can read,
- * newest first. Files in the folder that are not records are skipped.
+ * newest first, and how many records a newer version wrote. Files in the
+ * folder that are not records are skipped.
  */
-export async function readRecords(project: Project): Promise<StoredRecord[]> {
+export async function readRecords(
+  project: Project,
+): Promise<{ records: StoredRecord[]; newer: number }> {
   const folder = recordsFolder(project);
   const records: StoredRecord[] = [];
+  let newer = 0;
   for (const name of await listFiles(folder)) {
     if (!isRecordName(name)) {
       continue;
     }
     const uri = vscode.Uri.joinPath(folder, name);
-    const record = await readRecordFile(uri);
-    if (record) {
-      records.push({ uri, name, record });
+    const read = await readRecordFile(uri);
+    if (read.record) {
+      records.push({ uri, name, record: read.record });
+    } else if (read.newer) {
+      newer++;
     }
   }
-  return records.sort(
+  records.sort(
     (a, b) =>
       b.record.time.localeCompare(a.record.time) || newerName(a.name, b.name),
   );
+  return { records, newer };
 }

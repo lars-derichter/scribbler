@@ -122,9 +122,10 @@ export function isRecordName(name: string): boolean {
  * Reads a record's JSON; a reason when it is not a record this version of
  * Scribbler can read.
  */
-export function parseRecord(
-  text: string,
-): { ok: true; record: ExportRecord } | { ok: false; reason: string } {
+export function parseRecord(text: string):
+  | { ok: true; record: ExportRecord }
+  /** `newer`: a newer version of Scribbler wrote it. */
+  | { ok: false; reason: string; newer?: true } {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -134,10 +135,15 @@ export function parseRecord(
   if (!isPlainObject(data)) {
     return { ok: false, reason: 'it is not a record of an export' };
   }
-  if (typeof data.version !== 'number' || data.version > RECORD_VERSION) {
+  const { version } = data;
+  if (!Number.isInteger(version) || (version as number) < 1) {
+    return { ok: false, reason: 'it is not a record of an export' };
+  }
+  if ((version as number) > RECORD_VERSION) {
     return {
       ok: false,
       reason: 'a newer version of Scribbler wrote it',
+      newer: true,
     };
   }
   const { time, preset, docx, critic, markdown, scribbles, marks } = data;
