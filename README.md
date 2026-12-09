@@ -22,6 +22,16 @@ The documentation and news live at [scribbler.md](https://scribbler.md).
 - **You stay in VS Code.** Your themes, keys, spell checker and markdown
   extensions keep working.
 
+## Where it comes from
+
+Scribbler is heavily inspired by
+[Scrivener](https://www.literatureandlatte.com/scrivener/overview), which I
+love. Sometimes it is more than I need, though, and I wanted a system built
+entirely on plain markdown files: text that any editor, sync service or git can
+read, without an export step to get it out.
+
+Scribbler is not affiliated with Scrivener or Literature & Latte.
+
 ## Features
 
 ### The outline
