@@ -783,7 +783,8 @@ function bracketSafe(text: string): string {
 /** What takes a mark's place; undefined leaves the mark as it is. */
 export type MarkChoice = (mark: CriticMark) => string | undefined;
 
-const SPACE = /[ \t]/;
+/** A space, a tab, or a non-breaking space (narrow too). */
+const SPACE = /[ \t\u00a0\u202f]/;
 const LINE_BREAK = /[\r\n]/;
 const CLOSING_PUNCTUATION = /[.,;:!?)\]}»”’…]/;
 const OPENING_PUNCTUATION = /[([{«“‘]/;
@@ -854,13 +855,34 @@ function tidy(text: string, at: number): string {
   const after = text[at] ?? '';
   const atLineStart = at === lineStart;
   const atLineEnd = at === lineEnd;
+  // A straight quote opens after a space or the line start, and closes
+  // before one or the line end.
+  const opensQuote =
+    before === '"' &&
+    (at - 1 === lineStart ||
+      SPACE.test(text[at - 2] ?? '') ||
+      OPENING_PUNCTUATION.test(text[at - 2] ?? ''));
+  const closesQuote =
+    after === '"' &&
+    (at + 1 === lineEnd ||
+      SPACE.test(text[at + 1] ?? '') ||
+      CLOSING_PUNCTUATION.test(text[at + 1] ?? ''));
   if (SPACE.test(before) && SPACE.test(after)) {
-    return text.slice(0, at) + text.slice(at + 1);
+    // Of two spaces the non-breaking one stays: it was put there on purpose.
+    return /[ \t]/.test(before) && !/[ \t]/.test(after)
+      ? text.slice(0, at - 1) + text.slice(at)
+      : text.slice(0, at) + text.slice(at + 1);
   }
-  if (SPACE.test(before) && (atLineEnd || CLOSING_PUNCTUATION.test(after))) {
+  if (
+    SPACE.test(before) &&
+    (atLineEnd || closesQuote || CLOSING_PUNCTUATION.test(after))
+  ) {
     return text.slice(0, at - 1) + text.slice(at);
   }
-  if (SPACE.test(after) && (atLineStart || OPENING_PUNCTUATION.test(before))) {
+  if (
+    SPACE.test(after) &&
+    (atLineStart || opensQuote || OPENING_PUNCTUATION.test(before))
+  ) {
     return text.slice(0, at) + text.slice(at + 1);
   }
   return text;

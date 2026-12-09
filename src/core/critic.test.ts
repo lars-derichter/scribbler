@@ -446,6 +446,19 @@ describe('accepting, rejecting and resolving', () => {
     expect(decide('({--x--} y)', 'accept')).toBe('(y)');
   });
 
+  it('reads quotes as brackets and a non-breaking space as a space', () => {
+    expect(decide('He said "{--very--} good".', 'accept')).toBe(
+      'He said "good".',
+    );
+    expect(decide('"yes {--indeed--}" he said', 'accept')).toBe(
+      '"yes" he said',
+    );
+    expect(decide('say “{--x--} hi”', 'accept')).toBe('say “hi”');
+    expect(decide('a\u00a0{--x--} b', 'accept')).toBe('a\u00a0b');
+    expect(decide('mot {--x--}\u202f;', 'accept')).toBe('mot\u202f;');
+    expect(decide('a"{--x--} b', 'accept')).toBe('a" b');
+  });
+
   it('keeps the spaces that were there around the mark', () => {
     expect(decide('one{--two--} three', 'accept')).toBe('one three');
     expect(decide('one {--two--}three', 'accept')).toBe('one three');
