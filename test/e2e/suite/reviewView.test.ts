@@ -125,6 +125,27 @@ suite('Review view', () => {
     assert.match(light?.tooltip ?? '', /Ed: Which light\?/);
   });
 
+  test('redraws only when what it shows changed', async () => {
+    const editor = await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'calm.md')),
+    );
+    const before = { refreshes: api.review.refreshes(), ...api.changes() };
+    await editor.edit((edit) =>
+      edit.insert(new vscode.Position(2, 0), 'Waves. '),
+    );
+    // The comment on this line moves along, but no line or text changes.
+    await waitFor(() => api.changes().words > before.words);
+    await api.idle();
+    assert.equal(api.review.refreshes(), before.refreshes);
+
+    await editor.edit((edit) =>
+      edit.insert(new vscode.Position(2, 0), '{++Wind.++} '),
+    );
+    await waitFor(() => group('calm')?.children.length === 4);
+    assert.equal(api.review.refreshes(), before.refreshes + 1);
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+  });
+
   test('a click opens the scribble with the mark selected', async () => {
     await vscode.commands.executeCommand('scribbler.openMark', item('stor', 1));
     const editor = vscode.window.activeTextEditor;

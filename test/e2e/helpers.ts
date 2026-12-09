@@ -214,6 +214,8 @@ export interface TestApi {
     looks(uri: vscode.Uri): { look: string; range: string; text: string }[];
     /** How many times the shared mark cache scanned an open document. */
     scans(uri: vscode.Uri): number;
+    /** How many times the Review view redrew. */
+    refreshes(): number;
     /**
      * Runs `hook` in Accept All (and the others) on scribbles from the
      * outline after it planned and before it writes; undefined removes it.

@@ -82,11 +82,58 @@ export class ReviewProvider
   private readonly elements = new Map<string, ReviewElement>();
   private readonly subscriptions: vscode.Disposable[];
 
+  /** What the view showed when it last refreshed. */
+  private shown = '';
+  /** How many times the view refreshed, for tests. */
+  refreshes = 0;
+
   constructor(private readonly manager: ProjectManager) {
+    this.shown = this.showing();
+    // Marks that change while typing come with the word count.
     this.subscriptions = [
-      manager.onDidChange(() => this.emitter.fire(undefined)),
-      manager.onDidChangeWords(() => this.emitter.fire(undefined)),
+      manager.onDidChange(() => this.refresh()),
+      manager.onDidChangeWords(() => this.refresh()),
     ];
+  }
+
+  /**
+   * Redraws the view when what it shows changed: typing that leaves the
+   * marks as they were does not redraw it.
+   */
+  private refresh(): void {
+    const showing = this.showing();
+    if (showing === this.shown) {
+      return;
+    }
+    this.shown = showing;
+    this.refreshes++;
+    this.emitter.fire(undefined);
+  }
+
+  /** Everything the view shows, as one string to compare. */
+  private showing(): string {
+    return JSON.stringify(
+      this.manager.list().map((project) => [
+        project.key,
+        project.title,
+        this.scribbleIds(project).map((id) => {
+          const scribble = project.scribbles.get(id);
+          // A mark's column is not shown, and items find their mark in
+          // the model when used.
+          return [
+            id,
+            scribble?.title,
+            scribble?.marks.map((mark) => [
+              mark.kind,
+              mark.start.line,
+              mark.excerpt,
+              mark.note,
+              mark.author,
+            ]),
+          ];
+        }),
+      ]),
+    );
   }
 
   dispose(): void {
