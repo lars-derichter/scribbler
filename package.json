@@ -16,8 +16,8 @@
   "homepage": "https://scribbler.md",
   "icon": "media/icon.png",
   "galleryBanner": {
-    "color": "#1D3F66",
-    "theme": "dark"
+    "color": "#fbfaf6",
+    "theme": "light"
   },
   "engines": {
     "vscode": "^1.140.0"
