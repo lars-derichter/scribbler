@@ -69,7 +69,10 @@ character there (AltGr+M is µ on a German layout). To change the shortcut, open
 
 Comments Scribbler writes carry no author. A comment that starts with `@Name:`
 names its author, `{>>@Ed: Cut this?<<}`, which is what the export to Word
-shows; type it that way to sign your comments.
+shows; type it that way to sign your comments. A comment without one, and every
+change, gets the author in the `scribbler.review.author` setting, else the name
+git writes on your save points (`user.name`), else `Unknown`, since Word needs
+an author on each.
 
 ## Marks in a title
 

@@ -63,7 +63,7 @@ suite('Export CriticMarkup', () => {
     await removeFolder(dir);
   });
 
-  const setting = (key: string, value: string | undefined) =>
+  const setting = (key: string, value: string | boolean | undefined) =>
     vscode.workspace
       .getConfiguration('scribbler')
       .update(key, value, vscode.ConfigurationTarget.Global);
@@ -301,7 +301,30 @@ suite('Export CriticMarkup', () => {
         read(file('build', 'book-docx.md')),
         /\[very&#32;\]\{\.insertion author="Scribbler Test" date="/,
       );
+
+      // Without git either: an unknown author, which Word needs and
+      // pandoc reads back.
+      await setting('git.enabled', false);
+      await exportWith('preset:Book docx', 'word', 'once');
+      const unknown = execFileSync(
+        pandoc,
+        [docx, '-t', 'markdown', '--track-changes=all', '--wrap=none'],
+        { encoding: 'utf8' },
+      );
+      for (const pattern of [
+        `\\[very ?\\]\\{\\.insertion ${by('Unknown')}\\}`,
+        `\\[quite ?\\]\\{\\.deletion ${by('Unknown')}\\}`,
+        `\\[Add a scene here\\]\\{\\.comment-start ${id} ${by('Unknown')}\\}`,
+        `\\[Which light\\?\\]\\{\\.comment-start ${id} ${by('Ed')}\\}`,
+      ]) {
+        assert.match(unknown, new RegExp(pattern), unknown);
+      }
+      assert.match(
+        zipText(docx, 'word/comments.xml'),
+        /<w:comment\b[^>]*w:author="Unknown"/,
+      );
     } finally {
+      await setting('git.enabled', undefined);
       await setting('review.author', undefined);
       await setting('pandoc.path', undefined);
     }

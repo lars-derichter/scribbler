@@ -349,7 +349,8 @@ place, without a highlight). A highlight without a comment keeps only its text.
 Each change and comment is dated with the time of the export and carries an
 author: a comment's own `@Name` (`{>>@Ed: Cut this?<<}`), else the
 `scribbler.review.author` setting, else the name git writes on your save points
-(`user.name`), else none. In the markdown, pandoc reads them from spans such as
+(`user.name`), else `Unknown`, since Word needs an author on every change and
+comment. In the markdown, pandoc reads them from spans such as
 `[new]{.insertion author="Anna" date="2026-12-08T21:30:00Z"}`. A space at the
 start or end of a change is written there as `&#32;`, so that pandoc versions
 that trim spaces at the edges of a span (such as 3.7) keep it.

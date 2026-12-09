@@ -21,6 +21,7 @@ import {
   parseNote,
   type ReviewAction,
   spanText,
+  UNKNOWN_AUTHOR,
   wordMarks,
 } from './critic';
 import type { TextChange } from './textEdit';
@@ -532,8 +533,23 @@ describe('Word tracked changes', () => {
     expect(word('A {++new++} and {--old--} word.')).toBe(
       'A [new]{.insertion author="Anna" date="2026-12-08T21:30:00Z"} and [old]{.deletion author="Anna" date="2026-12-08T21:30:00Z"} word.',
     );
-    expect(word('The {~~wind~>gale~~}.', { date: '' })).toBe(
-      'The [wind]{.deletion}[gale]{.insertion}.',
+    expect(word('The {~~wind~>gale~~}.', { author: 'Anna', date: '' })).toBe(
+      'The [wind]{.deletion author="Anna"}[gale]{.insertion author="Anna"}.',
+    );
+  });
+
+  it('names an unknown author when it finds none', () => {
+    expect(UNKNOWN_AUTHOR).toBe('Unknown');
+    expect(
+      word('The {~~wind~>gale~~}.{>>Why?<<} {>>@Ed: Fine<<}', {
+        author: '',
+        date: '',
+      }),
+    ).toBe(
+      'The [wind]{.deletion author="Unknown"}[gale]{.insertion author="Unknown"}.[Why?]{.comment-start id="0" author="Unknown"}[]{.comment-end id="0"} [Fine]{.comment-start id="1" author="Ed"}[]{.comment-end id="1"}',
+    );
+    expect(word('{++a++}', { date: '' })).toBe(
+      '[a]{.insertion author="Unknown"}',
     );
   });
 
@@ -561,25 +577,29 @@ describe('Word tracked changes', () => {
     expect(spanText('`` a ` ] ``')).toBe('`` a ` ] ``');
     // The highlighted text of a comment too.
     expect(
-      word('{==see [1] and ]==}{>>n<<} {==C:\\dir\\==}{>>m<<}', { date: '' }),
+      word('{==see [1] and ]==}{>>n<<} {==C:\\dir\\==}{>>m<<}', {
+        author: 'A',
+        date: '',
+      }),
     ).toBe(
-      '[n]{.comment-start id="0"}[see [1] and \\]]{}[]{.comment-end id="0"} [m]{.comment-start id="1"}[C:\\dir\\\\]{}[]{.comment-end id="1"}',
+      '[n]{.comment-start id="0" author="A"}[see [1] and \\]]{}[]{.comment-end id="0"} [m]{.comment-start id="1" author="A"}[C:\\dir\\\\]{}[]{.comment-end id="1"}',
     );
   });
 
   it('keeps whitespace at the edges of a span as text pandoc cannot trim', () => {
     expect(
       word('The night was {++very ++}dark and {-- quite--}cold.', {
+        author: 'A',
         date: '',
       }),
     ).toBe(
-      'The night was [very&#32;]{.insertion}dark and [&#32;quite]{.deletion}cold.',
+      'The night was [very&#32;]{.insertion author="A"}dark and [&#32;quite]{.deletion author="A"}cold.',
     );
-    expect(word('A {~~big ~>small ~~}dog.', { date: '' })).toBe(
-      'A [big&#32;]{.deletion}[small&#32;]{.insertion}dog.',
+    expect(word('A {~~big ~>small ~~}dog.', { author: 'A', date: '' })).toBe(
+      'A [big&#32;]{.deletion author="A"}[small&#32;]{.insertion author="A"}dog.',
     );
-    expect(word('Wait.{>> Why? <<}', { date: '' })).toBe(
-      'Wait.[Why?]{.comment-start id="0"}[]{.comment-end id="0"}',
+    expect(word('Wait.{>> Why? <<}', { author: 'A', date: '' })).toBe(
+      'Wait.[Why?]{.comment-start id="0" author="A"}[]{.comment-end id="0"}',
     );
     // Runs, tabs and line breaks become one space; inner ones stay.
     expect(spanText('\t a  b \n')).toBe('&#32;a  b&#32;');

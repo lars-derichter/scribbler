@@ -619,6 +619,13 @@ export function exportResult(
   return actionResult(mark, isChange(mark) ? mode : 'resolve') ?? '';
 }
 
+/**
+ * The author a Word export writes when it finds none: Word needs one on
+ * every tracked change and comment, and pandoc drops a comment without
+ * one when it reads the document back. Read back, it means no author.
+ */
+export const UNKNOWN_AUTHOR = 'Unknown';
+
 /** Who made the changes of a Word export, and when. */
 export interface WordReview {
   /** For changes, and for comments that name no author of their own. */
@@ -636,7 +643,8 @@ export interface WordReview {
  * `[]{.comment-end id="n"}` after it (the highlighted text itself in a
  * `[…]{}` span, escaped), both at one place for a comment
  * without a highlight; `ids.next` numbers them, unique in the export. A
- * comment's own `@Name` is its author. A highlight without a comment
+ * comment's own `@Name` is its author; without any, `UNKNOWN_AUTHOR`
+ * is. A highlight without a comment
  * keeps only its text. Text in a span has its unpaired brackets escaped,
  * so the span ends where it should.
  */
@@ -648,7 +656,7 @@ export function wordResult(
   const change = (kind: 'insertion' | 'deletion', text: string): string =>
     text === ''
       ? ''
-      : `[${spanText(text)}]{${spanAttributes(`.${kind}`, review.author, review.date)}}`;
+      : `[${spanText(text)}]{${spanAttributes(`.${kind}`, review.author || UNKNOWN_AUTHOR, review.date)}}`;
   switch (mark.kind) {
     case 'insertion':
     case 'deletion':
@@ -669,7 +677,7 @@ export function wordResult(
       const id = String(ids.next++);
       const start = spanAttributes(
         `.comment-start id=${quoted(id)}`,
-        author ?? review.author,
+        author ?? (review.author || UNKNOWN_AUTHOR),
         review.date,
       );
       // The highlighted text in a span of its own, so its brackets and a
@@ -696,16 +704,8 @@ export function wordMarks(
   return applyMarks(text, marks, (mark) => results.get(mark));
 }
 
-function spanAttributes(
-  head: string,
-  author: string | undefined,
-  date: string,
-): string {
-  return [
-    head,
-    author ? `author=${quoted(author)}` : '',
-    date ? `date=${quoted(date)}` : '',
-  ]
+function spanAttributes(head: string, author: string, date: string): string {
+  return [head, `author=${quoted(author)}`, date ? `date=${quoted(date)}` : '']
     .filter((part) => part !== '')
     .join(' ');
 }
