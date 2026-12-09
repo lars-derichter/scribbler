@@ -292,6 +292,32 @@ export function matchScore(
   return matches.length / original.length;
 }
 
+/**
+ * A quick estimate of `matchScore`, to rank many records: the share of
+ * the document's runs of three words (its first and last word on their
+ * own) that the record has too, in time linear in their words. Only the
+ * best records need the full diff.
+ */
+export function quickScore(
+  doc: ReviewedDocument,
+  record: ExportRecord,
+): number {
+  const original = doc.words
+    .filter((word) => !word.inserted)
+    .map((word) => normalizeWord(word.text));
+  const compiled = baseWords(record, () => compiledWords(record))
+    .words.filter((word) => word.side !== 'insertion')
+    .map((word) => normalizeWord(word.text));
+  if (original.length === 0) {
+    return compiled.length === 0 ? 1 : 0;
+  }
+  const shingles = (words: readonly string[]): string[] =>
+    words.map((_, i) => words.slice(Math.max(0, i - 1), i + 2).join('\u0000'));
+  const known = new Set(shingles(compiled));
+  const found = shingles(original).filter((shingle) => known.has(shingle));
+  return found.length / original.length;
+}
+
 /** A primitive change in the exported markdown's words. */
 type Op =
   /** Compiled word `c` deleted. */

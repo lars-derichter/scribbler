@@ -197,6 +197,24 @@ suite('Import Reviewed Word File', () => {
     assert.deepEqual(snapshot(), once);
   });
 
+  test('scores the records quickly, and only the best ones in full', async () => {
+    await exportWith('Editor word');
+    await exportWith('Editor');
+    await exportWith('Editor');
+    api.prompter.queue(reviewed(), undefined);
+    await run();
+    const details = (api.prompter.picks.at(-1)?.choices ?? []).map(
+      (choice) => choice.detail ?? '',
+    );
+    assert.equal(details.length, 3);
+    // Two scored in full, the best of them marked; one only estimated.
+    assert.equal(details.filter((d) => d.startsWith('about ')).length, 1);
+    assert.equal(details.filter((d) => d.endsWith('(best match)')).length, 1);
+    assert.ok(
+      !details.find((d) => d.endsWith('(best match)'))?.startsWith('about'),
+    );
+  });
+
   test('places what is still there in scribbles changed or renamed since', async () => {
     await exportWith('Editor');
     const uri = reviewed();

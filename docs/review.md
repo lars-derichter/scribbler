@@ -178,9 +178,12 @@ for a pandoc step.
 
 1. Pick the `.docx` file the editor sent.
 2. Pick the export it came from. Scribbler lists the records of the project,
-   newest first, and marks the one whose words match the document best. When
-   less than half of the document's words match the export you pick, it asks
-   before going on: it may be another document.
+   newest first, and marks the one whose words match the document best. It
+   estimates the match of every record quickly and works it out word by word for
+   the two best ("about" marks an estimate). When less than half of the
+   document's words match the export you pick, it asks before going on: it may
+   be another document. Reading, comparing and planning show their progress and
+   can be cancelled.
 3. Read the plan. It opens as a markdown preview and says, per scribble, how
    many insertions, deletions, substitutions and comments go in and who made
    them, and lists what can't be placed and why. Choose **Apply** or **Cancel**.

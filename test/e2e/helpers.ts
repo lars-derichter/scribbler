@@ -111,6 +111,7 @@ export interface Choice {
   id: string;
   label: string;
   description?: string;
+  detail?: string;
   icon?: string;
   color?: string;
   current?: boolean;

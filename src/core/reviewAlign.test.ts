@@ -18,6 +18,7 @@ import {
   alignReview,
   diffBlocks,
   matchScore,
+  quickScore,
 } from './reviewAlign';
 
 /** The recorded words `[from, to)` of a scribble. */
@@ -61,6 +62,16 @@ describe('alignReview', () => {
     }
     expect(matchScore(doc(CLEAN), BOOK)).toBe(1);
     expect(matchScore(doc('Something else entirely.'), BOOK)).toBe(0);
+  });
+
+  it('estimates the match quickly, ranking records as the full one does', () => {
+    expect(quickScore(doc(CLEAN), BOOK)).toBe(1);
+    expect(quickScore(doc('Something else entirely.'), BOOK)).toBe(0);
+    const edited = doc(CLEAN.replace('dark and cold', 'black and warm'));
+    const other = exported(A, '# B\n\nA different ending altogether.\n');
+    expect(quickScore(edited, BOOK)).toBeLessThan(1);
+    expect(quickScore(edited, BOOK)).toBeGreaterThan(quickScore(edited, other));
+    expect(matchScore(edited, BOOK)).toBeGreaterThan(matchScore(edited, other));
   });
 
   it('puts tracked changes in the words of the recorded text', () => {

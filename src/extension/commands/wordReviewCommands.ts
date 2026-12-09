@@ -2,10 +2,15 @@ import { createHash } from 'node:crypto';
 import * as vscode from 'vscode';
 import type { Choice } from '../../core/choices';
 import type { ReviewedDocument } from '../../core/docxReview';
-import { withReadBack } from '../../core/exportRecord';
+import { type ExportRecord, withReadBack } from '../../core/exportRecord';
 import { quotedNames } from '../../core/linkReport';
 import type { Manifest } from '../../core/manifest';
-import { alignReview, matchScore } from '../../core/reviewAlign';
+import {
+  type AlignedReview,
+  alignReview,
+  matchScore,
+  quickScore,
+} from '../../core/reviewAlign';
 import {
   type PlacedReview,
   placeReview,
@@ -150,7 +155,14 @@ async function importReviewedWord(
       title: `Reading ${displaySafe(name)}`,
       cancellable: true,
     },
-    (_progress, token) => readDocument(services, project, picked, name, token),
+    async (progress, token) => {
+      const read = await readDocument(services, project, picked, name, token);
+      if (!read) {
+        return undefined;
+      }
+      progress.report({ message: 'comparing it with the exports' });
+      return (await rankRecords(read, records, token)) ? read : undefined;
+    },
   );
   if (!doc) {
     return;
@@ -175,57 +187,23 @@ async function importReviewedWord(
     .map((recorded) => project.scribbles.get(recorded.id))
     .filter((scribble): scribble is ScribbleFile => scribble?.exists === true);
   refuseUnsaved(project, scribbles);
-  const aligned = alignReview(doc.document, record);
-  const planned: PlannedScribble[] = [];
-  const outcomes: ScribbleOutcome[] = [];
-  for (const review of aligned.scribbles) {
-    const { id } = review.scribble;
-    const scribble = project.scribbles.get(id);
-    const location = findNode(manifest.sections, id);
-    const section = manifest.sections.find(
-      (candidate) => candidate.id === location?.sectionId,
-    );
-    const outcome: ScribbleOutcome = {
-      title: scribble?.title ?? review.scribble.title,
-      path:
-        section && location
-          ? `${section.folder}/${location.node.file}`
-          : review.scribble.path,
-      unplaced: [],
-      gone: review.gone,
-    };
-    outcomes.push(outcome);
-    if (!scribble || !location || !scribble.exists) {
-      outcome.unplaced = unplaceAll(review, 'missing');
-      continue;
-    }
-    if (section?.kind === 'trash') {
-      outcome.unplaced = unplaceAll(review, 'trash');
-      continue;
-    }
-    if (review.edits.length === 0 && review.comments.length === 0) {
-      outcome.unplaced = review.unplaced;
-      continue;
-    }
-    let text: string;
-    try {
-      ({ text } = await readTextToRewrite(scribble.uri));
-    } catch {
-      outcome.unplaced = unplaceAll(review, 'unreadable');
-      continue;
-    }
-    const placed = placeReview(review, text, record.critic);
-    outcome.placed = placed;
-    outcome.unplaced = placed.unplaced;
-    if (placed.text !== text) {
-      planned.push({ scribble, text, placed });
-    }
+  const planning = await vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: `Planning what goes where from ${displaySafe(name)}`,
+      cancellable: true,
+    },
+    (_progress, token) => planReview(project, manifest, doc, record, token),
+  );
+  if (!planning) {
+    return;
   }
+  const { aligned, planned, outcomes } = planning;
   const summary: ReviewSummary = {
     docx: name,
     exported: shownTime(record.time),
     preset: record.preset,
-    score: doc.score(record),
+    score: scoreOf(doc, record),
     scribbles: outcomes,
     outside: aligned.unplaced,
     ...(aligned.fallback ? { fallback: aligned.fallback } : {}),
@@ -278,12 +256,146 @@ async function importReviewedWord(
   ]);
 }
 
-/** The document read, and how well it matches a record. */
+/** Lets the extension host take a breath: a click on Cancel, say. */
+function breathe(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+/**
+ * Lines the document up with `record` and places what it holds in each
+ * scribble as it is now. Undefined when cancelled.
+ */
+async function planReview(
+  project: Project,
+  manifest: Manifest,
+  doc: ReadDocument,
+  record: ExportRecord,
+  token: vscode.CancellationToken,
+): Promise<
+  | {
+      aligned: AlignedReview;
+      planned: PlannedScribble[];
+      outcomes: ScribbleOutcome[];
+    }
+  | undefined
+> {
+  await breathe();
+  if (token.isCancellationRequested) {
+    return undefined;
+  }
+  const aligned = alignReview(doc.document, record);
+  const planned: PlannedScribble[] = [];
+  const outcomes: ScribbleOutcome[] = [];
+  for (const review of aligned.scribbles) {
+    await breathe();
+    if (token.isCancellationRequested) {
+      return undefined;
+    }
+    const { id } = review.scribble;
+    const scribble = project.scribbles.get(id);
+    const location = findNode(manifest.sections, id);
+    const section = manifest.sections.find(
+      (candidate) => candidate.id === location?.sectionId,
+    );
+    const outcome: ScribbleOutcome = {
+      title: scribble?.title ?? review.scribble.title,
+      path:
+        section && location
+          ? `${section.folder}/${location.node.file}`
+          : review.scribble.path,
+      unplaced: [],
+      gone: review.gone,
+    };
+    outcomes.push(outcome);
+    if (!scribble || !location || !scribble.exists) {
+      outcome.unplaced = unplaceAll(review, 'missing');
+      continue;
+    }
+    if (section?.kind === 'trash') {
+      outcome.unplaced = unplaceAll(review, 'trash');
+      continue;
+    }
+    if (review.edits.length === 0 && review.comments.length === 0) {
+      outcome.unplaced = review.unplaced;
+      continue;
+    }
+    let text: string;
+    try {
+      ({ text } = await readTextToRewrite(scribble.uri));
+    } catch {
+      outcome.unplaced = unplaceAll(review, 'unreadable');
+      continue;
+    }
+    const placed = placeReview(review, text, record.critic);
+    outcome.placed = placed;
+    outcome.unplaced = placed.unplaced;
+    if (placed.text !== text) {
+      planned.push({ scribble, text, placed });
+    }
+  }
+  return { aligned, planned, outcomes };
+}
+
+/** The document read, and how well it matches the records. */
 interface ReadDocument {
   document: ReviewedDocument;
   /** The SHA-256 of the file, hex. */
   hash: string;
-  score: (record: StoredRecord['record']) => number;
+  /** `quickScore` of every record, by record. */
+  quick: Map<ExportRecord, number>;
+  /** `matchScore` of the records it was worked out for. */
+  full: Map<ExportRecord, number>;
+}
+
+/** How many of the records ranked best get the full score. */
+const FULL_SCORED = 2;
+
+/** The full score of `record` if worked out, its quick one otherwise. */
+function scoreOf(doc: ReadDocument, record: ExportRecord): number {
+  return doc.full.get(record) ?? doc.quick.get(record) ?? 0;
+}
+
+/**
+ * Scores every record quickly, then the best ones in full. False when
+ * cancelled.
+ */
+async function rankRecords(
+  doc: ReadDocument,
+  records: readonly StoredRecord[],
+  token: vscode.CancellationToken,
+): Promise<boolean> {
+  for (const { record } of records) {
+    await breathe();
+    if (token.isCancellationRequested) {
+      return false;
+    }
+    doc.quick.set(record, quickScore(doc.document, record));
+  }
+  const ranked = [...records].sort(
+    (a, b) => scoreOf(doc, b.record) - scoreOf(doc, a.record),
+  );
+  for (const { record } of ranked.slice(0, FULL_SCORED)) {
+    if (!(await scoreInFull(doc, record, token))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Works out the full score of `record`. False when cancelled. */
+async function scoreInFull(
+  doc: ReadDocument,
+  record: ExportRecord,
+  token: vscode.CancellationToken,
+): Promise<boolean> {
+  await breathe();
+  if (token.isCancellationRequested) {
+    return false;
+  }
+  if (!doc.full.has(record)) {
+    doc.full.set(record, matchScore(doc.document, record));
+  }
+  return true;
 }
 
 /**
@@ -308,19 +420,7 @@ async function readDocument(
   const hash = createHash('sha256')
     .update(await vscode.workspace.fs.readFile(file))
     .digest('hex');
-  const scores = new Map<StoredRecord['record'], number>();
-  return {
-    document,
-    hash,
-    score: (record) => {
-      let score = scores.get(record);
-      if (score === undefined) {
-        score = matchScore(document, record);
-        scores.set(record, score);
-      }
-      return score;
-    },
-  };
+  return { document, hash, quick: new Map(), full: new Map() };
 }
 
 /**
@@ -336,19 +436,19 @@ async function pickRecord(
 ): Promise<StoredRecord | undefined> {
   let best = records[0] as StoredRecord;
   for (const stored of records) {
-    if (doc.score(stored.record) > doc.score(best.record)) {
+    if (scoreOf(doc, stored.record) > scoreOf(doc, best.record)) {
       best = stored;
     }
   }
   const choices: Choice[] = records.map((stored) => {
     const { record } = stored;
-    const percent = Math.round(doc.score(record) * 100);
+    const percent = `${doc.full.has(record) ? '' : 'about '}${Math.round(scoreOf(doc, record) * 100)}%`;
     const docx = record.docx.split('/').pop() ?? record.docx;
     const choice: Choice = {
       id: stored.name,
       label: shownTime(record.time),
       description: `${record.preset === null ? 'no preset' : `'${record.preset}'`}, ${docx}`,
-      detail: `${percent}% of the words match${stored === best ? ' (best match)' : ''}`,
+      detail: `${percent} of the words match${stored === best ? ' (best match)' : ''}`,
     };
     if (stored === best) {
       choice.current = true;
@@ -364,7 +464,18 @@ async function pickRecord(
   if (!stored) {
     return undefined;
   }
-  const score = doc.score(stored.record);
+  const scored = await vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: `Comparing ${displaySafe(name)} with that export`,
+      cancellable: true,
+    },
+    (_progress, token) => scoreInFull(doc, stored.record, token),
+  );
+  if (!scored) {
+    return undefined;
+  }
+  const score = scoreOf(doc, stored.record);
   if (score < LOW_MATCH) {
     const answer = await services.prompter.choose({
       message: `Only ${Math.round(score * 100)}% of the words in ${displaySafe(name)} match that export.`,
