@@ -149,3 +149,28 @@ release workflow) and Open VSX.
   could use.
 - When a preset does not set `critic`, the export compiles the project once more
   only to count the marks before it asks.
+
+## Follow-ups from M17 (Word re-import)
+
+- **Status:** decided, later
+- **Raised:** 2026-12-09, by the M17 implementation agent and QC reviewer
+
+- Text the editor types in Word is read as markdown, not escaped: `*`, `_`, `[`
+  or a leading `#` take effect once the change is accepted.
+- Edits inside code blocks are not read back. With a baseline they are listed
+  with the reason for rendered text, which is the wrong explanation; with an old
+  record an unchanged code block comes back as an inserted paragraph.
+- A comment resolved in Word (`w15:done`) comes back as an open comment.
+- A record with the baseline is about 3.1 MB for 150,000 words, and reading the
+  .docx back adds about 4 seconds to such an export. Ten records are kept per
+  document, and every one stays in the save point history.
+- Edits inside an inline note (`^[…]`) are listed as outside every scribble
+  instead of under their own.
+- Planning is one synchronous step, so Cancel takes effect only before or after
+  it.
+- Windows e2e flaked in three link tests after M17, one per run. Two were fixed
+  by waiting on what the product reads (23ca416, a693635). "A rename in the
+  Scroll rewrites links" still waits on a Scroll refresh driven by a watcher
+  event; its wait now explains the Scroll's state when it fails. Why the
+  linked-out folder could not be deleted on Windows (EPERM) is not known: the
+  suite now leaves it in the temp folder.
