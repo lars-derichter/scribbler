@@ -212,6 +212,12 @@ the scribble, as if you had suggested it yourself.
   show up as changes the editor did not make.
 - A whole new paragraph becomes a paragraph of its own in `{++…++}`; a whole
   deleted paragraph is marked `{--…--}`, its blank lines kept.
+- What the editor types goes into the scribble as it is, and is read as markdown
+  there: a `*` or `_` can start emphasis, a `[` a link, and a `#` at the start
+  of a new paragraph makes it a heading once accepted. Check such marks before
+  you accept them.
+- Edits inside code blocks are not read back into the code: they go in the
+  report.
 
 Scribbler finds each scribble by its id, so a scribble you renamed or moved
 since the export still gets its changes. A scribble you changed since the export
