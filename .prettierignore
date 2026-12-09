@@ -10,3 +10,5 @@ src/core/__fixtures__
 test/e2e/goldens/composite-*.md
 # Import fixtures are input bytes: a test compares them exactly.
 test/e2e/fixtures/import-notes
+# The rendered fixture is pandoc markdown and its export preset: keep it as is.
+test/e2e/fixtures/rendered

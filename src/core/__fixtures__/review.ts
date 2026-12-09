@@ -6,7 +6,7 @@ import type {
   DocWord,
   ReviewedDocument,
 } from '../docxReview';
-import { type ExportRecord, buildRecord } from '../exportRecord';
+import { type Baseline, type ExportRecord, buildRecord } from '../exportRecord';
 import { parseManifest } from '../manifest';
 import type { CriticExport } from '../manifest/types';
 import type { ScribbleReview } from '../reviewAlign';
@@ -30,6 +30,7 @@ export function exported(
   b: string,
   critic: CriticExport = 'accept',
   options: CompileOptions = {},
+  baseline?: Baseline,
 ): ExportRecord {
   const parsed = parseManifest(MANIFEST);
   if (!parsed.ok) {
@@ -56,8 +57,44 @@ export function exported(
       ['a', 'A'],
       ['b', 'B'],
     ]),
+    ...(baseline ? { baseline } : {}),
   });
 }
+
+/**
+ * Scribbles with what pandoc renders differently from the markdown. The
+ * fixtures `docx/rendered-*.json` are pandoc 3.14's JSON (`-f docx
+ * --track-changes=all -t json`) of Word documents made from their export
+ * (`exported(RENDERED_A, RENDERED_B)`) with `--citeproc --bibliography`
+ * (Smith 2020, a book; Doe and Roe 2019, an article), `--number-sections`
+ * and a one-pixel `lighthouse.png`: `base` unchanged, `edited` with
+ * `very` inserted as a tracked change before `dark` and `climbed`
+ * changed to `walked up` without tracking.
+ */
+export const RENDERED_A = `# Opening
+
+As shown before [@smith2020, p. 4], the night was dark and cold.
+
+![A lighthouse at night](lighthouse.png)
+
+::: {custom-style="Poetry"}
+Roses are red
+:::
+
+Math $x^2$ and superscript^2^ and H~2~O here.
+
+A note inline^[An inline note.] ends the line.
+
+Term
+: Definition text here.
+
+The keeper climbed the stairs.
+`;
+
+export const RENDERED_B = `# Harbour
+
+The harbour lay still, as @doe2019 wrote.
+`;
 
 /**
  * A document, one block a line. Words: `+word` inserted and `-word`

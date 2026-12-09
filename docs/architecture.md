@@ -102,12 +102,19 @@ wikilinks, existing marks). **`wordDiff.ts`** lines up two lists of words (exact
 below a size, anchored on words found once in both above it), after
 `normalizeWord` makes quotes, dashes and ellipses equal. **`reviewAlign.ts`**
 uses both: the document as it was before the reviewer's tracked changes against
-the exported markdown (where they differ, the reviewer changed text without
-tracking), then each scribble's part of it against the scribble's text as the
+the record's `baseline`, the same document's words as read back at the export
+(where they differ, the reviewer changed text without tracking). Old records and
+failed read-backs have no baseline; the exported markdown stands in and the plan
+says so. `lineUpBaseline` maps the baseline onto the exported markdown's words:
+exact matches, then gaps of equal size whose words agree once punctuation is set
+aside (math, super- and subscript), never into a citation or link. Baseline
+words left unmapped are text pandoc made (rendered citations, the bibliography,
+captions, section numbers); a change in or next to them is listed as
+`generated`. Then each scribble's part goes against the scribble's text as the
 export read it. What comes out are edits and comments in words of that recorded
 text, plus what fits no scribble (a paragraph split or joined, a change to a
-title the export made). For a `critic: word` export it skips the export's own
-marks coming back and counts those accepted or rejected in Word.
+title the export or pandoc made). For a `critic: word` export it skips the
+export's own marks coming back and counts those accepted or rejected in Word.
 **`reviewPlace.ts`** lines those words up with the scribble as it is now (a
 third alignment) and writes CriticMarkup: insertions next to words still side by
 side, deletions and substitutions over words still there in a row, comments as

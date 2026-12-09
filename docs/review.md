@@ -199,7 +199,14 @@ the scribble, as if you had suggested it yourself.
   a point `{>>@Author: note<<}`. A reply comes right after the comment it
   answers, as a comment of its own.
 - Edits the editor made with tracking off are found by comparing the document
-  with the export, and become marks the same way. The plan counts them.
+  with the copy of its words that Scribbler kept when it exported it, and become
+  marks the same way. The plan counts them. Text pandoc made that no scribble
+  holds, such as rendered citations, the bibliography, captions and section
+  numbers, is matched as it is; an edit to it goes in the report.
+- A record written by an older Scribbler, or one whose Word document could not
+  be read back at the export, has no such copy. Scribbler then compares with the
+  exported markdown, and the plan warns that text pandoc renders differently may
+  show up as changes the editor did not make.
 - A whole new paragraph becomes a paragraph of its own in `{++…++}`; a whole
   deleted paragraph is marked `{--…--}`, its blank lines kept.
 
@@ -209,8 +216,9 @@ gets the changes whose surrounding text is still there; the others go in the
 report. So do changes to a scribble that is gone or in the Trash, changes that
 overlap a mark the scribble already has, changes that would cut through a link,
 citation, code or a wikilink's brackets, a paragraph the editor split or joined,
-and edits to text the export made itself, such as a title taken from a file
-name. Comments that run over several paragraphs are placed on the first.
+and edits to text the export or pandoc made, such as a title taken from a file
+name or a citation. Comments that run over several paragraphs are placed on the
+first.
 
 A scribble with unsaved changes has to be saved first; the command says so and
 offers **Save**. If a scribble changes between the plan and **Apply**, in an

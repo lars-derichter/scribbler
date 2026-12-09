@@ -1,0 +1,27 @@
+# Fixture for reading back a Word document with what pandoc renders
+# differently from the markdown: citations, a bibliography, a caption, section
+# numbers. The image sits next to this file, where pandoc runs. Tests copy
+# the folder to a temp folder first.
+version: 1
+title: Rendered
+titleMode: heading
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - { id: open, file: opening.md }
+      - { id: harb, file: harbour.md }
+exports:
+  - name: Rendered
+    select: [draft]
+    output: build/rendered.md
+    critic: accept
+    pandoc:
+      args:
+        - --citeproc
+        - --bibliography
+        - refs.bib
+        - --number-sections
+        - -o
+        - build/rendered.docx

@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { DocBlock } from './docxReview';
-import { doc, edits, exported } from './__fixtures__/review';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseReviewedDocument } from './docxReview';
+import { baselineOf } from './exportRecord';
+import { placeReview } from './reviewPlace';
+import {
+  doc,
+  edits,
+  exported,
+  RENDERED_A,
+  RENDERED_B,
+} from './__fixtures__/review';
 import {
   type AlignedReview,
   type ScribbleReview,
@@ -265,5 +276,98 @@ describe('alignReview', () => {
       expect(bodyText(a, 5, 6)).toBe('dark.');
       expect(a?.gone).toBe(0);
     });
+  });
+});
+
+describe("alignReview against the Word document's own words", () => {
+  const fixture = (name: string) =>
+    parseReviewedDocument(
+      readFileSync(
+        join(__dirname, '__fixtures__/docx', `${name}.json`),
+        'utf8',
+      ),
+    );
+  const base = fixture('rendered-base');
+  const record = exported(
+    RENDERED_A,
+    RENDERED_B,
+    'accept',
+    {},
+    baselineOf(base),
+  );
+  /** Each scribble's text with what lands in it, and what doesn't. */
+  const placed = (aligned: ReturnType<typeof alignReview>) =>
+    aligned.scribbles.map((review) => {
+      const result = placeReview(review, review.scribble.body, 'accept');
+      return {
+        text: result.text,
+        unplaced: result.unplaced.map((item) => `${item.kind} ${item.reason}`),
+      };
+    });
+
+  it('finds nothing in an unchanged copy, whatever pandoc rendered', () => {
+    // Citations, a bibliography, a caption, a styled div, math, super- and
+    // subscript, an inline note, a definition list, section numbers.
+    const aligned = alignReview(base, record);
+    expect(aligned.fallback).toBeUndefined();
+    expect(aligned.unplaced).toEqual([]);
+    for (const review of aligned.scribbles) {
+      expect(review.edits).toEqual([]);
+      expect(review.comments).toEqual([]);
+      expect(review.unplaced).toEqual([]);
+    }
+    expect(matchScore(base, record)).toBe(1);
+  });
+
+  it("finds exactly the editor's tracked and untracked edits", () => {
+    const [a, b] = placed(alignReview(fixture('rendered-edited'), record));
+    expect(a?.text).toBe(
+      RENDERED_A.replace('was dark', 'was {++very ++}dark').replace(
+        'keeper climbed',
+        'keeper {~~climbed~>walked up~~}',
+      ),
+    );
+    expect(a?.unplaced).toEqual([]);
+    expect(b).toEqual({ text: RENDERED_B, unplaced: [] });
+  });
+
+  it('lists changes to what pandoc made, saying so', () => {
+    const edited = structuredClone(base);
+    const at = (text: string) =>
+      edited.words.findIndex((word) => word.text === text);
+    // In a rendered citation, a section number and the bibliography.
+    (edited.words[at('4),')] as { text: string }).text = '5),';
+    (edited.words[at('1')] as { text: string }).text = 'One';
+    edited.words[at('Pub.')] = { ...edited.words[at('Pub.')]!, deleted: {} };
+    const aligned = alignReview(edited, record);
+    const [a] = placed(aligned);
+    expect(a?.text).toBe(RENDERED_A);
+    expect(a?.unplaced).toEqual([
+      'substitution generated',
+      'substitution generated',
+    ]);
+    expect(
+      aligned.unplaced.map((item) => `${item.kind} ${item.reason}`),
+    ).toEqual(['deletion generated']);
+  });
+
+  it('compares with the markdown when the record has no words of the document', () => {
+    const old = exported(RENDERED_A, RENDERED_B);
+    expect(alignReview(base, old).fallback).toBe('old');
+    const failed = exported(
+      RENDERED_A,
+      RENDERED_B,
+      'accept',
+      {},
+      {
+        problem: 'pandoc was not found',
+      },
+    );
+    const aligned = alignReview(base, failed);
+    expect(aligned.fallback).toBe('problem');
+    // Which is why a record keeps them: pandoc's citations read as edits.
+    expect(aligned.scribbles.some((review) => review.edits.length > 0)).toBe(
+      true,
+    );
   });
 });

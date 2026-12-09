@@ -331,3 +331,62 @@ suite('Import Reviewed Word File', () => {
     assert.equal(api.messages.length, count);
   });
 });
+
+suite('Import Reviewed Word File: what pandoc renders', () => {
+  let api: TestApi;
+  let dir: string;
+
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+
+  suiteSetup(async function () {
+    const pandoc = findPandoc();
+    if (!pandoc) {
+      console.log('      pandoc is not installed: skipping reading back');
+      this.skip();
+    }
+    api = await getApi();
+    await vscode.workspace
+      .getConfiguration('scribbler')
+      .update('pandoc.path', pandoc, vscode.ConfigurationTarget.Global);
+  });
+
+  suiteTeardown(async () => {
+    await vscode.workspace
+      .getConfiguration('scribbler')
+      .update('pandoc.path', undefined, vscode.ConfigurationTarget.Global);
+  });
+
+  setup(async () => {
+    dir = copyFixture('rendered');
+    await addFolder(dir);
+    await api.idle();
+  });
+
+  teardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('citations, a bibliography, captions and numbers add nothing', async () => {
+    const opening = vscode.Uri.file(file('draft', 'opening.md'));
+    await vscode.window.showTextDocument(opening);
+    api.prompter.queue('preset:Rendered');
+    await vscode.commands.executeCommand('scribbler.export');
+    assert.equal(api.prompter.pending(), 0);
+    const docx = file('build', 'rendered.docx');
+    assert.ok(fs.existsSync(docx), 'pandoc wrote no Word file');
+    const before = [read(opening.fsPath), read(file('draft', 'harbour.md'))];
+    const name = fs.readdirSync(file('.scribbler', 'exports')).at(0);
+    api.prompter.queue(vscode.Uri.file(docx), name);
+    await vscode.commands.executeCommand('scribbler.importReviewedWord');
+    assert.equal(api.prompter.pending(), 0);
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /^There is nothing to add from rendered\.docx/,
+    );
+    assert.deepEqual(
+      [read(opening.fsPath), read(file('draft', 'harbour.md'))],
+      before,
+    );
+  });
+});

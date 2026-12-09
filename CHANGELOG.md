@@ -62,7 +62,9 @@ and this project adheres to
   replies, and edits made without tracking all become CriticMarkup to accept or
   reject. A plan shows what goes where before anything is written, renamed
   scribbles are found by id, changes whose text is gone are listed in a report,
-  and Undo takes it all back. See
+  and Undo takes it all back. Untracked edits are found against the document's
+  own words as the export read them back, so citations, section numbers and
+  captions pandoc made don't show up as edits. See
   [Reading a reviewed Word file back](docs/review.md#reading-a-reviewed-word-file-back).
 
 - **Show Older Save Points** at the end of the Save Points view when the history

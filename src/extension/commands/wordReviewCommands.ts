@@ -210,6 +210,7 @@ async function importReviewedWord(
     score: doc.score(record),
     scribbles: outcomes,
     outside: aligned.unplaced,
+    ...(aligned.fallback ? { fallback: aligned.fallback } : {}),
   };
   const totals = reviewTotals(summary);
   services.log.info(

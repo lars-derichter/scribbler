@@ -104,6 +104,18 @@ describe('reviewPlan', () => {
     expect(plan).toContain('### Outside the scribbles');
   });
 
+  it('warns when it compared with the exported markdown', () => {
+    expect(plan).not.toContain('Compared with the exported markdown');
+    for (const fallback of ['old', 'problem'] as const) {
+      expect(reviewPlan({ ...summary, fallback })).toContain(
+        '**Compared with the exported markdown.**',
+      );
+    }
+    expect(reviewPlan({ ...summary, fallback: 'old' })).toContain(
+      'written by an older version of Scribbler',
+    );
+  });
+
   it('says when there is nothing to add', () => {
     const empty = reviewPlan({
       ...summary,

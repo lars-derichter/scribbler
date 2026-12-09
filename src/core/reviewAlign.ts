@@ -22,6 +22,7 @@ import type { ExportRecord, RecordScribble } from './exportRecord';
 import {
   type CriticReading,
   type MarkdownWords,
+  type MdWord,
   markdownWords,
 } from './markdownWords';
 import { diffWords, normalizeWord } from './wordDiff';
@@ -80,7 +81,10 @@ export interface Context {
 export type UnplacedReason =
   /** Outside every exported scribble (a title page, a section title). */
   | 'outside'
-  /** Text the export made that no scribble holds (a title from a file name). */
+  /**
+   * Text the export or pandoc made that no scribble holds: a title from a
+   * file name, a rendered citation, a bibliography, a section number.
+   */
   | 'generated'
   /** The editor split a paragraph in two. */
   | 'split'
@@ -131,6 +135,12 @@ export interface ScribbleReview {
 }
 
 export interface AlignedReview {
+  /**
+   * Why the document was compared with the exported markdown rather than
+   * with the Word document's own words: `old`, a record without them;
+   * `problem`, they could not be read at export time. Unset when it was.
+   */
+  fallback?: 'old' | 'problem';
   /** Words of the document (before its tracked changes) that line up. */
   matched: number;
   /** Words of the document before its tracked changes. */
@@ -166,6 +176,100 @@ function compiledWords(record: ExportRecord): MarkdownWords {
   });
 }
 
+/** A word of what a reviewed document is compared with. */
+interface BaseWord {
+  text: string;
+  block: number;
+  /** In a tracked change the export made. */
+  side?: 'insertion' | 'deletion';
+}
+
+/**
+ * What a reviewed document is compared with: the Word document's own
+ * words as the record keeps them, or (`fallback`) the exported markdown's.
+ */
+function baseWords(
+  record: ExportRecord,
+  compiled: () => MarkdownWords,
+): { words: BaseWord[]; fallback?: 'old' | 'problem' } {
+  const { baseline } = record;
+  if (baseline && 'words' in baseline) {
+    return {
+      words: baseline.words.map(([text, block, change]) => ({
+        text,
+        block,
+        ...(change === 'i'
+          ? { side: 'insertion' as const }
+          : change === 'd'
+            ? { side: 'deletion' as const }
+            : {}),
+      })),
+    };
+  }
+  return {
+    words: compiled().words.map(({ text, block, side }) => ({
+      text,
+      block,
+      ...(side === 'insertion' || side === 'deletion' ? { side } : {}),
+    })),
+    fallback: baseline ? 'problem' : 'old',
+  };
+}
+
+/** A word as a comparison sees it: letters and digits, lower case. */
+function bare(text: string): string {
+  return normalizeWord(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+/**
+ * Which word of the exported markdown each word of the Word document
+ * comes from (-1: none, such as a rendered citation, a caption or a
+ * section number). Equal words are lined up; between two of them, words
+ * that pandoc only renders differently (`$x^2$` and `x^{2}`, `H~2~O` and
+ * `H2O`) are paired when both sides have as many; never a word in markup
+ * kept whole, such as a citation pandoc renders as other words.
+ */
+function lineUpBaseline(
+  words: readonly BaseWord[],
+  compiled: MarkdownWords,
+): Int32Array {
+  const atomic = compiled.constructs.filter((construct) => construct.atomic);
+  const kept = (word: MdWord | undefined): boolean =>
+    word !== undefined &&
+    atomic.some(
+      (construct) => construct.start < word.end && word.start < construct.end,
+    );
+  const toC = new Int32Array(words.length).fill(-1);
+  const matches = diffWords(
+    words.map((word) => normalizeWord(word.text)),
+    compiled.words.map((word) => normalizeWord(word.text)),
+  );
+  const pairs: (readonly [number, number])[] = [
+    [-1, -1],
+    ...matches,
+    [words.length, compiled.words.length],
+  ];
+  for (let k = 0; k + 1 < pairs.length; k++) {
+    const [w0, c0] = pairs[k] as readonly [number, number];
+    const [w1, c1] = pairs[k + 1] as readonly [number, number];
+    if (k > 0) {
+      toC[w0] = c0;
+    }
+    if (w1 - w0 === c1 - c0 && w1 - w0 > 1) {
+      for (let i = 1; i < w1 - w0; i++) {
+        const a = bare(words[w0 + i]?.text ?? '');
+        const other = compiled.words[c0 + i];
+        if (a !== '' && !kept(other) && a === bare(other?.text ?? '')) {
+          toC[w0 + i] = c0 + i;
+        }
+      }
+    }
+  }
+  return toC;
+}
+
 /**
  * How well a document lines up with a record: the share of the words of
  * the document (before its tracked changes) that the record holds, 0 to 1.
@@ -175,7 +279,7 @@ export function matchScore(
   record: ExportRecord,
 ): number {
   const original = doc.words.filter((word) => !word.inserted);
-  const compiled = compiledWords(record).words.filter(
+  const compiled = baseWords(record, () => compiledWords(record)).words.filter(
     (word) => word.side !== 'insertion',
   );
   if (original.length === 0) {
@@ -209,8 +313,18 @@ export function alignReview(
   doc: ReviewedDocument,
   record: ExportRecord,
 ): AlignedReview {
-  const compiled = compiledWords(record);
-  const C = compiled.words;
+  // `C`: the words the document is compared with (see `baseWords`); `K`:
+  // the exported markdown's, which `toC` maps them to.
+  let compiledRead: MarkdownWords | undefined;
+  const compiled = (): MarkdownWords =>
+    (compiledRead ??= compiledWords(record));
+  const base = baseWords(record, compiled);
+  const C = base.words;
+  const K = compiled().words;
+  const toC = base.fallback
+    ? Int32Array.from(C, (_, i) => i)
+    : lineUpBaseline(C, compiled());
+  const kOf = (c: number): number => toC[c] ?? -1;
   const D = doc.words;
   const dOriginal = D.flatMap((word, i) => (word.inserted ? [] : [i]));
   const cOriginal = C.flatMap((word, i) =>
@@ -224,9 +338,9 @@ export function alignReview(
   const cOfD = new Map<number, number>(matches.map(([d, c]) => [d, c]));
   const dOfC = new Map<number, number>(matches.map(([d, c]) => [c, d]));
 
-  /** The exported mark each compiled word is in. */
+  /** The exported mark a word is in. */
   const markOf = (c: number): number | undefined => {
-    const word = C[c];
+    const word = K[kOf(c)];
     if (!word) {
       return undefined;
     }
@@ -326,10 +440,10 @@ export function alignReview(
   const exportedComments = record.marks
     .map((mark, index) => ({ mark, index }))
     .filter(({ mark }) => mark.kind === 'comment');
-  const cAt = (offset: number): number => {
-    // The compiled word a point offset comes after.
+  const kAt = (offset: number): number => {
+    // The exported markdown's word a point offset comes after.
     let found = -1;
-    C.forEach((word, i) => {
+    K.forEach((word, i) => {
       if (word.end <= offset) {
         found = i;
       }
@@ -375,16 +489,24 @@ export function alignReview(
         return false;
       }
       if (mark.start === mark.end) {
-        return placed.from === undefined && cAt(mark.start) === placed.after;
+        return (
+          placed.from === undefined &&
+          placed.after >= 0 &&
+          kAt(mark.start) === kOf(placed.after)
+        );
       }
-      const first = C.findIndex((word) => word.start >= mark.start);
-      const last = C.findLastIndex((word) => word.end <= mark.end);
-      return (
-        placed.from !== undefined &&
-        placed.to !== undefined &&
-        placed.from <= last &&
-        first < placed.to
-      );
+      if (placed.from === undefined || placed.to === undefined) {
+        return false;
+      }
+      const first = K.findIndex((word) => word.start >= mark.start);
+      const last = K.findLastIndex((word) => word.end <= mark.end);
+      const covered: number[] = [];
+      for (let c = placed.from; c < placed.to; c++) {
+        if (kOf(c) >= 0) {
+          covered.push(kOf(c));
+        }
+      }
+      return covered.some((k) => k >= first && k <= last);
     });
     if (back) {
       // Matched once only.
@@ -398,12 +520,12 @@ export function alignReview(
     gone.add(index);
   }
 
-  // Which scribble each compiled word is in (-1: none).
-  const cScribble = new Int32Array(C.length).fill(-1);
+  // Which scribble each word of the exported markdown is in (-1: none).
+  const kScribble = new Int32Array(K.length).fill(-1);
   {
     let s = 0;
     const scribbles = record.scribbles;
-    C.forEach((word, c) => {
+    K.forEach((word, k) => {
       while (
         s < scribbles.length &&
         (scribbles[s] as RecordScribble).end < word.end
@@ -416,11 +538,53 @@ export function alignReview(
         word.start >= scribble.start &&
         word.end <= scribble.end
       ) {
-        cScribble[c] = s;
+        kScribble[k] = s;
       }
     });
   }
+  // Which scribble each compared word is in: its exported word's, or for
+  // a word no exported word made (rendered by pandoc), the scribble of the
+  // nearest word before it in its block that has one (-1: none).
+  const cScribble = new Int32Array(C.length).fill(-1);
+  {
+    let block = -1;
+    let last = -1;
+    C.forEach((word, c) => {
+      if (word.block !== block) {
+        block = word.block;
+        last = -1;
+      }
+      const k = kOf(c);
+      if (k >= 0) {
+        last = kScribble[k] ?? -1;
+        cScribble[c] = last;
+      } else if (last >= 0) {
+        cScribble[c] = last;
+      }
+    });
+    // Words at the start of a block before any with a scribble: the next.
+    let next = -1;
+    block = -1;
+    for (let c = C.length - 1; c >= 0; c--) {
+      const word = C[c] as BaseWord;
+      if (word.block !== block) {
+        block = word.block;
+        next = -1;
+      }
+      if (kOf(c) >= 0) {
+        next = cScribble[c] ?? -1;
+      } else if ((cScribble[c] ?? -1) < 0) {
+        cScribble[c] = next;
+      }
+    }
+  }
   const scribbleOf = (c: number): number => cScribble[c] ?? -1;
+  /**
+   * Why a change at compared word `c` is outside every scribble: a word
+   * no exported word made is pandoc's (a bibliography, a caption).
+   */
+  const missReason = (c: number): UnplacedReason =>
+    c >= 0 && c < C.length && kOf(c) < 0 ? 'generated' : 'outside';
   const reviews: ScribbleReview[] = record.scribbles.map((scribble) => ({
     scribble,
     body: markdownWords(scribble.body, {
@@ -432,20 +596,24 @@ export function alignReview(
     unplaced: [],
     gone: 0,
   }));
-  // The compiled words of each scribble, lined up with its recorded text.
-  const bOf = new Map<number, number>();
+  // The exported words of each scribble, lined up with its recorded text.
+  const bOfK = new Map<number, number>();
   const perScribble = reviews.map((): number[] => []);
-  C.forEach((_, c) => perScribble[scribbleOf(c)]?.push(c));
+  K.forEach((_, k) => perScribble[kScribble[k] ?? -1]?.push(k));
   reviews.forEach((review, s) => {
-    const cs = perScribble[s] ?? [];
+    const ks = perScribble[s] ?? [];
     const found = diffWords(
-      cs.map((c) => norm(C[c]?.text ?? '')),
+      ks.map((k) => norm(K[k]?.text ?? '')),
       review.body.words.map((word) => norm(word.text)),
     );
     for (const [i, b] of found) {
-      bOf.set(cs[i] as number, b);
+      bOfK.set(ks[i] as number, b);
     }
   });
+  /** A compared word's word in its scribble's recorded text. */
+  const bOf = {
+    get: (c: number): number | undefined => bOfK.get(kOf(c)),
+  };
   for (const mark of gone) {
     if (mark < 0) {
       continue;
@@ -575,7 +743,7 @@ export function alignReview(
     if (!review) {
       unplace(-1, {
         kind,
-        reason: 'outside',
+        reason: missReason(first.c),
         text: kind === 'deletion' ? deleted : `${deleted} → ${insertText}`,
         ...authorOf(authors),
         context: around,
@@ -630,10 +798,18 @@ export function alignReview(
       const around = context(words[0] as number, (words.at(-1) as number) + 1);
       const review = reviews[s];
       const b = bOf.get(anchorC);
-      if (!review || b === undefined) {
+      // Next to text pandoc made (a section number, a citation): listed.
+      const other = side === 'before' ? op.after : op.next;
+      const touches =
+        side !== 'paragraph' &&
+        other >= 0 &&
+        other < C.length &&
+        kOf(other) < 0 &&
+        C[other]?.block === C[anchorC]?.block;
+      if (!review || b === undefined || touches) {
         unplace(s, {
           kind: 'insertion',
-          reason: review ? 'generated' : 'outside',
+          reason: review ? 'generated' : missReason(anchorC),
           text,
           ...authorOf(authors),
           context: around,
@@ -690,7 +866,7 @@ export function alignReview(
         }
       }
       if (!review) {
-        unplace(-1, item('outside'));
+        unplace(-1, item(missReason(placed.from)));
       } else if (mapped.length === 0) {
         unplace(s, item('generated'));
       } else {
@@ -705,7 +881,7 @@ export function alignReview(
     const review = reviews[s];
     const b = bOf.get(placed.after);
     if (!review) {
-      unplace(-1, item('outside'));
+      unplace(-1, item(missReason(placed.after)));
     } else if (b === undefined) {
       unplace(s, item('generated'));
     } else {
@@ -718,6 +894,7 @@ export function alignReview(
     review.comments.sort((x, y) => x.from - y.from || x.to - y.to);
   }
   return {
+    ...(base.fallback ? { fallback: base.fallback } : {}),
     matched: matches.length,
     total: dOriginal.length,
     scribbles: reviews,

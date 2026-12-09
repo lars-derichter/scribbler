@@ -38,6 +38,8 @@ export interface ReviewSummary {
   scribbles: ScribbleOutcome[];
   /** What belongs to no exported scribble. */
   outside: Unplaced[];
+  /** Compared with the exported markdown, and why (see `alignReview`). */
+  fallback?: 'old' | 'problem';
 }
 
 export interface ReviewTotals {
@@ -53,7 +55,7 @@ const REASONS: Record<UnplacedReason, string> = {
   outside:
     'It is outside every exported scribble, such as on a title page or in a section title.',
   generated:
-    'It changes text the export made, such as a title taken from a file name.',
+    'It changes text the export or pandoc made, which no scribble holds: a title taken from a file name, a rendered citation, a bibliography, a caption or a section number.',
   split:
     'The editor split a paragraph in two. Split it in the scribble yourself.',
   join: 'The editor joined two paragraphs. Join them in the scribble yourself.',
@@ -142,6 +144,15 @@ function where(summary: ReviewSummary): string {
   return `Read against the export of ${markdownSafe(summary.exported)} (${preset}): ${Math.round(summary.score * 100)}% of the document's words match it.`;
 }
 
+/** Why the plan may hold changes the editor did not make. */
+function fallbackText(fallback: 'old' | 'problem'): string {
+  return `**Compared with the exported markdown.** ${
+    fallback === 'old'
+      ? "The record of this export was written by an older version of Scribbler and has no copy of the Word document's own words."
+      : 'Scribbler could not read the Word document back when it exported it, so the record has no copy of its own words.'
+  } Text pandoc renders differently from the markdown, such as citations, section numbers or captions, may show up below as changes the editor did not make: check them before you apply.`;
+}
+
 function scribbleHeading(scribble: ScribbleOutcome): string {
   return `### ${markdownSafe(scribble.title)} (${markdownSafe(scribble.path)})`;
 }
@@ -153,6 +164,7 @@ export function reviewPlan(summary: ReviewSummary): string {
     `# Reading back ${markdownSafe(summary.docx)}`,
     '',
     where(summary),
+    ...(summary.fallback ? ['', fallbackText(summary.fallback)] : []),
     '',
     totals.changes + totals.comments > 0
       ? `Apply adds ${changesAndComments(totals)} to ${count(totals.scribbles, 'scribble')}, as CriticMarkup to review in the scribbles. Undo takes them all out again.`
