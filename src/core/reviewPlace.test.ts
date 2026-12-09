@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CriticExport } from './manifest/types';
+import { applyMarks, findMarks } from './critic';
 import { markdownWords } from './markdownWords';
 import { alignReview } from './reviewAlign';
 import { type PlacedReview, placeReview, unplaceAll } from './reviewPlace';
@@ -326,6 +327,15 @@ describe('placeReview', () => {
       edit(curly, '\u201ccold\u201d', '-\u201ccold\u201d +\u201cchilly\u201d'),
     );
     expect(kept.text).toContain('She said \u201c{~~cold~>chilly~~}\u201d and');
+  });
+
+  it('leaves one space where an accepted deletion was', () => {
+    const placed = place(A, edit(A, 'climbed the', 'climbed -the'));
+    expect(placed.text).toContain('climbed {--the--} stairs.');
+    const marks = findMarks(placed.text).marks;
+    expect(applyMarks(placed.text, marks, () => '')).toContain(
+      'The keeper climbed stairs.',
+    );
   });
 
   it('puts a comment after a mark it would hold, and lists a changed one', () => {
