@@ -100,6 +100,7 @@ function noun(action: ReviewAction): string {
 
 /** A mark of the Review view: its scribble, and the mark in its text. */
 interface ReviewTarget {
+  project: Project;
   scribble: ScribbleFile;
   summary: MarkSummary;
   document: vscode.TextDocument;
@@ -114,11 +115,10 @@ async function reviewTarget(
   services: Services,
   element: ReviewElement & { kind: 'mark' },
 ): Promise<ReviewTarget> {
-  const scribble = services.manager
-    .get(element.projectKey)
-    ?.scribbles.get(element.nodeId);
+  const project = services.manager.get(element.projectKey);
+  const scribble = project?.scribbles.get(element.nodeId);
   const summary = scribble?.marks[element.index];
-  if (!scribble || !summary) {
+  if (!project || !scribble || !summary) {
     throw new UserError(
       'That mark is no longer there, so Scribbler changed nothing.',
     );
@@ -130,7 +130,7 @@ async function reviewTarget(
       `That mark is no longer in '${scribble.title}', so Scribbler changed nothing.`,
     );
   }
-  return { scribble, summary, document, mark };
+  return { project, scribble, summary, document, mark };
 }
 
 /** Clicking a Review view item: opens its scribble with the mark selected. */
@@ -164,11 +164,14 @@ async function decideOne(
 ): Promise<void> {
   if (isReviewElement(uriArg) && uriArg.kind === 'mark') {
     const {
+      project,
+      scribble,
       document,
       mark: seen,
       summary,
     } = await reviewTarget(services, uriArg);
     fittingResult(seen, action);
+    refuseHeld(project, [scribble]);
     const wasDirty = document.isDirty;
     await vscode.window.showTextDocument(document, {
       preview: true,
@@ -184,6 +187,7 @@ async function decideOne(
       throw new UserError('That mark is gone, so Scribbler changed nothing.');
     }
     const result = fittingResult(mark, action);
+    refuseHeld(project, [scribble]);
     await applyInDocument(document, document.getText(), [mark], () => result);
     if (!wasDirty) {
       await document.save();
@@ -472,13 +476,7 @@ export async function reviewScribbles(
           [saveAction(dirty.map((scribble) => scribble.uri))],
         );
       }
-      const held = heldByScrolls(project);
-      const shown = scribbles.filter((scribble) => held.has(scribble.id));
-      if (shown.length > 0) {
-        throw new UserError(
-          `A Scroll with unsaved changes shows ${quotedNames(shown.map((scribble) => scribble.title))}. Save or revert the Scroll, then try again; Scribbler changed nothing.`,
-        );
-      }
+      refuseHeld(project, scribbles);
       count = 0;
       changed = [];
       const rewrites: FileRewrite[] = [];
@@ -547,6 +545,23 @@ function isDirty(uri: vscode.Uri): boolean {
     (document) =>
       document.isDirty && document.uri.toString() === uri.toString(),
   );
+}
+
+/**
+ * Refuses when an open Scroll with unsaved changes shows one of
+ * `scribbles`: saving it would write its text over theirs.
+ */
+function refuseHeld(
+  project: Project,
+  scribbles: readonly ScribbleFile[],
+): void {
+  const held = heldByScrolls(project);
+  const shown = scribbles.filter((scribble) => held.has(scribble.id));
+  if (shown.length > 0) {
+    throw new UserError(
+      `A Scroll with unsaved changes shows ${quotedNames(shown.map((scribble) => scribble.title))}. Save or revert the Scroll, then try again; Scribbler changed nothing.`,
+    );
+  }
 }
 
 /** The scribbles an open Scroll with unsaved changes shows. */

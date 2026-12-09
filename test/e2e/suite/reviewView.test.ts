@@ -203,6 +203,34 @@ suite('Review view', () => {
     assert.match(read(file('draft', 'calm.md')), /Add a scene here/);
   });
 
+  test('an item shown by a Scroll with unsaved changes is refused', async () => {
+    const calm = api.element(dir, 'calm');
+    await vscode.commands.executeCommand('scribbler.openScroll', calm, [calm]);
+    const scroll = vscode.window.activeTextEditor;
+    assert.ok(scroll);
+    const at = scroll.document.getText().indexOf('here and');
+    await scroll.edit((edit) =>
+      edit.insert(scroll.document.positionAt(at), 'over '),
+    );
+    const before = read(file('draft', 'calm.md'));
+    await vscode.commands.executeCommand(
+      'scribbler.rejectChange',
+      item('calm', 1),
+    );
+    assert.equal(
+      lastMessage()?.text,
+      "A Scroll with unsaved changes shows 'Calm'. Save or revert the Scroll, then try again; Scribbler changed nothing.",
+    );
+    assert.equal(read(file('draft', 'calm.md')), before);
+    assert.ok(
+      !vscode.workspace.textDocuments.some(
+        (document) => document.isDirty && document.uri.scheme === 'file',
+      ),
+    );
+    await vscode.window.showTextDocument(scroll.document);
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+  });
+
   test('a mark that is gone changes nothing', async () => {
     const stale = item('open', 1);
     const editor = await vscode.window.showTextDocument(
