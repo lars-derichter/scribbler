@@ -13,5 +13,6 @@ export default {
   version: pkg.version,
   repo: REPO,
   releases: `${REPO}/releases/latest`,
+  coffee: 'https://buymeacoffee.com/larsderichter',
   docs: DOCS,
 };

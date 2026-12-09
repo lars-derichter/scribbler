@@ -445,6 +445,13 @@ a:focus-visible {
   color: var(--muted);
   font-size: 15px;
 }
+.cup {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.3em;
+  color: var(--ink);
+  vertical-align: -0.2em;
+}
 .folio {
   color: var(--ink);
   font-family: var(--display);
