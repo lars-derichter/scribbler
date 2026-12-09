@@ -176,6 +176,26 @@ suite('Export records', () => {
     assert.ok(names.includes('notes.txt'));
   });
 
+  test('a record names its document one way however the preset spells it', async () => {
+    // Opened again with the preset changed, so the export reads it.
+    await removeFolder(dir);
+    fs.writeFileSync(
+      file('scribbler.yaml'),
+      read(file('scribbler.yaml')).replace(
+        '[-o, build/editor.docx]',
+        '[-o, ./build/../build/editor.docx]',
+      ),
+    );
+    await addFolder(dir);
+    await exportWith('Editor');
+    assert.match(
+      api.log().join('\n'),
+      /-o \.\/build\/\.\.\/build\/editor\.docx/,
+    );
+    const [name] = recordNames();
+    assert.equal(readRecord(name ?? '').docx, 'build/editor.docx');
+  });
+
   test('an export without a Word document keeps no record', async () => {
     await exportWith('Markdown');
     assert.ok(fs.existsSync(file('build', 'book.md')));

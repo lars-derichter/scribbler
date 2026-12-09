@@ -287,7 +287,8 @@ function publish(
           );
           if (/\.docx$/i.test(target)) {
             const kept = await keepRecord(services, project, request, {
-              docx: target,
+              // One spelling per document: `./build/x.docx`, `build\x.docx`.
+              docx: normalizeOutput(target) ?? target,
               result,
               titles,
             });
