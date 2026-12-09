@@ -8,6 +8,7 @@ import {
   copyFixture,
   documentState,
   getApi,
+  inStepWithDisk,
   read,
   removeFolder,
   type TestApi,
@@ -498,7 +499,12 @@ suite('Relative links follow moved files', () => {
       characters,
       '# Characters\n\nSee [c](../draft/Calm.md).\n',
     );
-    await waitFor(() => read(characters).includes('Calm.md'));
+    // Link upkeep reads a loaded document before the disk: wait until
+    // VS Code holds no older copy.
+    await waitFor(
+      () => read(characters).includes('Calm.md') && inStepWithDisk(characters),
+      { explain: () => documentState(characters) },
+    );
     const state = documentState(characters);
     await run('moveToTrash', 'calm');
     await api.idle();
@@ -520,7 +526,10 @@ suite('Relative links follow moved files', () => {
         : /\[c\]\(\.\.\/draft\/Calm\.md\)/,
     );
     fs.writeFileSync(characters, before);
-    await waitFor(() => read(characters) === before);
+    await waitFor(
+      () => read(characters) === before && inStepWithDisk(characters),
+      { explain: () => documentState(characters) },
+    );
   });
 
   test('a link that cannot be told apart is left and reported', async () => {
@@ -579,9 +588,14 @@ suite('Relative links follow moved files', () => {
     const twin = file('notes', 'twin.md');
     fs.writeFileSync(twin, '# Twin\n\nSee [c](../draft/calm.md).\n');
     const states = () => [documentState(characters), documentState(twin)];
+    // Link upkeep reads a loaded document before the disk: wait until
+    // VS Code holds no older copy of either.
     await waitFor(
       () =>
-        read(twin).includes('calm.md') && read(characters).includes('calm.md'),
+        read(twin).includes('calm.md') &&
+        read(characters).includes('calm.md') &&
+        inStepWithDisk(twin) &&
+        inStepWithDisk(characters),
       { explain: states },
     );
     fs.chmodSync(twin, 0o444);

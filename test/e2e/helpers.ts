@@ -559,6 +559,21 @@ export function documentState(file: string): Record<string, unknown> {
   };
 }
 
+/**
+ * True when VS Code holds no copy of `file` that differs from the disk:
+ * no document loaded, or a clean one with the disk's text. Wait on this
+ * after writing a file with `fs`: what the extension reads of a file
+ * comes from its loaded document first, which catches up only once VS
+ * Code has seen the change.
+ */
+export function inStepWithDisk(file: string): boolean {
+  const state = documentState(file);
+  return (
+    state.loaded === false ||
+    (state.matchesDisk === true && state.dirty === false)
+  );
+}
+
 export async function closeAllEditors(): Promise<void> {
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
 }
