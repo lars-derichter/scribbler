@@ -94,6 +94,12 @@ describe('reviewPlan', () => {
     expect(plan).toContain(
       '### Harbour (draft/harbour.md)\n\n- 2 of your changes were accepted or rejected in Word; they are still open here.',
     );
+    expect(plan).toContain(
+      "2 items can't be placed: they are listed below, and in the report after applying.",
+    );
+    expect(reviewPlan({ ...summary, outside: [] })).toContain(
+      "1 item can't be placed: it is listed below",
+    );
     // A scribble with nothing to say is left out.
     expect(plan).not.toContain('### Calm');
   });

@@ -184,7 +184,7 @@ export function reviewPlan(summary: ReviewSummary): string {
   if (totals.unplaced > 0) {
     lines.push(
       '',
-      `${count(totals.unplaced, 'item')} can't be placed: they are listed below, and in the report after applying.`,
+      `${count(totals.unplaced, 'item')} can't be placed: ${totals.unplaced === 1 ? 'it is' : 'they are'} listed below, and in the report after applying.`,
     );
   }
   lines.push('', '## Per scribble');
