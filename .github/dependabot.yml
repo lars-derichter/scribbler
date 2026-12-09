@@ -33,3 +33,13 @@ updates:
       # hand when engines.vscode moves.
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+
+  # The scribbler.md site (Eleventy) has its own package.json.
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      site:
+        update-types: [minor, patch]
