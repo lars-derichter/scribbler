@@ -60,7 +60,7 @@ import { MANIFEST_FILE, type Project, unsavedText } from '../project/project';
 import { openManifest } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
 import type { Services } from '../services';
-import { runPandoc } from './pandoc';
+import { pandocExecutable, runPandoc } from './pandoc';
 import { writeRecord } from './exportRecords';
 import { checkPandocWrites } from './pandocPaths';
 
@@ -747,11 +747,7 @@ async function pandoc(
   args: readonly string[],
   token: vscode.CancellationToken,
 ): Promise<boolean> {
-  const configured = vscode.workspace
-    .getConfiguration('scribbler', project.folder.uri)
-    .get<string>('pandoc.path', 'pandoc')
-    .trim();
-  const executable = configured === '' ? 'pandoc' : configured;
+  const executable = pandocExecutable(project.folder.uri);
   const openSettings = {
     title: 'Open Settings',
     run: () =>

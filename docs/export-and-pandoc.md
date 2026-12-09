@@ -392,6 +392,11 @@ unlisted scribbles. Save points include it: a review can take weeks, and the
 record has to travel with the project. Delete the folder whenever you like; you
 lose only the ability to read back the documents exported before.
 
+**Import Reviewed Word File…** reads a reviewed document back against one of
+these records and adds the editor's tracked changes, comments and untracked
+edits to the scribbles as CriticMarkup. See
+[Reading a reviewed Word file back](review.md#reading-a-reviewed-word-file-back).
+
 ### Trust
 
 A preset can run pandoc with any arguments, and pandoc filters (`--filter`,

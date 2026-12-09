@@ -171,6 +171,58 @@ it exported (see
 in `.scribbler/exports` in the project folder. Keep the records: without the
 record of an export, its Word document can't be read back.
 
+When the editor sends the document back, run **Import Reviewed Word File…** from
+the Command Palette or the `...` menu of the Scribbler view. It reads the
+document with pandoc, so pandoc must be installed and the workspace trusted, as
+for a pandoc step.
+
+1. Pick the `.docx` file the editor sent.
+2. Pick the export it came from. Scribbler lists the records of the project,
+   newest first, and marks the one whose words match the document best. When
+   less than half of the document's words match the export you pick, it asks
+   before going on: it may be another document.
+3. Read the plan. It opens as a markdown preview and says, per scribble, how
+   many insertions, deletions, substitutions and comments go in and who made
+   them, and lists what can't be placed and why. Choose **Apply** or **Cancel**.
+4. Scribbler adds everything in one go and offers **Undo**, which takes it all
+   out again. **Open Report** lists what it could not place, with the editor's
+   text and the words around it in the document, so you can make those changes
+   by hand.
+
+Nothing is applied silently: every change becomes a mark to accept or reject in
+the scribble, as if you had suggested it yourself.
+
+- A tracked insertion becomes `{++…++}`, a deletion `{--…--}`, and a deletion
+  right before an insertion a substitution, `{~~old~>new~~}`. The names of the
+  people who made tracked changes are in the plan, not in the marks.
+- A comment on some words becomes `{==words==}{>>@Author: note<<}`, a comment at
+  a point `{>>@Author: note<<}`. A reply comes right after the comment it
+  answers, as a comment of its own.
+- Edits the editor made with tracking off are found by comparing the document
+  with the export, and become marks the same way. The plan counts them.
+- A whole new paragraph becomes a paragraph of its own in `{++…++}`; a whole
+  deleted paragraph is marked `{--…--}`, its blank lines kept.
+
+Scribbler finds each scribble by its id, so a scribble you renamed or moved
+since the export still gets its changes. A scribble you changed since the export
+gets the changes whose surrounding text is still there; the others go in the
+report. So do changes to a scribble that is gone or in the Trash, changes that
+overlap a mark the scribble already has, changes that would cut through a link,
+citation, code or a wikilink's brackets, a paragraph the editor split or joined,
+and edits to text the export made itself, such as a title taken from a file
+name. Comments that run over several paragraphs are placed on the first.
+
+A scribble with unsaved changes has to be saved first; the command says so and
+offers **Save**. If a scribble changes between the plan and **Apply**, in an
+editor or on disk, Scribbler writes nothing and asks you to read the document
+back again.
+
+Exported with `critic: word`, the document holds your own marks as tracked
+changes and comments. Those that come back unchanged are left alone. Those the
+editor accepted or rejected in Word are not applied here: the plan and the
+report say how many there are per scribble, and they stay open in the scribble
+for you to decide.
+
 ## Colours
 
 Scribbler colours the marks in scribbles and in the Scroll. Inserted text and

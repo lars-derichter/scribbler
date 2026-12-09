@@ -1,0 +1,319 @@
+import * as assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  addFolder,
+  closeAllEditors,
+  copyFixture,
+  findPandoc,
+  getApi,
+  read,
+  removeFolder,
+  type TestApi,
+  waitFor,
+} from '../helpers';
+
+const ED = 'author="Ed" date="2026-12-09T10:00:00Z"';
+const ANNA = 'author="Anna" date="2026-12-09T11:00:00Z"';
+
+/**
+ * What the fake editor does to the exported markdown before pandoc makes
+ * the reviewed Word file of it: tracked changes and comments as pandoc's
+ * spans (no space at a span's edge, which pandoc 3.7 drops), a comment
+ * with a reply on the same words, and one edit made without tracking.
+ */
+const EDITS: [string, string][] = [
+  ['The night was dark', `The night was [very]{.insertion ${ED}} dark`],
+  [
+    'The keeper climbed the stairs.',
+    `The keeper [climbed]{.deletion ${ED}}[walked up]{.insertion ${ED}} the stairs.`,
+  ],
+  [
+    'She saw the light[^1]',
+    `She saw [Which light?]{.comment-start id="1" ${ED}}[The lighthouse.]{.comment-start id="2" ${ANNA}}the light[]{.comment-end id="1"}[]{.comment-end id="2"}[^1]`,
+  ],
+  ['The sea lay still', 'The sea lay calm'],
+  ['Boats came slowly home', `Boats came [slowly]{.deletion ${ED}} home`],
+];
+
+suite('Import Reviewed Word File', () => {
+  let api: TestApi;
+  let dir: string;
+  let pandoc: string;
+
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const draft = (name: string) => read(file('draft', name));
+  /** Runs the command on this project: one of its scribbles shown. */
+  const run = async () => {
+    const active = vscode.window.activeTextEditor?.document.uri.fsPath ?? '';
+    if (!active.startsWith(file('draft'))) {
+      await vscode.window.showTextDocument(
+        vscode.Uri.file(file('draft', 'harbour.md')),
+      );
+    }
+    await vscode.commands.executeCommand('scribbler.importReviewedWord');
+  };
+  const exportWith = async (preset: string) => {
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'calm.md')),
+    );
+    api.prompter.queue(`preset:${preset}`);
+    await vscode.commands.executeCommand('scribbler.export');
+    assert.equal(api.prompter.pending(), 0);
+    await closeAllEditors();
+  };
+  /** A Word file made by pandoc from `markdown`, in the project's build. */
+  const docx = (name: string, markdown: string): vscode.Uri => {
+    const source = file('build', `${name}.md`);
+    const target = file('build', `${name}.docx`);
+    fs.writeFileSync(source, markdown);
+    execFileSync(pandoc, [source, '-o', target]);
+    return vscode.Uri.file(target);
+  };
+  /** The editor's review of the Editor export. */
+  const reviewed = (): vscode.Uri => {
+    let markdown = read(file('build', 'editor.md'));
+    for (const [from, to] of EDITS) {
+      assert.ok(markdown.includes(from), `not exported: ${from}`);
+      markdown = markdown.replace(from, to);
+    }
+    return docx('reviewed', markdown);
+  };
+  const recordName = () =>
+    fs
+      .readdirSync(file('.scribbler', 'exports'))
+      .find((name) => name.endsWith('-editor.json')) ?? '';
+  const snapshot = () =>
+    Object.fromEntries(
+      ['opening.md', 'the-storm.md', 'calm.md', 'harbour.md'].map((name) => [
+        name,
+        draft(name),
+      ]),
+    );
+
+  suiteSetup(async function () {
+    const found = findPandoc();
+    if (!found) {
+      console.log('      pandoc is not installed: skipping reading back');
+      this.skip();
+    }
+    pandoc = found;
+    api = await getApi();
+    await vscode.workspace
+      .getConfiguration('scribbler')
+      .update('pandoc.path', pandoc, vscode.ConfigurationTarget.Global);
+  });
+
+  suiteTeardown(async () => {
+    await vscode.workspace
+      .getConfiguration('scribbler')
+      .update('pandoc.path', undefined, vscode.ConfigurationTarget.Global);
+  });
+
+  setup(async () => {
+    dir = copyFixture('reread');
+    await addFolder(dir);
+    await api.idle();
+  });
+
+  teardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('reads tracked changes, comments and untracked edits back as marks', async () => {
+    await exportWith('Editor');
+    const before = snapshot();
+    const uri = reviewed();
+    api.prompter.queue(uri, recordName(), 'Apply');
+    await run();
+    assert.equal(api.prompter.pending(), 0);
+    // The record it was made from is picked and marked as the best match.
+    const pick = api.prompter.picks.at(-1);
+    assert.deepEqual(
+      pick?.choices.filter((choice) => choice.current).map((c) => c.id),
+      [recordName()],
+    );
+    assert.equal(
+      draft('opening.md'),
+      '# Opening\n\nThe night was {++very ++}dark and cold over the harbour.\n\nThe keeper {~~climbed~>walked up~~} the stairs.\n',
+    );
+    assert.equal(
+      draft('the-storm.md'),
+      before['the-storm.md']?.replace(
+        'She saw the light[^1]',
+        'She saw {==the light==}{>>@Ed: Which light?<<}{>>@Anna: The lighthouse.<<}[^1]',
+      ),
+    );
+    assert.equal(
+      draft('calm.md'),
+      before['calm.md']?.replace(
+        'The sea lay still',
+        'The sea lay {~~still~>calm~~}',
+      ),
+    );
+    // The deletion overlaps the insertion harbour.md has: listed only.
+    assert.equal(draft('harbour.md'), before['harbour.md']);
+    const plan = api.wordReview().plan ?? '';
+    assert.match(plan, /# Reading back reviewed\.docx/);
+    assert.match(plan, /1 change made without tracking/);
+    assert.match(plan, /By Ed, Anna/);
+    const done = api.messages.at(-1);
+    assert.equal(done?.text, 'Added 3 changes and 2 comments to 3 scribbles.');
+    assert.deepEqual(done?.actions, ['Undo', 'Open Report']);
+    await api.pressMessageButton('Open Report');
+    const report = api.wordReview().report ?? '';
+    assert.match(report, /### Harbour \(draft\/harbour\.md\)/);
+    assert.match(report, /\*\*Deletion\*\* by Ed: "slowly"/);
+    assert.match(report, /overlaps a suggested change or comment/);
+    await api.pressMessageButton('Undo');
+    await waitFor(() => draft('opening.md') === before['opening.md']);
+    assert.deepEqual(snapshot(), before);
+  });
+
+  test('places what is still there in scribbles changed or renamed since', async () => {
+    await exportWith('Editor');
+    const uri = reviewed();
+    // After the export: one sentence rewritten, calm.md renamed.
+    fs.writeFileSync(
+      file('draft', 'opening.md'),
+      '# Opening\n\nThe night was dark and cold over the harbour.\n\nThe keeper went up the stairs.\n',
+    );
+    fs.renameSync(file('draft', 'calm.md'), file('draft', 'calm-sea.md'));
+    fs.writeFileSync(
+      file('scribbler.yaml'),
+      read(file('scribbler.yaml')).replace(
+        '{ id: calm, file: calm.md }',
+        '{ id: calm, file: calm-sea.md }',
+      ),
+    );
+    await waitFor(async () => {
+      await api.idle();
+      return api
+        .projects()
+        .some((project) =>
+          project.sections.some((section) =>
+            section.files.includes('calm-sea.md'),
+          ),
+        );
+    });
+    api.prompter.queue(uri, recordName(), 'Apply');
+    await run();
+    assert.equal(
+      draft('opening.md'),
+      '# Opening\n\nThe night was {++very ++}dark and cold over the harbour.\n\nThe keeper went up the stairs.\n',
+    );
+    assert.match(draft('calm-sea.md'), /The sea lay \{~~still~>calm~~\}/);
+    await api.pressMessageButton('Open Report');
+    const report = api.wordReview().report ?? '';
+    assert.match(report, /\*\*Substitution\*\* by Ed: "climbed → walked up"/);
+    assert.match(report, /The text around it changed since the export\./);
+  });
+
+  test('a Word export coming back unchanged adds nothing', async () => {
+    await exportWith('Editor word');
+    const before = snapshot();
+    const name = fs
+      .readdirSync(file('.scribbler', 'exports'))
+      .find((entry) => entry.endsWith('-word.json'));
+    api.prompter.queue(vscode.Uri.file(file('build', 'word.docx')), name);
+    await run();
+    assert.equal(api.prompter.pending(), 0);
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /^There is nothing to add from word\.docx/,
+    );
+    assert.deepEqual(snapshot(), before);
+  });
+
+  test('unsaved edits are saved first, and text typed after the plan is safe', async () => {
+    await exportWith('Editor');
+    const uri = reviewed();
+    const before = snapshot();
+    const opening = vscode.Uri.file(file('draft', 'opening.md'));
+    const editor = await vscode.window.showTextDocument(opening);
+    // As typing does, also while the plan's preview hides the editor.
+    const typeAtEnd = async (text: string) => {
+      const { document } = editor;
+      const edit = new vscode.WorkspaceEdit();
+      edit.insert(
+        document.uri,
+        document.positionAt(document.getText().length),
+        text,
+      );
+      assert.ok(await vscode.workspace.applyEdit(edit));
+    };
+    await typeAtEnd('Typed before.\n');
+    api.prompter.queue(uri, recordName());
+    await run();
+    const refused = api.messages.at(-1);
+    assert.match(refused?.text ?? '', /'Opening' has unsaved changes/);
+    assert.deepEqual(refused?.actions, ['Save']);
+    assert.deepEqual(snapshot(), before);
+    await api.pressMessageButton('Save');
+    await waitFor(() => !editor.document.isDirty);
+    const saved = draft('opening.md');
+    // Typed while the plan is open: Apply then writes nothing.
+    api.prompter.queue(uri, recordName(), async () => {
+      await typeAtEnd('Typed after.\n');
+      return 'Apply';
+    });
+    await run();
+    assert.match(api.messages.at(-1)?.text ?? '', /unsaved changes/);
+    assert.equal(draft('opening.md'), saved);
+    assert.ok(editor.document.getText().endsWith('Typed after.\n'));
+    await vscode.window.showTextDocument(editor.document);
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    await waitFor(() => !editor.document.isDirty);
+    // Changed on disk while the plan is open: the same.
+    api.prompter.queue(uri, recordName(), () => {
+      fs.writeFileSync(file('draft', 'opening.md'), `${saved}On disk.\n`);
+      return 'Apply';
+    });
+    await run();
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /'Opening' changed since the plan was made, so Scribbler changed nothing/,
+    );
+    assert.equal(draft('opening.md'), `${saved}On disk.\n`);
+    assert.equal(draft('calm.md'), before['calm.md']);
+  });
+
+  test('without a record of a Word export it says what to do first', async () => {
+    await run();
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /^Scribbler can only read a Word file back after it exported it/,
+    );
+    assert.equal(api.prompter.pending(), 0);
+  });
+
+  test('cancelling at any step changes nothing', async () => {
+    await exportWith('Editor');
+    const uri = reviewed();
+    const before = snapshot();
+    const count = api.messages.length;
+    // The file dialog, the record, the plan.
+    api.prompter.queue(undefined);
+    await run();
+    api.prompter.queue(uri, undefined);
+    await run();
+    api.prompter.queue(uri, recordName(), 'Cancel');
+    await run();
+    api.prompter.queue(uri, recordName(), undefined);
+    await run();
+    // Another document: it asks before reading it back.
+    const other = docx(
+      'other',
+      '# Something else\n\nNothing here was ever exported by this project.\n',
+    );
+    api.prompter.queue(other, recordName(), undefined);
+    await run();
+    assert.match(api.prompter.asked.at(-1) ?? '', /^Only \d+% of the words/);
+    assert.equal(api.prompter.pending(), 0);
+    assert.deepEqual(snapshot(), before);
+    assert.equal(api.messages.length, count);
+  });
+});

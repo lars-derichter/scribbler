@@ -543,7 +543,7 @@ export async function reviewScribbles(
   );
 }
 
-function isDirty(uri: vscode.Uri): boolean {
+export function isDirty(uri: vscode.Uri): boolean {
   return vscode.workspace.textDocuments.some(
     (document) => document.isDirty && fileKey(document.uri) === fileKey(uri),
   );
@@ -553,7 +553,7 @@ function isDirty(uri: vscode.Uri): boolean {
  * Refuses when an open Scroll with unsaved changes shows one of
  * `scribbles`: saving it would write its text over theirs.
  */
-function refuseHeld(
+export function refuseHeld(
   project: Project,
   scribbles: readonly ScribbleFile[],
 ): void {

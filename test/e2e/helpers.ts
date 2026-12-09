@@ -133,6 +133,8 @@ export interface TestApi {
   log(): string[];
   exportHook(hook: (() => Promise<void>) | undefined): void;
   linkHook(hook: (() => Promise<void>) | undefined): void;
+  /** The plan and report Import Reviewed Word File showed last. */
+  wordReview(): { plan?: string; report?: string };
   lastExport():
     | {
         output: string;

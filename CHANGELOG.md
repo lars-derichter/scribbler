@@ -57,6 +57,14 @@ and this project adheres to
   document, so a reviewed copy can be read back. Save points include it. See
   [Export](docs/export-and-pandoc.md#a-record-of-each-word-export).
 
+- **Import Reviewed Word File…** reads a Word document an editor reviewed back
+  into the scribbles it was exported from: tracked changes, comments and
+  replies, and edits made without tracking all become CriticMarkup to accept or
+  reject. A plan shows what goes where before anything is written, renamed
+  scribbles are found by id, changes whose text is gone are listed in a report,
+  and Undo takes it all back. See
+  [Reading a reviewed Word file back](docs/review.md#reading-a-reviewed-word-file-back).
+
 - **Show Older Save Points** at the end of the Save Points view when the history
   goes back further than the view reads at once (1000 commits). The status bar,
   autosave, Go Back and the Restore and Compare pickers find your save points

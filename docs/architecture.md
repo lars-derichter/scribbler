@@ -116,12 +116,13 @@ marks, widened to formatting it cuts when that takes in no other words, or
 listed with a reason (`Unplaced`). Before anything is given back, rejecting the
 new marks as `findMarks` reads them must give the scribble's text byte for byte,
 with no mark broken that wasn't; otherwise nothing in the scribble is placed.
-**`exportPaths.ts`** decides where an export may write: inside the project, not
-over the manifest or a scribble, not into a section folder.
-**`exportPresets.ts`** turns a preset from the manifest into compile options and
-back, describes what a preset selects, and adds a preset to the manifest;
-`PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps that Save as
-Preset offers.
+**`reviewReport.ts`** turns the outcome into the plan, the report and the
+message after applying. **`exportPaths.ts`** decides where an export may write:
+inside the project, not over the manifest or a scribble, not into a section
+folder. **`exportPresets.ts`** turns a preset from the manifest into compile
+options and back, describes what a preset selects, and adds a preset to the
+manifest; `PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps
+that Save as Preset offers.
 
 **`composite.ts`** is the Scroll: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the
@@ -387,6 +388,16 @@ Scribbler writes in a folder whose name starts with a dot, checked by
 `assertRecordWritable` (`recordWriteProblem` in `src/core/writePolicy.ts`: a
 JSON file right in that folder, no link on the way). A record that can't be
 written is a line in the output channel, never a failed export.
+
+Import Reviewed Word File (`src/extension/commands/wordReviewCommands.ts`) runs
+pandoc through the same `runPandoc` (with `capture`, for the JSON on standard
+output; refused in an untrusted workspace), scores the project's records with
+`matchScore` for the quick pick, then aligns (`alignReview`) and places
+(`placeReview`) per scribble, read from disk after refusing unsaved scribbles.
+`reviewReport.ts` writes the plan and the report, shown as markdown previews of
+a read-only `scribbler-word-review` document. Apply is one `applyEdit`
+transaction recorded for Undo (kind `review`); inside it each file is read
+again, and one that differs from what was planned stops the whole apply.
 
 The Scroll (`src/extension/composite/`) is a `FileSystemProvider` for the
 `scribbler-scroll` scheme, so VS Code handles the view as a file: dirty state,

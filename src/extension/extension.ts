@@ -21,6 +21,7 @@ import { registerProjectCommands } from './commands/projectCommands';
 import { registerScribbleCommands } from './commands/scribbleCommands';
 import { registerRemoteCommands } from './commands/remoteCommands';
 import { registerReviewCommands } from './commands/reviewCommands';
+import { registerWordReviewCommands } from './commands/wordReviewCommands';
 import { registerSavePointCommands } from './commands/savePointCommands';
 import { registerSectionCommands } from './commands/sectionCommands';
 import { registerSplitCommands } from './commands/splitCommands';
@@ -130,6 +131,7 @@ export async function activate(
   registerRemoteCommands(services);
   registerVersionCommands(services);
   registerReviewCommands(services);
+  registerWordReviewCommands(services);
   const composites = registerCompositeCommands(services, scribbleActions);
   registerScrollFollow(services, (editor) =>
     segmentUnderCursor(services, composites.files, editor),

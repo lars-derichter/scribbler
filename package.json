@@ -297,6 +297,11 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.importReviewedWord",
+        "title": "Import Reviewed Word File…",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.editExportPresets",
         "title": "Edit Export Presets",
         "category": "Scribbler"
@@ -878,6 +883,10 @@
           "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section)"
         },
         {
+          "command": "scribbler.importReviewedWord",
+          "when": "scribbler.hasProject"
+        },
+        {
           "command": "scribbler.editExportPresets",
           "when": "scribbler.hasProject"
         },
@@ -1051,6 +1060,11 @@
           "command": "scribbler.importMarkdown",
           "when": "view == scribbler.outline && scribbler.hasProject",
           "group": "1_import"
+        },
+        {
+          "command": "scribbler.importReviewedWord",
+          "when": "view == scribbler.outline && scribbler.hasProject",
+          "group": "1_import@2"
         },
         {
           "command": "scribbler.outline.openManifest",

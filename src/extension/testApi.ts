@@ -15,6 +15,7 @@ import { exportHooks, exportOutcomes } from './export/exporter';
 import { linkChecks } from './links/linkDiagnostics';
 import { linkHooks } from './links/linkUpkeep';
 import { reviewHooks } from './commands/reviewCommands';
+import { wordReviewShown } from './commands/wordReviewCommands';
 import { activeEditorFlags } from './commands/openCommands';
 import { pressMessageButton, shownMessages } from './notify';
 import type { InspectorState } from '../core/inspectorProtocol';
@@ -104,6 +105,11 @@ export interface TestApi {
   pressMessageButton(title: string): Promise<void>;
   /** The output path and compile result of the last export. */
   lastExport(): { output: string; result: unknown } | undefined;
+  /**
+   * The plan and the report Import Reviewed Word File showed last; the
+   * report is unset until Open Report shows it.
+   */
+  wordReview(): { plan?: string; report?: string };
   /** Every line written to the Scribbler output channel, as `level: text`. */
   log(): string[];
   /**
@@ -404,6 +410,7 @@ export function createTestApi(
     pressMessageButton,
     lastExport: () =>
       exportOutcomes.last && structuredClone(exportOutcomes.last),
+    wordReview: () => ({ ...wordReviewShown }),
     log: () => [...logLines],
     exportHook: (hook) => {
       exportHooks.afterSnapshot = hook;

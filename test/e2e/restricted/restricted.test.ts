@@ -113,4 +113,13 @@ suite('Restricted Mode', () => {
       );
     }
   });
+
+  test('reading a reviewed Word file back runs no pandoc', async () => {
+    await run('importReviewedWord');
+    assert.equal(api.prompter.pending(), 0, 'unused answers');
+    assert.equal(
+      lastMessage()?.text,
+      'Reading a Word file back runs pandoc, which Scribbler does not run in a workspace you have not trusted. Trust the workspace, then try again.',
+    );
+  });
 });

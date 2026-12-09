@@ -14,3 +14,6 @@ to accept or reject a change, or to resolve a comment.
 The **Review** view, below the outline, lists every open change and comment per
 scribble. Click one to go to it, or accept them all at once. An export can
 accept or reject them, or make Word tracked changes of them.
+
+When an editor sends back a Word document you exported, **Import Reviewed Word
+File…** turns their tracked changes and comments into the same marks.
