@@ -257,3 +257,10 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   releasecommit waren groen; de VSIX installeert in een apart profiel. De
   handmatige checklist kreeg secties voor links, review en de rondgang door
   echte Word, die Lars nog moet doen.
+
+- **M18 afgerond: de site scribbler.md.** Lars koos Eleventy, een ontwerp op
+  papier en alleen Engels, daarna richting A uit drie mockups. De site rendert
+  de docs uit `docs/` zonder kopie, heeft een blog met feed en deployt via een
+  Pages-workflow. Vijf commits, zonder subagents; de manager controleerde in
+  Chrome en met een linkcontrole die een ontbrekend lettertype aan het licht
+  bracht. Zie [mijlpalen/M18-site.md](mijlpalen/M18-site.md).
