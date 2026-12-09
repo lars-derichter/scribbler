@@ -31,12 +31,11 @@ export class ReviewCodeActions implements vscode.CodeActionProvider {
     if (!mark) {
       return [];
     }
-    const action = (title: string, command: string, preferred = false) => {
+    const action = (title: string, command: string) => {
       const codeAction = new vscode.CodeAction(
         title,
         vscode.CodeActionKind.QuickFix,
       );
-      codeAction.isPreferred = preferred;
       codeAction.command = {
         command,
         title,
