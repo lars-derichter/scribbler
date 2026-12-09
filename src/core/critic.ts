@@ -1057,6 +1057,43 @@ export function markTextProblem(
 }
 
 /**
+ * The block markers at the start of a line: indentation, quote markers,
+ * a list marker (with a task box) and a heading's `#`s.
+ */
+const BLOCK_PREFIX =
+  /^[ \t]*(?:>[ \t]?|(?:[-*+]|\d{1,9}[.)])(?:[ \t]+\[[ xX]\])?(?:[ \t]+|$))*(?:#{1,6}(?:[ \t]+|$))?/;
+
+/** How long the block markers are at the start of the line from `lineStart`. */
+function blockPrefixLength(text: string, lineStart: number): number {
+  let lineEnd = text.indexOf('\n', lineStart);
+  if (lineEnd < 0) {
+    lineEnd = text.length;
+  }
+  return BLOCK_PREFIX.exec(text.slice(lineStart, lineEnd))?.[0].length ?? 0;
+}
+
+/**
+ * The part of a selection that a suggested deletion can hold: without the
+ * block markers (`- `, `> `, `# `) it starts in, which must stay for the
+ * line to stay a list item, quote or heading, and without a line break and
+ * the next line's markers it ends on (a whole line selected). Undefined
+ * when nothing is left.
+ */
+export function deletionRange(text: string, range: Span): Span | undefined {
+  let { start, end } = range;
+  const startLine = text.lastIndexOf('\n', start - 1) + 1;
+  start = Math.max(start, startLine + blockPrefixLength(text, startLine));
+  const lastBreak = text.lastIndexOf('\n', end - 1);
+  if (lastBreak >= start) {
+    const endLine = lastBreak + 1;
+    if (end <= endLine + blockPrefixLength(text, endLine)) {
+      end = text[lastBreak - 1] === '\r' ? lastBreak - 1 : lastBreak;
+    }
+  }
+  return start < end ? { start, end } : undefined;
+}
+
+/**
  * The change that writes `mark` over `range` of `text`, checked by
  * reading the text again: the new mark must be one, where it was put,
  * and every other mark must stay as it was. Otherwise a reason why not.

@@ -46,7 +46,9 @@ right-click the text:
   selection, it puts the comment at the cursor (`{>>comment<<}`).
 - **Suggest Insertion…** asks for text and puts it at the cursor as an
   insertion.
-- **Suggest Deletion** marks the selected text for deletion.
+- **Suggest Deletion** marks the selected text for deletion. A list marker, `>`
+  or `#` at the start of the selection stays outside the mark, so the line stays
+  a list item, quote or heading.
 - **Suggest Replacement…** asks for the text to put in place of the selected
   text, which it offers to edit, and writes a substitution.
 

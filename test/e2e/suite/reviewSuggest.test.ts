@@ -94,6 +94,26 @@ suite('Comment and suggest changes', () => {
     assert.equal(line(editor, 2), 'Nothing to review {--in this--} scene.');
   });
 
+  test('Suggest Deletion leaves a list marker out of the selection', async () => {
+    const editor = await open('plain.md', 0);
+    await editor.edit((edit) =>
+      edit.replace(new vscode.Range(2, 0, 2, 100), '- salt\n- pepper'),
+    );
+    // The whole line, as a triple click selects it.
+    editor.selection = new vscode.Selection(2, 0, 3, 0);
+    await run('scribbler.suggestDeletion');
+    assert.equal(line(editor, 2), '- {--salt--}');
+    assert.equal(line(editor, 3), '- pepper');
+
+    editor.selection = new vscode.Selection(3, 0, 3, 2);
+    await run('scribbler.suggestDeletion');
+    assert.equal(
+      lastMessage(),
+      'The selection holds only list, quote or heading markers. Select the text to suggest deleting.',
+    );
+    assert.equal(line(editor, 3), '- pepper');
+  });
+
   test('Suggest Replacement of a selection', async () => {
     const editor = await open('plain.md', 26, 31);
     await run('scribbler.suggestReplacement', 'chapter');

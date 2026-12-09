@@ -3,6 +3,7 @@ import { compositeMembers } from '../../core/composite';
 import {
   actionResult,
   applyMarks,
+  deletionRange,
   type CriticKind,
   type CriticMark,
   findMarks,
@@ -544,8 +545,7 @@ export async function reviewScribbles(
 
 function isDirty(uri: vscode.Uri): boolean {
   return vscode.workspace.textDocuments.some(
-    (document) =>
-      document.isDirty && fileKey(document.uri) === fileKey(uri),
+    (document) => document.isDirty && fileKey(document.uri) === fileKey(uri),
   );
 }
 
@@ -638,10 +638,28 @@ async function suggestInsertion(services: Services): Promise<void> {
 /** Suggest Deletion: marks the selected text for deletion. */
 async function suggestDeletion(services: Services): Promise<void> {
   const target = reviewEditor(services);
-  if (target.editor.selection.isEmpty) {
+  const { document, selection } = target.editor;
+  if (selection.isEmpty) {
     throw new UserError('Select the text to suggest deleting.');
   }
-  await write(target, { kind: 'deletion' });
+  // The markers that make a line a list item, quote or heading stay.
+  const range = deletionRange(document.getText(), {
+    start: document.offsetAt(selection.start),
+    end: document.offsetAt(selection.end),
+  });
+  if (!range) {
+    throw new UserError(
+      'The selection holds only list, quote or heading markers. Select the text to suggest deleting.',
+    );
+  }
+  await write(
+    target,
+    { kind: 'deletion' },
+    new vscode.Range(
+      document.positionAt(range.start),
+      document.positionAt(range.end),
+    ),
+  );
 }
 
 /** Suggest Replacement…: the selected text, to be replaced by new text. */
@@ -711,7 +729,7 @@ function check(
 async function write(
   { editor, scroll }: ReviewEditor,
   mark: NewMark,
-  at: 'selection' | 'cursor' = 'selection',
+  at: 'selection' | 'cursor' | vscode.Range = 'selection',
 ): Promise<void> {
   const { document } = editor;
   if (document.isClosed) {
@@ -720,7 +738,9 @@ async function write(
   const range =
     at === 'cursor'
       ? new vscode.Range(editor.selection.active, editor.selection.active)
-      : editor.selection;
+      : at === 'selection'
+        ? editor.selection
+        : at;
   const result = newMarkChange(
     document.getText(),
     {

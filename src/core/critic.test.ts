@@ -16,6 +16,7 @@ import {
   markSummaries,
   markTextProblem,
   mayHoldMarks,
+  deletionRange,
   newMarkChange,
   parseNote,
   type ReviewAction,
@@ -661,6 +662,35 @@ describe('writing marks', () => {
     expect(
       write('one two', at(0, 3), { kind: 'substitution', text: 'ONE' }),
     ).toBe('{~~one~>ONE~~} two');
+  });
+
+  it('leaves the block markers out of a deletion', () => {
+    const range = (text: string, selected: string) => {
+      const start = text.indexOf(selected);
+      const found = deletionRange(text, {
+        start,
+        end: start + selected.length,
+      });
+      return found && text.slice(found.start, found.end);
+    };
+    const list = 'Ingredients:\n- salt\n- [ ] pepper\n';
+    expect(range(list, '- salt')).toBe('salt');
+    expect(range(list, '- salt\n')).toBe('salt');
+    expect(range(list, '- salt\n- ')).toBe('salt');
+    expect(range(list, '- [ ] pepper')).toBe('pepper');
+    expect(range('> - # Head\n', '> - # Head')).toBe('Head');
+    expect(range('1. one\r\n2. two', '1. one\r\n')).toBe('one');
+    expect(range('> a\n> b', '> a\n> b')).toBe('a\n> b');
+    expect(range('Text and more', 'and')).toBe('and');
+    expect(range('*not* a list', '*not*')).toBe('*not*');
+    expect(range(list, '- ')).toBeUndefined();
+    expect(range('# \n', '# ')).toBeUndefined();
+    const text = 'Ingredients:\n- salt\n';
+    const at = text.indexOf('- salt');
+    const found = deletionRange(text, { start: at, end: at + 6 });
+    expect(found && write(text, found, { kind: 'deletion' })).toBe(
+      'Ingredients:\n- {--salt--}\n',
+    );
   });
 
   it('refuses a mark in or across another', () => {
