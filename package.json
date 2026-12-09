@@ -14,6 +14,9 @@
     "url": "https://github.com/lars-derichter/vscode-scribbler/issues"
   },
   "homepage": "https://scribbler.md",
+  "sponsor": {
+    "url": "https://buymeacoffee.com/larsderichter"
+  },
   "icon": "media/icon.png",
   "galleryBanner": {
     "color": "#fbfaf6",
