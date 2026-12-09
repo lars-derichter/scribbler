@@ -19,7 +19,7 @@ import {
 import { quotedNames } from '../../core/linkReport';
 import { walk } from '../../core/tree';
 import { parseCompositeUri } from '../composite/compositeUri';
-import { readTextToRewrite } from '../fsUtil';
+import { fileKey, readTextToRewrite } from '../fsUtil';
 import { linkProject } from '../links/linkDocuments';
 import { saveAction, showInfo, showStatus, UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
@@ -197,6 +197,8 @@ async function decideOne(
   let document: vscode.TextDocument;
   let offset: number;
   if (typeof uriArg === 'string' && typeof offsetArg === 'number') {
+    // The code action passes the document's own uri string: the same
+    // document, the Scroll's query included, not another spelling of it.
     const found = vscode.workspace.textDocuments.find(
       (candidate) => candidate.uri.toString() === uriArg,
     );
@@ -543,7 +545,7 @@ export async function reviewScribbles(
 function isDirty(uri: vscode.Uri): boolean {
   return vscode.workspace.textDocuments.some(
     (document) =>
-      document.isDirty && document.uri.toString() === uri.toString(),
+      document.isDirty && fileKey(document.uri) === fileKey(uri),
   );
 }
 

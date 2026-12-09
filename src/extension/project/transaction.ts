@@ -9,6 +9,7 @@ import { type SectionChange, sectionFiles } from '../../core/tree';
 import {
   assertWritable,
   exists,
+  fileKey,
   listFiles,
   readTextToRewrite,
   writeNewFile,
@@ -361,7 +362,7 @@ async function checkUnchanged(
 ): Promise<void> {
   const dirty = vscode.workspace.textDocuments.some(
     (document) =>
-      document.isDirty && document.uri.toString() === rewrite.uri.toString(),
+      document.isDirty && fileKey(document.uri) === fileKey(rewrite.uri),
   );
   if (dirty) {
     throw new UserError(
