@@ -71,10 +71,10 @@ function side(piece: Piece): number {
   return /^[\r\n]/.test(piece.after) ? 0 : /^[\r\n]/.test(piece.before) ? 2 : 1;
 }
 
-/** Characters a substitution's two sides may share at their end. */
-const CLOSING = /[.,;:!?\u2026"'\u2019\u201d)\]]/;
-/** And at their start. */
-const OPENING = /["'\u2018\u201c([]/;
+/** Punctuation a deleted word before it gives the space before it to. */
+const CLOSING = /[.,;:!?\u2026)\]\u2019\u201d]/;
+/** A letter or digit: trimming stops short of cutting a word. */
+const WORD_CHAR = /[\p{L}\p{N}]/u;
 
 /**
  * Places `review` in `current`, the scribble's text now. `critic` is how
@@ -225,6 +225,10 @@ export function placeReview(
       continue;
     }
     const placed = placeRange(edit);
+    if (placed === undefined) {
+      // The same text on both sides: nothing to suggest.
+      continue;
+    }
     if (typeof placed === 'string') {
       unplace(placed, { edit });
     } else {
@@ -324,7 +328,7 @@ export function placeReview(
         };
   }
 
-  function placeRange(edit: BodyEdit): Piece | UnplacedReason {
+  function placeRange(edit: BodyEdit): Piece | UnplacedReason | undefined {
     const fs: number[] = [];
     for (let b = edit.from; b < edit.to; b++) {
       const f = fOf.get(b);
@@ -337,14 +341,21 @@ export function placeReview(
       }
       fs.push(f);
     }
-    const first = F[fs[0] as number] as MdWord;
-    const last = F[fs.at(-1) as number] as MdWord;
-    let start = first.start;
-    let end = last.end;
-    let insert = cleanText(edit.insert);
-    // `{~~cold~>warm~~}.` rather than `{~~cold.~>warm.~~}`.
-    if (insert !== '') {
-      ({ start, end, insert } = trimShared(first, last, start, end, insert));
+    // Only what differs: `stairs{-- slowly--}.`, `pears{++,++}`.
+    const trimmed = trimCommon(fs, cleanText(edit.insert));
+    if (!trimmed) {
+      return undefined;
+    }
+    const { start, end, insert, forward } = trimmed;
+    if (start === end) {
+      if (markTextProblem(insert, 'insertion')) {
+        return 'characters';
+      }
+      const at = snap(start, forward);
+      if (touchesMark(at, at)) {
+        return 'mark';
+      }
+      return point(at, `{++${insert}++}`, 'insertion', 0);
     }
     const kind: CriticKind = insert === '' ? 'deletion' : 'substitution';
     if (markTextProblem(insert, kind)) {
@@ -376,54 +387,85 @@ export function placeReview(
   }
 
   /**
-   * Leaves punctuation both sides of a substitution share at either end
-   * out of it, when each is a character of its own in the text.
+   * The part of words `fs` (in a row, one block) that `insert` replaces:
+   * what both share at the start and the end left out, where that does not
+   * cut a word, as text characters map to the scribble's. A deletion
+   * before punctuation takes the space before it. Undefined when the two
+   * read the same. `forward`: a point left is after the shared start.
    */
-  function trimShared(
-    first: MdWord,
-    last: MdWord,
-    start: number,
-    end: number,
+  function trimCommon(
+    fs: readonly number[],
     insert: string,
-  ): { start: number; end: number; insert: string } {
-    let from = start;
-    let to = end;
-    let text = insert;
-    let tail = last.chars.length - 1;
-    while (text.length > 1 && tail > 0) {
-      const char = text.at(-1) as string;
-      const span = last.chars[tail] as [number, number];
-      if (
-        !CLOSING.test(char) ||
-        span[1] !== to ||
-        current.slice(span[0], span[1]) !== char ||
-        (first === last && tail === 0)
-      ) {
-        break;
+  ):
+    | { start: number; end: number; insert: string; forward: boolean }
+    | undefined {
+    // The words' text, one space between them, and where each character
+    // of it is in the scribble.
+    let text = '';
+    const spans: [number, number][] = [];
+    fs.forEach((f, i) => {
+      const word = F[f] as MdWord;
+      if (i > 0) {
+        text += ' ';
+        spans.push([(F[fs[i - 1] as number] as MdWord).end, word.start]);
       }
-      to = span[0];
-      text = text.slice(0, -1);
-      tail--;
-    }
+      text += word.text;
+      spans.push(...word.chars);
+    });
+    const cuts = (side: string, at: number) =>
+      WORD_CHAR.test(side[at - 1] ?? '') && WORD_CHAR.test(side[at] ?? '');
     let head = 0;
-    while (text.length > 1 && head < first.chars.length - 1) {
-      const char = text[0] as string;
-      const span = first.chars[head] as [number, number];
-      if (
-        !OPENING.test(char) ||
-        span[0] !== from ||
-        current.slice(span[0], span[1]) !== char ||
-        (first === last && head >= tail)
-      ) {
-        break;
-      }
-      from = span[1];
-      text = text.slice(1);
+    while (
+      head < text.length &&
+      head < insert.length &&
+      text[head] === insert[head]
+    ) {
       head++;
     }
-    return from < to
-      ? { start: from, end: to, insert: text }
-      : { start, end, insert };
+    while (head > 0 && (cuts(text, head) || cuts(insert, head))) {
+      head--;
+    }
+    let tail = 0;
+    while (
+      tail < text.length - head &&
+      tail < insert.length - head &&
+      text[text.length - 1 - tail] === insert[insert.length - 1 - tail]
+    ) {
+      tail++;
+    }
+    while (
+      tail > 0 &&
+      (cuts(text, text.length - tail) || cuts(insert, insert.length - tail))
+    ) {
+      tail--;
+    }
+    const rest = insert.slice(head, insert.length - tail);
+    if (head + tail === text.length) {
+      if (rest === '') {
+        return undefined;
+      }
+      const at =
+        head > 0
+          ? (spans[head - 1] as [number, number])[1]
+          : (spans[0] as [number, number])[0];
+      return { start: at, end: at, insert: rest, forward: head > 0 };
+    }
+    let start = (spans[head] as [number, number])[0];
+    const end = (spans[text.length - tail - 1] as [number, number])[1];
+    if (rest === '') {
+      let next = end;
+      while (current[next] === '*' || current[next] === '_') {
+        next++;
+      }
+      if (
+        CLOSING.test(current[next] ?? '') &&
+        /[ \t]/.test(current[start - 1] ?? '') &&
+        !/^[\s]?$/.test(current[start - 2] ?? '')
+      ) {
+        start--;
+      }
+    }
+    return { start, end, insert: rest, forward: head > 0 };
   }
 
   // Comments: one range, one highlight; the others on it go right after.

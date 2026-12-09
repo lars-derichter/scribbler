@@ -287,6 +287,30 @@ describe('placeReview', () => {
     expect(placed.text).toContain('It was ({~~dark~>black~~}) then.');
   });
 
+  it('marks only what differs next to punctuation', () => {
+    const text =
+      '# A\n\nHe climbed the stairs slowly. The *night was dark*, then.\n\nApples, pears and plums.\n';
+    const at = (from: string, to: string) => place(text, edit(text, from, to));
+    // A deletion before punctuation takes the space before it.
+    const deleted = at('stairs slowly.', 'stairs -slowly. +.');
+    expect(deleted.text).toContain('the stairs{-- slowly--}. The');
+    expect(deleted.deletions).toBe(1);
+    // Also the last word of emphasis.
+    expect(at('was dark,', 'was -dark, +,').text).toContain(
+      '*night was{-- dark--}*, then.',
+    );
+    // Punctuation alone is an insertion.
+    const comma = at('pears and', '-pears +pears, and');
+    expect(comma.text).toContain('Apples, pears{++,++} and');
+    expect(comma.insertions).toBe(1);
+    // Within a word, the whole word.
+    expect(at('pears and', '-pears +peers and').text).toContain(
+      '{~~pears~>peers~~} and',
+    );
+    // The same on both sides: nothing.
+    expect(at('pears and', '-pears +pears and').text).toBe(text);
+  });
+
   it('puts a comment after a mark it would hold, and lists a changed one', () => {
     const marked =
       '# A\n\nThe night was {==dark==}{>>Hm.<<} and cold.\n\nThe keeper climbed the stairs.\n';
