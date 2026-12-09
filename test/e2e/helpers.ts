@@ -524,6 +524,41 @@ export function read(file: string): string {
   return fs.readFileSync(file, 'utf8');
 }
 
+/**
+ * What VS Code holds for `file`, for a failure message: whether a text
+ * document for it is loaded, dirty, and in step with the disk. Matches
+ * the path case-insensitively, as Windows does.
+ */
+export function documentState(file: string): Record<string, unknown> {
+  const wanted = path.resolve(file).toLowerCase();
+  const document = vscode.workspace.textDocuments.find(
+    (candidate) =>
+      candidate.uri.scheme === 'file' &&
+      path.resolve(candidate.uri.fsPath).toLowerCase() === wanted,
+  );
+  let disk: string | undefined;
+  try {
+    disk = read(file);
+  } catch (error) {
+    disk = `unreadable: ${String(error)}`;
+  }
+  if (!document) {
+    return { file: path.basename(file), loaded: false, disk };
+  }
+  const text = document.getText();
+  return {
+    file: path.basename(file),
+    loaded: true,
+    dirty: document.isDirty,
+    version: document.version,
+    matchesDisk: text === disk,
+    visible: vscode.window.visibleTextEditors.some(
+      (editor) => editor.document === document,
+    ),
+    ...(text === disk ? { disk } : { text, disk }),
+  };
+}
+
 export async function closeAllEditors(): Promise<void> {
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
 }

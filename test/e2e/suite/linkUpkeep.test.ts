@@ -6,6 +6,7 @@ import {
   addFolder,
   closeAllEditors,
   copyFixture,
+  documentState,
   getApi,
   read,
   removeFolder,
@@ -218,9 +219,18 @@ suite('Links follow renamed scribbles', () => {
     const scroll = await openScroll('draft');
     await replace(scroll, '# The Storm', '# The Gale');
     assert.ok(await scroll.document.save());
-    await waitFor(() =>
-      /\[\[The Gale\]\]/.test(read(file('draft', 'the-opening.md'))),
-    );
+    const opening = file('draft', 'the-opening.md');
+    const explain = () => ({
+      scroll: {
+        dirty: scroll.document.isDirty,
+        version: scroll.document.version,
+        text: scroll.document.getText(),
+      },
+      opening: documentState(opening),
+      stillness: documentState(file('draft', 'stillness.md')),
+      messages: api.messages.slice(-3).map((message) => message.text),
+    });
+    await waitFor(() => /\[\[The Gale\]\]/.test(read(opening)), { explain });
     await api.idle();
     assert.match(
       read(file('draft', 'stillness.md')),
@@ -231,6 +241,7 @@ suite('Links follow renamed scribbles', () => {
       () =>
         !scroll.document.isDirty &&
         scroll.document.getText().includes('before [[The Gale]] and'),
+      { explain },
     );
     await closeAllEditors();
   });
@@ -488,6 +499,7 @@ suite('Relative links follow moved files', () => {
       '# Characters\n\nSee [c](../draft/Calm.md).\n',
     );
     await waitFor(() => read(characters).includes('Calm.md'));
+    const state = documentState(characters);
     await run('moveToTrash', 'calm');
     await api.idle();
     // Linux file systems tell case apart: there the link led nowhere.
@@ -497,6 +509,7 @@ suite('Relative links follow moved files', () => {
       folds
         ? /\[c\]\(\.\.\/trash\/calm\.md\)/
         : /\[c\]\(\.\.\/draft\/Calm\.md\)/,
+      JSON.stringify({ before: state, after: documentState(characters) }),
     );
     await run('restoreFromTrash', 'calm');
     await api.idle();
@@ -565,13 +578,17 @@ suite('Relative links follow moved files', () => {
     // Windows through the read-only attribute.
     const twin = file('notes', 'twin.md');
     fs.writeFileSync(twin, '# Twin\n\nSee [c](../draft/calm.md).\n');
+    const states = () => [documentState(characters), documentState(twin)];
     await waitFor(
       () =>
         read(twin).includes('calm.md') && read(characters).includes('calm.md'),
+      { explain: states },
     );
     fs.chmodSync(twin, 0o444);
     try {
       const shown = api.messages.length;
+      // What link upkeep reads: a loaded document before the disk.
+      const before = states();
       await run('moveToTrash', 'calm');
       await api.idle();
       const report = api.messages
@@ -580,6 +597,11 @@ suite('Relative links follow moved files', () => {
       assert.match(
         report?.text ?? '',
         /^Updated 2 links in 2 scribbles\. .* Could not save 'Twin': the change is in its editor, unsaved\.$/,
+        JSON.stringify(
+          { before, after: states(), shown: shownSince(shown) },
+          null,
+          1,
+        ),
       );
       assert.deepEqual(report?.actions, ['Undo', "Open 'Twin'"]);
       await api.pressMessageButton("Open 'Twin'");
