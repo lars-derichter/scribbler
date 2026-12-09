@@ -125,7 +125,7 @@ describe('readReviewedDocument', () => {
     const hand = parseReviewedDocument(fixture('hand'));
     expect(words(hand)).toEqual([
       '0:First',
-      '0:para­graph',
+      '0:para\u00adgraph',
       '0:has',
       '0:words.',
       '1:Second',
