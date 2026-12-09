@@ -241,6 +241,16 @@ export function parseRecord(text: string):
   };
 }
 
+/** `record` without the document of SHA-256 `hash` (its import undone). */
+export function withoutReadBack(
+  record: ExportRecord,
+  hash: string,
+): ExportRecord {
+  return record.readBack?.includes(hash)
+    ? { ...record, readBack: record.readBack.filter((h) => h !== hash) }
+    : record;
+}
+
 /** `record` with the document of SHA-256 `hash` read back against it. */
 export function withReadBack(record: ExportRecord, hash: string): ExportRecord {
   const readBack = record.readBack ?? [];

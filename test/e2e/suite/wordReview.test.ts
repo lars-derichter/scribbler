@@ -209,6 +209,36 @@ suite('Import Reviewed Word File', () => {
     assert.deepEqual(fs.readdirSync(file('.scribbler', 'exports')), []);
   });
 
+  test('Undo forgets the file was read back', async () => {
+    await exportWith('Editor');
+    const uri = reviewed();
+    const name = recordName();
+    const readBack = () =>
+      (
+        JSON.parse(read(file('.scribbler', 'exports', name))) as {
+          readBack?: string[];
+        }
+      ).readBack ?? [];
+    api.prompter.queue(uri, name, 'Apply');
+    await run();
+    assert.equal(readBack().length, 1);
+    await api.pressMessageButton('Undo');
+    await waitFor(() => readBack().length === 0);
+    // Read again: no question about reading it before.
+    const asked = api.prompter.asked.length;
+    api.prompter.queue(uri, name, 'Apply');
+    await run();
+    assert.equal(api.prompter.pending(), 0);
+    assert.ok(
+      api.prompter.asked
+        .slice(asked)
+        .every(
+          (text) => !text.includes('read back against this export before'),
+        ),
+    );
+    assert.equal(readBack().length, 1);
+  });
+
   test('scores the records quickly, and only the best ones in full', async () => {
     await exportWith('Editor word');
     await exportWith('Editor');

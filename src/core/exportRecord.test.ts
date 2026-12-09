@@ -9,6 +9,7 @@ import {
   recordStem,
   recordsToRemove,
   recordTime,
+  withoutReadBack,
   withReadBack,
 } from './exportRecord';
 
@@ -206,6 +207,8 @@ describe('parseRecord', () => {
     const once = withReadBack(parsed.record, 'cd'.repeat(32));
     expect(once.readBack).toEqual([hash, 'cd'.repeat(32)]);
     expect(withReadBack(once, hash)).toBe(once);
+    expect(withoutReadBack(once, hash).readBack).toEqual(['cd'.repeat(32)]);
+    expect(withoutReadBack(parsed.record, 'ef'.repeat(32))).toBe(parsed.record);
     expect(
       withReadBack({ ...once, readBack: undefined }, hash).readBack,
     ).toEqual([hash]);

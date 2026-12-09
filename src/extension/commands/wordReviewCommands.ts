@@ -2,7 +2,11 @@ import { createHash } from 'node:crypto';
 import * as vscode from 'vscode';
 import type { Choice } from '../../core/choices';
 import type { ReviewedDocument } from '../../core/docxReview';
-import { type ExportRecord, withReadBack } from '../../core/exportRecord';
+import {
+  type ExportRecord,
+  withoutReadBack,
+  withReadBack,
+} from '../../core/exportRecord';
 import { quotedNames } from '../../core/linkReport';
 import type { Manifest } from '../../core/manifest';
 import {
@@ -238,14 +242,22 @@ async function importReviewedWord(
   if (answer !== 'Apply') {
     return;
   }
-  const snapshotId = await apply(services, project, planned, name);
-  try {
-    await rewriteRecord(project, stored, (now) => withReadBack(now, doc.hash));
-  } catch (error) {
-    services.log.warn(
-      `Scribbler could not note in ${stored.name} that ${name} was read back: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
+  /** Notes in the record that this file was read back, or no longer. */
+  const note = async (read: boolean): Promise<void> => {
+    try {
+      await rewriteRecord(project, stored, (now) =>
+        read ? withReadBack(now, doc.hash) : withoutReadBack(now, doc.hash),
+      );
+    } catch (error) {
+      services.log.warn(
+        `Scribbler could not note in ${stored.name} that ${name} was ${read ? '' : 'no longer '}read back: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  };
+  const snapshotId = await apply(services, project, planned, name, () =>
+    note(false),
+  );
+  await note(true);
   showInfo(doneMessage(totals), [
     {
       title: 'Undo',
@@ -518,6 +530,7 @@ async function apply(
   project: Project,
   planned: readonly PlannedScribble[],
   name: string,
+  afterUndo: () => Promise<void>,
 ): Promise<number | undefined> {
   let snapshotId: number | undefined;
   await project.run(() =>
@@ -563,6 +576,7 @@ async function apply(
             rewrites,
             creates: [],
             moves: [],
+            afterUndo,
           });
         },
       };

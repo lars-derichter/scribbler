@@ -41,6 +41,8 @@ export interface UndoSnapshot {
   readonly creates: { uri: vscode.Uri; afterHash: string }[];
   /** Files moved unchanged; `hash` is undefined for a missing file. */
   readonly moves: (FileMove & { hash: string | undefined })[];
+  /** What else to set back once the undo is done; its failure is its own. */
+  readonly afterUndo?: () => Promise<void>;
 }
 
 export function hashText(text: string): string {
@@ -97,6 +99,7 @@ export class UndoStore {
       rewrites: readonly FileRewrite[];
       creates: readonly { uri: vscode.Uri; content: string }[];
       moves: readonly (FileMove & { hash: string | undefined })[];
+      afterUndo?: () => Promise<void>;
     },
   ): number {
     const id = this.nextId++;
@@ -119,6 +122,7 @@ export class UndoStore {
         afterHash: hashText(content),
       })),
       moves: input.moves.map((move) => ({ ...move })),
+      ...(input.afterUndo ? { afterUndo: input.afterUndo } : {}),
     });
     return id;
   }
@@ -271,6 +275,7 @@ export class UndoStore {
     );
     this.snapshots.delete(project.key);
     await closeEditors(snapshot.creates.map((create) => create.uri));
+    await snapshot.afterUndo?.().catch(() => undefined);
     return snapshot;
   }
 }
