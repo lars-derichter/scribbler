@@ -31,6 +31,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # configure-pages reads the repository's Pages settings.
+    permissions:
+      contents: read
+      pages: read
     defaults:
       run:
         working-directory: site
