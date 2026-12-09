@@ -124,6 +124,16 @@ describe('markdownWords', () => {
     ]);
   });
 
+  it('maps every UTF-16 unit of a word, an emoji or an entity too', () => {
+    const text =
+      'See [[Harbour|the shore \u{1F389}]]! Party \u{1F389}. At &#x1F389; once.\n';
+    const read = markdownWords(text, { critic: 'literal' });
+    for (const word of read.words) {
+      expect(word.chars.length).toBe(word.text.length);
+    }
+    expect(read.words.map((word) => word.text)).toContain('\u{1F389}');
+  });
+
   it('leaves quotes, lists and code blocks out of the top level', () => {
     const text = 'Top.\n\n> Quoted.\n\n- Item.\n\n```\ncode here\n```\n';
     const read = markdownWords(text, { critic: 'literal' });

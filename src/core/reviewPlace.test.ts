@@ -335,6 +335,21 @@ describe('placeReview', () => {
     expect(at('pears and', '-pears +pears and').text).toBe(text);
   });
 
+  it('places next to an emoji, in a wikilink or as an entity', () => {
+    const text =
+      '# A\n\nSee [[B|the shore \u{1F389}]]! Then more.\n\nAt &#x1F389; party time.\n';
+    const after = place(
+      text,
+      edit(text, '\u{1F389}!', '-\u{1F389}! +\u{1F389}?'),
+    );
+    expect(after.text).toContain('[[B|the shore \u{1F389}]]{~~!~>?~~} Then');
+    const entity = place(
+      text,
+      edit(text, '\u{1F389} party', '-\u{1F389} -party +a +feast'),
+    );
+    expect(entity.text).toContain('At {~~&#x1F389; party~>a feast~~} time.');
+  });
+
   it('writes quotes as the scribble does', () => {
     const text = '# A\n\nShe said "cold" and left.\n';
     const straight = place(

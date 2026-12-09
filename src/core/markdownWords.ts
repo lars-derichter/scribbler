@@ -501,14 +501,22 @@ function readInline(
       chars.push({ char: content[i] ?? '', start, end: start + 1, ...extra });
     }
   };
-  /** `content` as a whole, from `[start, end)` of the source. */
+  /**
+   * `content` as a whole, from `[start, end)` of the source: one Char per
+   * UTF-16 unit, as a word's text counts them (an emoji is two).
+   */
   const whole = (
     content: string,
     where: [number, number],
     extra: Partial<Char> = {},
   ): void => {
-    for (const char of content) {
-      chars.push({ char, start: where[0], end: where[1], ...extra });
+    for (let i = 0; i < content.length; i++) {
+      chars.push({
+        char: content[i] ?? '',
+        start: where[0],
+        end: where[1],
+        ...extra,
+      });
     }
   };
   const opens: { token: Token; at: [number, number] }[] = [];
