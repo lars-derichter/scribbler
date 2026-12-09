@@ -135,6 +135,17 @@ describe('placeReview', () => {
     );
   });
 
+  it('keeps a comment at the end of a paragraph before a new one after it', () => {
+    const placed = place(
+      A,
+      edit(A, 'cold.\nThe keeper', 'cold. <1 1>\n+New +para.\nThe keeper'),
+      { notes: { 1: { note: 'Point', author: 'Ed' } } },
+    );
+    expect(placed.text).toBe(
+      '# A\n\nThe night was dark and cold.{>>@Ed: Point<<}\n\n{++New para.++}\n\nThe keeper climbed the stairs.\n',
+    );
+  });
+
   it('puts an insertion at the end of a paragraph after its last word', () => {
     const placed = place(A, edit(A, 'and cold.', 'and cold. +Very +cold.'));
     expect(placed.text).toContain('and cold.{++ Very cold.++}\n');

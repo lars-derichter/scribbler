@@ -65,6 +65,15 @@ interface Piece {
   order: number;
 }
 
+/** Where a piece goes among others at its point: 1 in its paragraph. */
+function side(piece: Piece): number {
+  return piece.after.startsWith('\n')
+    ? 0
+    : piece.before.startsWith('\n')
+      ? 2
+      : 1;
+}
+
 /** Characters a substitution's two sides may share at their end. */
 const CLOSING = /[.,;:!?\u2026"'\u2019\u201d)\]]/;
 /** And at their start. */
@@ -545,6 +554,9 @@ export function placeReview(
     const b = pieces[y] as Piece;
     return (
       a.start - b.start ||
+      // At one point, a new paragraph before the block comes first and one
+      // after the block last, so marks inside it stay in it.
+      side(a) - side(b) ||
       // At one point, what goes in comes before a range starting there.
       Number(a.start !== a.end) - Number(b.start !== b.end) ||
       a.order - b.order ||
