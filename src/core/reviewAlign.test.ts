@@ -16,6 +16,7 @@ import {
   type AlignedReview,
   type ScribbleReview,
   alignReview,
+  diffBlocks,
   matchScore,
 } from './reviewAlign';
 
@@ -369,5 +370,49 @@ describe("alignReview against the Word document's own words", () => {
     expect(aligned.scribbles.some((review) => review.edits.length > 0)).toBe(
       true,
     );
+  });
+});
+
+describe('paragraphs changed without tracking', () => {
+  const P =
+    '# A\n\nHe waited.\n\nThe keeper climbed the stairs.\n\nHe waited.\n\nThe lamp was lit.\n';
+  const record = exported(P, '# B\n\nThe harbour lay still.\n');
+  /** Scribble a's text with what lands in it, and what is listed. */
+  const placed = (...paragraphs: string[]) => {
+    const aligned = alignReview(
+      doc(['A', ...paragraphs, 'B', 'The harbour lay still.'].join('\n')),
+      record,
+    );
+    const review = scribble(aligned, 'a') as ScribbleReview;
+    const result = placeReview(review, review.scribble.body, 'accept');
+    return [
+      result.text,
+      ...[...review.unplaced, ...result.unplaced].map(
+        (item) => `${item.kind} ${item.reason}`,
+      ),
+    ];
+  };
+
+  it('deletes whole paragraphs, leaving no word of them behind', () => {
+    expect(placed('He waited.', 'The lamp was lit.')).toEqual([
+      '# A\n\nHe waited.\n\n{--The keeper climbed the stairs.--}\n\n{--He waited.--}\n\nThe lamp was lit.\n',
+    ]);
+    expect(placed('He waited.', 'The lamp was then lit.')).toEqual([
+      '# A\n\nHe waited.\n\n{--The keeper climbed the stairs.--}\n\n{--He waited.--}\n\nThe lamp was {++then ++}lit.\n',
+    ]);
+  });
+});
+
+describe('diffBlocks', () => {
+  it('keeps a split or joined paragraph and one rewritten in place', () => {
+    const words = 'the keeper climbed the stairs'.split(' ');
+    // Split in two after "climbed".
+    expect(diffBlocks(words, words, [0, 0, 0, 1, 1], [0, 0, 0, 0, 0])).toEqual(
+      words.map((_, i) => [i, i]),
+    );
+    // Only "the" left of a paragraph rewritten in place.
+    expect(
+      diffBlocks(['the', 'gull', 'cried'], words, [0, 0, 0], [0, 0, 0, 0, 0]),
+    ).toEqual([[0, 0]]);
   });
 });

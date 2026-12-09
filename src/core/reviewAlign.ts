@@ -25,7 +25,7 @@ import {
   type MdWord,
   markdownWords,
 } from './markdownWords';
-import { diffWords, normalizeWord } from './wordDiff';
+import { type Match, diffWords, normalizeWord } from './wordDiff';
 import type { CriticExport } from './manifest/types';
 import { UNKNOWN_AUTHOR } from './critic';
 
@@ -331,9 +331,11 @@ export function alignReview(
     word.side === 'insertion' ? [] : [i],
   );
   const norm = (text: string) => normalizeWord(text);
-  const matches = diffWords(
+  const matches = diffBlocks(
     dOriginal.map((i) => norm(D[i]?.text ?? '')),
     cOriginal.map((i) => norm(C[i]?.text ?? '')),
+    dOriginal.map((i) => D[i]?.block ?? -1),
+    cOriginal.map((i) => C[i]?.block ?? -1),
   ).map(([d, c]) => [dOriginal[d] as number, cOriginal[c] as number] as const);
   const cOfD = new Map<number, number>(matches.map(([d, c]) => [d, c]));
   const dOfC = new Map<number, number>(matches.map(([d, c]) => [c, d]));
@@ -900,6 +902,99 @@ export function alignReview(
     scribbles: reviews,
     unplaced: outside,
   };
+}
+
+/**
+ * `diffWords` of `a` and `b`, without the stray matches that tie a paragraph
+ * to the wrong one: a common word ("The") of a paragraph the editor deleted
+ * or rewrote, matched into the next. A pair of blocks is stray when its
+ * matches are fewer than half the words of both blocks and one of the two
+ * has more matches with another block. A paragraph split or joined keeps
+ * its matches (they are most of the smaller block), and so does a paragraph
+ * rewritten in place (it has no better partner). Where matches were dropped,
+ * the words between the matches kept are lined up again, each block of `a`
+ * only with the block of `b` it shares the most words with.
+ *
+ * Done after the diff rather than diffing paragraph to paragraph first:
+ * that needs blocks paired one to one, which a split or a join breaks, and
+ * this keeps the diff's alignment everywhere else.
+ */
+export function diffBlocks(
+  a: readonly string[],
+  b: readonly string[],
+  aBlocks: readonly number[],
+  bBlocks: readonly number[],
+): Match[] {
+  const matches = diffWords(a, b);
+  const blocksOf = ([i, j]: Match) =>
+    [aBlocks[i] ?? -1, bBlocks[j] ?? -1] as const;
+  const shared = count(matches.map((m) => blocksOf(m).join(' ')));
+  const sharedOf = (m: Match) => shared.get(blocksOf(m).join(' ')) ?? 0;
+  const aSize = count(aBlocks);
+  const bSize = count(bBlocks);
+  const aBest = new Map<number, { block: number; n: number }>();
+  const bBest = new Map<number, number>();
+  for (const m of matches) {
+    const n = sharedOf(m);
+    const [x, y] = blocksOf(m);
+    if (n > (aBest.get(x)?.n ?? 0)) {
+      aBest.set(x, { block: y, n });
+    }
+    bBest.set(y, Math.max(bBest.get(y) ?? 0, n));
+  }
+  const kept: Match[] = [];
+  const redo = new Set<number>();
+  for (const m of matches) {
+    const n = sharedOf(m);
+    const [x, y] = blocksOf(m);
+    const stray =
+      2 * n < (aSize.get(x) ?? 0) &&
+      2 * n < (bSize.get(y) ?? 0) &&
+      (n < (aBest.get(x)?.n ?? 0) || n < (bBest.get(y) ?? 0));
+    if (stray) {
+      redo.add(kept.length);
+    } else {
+      kept.push(m);
+    }
+  }
+  if (redo.size === 0) {
+    return kept;
+  }
+  // Each gap between kept matches that lost one, lined up again.
+  const result: Match[] = [];
+  for (let k = 0; k <= kept.length; k++) {
+    const [ap, bp] = kept[k - 1] ?? [-1, -1];
+    if (redo.has(k)) {
+      const [an, bn] = kept[k] ?? [a.length, b.length];
+      const aGap = range(ap + 1, an);
+      const bGap = range(bp + 1, bn);
+      const partner = (i: number) => aBest.get(aBlocks[i] ?? -1)?.block;
+      const found = diffWords(
+        aGap.map((i) => `${a[i]}\u0000${partner(i) ?? 'none'}`),
+        bGap.map((j) => `${b[j]}\u0000${bBlocks[j]}`),
+      );
+      for (const [i, j] of found) {
+        result.push([aGap[i] as number, bGap[j] as number]);
+      }
+    }
+    const m = kept[k];
+    if (m) {
+      result.push(m);
+    }
+  }
+  return result;
+}
+
+function count<T>(items: readonly T[]): Map<T, number> {
+  const counts = new Map<T, number>();
+  for (const item of items) {
+    counts.set(item, (counts.get(item) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function range(from: number, to: number): number[] {
+  return Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
 }
 
 /**

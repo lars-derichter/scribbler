@@ -103,7 +103,8 @@ below a size, anchored on words found once in both above it), after
 `normalizeWord` makes quotes, dashes and ellipses equal. **`reviewAlign.ts`**
 uses both: the document as it was before the reviewer's tracked changes against
 the record's `baseline`, the same document's words as read back at the export
-(where they differ, the reviewer changed text without tracking). Old records and
+(where they differ, the reviewer changed text without tracking; `diffBlocks`
+drops the stray matches that tie a paragraph to the wrong one). Old records and
 failed read-backs have no baseline; the exported markdown stands in and the plan
 says so. `lineUpBaseline` maps the baseline onto the exported markdown's words:
 exact matches, then gaps of equal size whose words agree once punctuation is set
