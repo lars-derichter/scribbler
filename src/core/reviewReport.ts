@@ -21,6 +21,7 @@ export interface ScribbleOutcome {
     | 'comments'
     | 'untracked'
     | 'authors'
+    | 'already'
   >;
   unplaced: Unplaced[];
   /** Changes and comments of a `critic: word` export gone in Word. */
@@ -49,6 +50,8 @@ export interface ReviewTotals {
   scribbles: number;
   unplaced: number;
   gone: number;
+  /** Insertions and comments already in the scribbles, left out. */
+  already: number;
 }
 
 const REASONS: Record<UnplacedReason, string> = {
@@ -93,6 +96,7 @@ export function reviewTotals(summary: ReviewSummary): ReviewTotals {
     scribbles: 0,
     unplaced: summary.outside.length,
     gone: 0,
+    already: 0,
   };
   for (const scribble of summary.scribbles) {
     const placed = scribble.placed;
@@ -101,6 +105,7 @@ export function reviewTotals(summary: ReviewSummary): ReviewTotals {
         placed.insertions + placed.deletions + placed.substitutions;
       totals.changes += changes;
       totals.comments += placed.comments;
+      totals.already += placed.already;
       if (changes + placed.comments > 0) {
         totals.scribbles++;
       }
@@ -127,6 +132,11 @@ export function changesAndComments(totals: ReviewTotals): string {
 /** The message after applying: `Added 4 changes and 2 comments to 2 scribbles.` */
 export function doneMessage(totals: ReviewTotals): string {
   return `Added ${changesAndComments(totals)} to ${count(totals.scribbles, 'scribble')}.`;
+}
+
+/** "3 insertions or comments are in the scribbles already …". */
+export function alreadyText(already: number): string {
+  return `${count(already, 'insertion or comment', 'insertions or comments')} ${already === 1 ? 'is' : 'are'} in the scribbles already, from reading this document before, and ${already === 1 ? 'is' : 'are'} left out.`;
 }
 
 /** "2 of your changes were accepted or rejected in Word; …". */
@@ -169,6 +179,7 @@ export function reviewPlan(summary: ReviewSummary): string {
     totals.changes + totals.comments > 0
       ? `Apply adds ${changesAndComments(totals)} to ${count(totals.scribbles, 'scribble')}, as CriticMarkup to review in the scribbles. Undo takes them all out again.`
       : 'There is nothing to add: no change or comment can be placed.',
+    ...(totals.already > 0 ? ['', alreadyText(totals.already)] : []),
   ];
   if (totals.unplaced > 0) {
     lines.push(
@@ -196,6 +207,11 @@ export function reviewPlan(summary: ReviewSummary): string {
       }
       if (placed.authors.length > 0) {
         items.push(`By ${placed.authors.map(markdownSafe).join(', ')}`);
+      }
+      if (placed.already > 0) {
+        items.push(
+          `${count(placed.already, 'insertion or comment', 'insertions or comments')} already there`,
+        );
       }
       if (placed.untracked > 0) {
         items.push(

@@ -338,6 +338,28 @@ describe('placeReview', () => {
     );
   });
 
+  it('leaves out insertions and comments already there', () => {
+    const edited = edit(
+      A,
+      'was dark and cold.\nThe keeper climbed',
+      'was +very <1 dark 1> and cold. <2 2>\n+New +para.\nThe keeper <3 3> +slowly climbed',
+    );
+    const notes = {
+      1: { note: 'Which?', author: 'Ed' },
+      2: { note: 'Point', author: 'Ed' },
+      3: { note: 'Who?', author: 'Ed' },
+    };
+    const first = place(A, edited, { notes });
+    expect(first.text).toBe(
+      '# A\n\nThe night was {++very ++}{==dark==}{>>@Ed: Which?<<} and cold.{>>@Ed: Point<<}\n\n{++New para.++}\n\nThe keeper{>>@Ed: Who?<<} {++slowly ++}climbed the stairs.\n',
+    );
+    expect(first.already).toBe(0);
+    const again = place(A, edited, { notes, now: first.text });
+    expect(again.text).toBe(first.text);
+    expect(again.already).toBe(6);
+    expect(again.unplaced).toEqual([]);
+  });
+
   it('puts a comment after a mark it would hold, and lists a changed one', () => {
     const marked =
       '# A\n\nThe night was {==dark==}{>>Hm.<<} and cold.\n\nThe keeper climbed the stairs.\n';

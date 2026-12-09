@@ -50,6 +50,11 @@ export interface PlacedReview {
   untracked: number;
   /** Who made the changes and comments placed, in order of appearance. */
   authors: string[];
+  /**
+   * Insertions and comments left out because the same mark is already
+   * where they go: the document was read back before.
+   */
+  already: number;
   unplaced: Unplaced[];
 }
 
@@ -94,6 +99,7 @@ export function placeReview(
     comments: 0,
     untracked: 0,
     authors: [],
+    already: 0,
     unplaced: [...review.unplaced],
   };
   const now = markdownWords(current, { critic: criticReading(critic) });
@@ -226,7 +232,9 @@ export function placeReview(
   for (const edit of review.edits) {
     if (edit.from === edit.to) {
       const placed = placeInsertion(edit);
-      if (typeof placed === 'string') {
+      if (placed === 'already') {
+        result.already++;
+      } else if (typeof placed === 'string') {
         unplace(placed, { edit });
       } else {
         add(placed, { kind: 'edit', edit });
@@ -245,13 +253,37 @@ export function placeReview(
     }
   }
 
-  function placeInsertion(edit: BodyEdit): Piece | UnplacedReason {
+  /** An insertion mark of `text` the scribble has where `at` says. */
+  function inserted(text: string, at: (mark: CriticMark) => boolean): boolean {
+    return scan.marks.some(
+      (mark) =>
+        mark.kind === 'insertion' && mark.text.trim() === text && at(mark),
+    );
+  }
+
+  function placeInsertion(edit: BodyEdit): Piece | UnplacedReason | 'already' {
     const text = ownQuotes(cleanText(edit.insert));
     if (markTextProblem(text, 'insertion')) {
       return 'characters';
     }
     if (edit.paragraph) {
       return placeParagraph(edit, text);
+    }
+    // Between the words around it, or next to the one still there.
+    const fp = fOf.get(edit.from - 1);
+    const fn = fOf.get(edit.from);
+    const wp = fp === undefined ? undefined : (F[fp] as MdWord);
+    const wn = fn === undefined ? undefined : (F[fn] as MdWord);
+    const there =
+      wp && wn
+        ? inserted(text, (m) => m.start >= wp.end && m.end <= wn.start)
+        : wp
+          ? inserted(text, (m) => m.start - wp.end <= 1 && m.start >= wp.end)
+          : wn
+            ? inserted(text, (m) => wn.start - m.end <= 1 && m.end <= wn.start)
+            : false;
+    if (there) {
+      return 'already';
     }
     const anchorB = edit.side === 'after' ? edit.from - 1 : edit.from;
     const otherB = edit.side === 'after' ? edit.from : edit.from - 1;
@@ -303,7 +335,7 @@ export function placeReview(
   function placeParagraph(
     edit: BodyEdit,
     text: string,
-  ): Piece | UnplacedReason {
+  ): Piece | UnplacedReason | 'already' {
     const fa = edit.from > 0 ? fOf.get(edit.from - 1) : fOf.get(0);
     if (fa === undefined) {
       return 'changed';
@@ -311,6 +343,30 @@ export function placeReview(
     const block = now.blocks[(F[fa] as MdWord).block];
     if (!block?.top) {
       return 'place';
+    }
+    // The same new paragraph after the block, among others new there.
+    if (edit.from > 0) {
+      let at = block.end;
+      for (;;) {
+        const from = at;
+        const next = scan.marks.find(
+          (mark) =>
+            mark.kind === 'insertion' &&
+            mark.start > from &&
+            mark.start - from <= 16 &&
+            /^[ \t]*\r?\n[ \t]*\r?\n\s*$/.test(
+              current.slice(from, mark.start),
+            ) &&
+            /^[ \t]*(?:\r?\n|$)/.test(current.slice(mark.end, mark.end + 16)),
+        );
+        if (!next) {
+          break;
+        }
+        if (next.text.trim() === text) {
+          return 'already';
+        }
+        at = next.end;
+      }
     }
     // Several new paragraphs in a row keep their order.
     const order = sources.filter(
@@ -481,14 +537,18 @@ export function placeReview(
   const highlighted = new Map<string, number>();
   for (const comment of review.comments) {
     const placed = placeComment(comment);
-    if (typeof placed === 'string') {
+    if (placed === 'already') {
+      result.already++;
+    } else if (typeof placed === 'string') {
       unplace(placed, { comment });
     } else {
       add(placed, { kind: 'comment', comment });
     }
   }
 
-  function placeComment(comment: BodyComment): Piece | UnplacedReason {
+  function placeComment(
+    comment: BodyComment,
+  ): Piece | UnplacedReason | 'already' {
     const note = formatNote(cleanText(comment.note), comment.author);
     if (markTextProblem(note, 'comment')) {
       return 'characters';
@@ -562,10 +622,36 @@ export function placeReview(
         at = piece.end;
       }
     }
+    if (commented(at, note)) {
+      return 'already';
+    }
     if (touchesMark(at, at) || touchesPiece(at, at)) {
       return 'mark';
     }
     return point(at, `{>>${note}<<}`, 'comment', 1 + pieces.length);
+  }
+
+  /** Whether the marks in a row on either side of `at` hold `note`. */
+  function commented(at: number, note: string): boolean {
+    const holds = (mark: CriticMark) =>
+      (mark.kind === 'comment' && mark.text === note) ||
+      (mark.kind === 'highlight' && mark.comment === note);
+    for (const forward of [false, true]) {
+      let pos = at;
+      for (;;) {
+        const mark = scan.marks.find((m) =>
+          forward ? m.start === pos : m.end === pos,
+        );
+        if (!mark) {
+          break;
+        }
+        if (holds(mark)) {
+          return true;
+        }
+        pos = forward ? mark.end : mark.start;
+      }
+    }
+    return false;
   }
 
   // Overlapping pieces (two changes on one word): the later one is listed.

@@ -10,6 +10,7 @@ import {
   unplaceAll,
 } from '../../core/reviewPlace';
 import {
+  alreadyText,
   changesAndComments,
   doneMessage,
   type ReviewSummary,
@@ -226,7 +227,7 @@ async function importReviewedWord(
   };
   if (planned.length === 0) {
     showInfo(
-      `There is nothing to add from ${displaySafe(name)}: Scribbler found no change or comment it can place.`,
+      `There is nothing to add from ${displaySafe(name)}: Scribbler found no change or comment it can place.${totals.already > 0 ? ` ${alreadyText(totals.already)}` : ''}`,
       totals.unplaced + totals.gone > 0 ? [openReport] : [],
     );
     return;

@@ -34,6 +34,7 @@ const summary: ReviewSummary = {
         comments: 1,
         untracked: 1,
         authors: ['Ed', 'Anna'],
+        already: 0,
       },
       unplaced: [changed],
       gone: 0,
@@ -65,6 +66,7 @@ describe('reviewTotals', () => {
       scribbles: 1,
       unplaced: 2,
       gone: 2,
+      already: 0,
     });
     expect(doneMessage(totals)).toBe(
       'Added 3 changes and 1 comment to 1 scribble.',
@@ -114,6 +116,34 @@ describe('reviewPlan', () => {
     expect(reviewPlan({ ...summary, fallback: 'old' })).toContain(
       'written by an older version of Scribbler',
     );
+  });
+
+  it('says what is in the scribbles already', () => {
+    const again = reviewPlan({
+      ...summary,
+      scribbles: [
+        {
+          title: 'Opening',
+          path: 'draft/opening.md',
+          placed: {
+            insertions: 0,
+            deletions: 0,
+            substitutions: 0,
+            comments: 1,
+            untracked: 0,
+            authors: ['Ed'],
+            already: 3,
+          },
+          unplaced: [],
+          gone: 0,
+        },
+      ],
+    });
+    expect(again).toContain(
+      '3 insertions or comments are in the scribbles already, from reading this document before, and are left out.',
+    );
+    expect(again).toContain('- 3 insertions or comments already there');
+    expect(plan).not.toContain('already');
   });
 
   it('says when there is nothing to add', () => {

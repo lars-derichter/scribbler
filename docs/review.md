@@ -220,6 +220,9 @@ and edits to text the export or pandoc made, such as a title taken from a file
 name or a citation. Comments that run over several paragraphs are placed on the
 first.
 
+Read a document back a second time and the insertions and comments it already
+added are left out: the plan says how many are there already.
+
 A scribble with unsaved changes has to be saved first; the command says so and
 offers **Save**. If a scribble changes between the plan and **Apply**, in an
 editor or on disk, Scribbler writes nothing and asks you to read the document
