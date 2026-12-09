@@ -1,13 +1,8 @@
 import * as vscode from 'vscode';
 import type { Choice } from '../../core/choices';
-import {
-  NotADocument,
-  parseReviewedDocument,
-  type ReviewedDocument,
-} from '../../core/docxReview';
+import type { ReviewedDocument } from '../../core/docxReview';
 import { quotedNames } from '../../core/linkReport';
 import type { Manifest } from '../../core/manifest';
-import { pandocExecutableProblem } from '../../core/pandoc';
 import { alignReview, matchScore } from '../../core/reviewAlign';
 import {
   type PlacedReview,
@@ -26,7 +21,7 @@ import {
 import { findNode } from '../../core/tree';
 import { displaySafe } from '../../core/util';
 import { readRecords, type StoredRecord } from '../export/exportRecords';
-import { pandocExecutable, runPandoc } from '../export/pandoc';
+import { readDocx } from '../export/docxRead';
 import { fileKey, readTextToRewrite } from '../fsUtil';
 import { saveAction, showInfo, UserError } from '../notify';
 import type { Project, ScribbleFile } from '../project/project';
@@ -274,65 +269,14 @@ async function readDocument(
   name: string,
   token: vscode.CancellationToken,
 ): Promise<ReadDocument | undefined> {
-  const executable = pandocExecutable(project.folder.uri);
-  const openSettings = {
-    title: 'Open Settings',
-    run: () =>
-      vscode.commands.executeCommand(
-        'workbench.action.openSettings',
-        'scribbler.pandoc.path',
-      ),
-  };
-  const refused = pandocExecutableProblem(executable, process.platform);
-  if (refused) {
-    throw new UserError(refused, [openSettings]);
+  const read = await readDocx(services, project, file, name, token);
+  if (read.kind === 'cancelled') {
+    return undefined;
   }
-  services.log.info(`Reading ${name} with pandoc`);
-  const result = await runPandoc({
-    executable,
-    args: ['-f', 'docx', '--track-changes=all', '-t', 'json', file.fsPath],
-    cwd: project.folder.uri.fsPath,
-    token,
-    log: services.log,
-    capture: true,
-  });
-  switch (result.kind) {
-    case 'cancelled':
-      return undefined;
-    case 'notFound':
-      throw new UserError(
-        'Pandoc was not found. Install it or set scribbler.pandoc.path.',
-        [
-          {
-            title: 'Open pandoc.org',
-            run: () =>
-              vscode.env.openExternal(
-                vscode.Uri.parse('https://pandoc.org/installing.html'),
-              ),
-          },
-          openSettings,
-        ],
-      );
-    case 'failed':
-      services.log.error(result.message);
-      throw new UserError(
-        `Pandoc could not read ${displaySafe(name)}${result.code === null ? '' : ` (exit code ${result.code})`}. Is it a Word document? The output channel has pandoc's messages.`,
-        [{ title: 'Show Output', run: () => services.log.show(true) }],
-      );
-    case 'ok':
-      break;
+  if (read.kind === 'problem') {
+    throw new UserError(read.message, read.actions);
   }
-  let document: ReviewedDocument;
-  try {
-    document = parseReviewedDocument(result.stdout ?? '');
-  } catch (error) {
-    if (error instanceof NotADocument) {
-      throw new UserError(
-        `Scribbler could not read what pandoc made of ${displaySafe(name)}: ${error.message}`,
-      );
-    }
-    throw error;
-  }
+  const { document } = read;
   const scores = new Map<StoredRecord['record'], number>();
   return {
     document,

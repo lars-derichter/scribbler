@@ -381,11 +381,15 @@ The record is a JSON file in the `.scribbler/exports` folder of the project,
 named after the time of the export and the document, such as
 `.scribbler/exports/2026-12-09T14-03-22Z-manuscript.json`. It holds the markdown
 handed to pandoc and, for each scribble in it, its file, title and text as they
-were. Scribbler keeps the ten newest records of each Word document and deletes
-older ones when it writes a new one. An export without a Word document, or whose
-pandoc step does not run, keeps no record. When a record can't be written (a
-full disk, a file in the way), the export still succeeds and the output channel
-says so; that document can't be read back then.
+were. Right after pandoc writes the document, Scribbler reads it back with
+pandoc and keeps its words too: what pandoc renders, such as citations with
+`--citeproc`, section numbers or captions, is then in the record as the editor
+will see it. When reading it back fails, the export still succeeds and the
+record says why. Scribbler keeps the ten newest records of each Word document
+and deletes older ones when it writes a new one. An export without a Word
+document, or whose pandoc step does not run, keeps no record. When a record
+can't be written (a full disk, a file in the way), the export still succeeds and
+the output channel says so; that document can't be read back then.
 
 The folder is outside the section folders, so its files never show up as
 unlisted scribbles. Save points include it: a review can take weeks, and the

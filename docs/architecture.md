@@ -86,43 +86,44 @@ markdown, what it counted and skipped, and warnings, and where each scribble's
 text went (`parts`, with the body it was made from) and, for `critic: word`,
 each tracked change and comment (`spans`, from `wordMarkSpans`).
 **`exportRecord.ts`** turns those into the record a Word export keeps
-(`buildRecord`), names, reads (`parseRecord`) and prunes the records
-(`recordsToRemove`, ten per document). **`docxReview.ts`** reads a reviewed Word
-document from pandoc's JSON (`pandoc -f docx --track-changes=all -t json`) into
-words, each with its block and whether the reviewer inserted or deleted it (a
-word changed inside becomes the word as it was, deleted, and as it is,
-inserted), plus the comments with the words they cover. Formatting is read as
-plain text, a footnote's paragraphs come where its reference is, and nodes it
-does not know are searched for text, since the AST differs between pandoc
-versions (`id` or `comment-id` on comments). **`markdownWords.ts`** reads
-markdown into the same kind of words, each with the characters it came from,
-skipping markup, front matter and attribute blocks, and notes the constructs a
-mark must not cut through (code, links, citations, wikilinks, existing marks).
-**`wordDiff.ts`** lines up two lists of words (exact below a size, anchored on
-words found once in both above it), after `normalizeWord` makes quotes, dashes
-and ellipses equal. **`reviewAlign.ts`** uses both: the document as it was
-before the reviewer's tracked changes against the exported markdown (where they
-differ, the reviewer changed text without tracking), then each scribble's part
-of it against the scribble's text as the export read it. What comes out are
-edits and comments in words of that recorded text, plus what fits no scribble (a
-paragraph split or joined, a change to a title the export made). For a
-`critic: word` export it skips the export's own marks coming back and counts
-those accepted or rejected in Word. **`reviewPlace.ts`** lines those words up
-with the scribble as it is now (a third alignment) and writes CriticMarkup:
-insertions next to words still side by side, deletions and substitutions over
-words still there in a row, comments as highlights or at a point (a reply right
-after the comment it answers). A mark is kept out of code, links and existing
-marks, widened to formatting it cuts when that takes in no other words, or
-listed with a reason (`Unplaced`). Before anything is given back, rejecting the
-new marks as `findMarks` reads them must give the scribble's text byte for byte,
-with no mark broken that wasn't; otherwise nothing in the scribble is placed.
-**`reviewReport.ts`** turns the outcome into the plan, the report and the
-message after applying. **`exportPaths.ts`** decides where an export may write:
-inside the project, not over the manifest or a scribble, not into a section
-folder. **`exportPresets.ts`** turns a preset from the manifest into compile
-options and back, describes what a preset selects, and adds a preset to the
-manifest; `PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps
-that Save as Preset offers.
+(`buildRecord`, with the Word document's own words as `baselineOf` makes them),
+names, reads (`parseRecord`) and prunes the records (`recordsToRemove`, ten per
+document). **`docxReview.ts`** reads a reviewed Word document from pandoc's JSON
+(`pandoc -f docx --track-changes=all -t json`) into words, each with its block
+and whether the reviewer inserted or deleted it (a word changed inside becomes
+the word as it was, deleted, and as it is, inserted), plus the comments with the
+words they cover. Formatting is read as plain text, a footnote's paragraphs come
+where its reference is, and nodes it does not know are searched for text, since
+the AST differs between pandoc versions (`id` or `comment-id` on comments).
+**`markdownWords.ts`** reads markdown into the same kind of words, each with the
+characters it came from, skipping markup, front matter and attribute blocks, and
+notes the constructs a mark must not cut through (code, links, citations,
+wikilinks, existing marks). **`wordDiff.ts`** lines up two lists of words (exact
+below a size, anchored on words found once in both above it), after
+`normalizeWord` makes quotes, dashes and ellipses equal. **`reviewAlign.ts`**
+uses both: the document as it was before the reviewer's tracked changes against
+the exported markdown (where they differ, the reviewer changed text without
+tracking), then each scribble's part of it against the scribble's text as the
+export read it. What comes out are edits and comments in words of that recorded
+text, plus what fits no scribble (a paragraph split or joined, a change to a
+title the export made). For a `critic: word` export it skips the export's own
+marks coming back and counts those accepted or rejected in Word.
+**`reviewPlace.ts`** lines those words up with the scribble as it is now (a
+third alignment) and writes CriticMarkup: insertions next to words still side by
+side, deletions and substitutions over words still there in a row, comments as
+highlights or at a point (a reply right after the comment it answers). A mark is
+kept out of code, links and existing marks, widened to formatting it cuts when
+that takes in no other words, or listed with a reason (`Unplaced`). Before
+anything is given back, rejecting the new marks as `findMarks` reads them must
+give the scribble's text byte for byte, with no mark broken that wasn't;
+otherwise nothing in the scribble is placed. **`reviewReport.ts`** turns the
+outcome into the plan, the report and the message after applying.
+**`exportPaths.ts`** decides where an export may write: inside the project, not
+over the manifest or a scribble, not into a section folder.
+**`exportPresets.ts`** turns a preset from the manifest into compile options and
+back, describes what a preset selects, and adds a preset to the manifest;
+`PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps that Save as
+Preset offers.
 
 **`composite.ts`** is the Scroll: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the
@@ -382,7 +383,9 @@ writes: `pandocArgWrites` parses the arguments the way pandoc's getopt does
 defaults files, and each path goes through the preset output rules and
 `checkWrite` in `follow` mode. A step that `formatStep` made (`builtInFormat`)
 writes to a temporary file that `renameOver` moves into place. When the step
-wrote a `.docx`, `keepRecord` writes the export's record into
+wrote a `.docx`, `keepRecord` reads it back with `readDocx`
+(`src/extension/export/docxRead.ts`, shared with Import Reviewed Word File) for
+the record's `baseline`, the document's own words, then writes the record into
 `.scribbler/exports` (`src/extension/export/exportRecords.ts`): the one place
 Scribbler writes in a folder whose name starts with a dot, checked by
 `assertRecordWritable` (`recordWriteProblem` in `src/core/writePolicy.ts`: a

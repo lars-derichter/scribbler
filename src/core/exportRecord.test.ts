@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  baselineOf,
   buildRecord,
   isRecordName,
   parseRecord,
@@ -23,6 +24,28 @@ const result = {
   ],
   spans: [{ kind: 'insertion' as const, start: 9, end: 12, text: 'The' }],
 };
+
+describe('baselineOf', () => {
+  it('keeps each word with its block and the change it is in', () => {
+    expect(
+      baselineOf({
+        words: [
+          { text: 'The', block: 0 },
+          { text: 'very', block: 0, inserted: { author: 'Anna' } },
+          { text: 'sea.', block: 1, deleted: {} },
+        ],
+        comments: [],
+        blocks: [{}, {}],
+      }),
+    ).toEqual({
+      words: [
+        ['The', 0],
+        ['very', 0, 'i'],
+        ['sea.', 1, 'd'],
+      ],
+    });
+  });
+});
 
 describe('buildRecord', () => {
   it('keeps what the export wrote and where each scribble went', () => {
@@ -53,6 +76,16 @@ describe('buildRecord', () => {
       ],
       marks: [],
     });
+    const withBaseline = buildRecord({
+      time: new Date(0),
+      preset: 'Editor',
+      docx: 'build/book.docx',
+      critic: 'accept',
+      result,
+      titles: new Map(),
+      baseline: { problem: 'pandoc was not found' },
+    });
+    expect(withBaseline.baseline).toEqual({ problem: 'pandoc was not found' });
   });
 
   it('keeps the Word marks of a critic: word export', () => {
@@ -124,6 +157,40 @@ describe('parseRecord', () => {
   it('reads a record without marks', () => {
     const parsed = parseRecord(JSON.stringify(good));
     expect(parsed.ok && parsed.record.marks).toEqual([]);
+  });
+
+  it("reads a record of version 1, without the document's own words", () => {
+    const parsed = parseRecord(JSON.stringify(good));
+    expect(parsed.ok && parsed.record.version).toBe(1);
+    expect(parsed.ok && parsed.record.baseline).toBeUndefined();
+  });
+
+  it("reads the document's own words, or why there are none", () => {
+    const words = [
+      ['The', 0],
+      ['very', 0, 'i'],
+      ['sea.', 1, 'd'],
+    ];
+    const parsed = parseRecord(
+      JSON.stringify({ ...good, version: 2, baseline: { words } }),
+    );
+    expect(parsed.ok && parsed.record.baseline).toEqual({ words });
+    const problem = parseRecord(
+      JSON.stringify({ ...good, version: 2, baseline: { problem: 'No.' } }),
+    );
+    expect(problem.ok && problem.record.baseline).toEqual({ problem: 'No.' });
+    for (const baseline of [
+      [],
+      { words: [['The']] },
+      { words: [['The', 0, 'x']] },
+      { words: [[1, 0]] },
+      { words: [['The', 0.5]] },
+      {},
+    ]) {
+      expect(
+        parseRecord(JSON.stringify({ ...good, version: 2, baseline })).ok,
+      ).toBe(false);
+    }
   });
 
   it('refuses what is not a record', () => {

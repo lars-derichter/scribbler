@@ -38,7 +38,12 @@ import {
   pandocStep,
   writesDocx,
 } from '../../core/pandoc';
-import { buildRecord } from '../../core/exportRecord';
+import {
+  type Baseline,
+  baselineOf,
+  buildRecord,
+} from '../../core/exportRecord';
+import { readDocx } from './docxRead';
 import { walk } from '../../core/tree';
 import type { LinkCandidate } from '../../core/wikilinks';
 import { openFile } from '../editors';
@@ -286,12 +291,18 @@ function publish(
             path.resolve(project.folder.uri.fsPath, target),
           );
           if (/\.docx$/i.test(target)) {
-            const kept = await keepRecord(services, project, request, {
-              // One spelling per document: `./build/x.docx`, `build\x.docx`.
-              docx: normalizeOutput(target) ?? target,
-              result,
-              titles,
-            });
+            const kept = await keepRecord(
+              services,
+              project,
+              request,
+              {
+                // One spelling per document: `./build/x.docx`, `build\x.docx`.
+                docx: normalizeOutput(target) ?? target,
+                result,
+                titles,
+              },
+              token,
+            );
             if (!kept && detailsAction.length === 0) {
               detailsAction.push({
                 title: 'Show Details',
@@ -362,9 +373,12 @@ async function keepRecord(
   project: Project,
   request: ExportRequest,
   input: { docx: string; result: CompileResult; titles: LinkCandidate[] },
+  token: vscode.CancellationToken,
 ): Promise<boolean> {
   try {
+    const baseline = await readBaseline(services, project, input.docx, token);
     const record = buildRecord({
+      baseline,
       time: new Date(),
       preset: request.presetName,
       docx: input.docx,
@@ -382,6 +396,40 @@ async function keepRecord(
       `Scribbler could not keep a record of this export, so ${input.docx} can't be read back after review: ${error instanceof Error ? error.message : String(error)}`,
     );
     return false;
+  }
+}
+
+/**
+ * The Word document an export wrote, read back as a reviewed copy will be
+ * (`readDocx`), for its record. When it can't be read, the record says
+ * why, and reading a reviewed copy back compares with the markdown.
+ */
+async function readBaseline(
+  services: Services,
+  project: Project,
+  docx: string,
+  token: vscode.CancellationToken,
+): Promise<Baseline> {
+  const uri = vscode.Uri.joinPath(project.folder.uri, ...docx.split('/'));
+  try {
+    const read = await readDocx(services, project, uri, docx, token);
+    if (read.kind === 'ok') {
+      return baselineOf(read.document);
+    }
+    const problem =
+      read.kind === 'cancelled'
+        ? 'reading it back was cancelled'
+        : read.message;
+    services.log.warn(
+      `Scribbler could not read ${docx} back for the record of this export: ${problem}`,
+    );
+    return { problem };
+  } catch (error) {
+    const problem = error instanceof Error ? error.message : String(error);
+    services.log.warn(
+      `Scribbler could not read ${docx} back for the record of this export: ${problem}`,
+    );
+    return { problem };
   }
 }
 

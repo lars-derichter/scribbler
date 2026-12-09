@@ -10,10 +10,15 @@
  */
 import type { CompileResult } from './compile';
 import type { WordSpan } from './critic';
+import type { ReviewedDocument } from './docxReview';
 import { CRITIC_EXPORTS, type CriticExport } from './manifest/types';
 import { isPlainObject } from './util';
 
-export const RECORD_VERSION = 1;
+/**
+ * 2: the record keeps the Word document's own words (`baseline`). Records
+ * of version 1 are still read.
+ */
+export const RECORD_VERSION = 2;
 
 /** The folder of the records, relative to the project folder. */
 export const RECORDS_FOLDER = '.scribbler/exports';
@@ -37,8 +42,22 @@ export interface RecordScribble {
   end: number;
 }
 
+/**
+ * A word of the Word document as the export wrote it, read back as a
+ * reviewed document is read: its text, its block, and `i` or `d` when it
+ * is in a tracked insertion or deletion the export made.
+ */
+export type BaselineWord = [string, number] | [string, number, 'i' | 'd'];
+
+/**
+ * What the Word document said right after the export: its words, or why
+ * it could not be read back.
+ */
+export type Baseline = { words: BaselineWord[] } | { problem: string };
+
 export interface ExportRecord {
-  version: typeof RECORD_VERSION;
+  /** The version it was written with: 1 has no `baseline`. */
+  version: number;
   /** UTC, such as `2026-12-09T14:03:22Z`. */
   time: string;
   /** The preset's name; null for an export without one. */
@@ -55,6 +74,12 @@ export interface ExportRecord {
    * offsets in `markdown`.
    */
   marks: WordSpan[];
+  /**
+   * The Word document's own words, against which a reviewed copy is
+   * compared: what pandoc renders (citations, numbers, captions) is in
+   * them as the editor saw it. Unset in a record of version 1.
+   */
+  baseline?: Baseline;
 }
 
 /** What a record is made from. */
@@ -66,6 +91,7 @@ export interface RecordInput {
   result: Pick<CompileResult, 'markdown' | 'parts' | 'spans'>;
   /** The title of each scribble, by id. */
   titles: ReadonlyMap<string, string>;
+  baseline?: Baseline;
 }
 
 export function buildRecord(input: RecordInput): ExportRecord {
@@ -86,6 +112,20 @@ export function buildRecord(input: RecordInput): ExportRecord {
       end: part.end,
     })),
     marks: input.critic === 'word' ? result.spans : [],
+    ...(input.baseline ? { baseline: input.baseline } : {}),
+  };
+}
+
+/** The baseline of a Word document as read back. */
+export function baselineOf(document: ReviewedDocument): Baseline {
+  return {
+    words: document.words.map((word): BaselineWord =>
+      word.inserted
+        ? [word.text, word.block, 'i']
+        : word.deleted
+          ? [word.text, word.block, 'd']
+          : [word.text, word.block],
+    ),
   };
 }
 
@@ -146,7 +186,8 @@ export function parseRecord(text: string):
       newer: true,
     };
   }
-  const { time, preset, docx, critic, markdown, scribbles, marks } = data;
+  const { time, preset, docx, critic, markdown, scribbles, marks, baseline } =
+    data;
   if (
     typeof time !== 'string' ||
     (preset !== null && typeof preset !== 'string') ||
@@ -155,14 +196,15 @@ export function parseRecord(text: string):
     typeof markdown !== 'string' ||
     !Array.isArray(scribbles) ||
     !scribbles.every((scribble) => isScribble(scribble, markdown.length)) ||
-    (marks !== undefined && !Array.isArray(marks))
+    (marks !== undefined && !Array.isArray(marks)) ||
+    (baseline !== undefined && !isBaseline(baseline))
   ) {
     return { ok: false, reason: 'it is not a record of an export' };
   }
   return {
     ok: true,
     record: {
-      version: RECORD_VERSION,
+      version: version as number,
       time,
       preset,
       docx,
@@ -172,8 +214,29 @@ export function parseRecord(text: string):
       marks: ((marks ?? []) as unknown[]).filter((mark) =>
         isMark(mark, markdown.length),
       ) as WordSpan[],
+      ...(baseline !== undefined ? { baseline: baseline as Baseline } : {}),
     },
   };
+}
+
+function isBaseline(value: unknown): boolean {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  if (typeof value.problem === 'string') {
+    return true;
+  }
+  return (
+    Array.isArray(value.words) &&
+    value.words.every(
+      (word) =>
+        Array.isArray(word) &&
+        (word.length === 2 || word.length === 3) &&
+        typeof word[0] === 'string' &&
+        Number.isInteger(word[1]) &&
+        (word.length === 2 || word[2] === 'i' || word[2] === 'd'),
+    )
+  );
 }
 
 function isScribble(value: unknown, length: number): boolean {

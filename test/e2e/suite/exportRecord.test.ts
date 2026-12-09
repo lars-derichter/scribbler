@@ -1,5 +1,6 @@
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
@@ -11,6 +12,7 @@ import {
   projectAt,
   read,
   removeFolder,
+  skipOnWindows,
   type TestApi,
 } from '../helpers';
 
@@ -30,6 +32,7 @@ interface Record {
     end: number;
   }[];
   marks: { kind: string; start: number; end: number; text: string }[];
+  baseline?: { words?: [string, number, string?][]; problem?: string };
 }
 
 suite('Export records', () => {
@@ -86,7 +89,14 @@ suite('Export records', () => {
         .split('\n').length,
       1,
     );
-    assert.equal(record.version, 1);
+    assert.equal(record.version, 2);
+    // The document's own words, read back as a reviewed copy is.
+    assert.deepEqual(record.baseline?.words?.slice(0, 4), [
+      ['Opening', 0],
+      ['The', 1],
+      ['night', 1],
+      ['was', 1],
+    ]);
     assert.equal(record.preset, 'Editor');
     assert.equal(record.docx, 'build/editor.docx');
     assert.equal(record.critic, 'accept');
@@ -146,6 +156,55 @@ suite('Export records', () => {
         ['insertion', 'slowly ', 'slowly&#32;'],
         ['comment', '', ''],
       ],
+    );
+    // The tracked insertion the export wrote, as the document has it.
+    assert.ok(
+      record.baseline?.words?.some(
+        ([text, , change]) => text === 'slowly' && change === 'i',
+      ),
+    );
+  });
+
+  test('a document that can not be read back is named in the record', async function () {
+    skipOnWindows(
+      this,
+      'needs a pandoc that writes but can not read: a script, which Windows does not run as a program',
+    );
+    const real = findPandoc() as string;
+    const fake = path.join(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-pandoc-')),
+      'pandoc',
+    );
+    fs.writeFileSync(
+      fake,
+      `#!/bin/sh\nfor arg in "$@"; do [ "$arg" = docx ] && { echo "no reading" >&2; exit 3; }; done\nexec '${real}' "$@"\n`,
+      { mode: 0o755 },
+    );
+    const settings = vscode.workspace.getConfiguration('scribbler');
+    await settings.update(
+      'pandoc.path',
+      fake,
+      vscode.ConfigurationTarget.Global,
+    );
+    try {
+      await exportWith('Editor');
+    } finally {
+      await settings.update(
+        'pandoc.path',
+        undefined,
+        vscode.ConfigurationTarget.Global,
+      );
+      fs.rmSync(path.dirname(fake), { recursive: true, force: true });
+    }
+    assert.ok(fs.existsSync(file('build', 'editor.docx')));
+    const [name] = recordNames();
+    assert.match(
+      readRecord(name ?? '').baseline?.problem ?? '',
+      /^Pandoc could not read build\/editor\.docx \(exit code 3\)/,
+    );
+    assert.match(
+      api.log().join('\n'),
+      /could not read build\/editor\.docx back/,
     );
   });
 
