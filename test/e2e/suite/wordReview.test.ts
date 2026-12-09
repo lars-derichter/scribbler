@@ -197,6 +197,18 @@ suite('Import Reviewed Word File', () => {
     assert.deepEqual(snapshot(), once);
   });
 
+  test('a record pruned while the plan is open is not written again', async () => {
+    await exportWith('Editor');
+    const name = recordName();
+    api.prompter.queue(reviewed(), name, () => {
+      fs.rmSync(file('.scribbler', 'exports', name));
+      return 'Apply';
+    });
+    await run();
+    assert.match(draft('opening.md'), /\{\+\+very \+\+\}/);
+    assert.deepEqual(fs.readdirSync(file('.scribbler', 'exports')), []);
+  });
+
   test('scores the records quickly, and only the best ones in full', async () => {
     await exportWith('Editor word');
     await exportWith('Editor');

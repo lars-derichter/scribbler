@@ -240,7 +240,7 @@ async function importReviewedWord(
   }
   const snapshotId = await apply(services, project, planned, name);
   try {
-    await rewriteRecord(project, stored, withReadBack(record, doc.hash));
+    await rewriteRecord(project, stored, (now) => withReadBack(now, doc.hash));
   } catch (error) {
     services.log.warn(
       `Scribbler could not note in ${stored.name} that ${name} was read back: ${error instanceof Error ? error.message : String(error)}`,

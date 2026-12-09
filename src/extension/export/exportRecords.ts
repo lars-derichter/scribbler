@@ -12,7 +12,7 @@ import {
   recordStem,
   recordsToRemove,
 } from '../../core/exportRecord';
-import { assertRecordWritable, listFiles } from '../fsUtil';
+import { assertRecordWritable, listFiles, renameOver } from '../fsUtil';
 import type { Project } from '../project/project';
 
 const encoder = new TextEncoder();
@@ -66,17 +66,39 @@ export async function writeRecord(
   return written;
 }
 
-/** Writes `record` over the file of `stored`, as it was read. */
+/**
+ * Changes the record in the file of `stored` as `change` says, read
+ * again first, and writes it back atomically (a temporary file renamed
+ * over it). A record deleted since (pruned while a plan was open) is not
+ * written again: false then.
+ */
 export async function rewriteRecord(
   project: Project,
   stored: StoredRecord,
-  record: ExportRecord,
-): Promise<void> {
+  change: (record: ExportRecord) => ExportRecord,
+): Promise<boolean> {
+  const { record } = await readRecordFile(stored.uri);
+  if (!record) {
+    return false;
+  }
   await assertRecordWritable(stored.uri, project.folder.uri);
-  await vscode.workspace.fs.writeFile(
+  const random = Math.random().toString(36).slice(2, 10);
+  const temp = vscode.Uri.joinPath(
     stored.uri,
-    encoder.encode(`${JSON.stringify(record)}\n`),
+    '..',
+    `.${stored.name}.${random}.scribbler-tmp`,
   );
+  try {
+    await vscode.workspace.fs.writeFile(
+      temp,
+      encoder.encode(`${JSON.stringify(change(record))}\n`),
+    );
+    await renameOver(temp, stored.uri);
+  } catch (error) {
+    await vscode.workspace.fs.delete(temp).then(undefined, () => undefined);
+    throw error;
+  }
+  return true;
 }
 
 async function statOf(uri: vscode.Uri): Promise<vscode.FileStat | undefined> {
