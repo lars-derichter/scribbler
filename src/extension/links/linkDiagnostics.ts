@@ -1,16 +1,12 @@
 import * as vscode from 'vscode';
 import { segmentAt } from '../../core/composite';
-import {
-  type BrokenMark,
-  CLOSINGS,
-  findMarks,
-  OPENINGS,
-} from '../../core/critic';
+import { type BrokenMark, CLOSINGS, OPENINGS } from '../../core/critic';
 import type { Wikilink } from '../../core/wikilinks';
 import { fileKey } from '../fsUtil';
 import type { OutlineView } from '../outline/outlineView';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
+import { documentMarks } from '../review/documentMarks';
 import {
   documentLinks,
   LINK_SELECTOR,
@@ -200,21 +196,19 @@ function criticWarnings(
   document: vscode.TextDocument,
   scroll: boolean,
 ): vscode.Diagnostic[] {
-  return findMarks(document.getText(), { frontMatter: !scroll }).broken.map(
-    (mark) => {
-      const diagnostic = new vscode.Diagnostic(
-        new vscode.Range(
-          document.positionAt(mark.start),
-          document.positionAt(mark.end),
-        ),
-        brokenMessage(mark),
-        vscode.DiagnosticSeverity.Warning,
-      );
-      diagnostic.source = SOURCE;
-      diagnostic.code = CRITIC_CODES[mark.reason];
-      return diagnostic;
-    },
-  );
+  return documentMarks(document, scroll).broken.map((mark) => {
+    const diagnostic = new vscode.Diagnostic(
+      new vscode.Range(
+        document.positionAt(mark.start),
+        document.positionAt(mark.end),
+      ),
+      brokenMessage(mark),
+      vscode.DiagnosticSeverity.Warning,
+    );
+    diagnostic.source = SOURCE;
+    diagnostic.code = CRITIC_CODES[mark.reason];
+    return diagnostic;
+  });
 }
 
 /** Why an opening is no mark, and what to do about it. */

@@ -100,4 +100,28 @@ suite('CriticMarkup colours', () => {
       'insertion one to add',
     ]);
   });
+
+  test('colours, warnings and the light bulb share one scan per version', async () => {
+    const editor = await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'calm.md')),
+    );
+    const { uri } = editor.document;
+    await waitFor(() => shown(uri).includes('deletion to cut'));
+    await waitFor(
+      () => api.links.checked(uri)?.version === editor.document.version,
+    );
+    // The colours and the warnings read the same scan of this version.
+    const before = api.review.scans(uri);
+    assert.equal(before, 1);
+    for (const character of [8, 9, 10]) {
+      const at = new vscode.Position(4, character);
+      const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+        'vscode.executeCodeActionProvider',
+        uri,
+        new vscode.Range(at, at),
+      );
+      assert.ok(actions.some((action) => action.title === 'Accept Change'));
+    }
+    assert.equal(api.review.scans(uri), before);
+  });
 });

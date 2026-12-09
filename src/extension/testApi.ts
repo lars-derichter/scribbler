@@ -4,6 +4,7 @@ import type {
   CriticDecorations,
   CriticLookRange,
 } from './review/criticDecorations';
+import { markCache } from './review/documentMarks';
 import type { ReviewElement, ReviewProvider } from './review/reviewView';
 import { fileKey, writeFaults } from './fsUtil';
 import { IMPORT_LIMITS } from '../core/import';
@@ -239,6 +240,8 @@ export interface TestApi {
   readonly review: {
     /** The CriticMarkup parts last drawn in a document, in order. */
     looks(uri: vscode.Uri): CriticLookRange[];
+    /** How many times the shared mark cache scanned an open document. */
+    scans(uri: vscode.Uri): number;
     /**
      * Runs `hook` in Accept All (and the others) on scribbles from the
      * outline after it planned and before it writes; undefined removes it.
@@ -544,6 +547,12 @@ export function createTestApi(
     },
     review: {
       looks: (uri) => critic.looks(uri).map((look) => ({ ...look })),
+      scans: (uri) => {
+        const document = vscode.workspace.textDocuments.find(
+          (candidate) => fileKey(candidate.uri) === fileKey(uri),
+        );
+        return document ? markCache.scansOf(document) : 0;
+      },
       hook: (hook) => {
         reviewHooks.beforeApply = hook;
       },

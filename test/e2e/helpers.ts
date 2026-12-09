@@ -212,6 +212,8 @@ export interface TestApi {
   review: {
     /** The CriticMarkup parts last drawn in a document. */
     looks(uri: vscode.Uri): { look: string; range: string; text: string }[];
+    /** How many times the shared mark cache scanned an open document. */
+    scans(uri: vscode.Uri): number;
     /**
      * Runs `hook` in Accept All (and the others) on scribbles from the
      * outline after it planned and before it writes; undefined removes it.

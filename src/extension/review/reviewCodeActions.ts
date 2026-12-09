@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
-import { findMarks, isChange, markAt } from '../../core/critic';
+import { isChange, markAt } from '../../core/critic';
 import { LINK_SELECTOR, linkProject } from '../links/linkDocuments';
 import type { ProjectManager } from '../project/projectManager';
+import { documentMarks } from './documentMarks';
 
 /**
  * On a CriticMarkup mark in a scribble or Scroll, the light bulb offers
@@ -23,9 +24,8 @@ export class ReviewCodeActions implements vscode.CodeActionProvider {
     if (!where) {
       return [];
     }
-    const text = document.getText();
     const mark = markAt(
-      findMarks(text, { frontMatter: !where.scroll }).marks,
+      documentMarks(document, where.scroll).marks,
       document.offsetAt(range.start),
     );
     if (!mark) {

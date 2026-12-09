@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
-import { type CriticMark, findMarks, type Span } from '../../core/critic';
+import type { CriticMark, Span } from '../../core/critic';
 import { linkProject } from '../links/linkDocuments';
 import type { ProjectManager } from '../project/projectManager';
+import { documentMarks } from './documentMarks';
 
 /** How a part of a mark is drawn. */
 export type CriticLook =
@@ -135,9 +136,7 @@ export class CriticDecorations implements vscode.Disposable {
   private draw(editor: vscode.TextEditor): void {
     const { document } = editor;
     const where = linkProject(this.manager, document);
-    const marks = where
-      ? findMarks(document.getText(), { frontMatter: !where.scroll }).marks
-      : [];
+    const marks = where ? documentMarks(document, where.scroll).marks : [];
     if (!where && !this.drawn.has(document.uri.toString())) {
       return;
     }
