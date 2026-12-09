@@ -36,7 +36,7 @@ export async function writeRecord(
 ): Promise<vscode.Uri> {
   const root = project.folder.uri;
   const folder = recordsFolder(project);
-  const text = `${JSON.stringify(record, null, 1)}\n`;
+  const text = `${JSON.stringify(record)}\n`;
   let written: vscode.Uri | undefined;
   for (let n = 1; n < 100 && !written; n++) {
     const uri = vscode.Uri.joinPath(

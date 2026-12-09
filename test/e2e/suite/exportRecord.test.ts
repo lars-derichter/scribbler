@@ -79,6 +79,13 @@ suite('Export records', () => {
       /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ-editor\.json$/,
     );
     const record = readRecord(names[0] ?? '');
+    // Compact: one line.
+    assert.equal(
+      read(path.join(records(), names[0] ?? ''))
+        .trimEnd()
+        .split('\n').length,
+      1,
+    );
     assert.equal(record.version, 1);
     assert.equal(record.preset, 'Editor');
     assert.equal(record.docx, 'build/editor.docx');
