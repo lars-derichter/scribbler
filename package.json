@@ -592,7 +592,7 @@
       {
         "id": "gettingStarted",
         "title": "Get Started with Scribbler",
-        "description": "Set up a writing project and find your way around the Scribbler view, the Inspector, the Scroll, save points and export.",
+        "description": "Set up a writing project and find your way around the Scribbler view, the Inspector, the Scroll, review, save points and export.",
         "steps": [
           {
             "id": "createProject",
@@ -656,6 +656,21 @@
             },
             "completionEvents": [
               "onCommand:scribbler.openScroll"
+            ]
+          },
+          {
+            "id": "review",
+            "title": "Revise and comment",
+            "description": "Comment on the text and suggest changes, then accept or reject them one by one or all at once.\n[Show the Review view](command:scribbler.review.focus)",
+            "media": {
+              "markdown": "media/walkthrough/review.md"
+            },
+            "completionEvents": [
+              "onCommand:scribbler.review.focus",
+              "onCommand:scribbler.addComment",
+              "onCommand:scribbler.suggestInsertion",
+              "onCommand:scribbler.suggestDeletion",
+              "onCommand:scribbler.suggestReplacement"
             ]
           },
           {

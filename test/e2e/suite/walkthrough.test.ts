@@ -26,9 +26,9 @@ suite('Walkthrough', () => {
   );
   const steps = walkthrough?.steps ?? [];
 
-  test('Get Started with Scribbler is contributed with 5 to 7 steps', () => {
+  test('Get Started with Scribbler is contributed with 5 to 8 steps', () => {
     assert.equal(walkthrough?.title, 'Get Started with Scribbler');
-    assert.ok(steps.length >= 5 && steps.length <= 7, `${steps.length} steps`);
+    assert.ok(steps.length >= 5 && steps.length <= 8, `${steps.length} steps`);
   });
 
   test('every command a step runs or waits for exists', async () => {
@@ -60,6 +60,13 @@ suite('Walkthrough', () => {
       events('import').includes('onCommand:scribbler.importMarkdownHere'),
     );
     assert.ok(events('export').includes('onCommand:scribbler.exportSelection'));
+    for (const command of [
+      'scribbler.review.focus',
+      'scribbler.addComment',
+      'scribbler.suggestDeletion',
+    ]) {
+      assert.ok(events('review').includes(`onCommand:${command}`), command);
+    }
     // onView fires whenever a view becomes visible, such as the Inspector
     // appearing with a new project: the step would tick by itself.
     assert.deepEqual(
