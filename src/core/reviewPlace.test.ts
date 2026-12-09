@@ -205,6 +205,29 @@ describe('placeReview', () => {
     expect(reasons(placed)).toEqual(['substitution mark']);
   });
 
+  it('lists the second of two changes from one review on the same words', () => {
+    const record = exported(A, B);
+    const aligned = alignReview(
+      doc(edit(A, 'was dark and', 'was -dark +black and')),
+      record,
+    );
+    const review = aligned.scribbles.find((s) => s.scribble.id === 'a');
+    const first = review?.edits[0];
+    if (!review || !first) {
+      throw new Error('no edit for a');
+    }
+    // A second change over "dark and", as two editors might make.
+    review.edits.push({
+      ...first,
+      to: first.to + 1,
+      insert: 'grim and',
+      deleted: 'dark and',
+    });
+    const placed = placeReview(review, A, 'accept');
+    expect(placed.text).toContain('The night was {~~dark~>black~~} and cold.');
+    expect(reasons(placed)).toEqual(['substitution mark']);
+  });
+
   it('keeps marks out of formatting it would cut, or takes all of it', () => {
     const text =
       '# A\n\nThe *night was* dark, see [[B|the end]] and `code` here.\n';
