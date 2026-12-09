@@ -398,6 +398,16 @@ describe('placeReview', () => {
     expect(again.unplaced).toEqual([]);
   });
 
+  it('places an insertion like a mark at the end of the paragraph before', () => {
+    const marked =
+      '# A\n\nThe night was dark and cold.{++ Still++}\n\nThe keeper climbed the stairs.\n';
+    const placed = place(A, edit(A, 'The keeper', '+Still The keeper'), {
+      now: marked,
+    });
+    expect(placed.already).toBe(0);
+    expect(placed.text).toContain('{++Still ++}The keeper climbed');
+  });
+
   it('puts a comment after a mark it would hold, and lists a changed one', () => {
     const marked =
       '# A\n\nThe night was {==dark==}{>>Hm.<<} and cold.\n\nThe keeper climbed the stairs.\n';

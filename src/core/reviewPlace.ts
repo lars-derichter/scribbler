@@ -269,18 +269,32 @@ export function placeReview(
     if (edit.paragraph) {
       return placeParagraph(edit, text);
     }
-    // Between the words around it, or next to the one still there.
+    // Between the words around it, or next to the one still there, in
+    // the paragraph it goes into.
     const fp = fOf.get(edit.from - 1);
     const fn = fOf.get(edit.from);
     const wp = fp === undefined ? undefined : (F[fp] as MdWord);
     const wn = fn === undefined ? undefined : (F[fn] as MdWord);
+    const target = edit.side === 'after' ? (wp ?? wn) : (wn ?? wp);
+    const block = target ? now.blocks[target.block] : undefined;
+    const inBlock = (m: CriticMark) =>
+      block !== undefined && m.start >= block.start && m.end <= block.end;
     const there =
       wp && wn
-        ? inserted(text, (m) => m.start >= wp.end && m.end <= wn.start)
+        ? inserted(
+            text,
+            (m) => inBlock(m) && m.start >= wp.end && m.end <= wn.start,
+          )
         : wp
-          ? inserted(text, (m) => m.start - wp.end <= 1 && m.start >= wp.end)
+          ? inserted(
+              text,
+              (m) => inBlock(m) && m.start - wp.end <= 1 && m.start >= wp.end,
+            )
           : wn
-            ? inserted(text, (m) => wn.start - m.end <= 1 && m.end <= wn.start)
+            ? inserted(
+                text,
+                (m) => inBlock(m) && wn.start - m.end <= 1 && m.end <= wn.start,
+              )
             : false;
     if (there) {
       return 'already';
