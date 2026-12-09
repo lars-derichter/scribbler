@@ -15,6 +15,10 @@
 <meta property="og:url" content="{{ site.url }}{{ page.url }}">
 </head>
 <body>
+<svg aria-hidden="true" width="0" height="0" style="position: absolute">
+<filter id="ink"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2"/></filter>
+<filter id="ink-small"><feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.5"/></filter>
+</svg>
 <a class="skip" href="#main">Skip to content</a>
 <div class="wrap">
 {% if home %}

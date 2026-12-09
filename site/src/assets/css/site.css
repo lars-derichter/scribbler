@@ -1,12 +1,438 @@
-/* Placeholder until the paper design lands. */
+/* Typescript: a manuscript typed on bond paper with a two-colour ribbon.
+   Special Elite for display, Courier Prime for text, black ink with the red
+   half of the ribbon for links and accents. */
+
+@font-face {
+  font-family: 'Special Elite';
+  src: url('/assets/fonts/special-elite-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('/assets/fonts/courier-prime-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('/assets/fonts/courier-prime-latin-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('/assets/fonts/courier-prime-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('/assets/fonts/courier-prime-latin-700-italic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --paper: #fbfaf6;
+  --ink: #1c1b19;
+  --ribbon: #b3261e;
+  --muted: #55524c;
+  --rule: #9a968c;
+  --tint: #efece3;
+  --display: 'Special Elite', 'Courier New', monospace;
+  --text: 'Courier Prime', 'Courier New', monospace;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 24px;
+}
+
 body {
   margin: 0;
-  font:
-    17px/1.6 system-ui,
-    sans-serif;
+  background-color: var(--paper);
+  /* Paper grain: fractal noise, greyed and faint. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.07'/%3E%3C/svg%3E");
+  color: var(--ink);
+  font: 17px/1.6 var(--text);
+  overflow-x: clip;
 }
+
+a {
+  color: var(--ribbon);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: var(--ink);
+}
+a:focus-visible {
+  outline: 2px solid var(--ribbon);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.skip:focus {
+  top: 12px;
+}
+
 .wrap {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 max(5vw, 16px);
+}
+
+.ribbon {
+  color: var(--ribbon);
+}
+
+/* Navigation */
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  font-size: 15px;
+}
+.site-nav a {
+  color: var(--ink);
+}
+.site-nav a[aria-current] {
+  font-weight: 700;
+}
+
+.topbar {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 28px;
+}
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 28px;
+  padding: 24px 0 18px;
+  border-bottom: 1px dashed var(--ink);
+}
+.brand {
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--display);
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  filter: url(#ink-small);
+}
+
+/* Home */
+
+.hero {
+  padding: clamp(40px, 7vw, 96px) 0 clamp(24px, 4vw, 48px);
+}
+.hero .title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(40px, 13vw, 136px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  filter: url(#ink);
+}
+.lede {
+  margin: 28px 0 0;
+  max-width: 34em;
+  font-size: clamp(18px, 2vw, 21px);
+  line-height: 1.55;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-top: 36px;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.button:hover {
+  color: var(--ink);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.band {
+  padding: clamp(32px, 5vw, 64px) 0;
+  border-top: 1px dashed var(--ink);
+}
+.band h2 {
+  margin: 0 0 12px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.why {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 32px 56px;
+}
+.points {
+  display: grid;
+  gap: 20px;
+}
+.points p {
+  margin: 0;
+}
+.points strong {
+  color: var(--ribbon);
+}
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 28px 40px;
+  margin-top: 28px;
+}
+.features h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.features p {
+  margin: 0;
+}
+
+/* Docs */
+
+.docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 56px;
+  padding-top: 40px;
+}
+.toc {
+  flex: 1 1 200px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.toc-title {
+  margin: 0 0 12px;
+  font-family: var(--display);
+  font-size: 18px;
+}
+.toc ol {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 2.2em;
+}
+.toc a {
+  color: var(--ink);
+}
+.toc a[aria-current] {
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 2px solid var(--ribbon);
+}
+.docs .prose {
+  flex: 999 1 560px;
+}
+
+@media (max-width: 760px) {
+  .toc {
+    order: 2;
+    padding-top: 24px;
+    border-top: 1px dashed var(--ink);
+  }
+}
+
+/* Prose: the docs, the changelog and blog posts */
+
+.prose {
+  min-width: 0;
+  max-width: 68ch;
+  padding-top: 40px;
+}
+.docs .prose {
+  padding-top: 0;
+}
+.prose h1 {
+  margin: 0 0 20px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(36px, 5vw, 48px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.prose h2 {
+  margin: 44px 0 14px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.15;
+}
+.prose h3 {
+  margin: 32px 0 10px;
+  font-size: 18px;
+  line-height: 1.3;
+}
+.prose p,
+.prose ul,
+.prose ol,
+.prose pre,
+.prose table {
+  margin: 0 0 18px;
+}
+.prose ul,
+.prose ol {
+  padding-left: 2.2em;
+}
+.prose li + li {
+  margin-top: 6px;
+}
+.prose li > ul,
+.prose li > ol {
+  margin: 6px 0 0;
+}
+.prose code {
+  padding: 1px 5px;
+  background: var(--tint);
+  font-family: inherit;
+  font-size: 0.94em;
+  overflow-wrap: anywhere;
+}
+.prose pre {
+  overflow-x: auto;
+  padding: 14px 18px;
+  background: var(--tint);
+  border-left: 3px solid var(--ink);
+  font-family: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.prose pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+.prose table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.prose th,
+.prose td {
+  padding: 8px 16px 8px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.prose td:first-child code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.prose th {
+  border-bottom: 2px solid var(--ink);
+}
+.prose td {
+  border-bottom: 1px dashed var(--rule);
+}
+.prose img {
+  max-width: 100%;
+  height: auto;
+}
+.prose hr {
+  border: 0;
+  border-top: 1px dashed var(--ink);
+  margin: 32px 0;
+}
+.prose blockquote {
+  margin: 0 0 18px;
+  padding-left: 18px;
+  border-left: 3px solid var(--ribbon);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 48px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--ink);
+  font-size: 15px;
+}
+.pager .edit {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+
+.doc-list {
+  display: grid;
+  gap: 22px;
+  margin: 32px 0 0;
+}
+.doc-list dt {
+  font-weight: 700;
+}
+.doc-list dd {
+  margin: 4px 0 0;
+}
+
+/* Footer */
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-top: 56px;
+  padding: 28px 0 40px;
+  border-top: 1px dashed var(--ink);
+  color: var(--muted);
+  font-size: 15px;
+}
+.folio {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 17px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
 }

@@ -77,6 +77,15 @@ export default function (eleventyConfig) {
     '../docs/images/*.{png,jpg,jpeg,gif,webp,svg}': 'docs/images',
     '../media/icon.png': 'assets/icon.png',
     'src/assets': 'assets',
+    // Fonts, self-hosted from their npm packages, with their licences.
+    'node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2':
+      'assets/fonts/special-elite-latin-400-normal.woff2',
+    'node_modules/@fontsource/courier-prime/files/courier-prime-latin-[47]00-*.woff2':
+      'assets/fonts',
+    'node_modules/@fontsource/special-elite/LICENSE':
+      'assets/fonts/LICENSE-special-elite.txt',
+    'node_modules/@fontsource/courier-prime/LICENSE':
+      'assets/fonts/LICENSE-courier-prime.txt',
   });
 
   return {

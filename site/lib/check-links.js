@@ -1,16 +1,16 @@
-// Checks the built site: every internal link and image must resolve to a file,
-// and every #anchor to an id on its page. Exits 1 and lists what is broken.
+// Checks the built site: every internal link, image and stylesheet url() must
+// resolve to a file, and every #anchor to an id on its page. Exits 1 and lists what is broken.
 // Usage: node lib/check-links.js <output folder>
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(process.argv[2] ?? '_site');
 
-function htmlFiles(dir) {
+function filesOf(dir, ext) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return htmlFiles(full);
-    return entry.name.endsWith('.html') ? [full] : [];
+    if (entry.isDirectory()) return filesOf(full, ext);
+    return entry.name.endsWith(ext) ? [full] : [];
   });
 }
 
@@ -38,7 +38,7 @@ function idsOf(file) {
 }
 
 const broken = [];
-const files = htmlFiles(root);
+const files = filesOf(root, '.html');
 for (const file of files) {
   const html = fs.readFileSync(file, 'utf8');
   for (const [, ref] of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
@@ -54,6 +54,15 @@ for (const file of files) {
       !idsOf(dest).has(decodeURIComponent(hash))
     ) {
       broken.push(`${where}: ${ref} (no such anchor)`);
+    }
+  }
+}
+
+for (const file of filesOf(root, '.css')) {
+  const css = fs.readFileSync(file, 'utf8');
+  for (const [, ref] of css.matchAll(/url\(['"]?(\/[^'")]+)['"]?\)/g)) {
+    if (!target(ref)) {
+      broken.push(`${path.relative(root, file)}: ${ref} (no such file)`);
     }
   }
 }
