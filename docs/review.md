@@ -224,10 +224,11 @@ since the export still gets its changes. A scribble you changed since the export
 gets the changes whose surrounding text is still there; the others go in the
 report. So do changes to a scribble that is gone or in the Trash, changes that
 overlap a mark the scribble already has, changes that would cut through a link,
-citation, code or a wikilink's brackets, a paragraph the editor split or joined,
-and edits to text the export or pandoc made, such as a title taken from a file
-name or a citation. Comments that run over several paragraphs are placed on the
-first.
+citation, code or a wikilink's brackets, changes to a word pandoc shows without
+its markup (math, `H~2~O`, `x^2^`), where accepting would lose it, a paragraph
+the editor split or joined, and edits to text the export or pandoc made, such as
+a title taken from a file name or a citation. Comments that run over several
+paragraphs are placed on the first.
 
 Scribbler notes in the record which files were read back against it, and asks
 before reading the same file again. Read again, the insertions and comments it

@@ -228,13 +228,13 @@ function bare(text: string): string {
  * comes from (-1: none, such as a rendered citation, a caption or a
  * section number). Equal words are lined up; between two of them, words
  * that pandoc only renders differently (`$x^2$` and `x^{2}`, `H~2~O` and
- * `H2O`) are paired when both sides have as many; never a word in markup
- * kept whole, such as a citation pandoc renders as other words.
+ * `H2O`) are paired when both sides have as many (`loose`); never a word
+ * in markup kept whole, such as a citation pandoc renders as other words.
  */
 function lineUpBaseline(
   words: readonly BaseWord[],
   compiled: MarkdownWords,
-): Int32Array {
+): { toC: Int32Array; loose: Uint8Array } {
   const atomic = compiled.constructs.filter((construct) => construct.atomic);
   const kept = (word: MdWord | undefined): boolean =>
     word !== undefined &&
@@ -242,6 +242,7 @@ function lineUpBaseline(
       (construct) => construct.start < word.end && word.start < construct.end,
     );
   const toC = new Int32Array(words.length).fill(-1);
+  const loose = new Uint8Array(words.length);
   const texts = words.map((word) => normalizeWord(word.text));
   const matches = awayFromConstructs(
     diffWords(
@@ -268,11 +269,12 @@ function lineUpBaseline(
         const other = compiled.words[c0 + i];
         if (a !== '' && !kept(other) && a === bare(other?.text ?? '')) {
           toC[w0 + i] = c0 + i;
+          loose[w0 + i] = 1;
         }
       }
     }
   }
-  return toC;
+  return { toC, loose };
 }
 
 /**
@@ -405,8 +407,8 @@ export function alignReview(
   const base = baseWords(record, compiled);
   const C = base.words;
   const K = compiled().words;
-  const toC = base.fallback
-    ? Int32Array.from(C, (_, i) => i)
+  const { toC, loose } = base.fallback
+    ? { toC: Int32Array.from(C, (_, i) => i), loose: new Uint8Array(C.length) }
     : lineUpBaseline(C, compiled());
   const kOf = (c: number): number => toC[c] ?? -1;
   const D = doc.words;
@@ -874,6 +876,18 @@ export function alignReview(
       unplace(-1, {
         kind,
         reason: missReason(first.c),
+        text: kind === 'deletion' ? deleted : `${deleted} → ${insertText}`,
+        ...authorOf(authors),
+        context: around,
+      });
+      continue;
+    }
+    // A word pandoc renders differently (`H~2~O`, `$x^2$`): its markup
+    // would go with it.
+    if (run.ops.some((op) => loose[op.c] === 1)) {
+      unplace(s, {
+        kind,
+        reason: 'markup',
         text: kind === 'deletion' ? deleted : `${deleted} → ${insertText}`,
         ...authorOf(authors),
         context: around,

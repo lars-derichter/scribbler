@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DocBlock } from './docxReview';
+import type { DocBlock, DocWord } from './docxReview';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseReviewedDocument } from './docxReview';
@@ -373,6 +373,32 @@ describe("alignReview against the Word document's own words", () => {
     expect(
       aligned.unplaced.map((item) => `${item.kind} ${item.reason}`),
     ).toEqual(['deletion generated']);
+  });
+
+  it('lists a change to a word pandoc renders differently', () => {
+    const edited = fixture('rendered-base');
+    for (const shown of ['H2O', 'x^{2}', 'superscript2']) {
+      const at = edited.words.findIndex((word) => word.text === shown);
+      expect(at).toBeGreaterThan(0);
+      const word = edited.words[at] as DocWord;
+      edited.words.splice(
+        at,
+        1,
+        { ...word, deleted: { author: 'Ed' } },
+        {
+          ...word,
+          text: 'water',
+          inserted: { author: 'Ed' },
+        },
+      );
+    }
+    const [a] = placed(alignReview(edited, record));
+    expect(a?.text).toBe(RENDERED_A);
+    expect(a?.unplaced).toEqual([
+      'substitution markup',
+      'substitution markup',
+      'substitution markup',
+    ]);
   });
 
   it('keeps what a citation renders to at the citation', () => {
