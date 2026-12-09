@@ -87,6 +87,9 @@ and this project adheres to
   document when pandoc fails.
 - **.markdown files** count as markdown everywhere: unlisted files, drag and
   drop, Locate File and rename.
+- **Undo Last Split, Merge or Import** is now **Undo Last Split, Merge, Import
+  or Review**: it also takes back an Accept All, Reject All or Resolve All on
+  files.
 
 ### Fixed
 
