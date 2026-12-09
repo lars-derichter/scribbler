@@ -33,6 +33,7 @@ import {
   criticReading,
 } from './reviewAlign';
 import type { TextChange } from './textEdit';
+import { detectEol } from './util';
 import { diffWords, normalizeWord } from './wordDiff';
 
 /** What placing a scribble's review gives. */
@@ -67,11 +68,7 @@ interface Piece {
 
 /** Where a piece goes among others at its point: 1 in its paragraph. */
 function side(piece: Piece): number {
-  return piece.after.startsWith('\n')
-    ? 0
-    : piece.before.startsWith('\n')
-      ? 2
-      : 1;
+  return /^[\r\n]/.test(piece.after) ? 0 : /^[\r\n]/.test(piece.before) ? 2 : 1;
 }
 
 /** Characters a substitution's two sides may share at their end. */
@@ -100,6 +97,8 @@ export function placeReview(
     unplaced: [...review.unplaced],
   };
   const now = markdownWords(current, { critic: criticReading(critic) });
+  /** A blank line as the scribble writes it. */
+  const paragraphBreak = detectEol(current).repeat(2);
   const F = now.words;
   const B = review.body.words;
   const fOf = new Map<number, number>(
@@ -308,7 +307,7 @@ export function placeReview(
       ? {
           start: block.end,
           end: block.end,
-          before: '\n\n',
+          before: paragraphBreak,
           mark: `{++${text}++}`,
           after: '',
           kind: 'insertion',
@@ -319,7 +318,7 @@ export function placeReview(
           end: block.start,
           before: '',
           mark: `{++${text}++}`,
-          after: '\n\n',
+          after: paragraphBreak,
           kind: 'insertion',
           order,
         };

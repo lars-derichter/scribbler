@@ -135,6 +135,17 @@ describe('placeReview', () => {
     );
   });
 
+  it('writes the blank lines of a new paragraph as the scribble does', () => {
+    const crlf = A.replace(/\n/g, '\r\n');
+    const placed = place(
+      crlf,
+      edit(A, 'The keeper', '+A +new +paragraph.\nThe keeper'),
+    );
+    expect(placed.text).toBe(
+      '# A\r\n\r\nThe night was dark and cold.\r\n\r\n{++A new paragraph.++}\r\n\r\nThe keeper climbed the stairs.\r\n',
+    );
+  });
+
   it('keeps a comment at the end of a paragraph before a new one after it', () => {
     const placed = place(
       A,
