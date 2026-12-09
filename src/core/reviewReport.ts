@@ -291,7 +291,9 @@ function itemLines(item: Unplaced): string[] {
     `- **${KINDS[item.kind]}**${by}${text}`,
     `  ${reasonText(item.reason)}`,
   ];
-  const { before, text: shown, after } = item.context;
+  const { before, after } = item.context;
+  // A substitution's two sides apart, rather than run together.
+  const shown = item.kind === 'substitution' ? item.text : item.context.text;
   if (before !== '' || shown !== '' || after !== '') {
     lines.push(
       `  In the document: ${quoted(

@@ -106,7 +106,7 @@ describe('reviewPlan', () => {
 
   it('lists what can not be placed, with why and where', () => {
     expect(plan).toContain(
-      '- **Substitution** by Ed: "climbed → walked"\n  The text around it changed since the export.\n  In the document: "…The keeper walked the stairs.…"',
+      '- **Substitution** by Ed: "climbed → walked"\n  The text around it changed since the export.\n  In the document: "…The keeper climbed → walked the stairs.…"',
     );
     // Nor emphasis, in names and titles.
     const named = reviewPlan({
