@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- A Sponsor link on the extension's page, to
+  [Buy Me a Coffee](https://buymeacoffee.com/larsderichter).
+
 ### Changed
 
 - The extension's homepage is now [scribbler.md](https://scribbler.md), with the
