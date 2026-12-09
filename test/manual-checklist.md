@@ -9,12 +9,12 @@ in one or two writing sessions; tick what works, note what doesn't.
 1. Copy the fixture projects, never test on the originals:
    `mkdir -p ~/scribbler-try && command cp -R test/e2e/fixtures/* ~/scribbler-try/`
 2. Get the released VSIX:
-   `gh release download v0.1.0 -R lars-derichter/vscode-scribbler -p '*.vsix' -D ~/scribbler-try`
+   `gh release download v0.2.0 -R lars-derichter/vscode-scribbler -p '*.vsix' -D ~/scribbler-try`
 3. Make a shortcut for a VS Code with its own settings and extensions, so yours
    stay out of it (and the test install stays out of yours):
    `alias scode='code --user-data-dir ~/scribbler-try/user --extensions-dir ~/scribbler-try/ext'`
 4. Install the VSIX there:
-   `scode --install-extension ~/scribbler-try/scribbler-0.1.0.vsix`
+   `scode --install-extension ~/scribbler-try/scribbler-0.2.0.vsix`
 5. Open a fixture: `scode ~/scribbler-try/basic`
 
 To test the code in the repository instead of the release:
@@ -203,14 +203,68 @@ git and an empty project use a new folder, e.g. `~/scribbler-try/novel`.
 - [ ] A file name with `[brackets]` shows as `\[brackets\]` in notifications
       (intended).
 
-## 9. Accessibility
+## 9. Links (`basic`)
+
+- [ ] Type `[[` in a scribble: the titles are suggested with section and parent;
+      Cmd+click on a link opens it; hover shows synopsis, status and words.
+- [ ] A link to an unknown title, a shared title and a trashed scribble each get
+      a warning with a quick fix.
+- [ ] Rename a scribble from the outline, the Inspector, its heading and the
+      Scroll: links to it follow, the message counts them, Undo takes them back.
+- [ ] Drag a scribble with a relative link `[x](other.md)` to another section:
+      the link still opens the right file.
+- [ ] The Inspector's "Linked from" lists the scribbles that link here.
+
+## 10. Revising and commenting (`basic`)
+
+- [ ] Select text, Cmd+Alt+M: a comment; Suggest Insertion…, Deletion and
+      Replacement… from the editor's Review menu; the colours read well in a
+      light, a dark and a high-contrast theme.
+- [ ] Accept and Reject at the cursor (light bulb) and Accept All Changes on a
+      selection; Cmd+Z undoes it.
+- [ ] The Review view lists changes and comments per scribble; a click selects
+      the mark; Accept All on several scribbles from the outline, then Undo.
+- [ ] A comment on a title heading, then save: the scribble keeps its title.
+
+## 11. Word round trip (`export`, needs Microsoft Word)
+
+Export to Word, then play the editor in Word with Track Changes on.
+
+- [ ] Export with `--citeproc --bibliography` and `--number-sections`, send the
+      .docx back unchanged: "nothing to add".
+- [ ] Accept and reject some of your own `critic: word` marks, make a tracked
+      change, an untracked edit, a comment, a reply and a point comment at the
+      end of a paragraph: placement and authors are right, the plan counts the
+      marks decided in Word.
+- [ ] Type two new paragraphs with tracking off and delete a whole paragraph:
+      the new ones stay separate, the deleted one leaves no stray word.
+- [ ] Delete a word before a period and add a comma: `{-- word--}.` and
+      `{++,++}`; Accept All gives clean text.
+- [ ] Smart quotes and a non-breaking hyphen (Cmd+Shift+-) in a straight-quoted
+      scribble: quotes come back straight, the hyphen is no change.
+- [ ] Split and join a paragraph with tracking on: reported, not placed.
+- [ ] Edit a rendered citation, a bibliography entry and a heading number:
+      listed as generated.
+- [ ] Remove personal information (File > Info > Inspect Document) on a
+      `critic: word` export: your own comments are not added again.
+- [ ] Read the same file back twice: the warning, and nothing doubled.
+- [ ] Resolve a comment in Word: it comes back open (known).
+- [ ] An edit inside a code block is listed, not placed.
+- [ ] Moved text (cut and paste with tracking), threaded replies, a comment
+      across two paragraphs, a table of contents field.
+- [ ] A long manuscript with several records: progress shows, Cancel works, the
+      best record is marked.
+- [ ] A scribble edited and one moved to the Trash after the export: placed
+      where it fits, the rest in the report.
+
+## 12. Accessibility
 
 - [ ] VoiceOver (Cmd+F5) on the outline: each item reads title, status, label
       and words.
 - [ ] VoiceOver in the Inspector: fields and the New label button are announced.
 - [ ] High-contrast theme: outline, Inspector, Scroll markers, status bar.
 
-## 10. Before going public
+## 13. Before going public
 
 - [ ] Make the 6 screenshots from `docs/images/SHOTLIST.md` and uncomment the
       image lines in `README.md`.
