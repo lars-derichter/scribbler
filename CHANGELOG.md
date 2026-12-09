@@ -12,6 +12,8 @@ and this project adheres to
 
 - The extension's homepage is now [scribbler.md](https://scribbler.md), with the
   documentation and news.
+- A new icon: a typewriter S on paper, in the Extensions view and in the
+  activity bar.
 
 ## [0.2.0] - 2026-12-09
 
