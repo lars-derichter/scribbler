@@ -13,6 +13,7 @@ import {
   removeFolder,
   skipWithoutLinks,
   type TestApi,
+  waitFor,
 } from '../helpers';
 
 // A section folder that is a committed symlink to a folder elsewhere: an
@@ -55,7 +56,13 @@ suite('A section folder linked out of the project', () => {
     }
     await closeAllEditors();
     await removeFolder(dir);
-    fs.rmSync(outside, { recursive: true, force: true });
+    // The project is gone, and with it the extension's watchers.
+    await waitFor(() => projectAt(api, dir) === undefined);
+    await api.idle();
+    // `outside` stays in the temp folder, as every fixture copy does. On
+    // Windows VS Code can still hold a handle on the linked folder for a
+    // moment after the workspace folder went, and nothing says when it
+    // lets go: deleting it here failed the run with EPERM.
   });
 
   setup(async () => {
