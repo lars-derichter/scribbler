@@ -20,7 +20,7 @@ for real; see "Public repository and Marketplace" in
 - `npm run icon` renders `media/icon.png` (128×128) from `media/icon.svg` with
   `rsvg-convert` (MacPorts `librsvg`). Commit both.
 - vsce rewrites relative links in README.md to
-  `https://github.com/lars-derichter/vscode-scribbler/blob/HEAD/…` (images to
+  `https://github.com/lars-derichter/scribbler/blob/HEAD/…` (images to
   `raw/HEAD`). They resolve only while the repository is public or the reader is
   signed in to GitHub with access.
 - CI packages on every push to main and uploads the VSIX as the workflow

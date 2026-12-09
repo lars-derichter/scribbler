@@ -2,7 +2,7 @@
 // plain markdown in docs/, readable on GitHub as they are.
 import path from 'node:path';
 
-export const REPO = 'https://github.com/lars-derichter/vscode-scribbler';
+export const REPO = 'https://github.com/lars-derichter/scribbler';
 
 // Navigation order. Everything else in docs/ (architecture, plan, backlog,
 // agents/, proces/) is for developers and stays off the site.

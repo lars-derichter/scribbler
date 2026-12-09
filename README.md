@@ -120,7 +120,7 @@ Files from outside the project are copied, never changed.
 Scribbler is not on the Visual Studio Marketplace. Install it from a VSIX file:
 
 1. Download `scribbler-<version>.vsix` from the
-   [latest GitHub release](https://github.com/lars-derichter/vscode-scribbler/releases/latest).
+   [latest GitHub release](https://github.com/lars-derichter/scribbler/releases/latest).
 2. In VS Code, open the Extensions view, click its `…` menu and choose **Install
    from VSIX…**, or run **Extensions: Install from VSIX…** from the Command
    Palette, and pick the file.

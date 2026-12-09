@@ -9,7 +9,7 @@ in one or two writing sessions; tick what works, note what doesn't.
 1. Copy the fixture projects, never test on the originals:
    `mkdir -p ~/scribbler-try && command cp -R test/e2e/fixtures/* ~/scribbler-try/`
 2. Get the released VSIX:
-   `gh release download v0.2.0 -R lars-derichter/vscode-scribbler -p '*.vsix' -D ~/scribbler-try`
+   `gh release download v0.2.0 -R lars-derichter/scribbler -p '*.vsix' -D ~/scribbler-try`
 3. Make a shortcut for a VS Code with its own settings and extensions, so yours
    stay out of it (and the test install stays out of yours):
    `alias scode='code --user-data-dir ~/scribbler-try/user --extensions-dir ~/scribbler-try/ext'`

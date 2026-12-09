@@ -8,10 +8,10 @@
   "author": "Lars De Richter",
   "repository": {
     "type": "git",
-    "url": "https://github.com/lars-derichter/vscode-scribbler"
+    "url": "https://github.com/lars-derichter/scribbler"
   },
   "bugs": {
-    "url": "https://github.com/lars-derichter/vscode-scribbler/issues"
+    "url": "https://github.com/lars-derichter/scribbler/issues"
   },
   "homepage": "https://scribbler.md",
   "sponsor": {
@@ -548,17 +548,17 @@
       {
         "view": "scribbler.outline",
         "when": "workbenchState == empty",
-        "contents": "Scribbler turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Open Folder](command:vscode.openFolder)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbler/blob/main/docs/getting-started.md)"
+        "contents": "Scribbler turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Open Folder](command:vscode.openFolder)\n[Read the getting started guide](https://github.com/lars-derichter/scribbler/blob/main/docs/getting-started.md)"
       },
       {
         "view": "scribbler.outline",
         "when": "workbenchState != empty && scribbler.ready && !scribbler.hasProject",
-        "contents": "Scribbler turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Create Scribbler Project](command:scribbler.createProject)\nAlready have notes? Turn a folder of markdown files into a project.\n[Import Markdown Folder…](command:scribbler.importMarkdownFolder)\n[Read the getting started guide](https://github.com/lars-derichter/vscode-scribbler/blob/main/docs/getting-started.md)"
+        "contents": "Scribbler turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Create Scribbler Project](command:scribbler.createProject)\nAlready have notes? Turn a folder of markdown files into a project.\n[Import Markdown Folder…](command:scribbler.importMarkdownFolder)\n[Read the getting started guide](https://github.com/lars-derichter/scribbler/blob/main/docs/getting-started.md)"
       },
       {
         "view": "scribbler.savePoints",
         "when": "scribbler.git.state == noRepo",
-        "contents": "This project has no history yet. Scribbler can keep save points of the whole project, so you can see what changed and go back to any earlier version.\n[Turn On Save Points](command:scribbler.startTrackingHistory)\n[Read about save points](https://github.com/lars-derichter/vscode-scribbler/blob/main/docs/git-save-points.md)"
+        "contents": "This project has no history yet. Scribbler can keep save points of the whole project, so you can see what changed and go back to any earlier version.\n[Turn On Save Points](command:scribbler.startTrackingHistory)\n[Read about save points](https://github.com/lars-derichter/scribbler/blob/main/docs/git-save-points.md)"
       },
       {
         "view": "scribbler.savePoints",
@@ -593,7 +593,7 @@
       {
         "view": "scribbler.review",
         "when": "scribbler.hasProject",
-        "contents": "There are no suggested changes or comments in this project. Select text in a scribble, then add a comment or suggest a change from the Review submenu of the editor's context menu.\n[Add Comment…](command:scribbler.addComment)\n[Read about revising and commenting](https://github.com/lars-derichter/vscode-scribbler/blob/main/docs/review.md)"
+        "contents": "There are no suggested changes or comments in this project. Select text in a scribble, then add a comment or suggest a change from the Review submenu of the editor's context menu.\n[Add Comment…](command:scribbler.addComment)\n[Read about revising and commenting](https://github.com/lars-derichter/scribbler/blob/main/docs/review.md)"
       }
     ],
     "walkthroughs": [
