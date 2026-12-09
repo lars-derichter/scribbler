@@ -42,6 +42,16 @@ suite('CriticMarkup warnings', () => {
     await removeFolder(dir);
   });
 
+  // A test that fails halfway must not leave its edits to the next one.
+  teardown(async () => {
+    for (const document of vscode.workspace.textDocuments) {
+      if (document.isDirty) {
+        await vscode.window.showTextDocument(document);
+        await vscode.commands.executeCommand('workbench.action.files.revert');
+      }
+    }
+  });
+
   test('marks that are not closed get a warning on their opening', async () => {
     const editor = await vscode.window.showTextDocument(
       vscode.Uri.file(file('draft', 'plain.md')),
