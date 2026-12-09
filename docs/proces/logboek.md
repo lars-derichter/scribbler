@@ -237,3 +237,15 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   > At the end, if you are happy with the result, do a release
 
   Zie [mijlpalen/M16-criticmarkup.md](mijlpalen/M16-criticmarkup.md).
+
+- **M17 afgerond:** Word-re-import. Zeven commits, de eerste CI-run groen. QC
+  vond één blokkerend punt: ook een onaangeroerd Word-bestand kwam terug vol
+  verzonnen bewerkingen, overal waar Pandoc anders schrijft dan de markdown
+  (citaties, bijschriften, wiskunde). De manager besliste dat elke export het
+  eigen Word-bestand terugleest en die woorden bewaart. Vijfentwintig
+  fix-commits; een hercontrole door QC vond twee nieuwe fouten (een crash op
+  emoji, een wijziging op het verkeerde woord naast een citatie), hersteld in
+  zes commits. Daarna drie rode Windows-runs in drie verschillende tests; Lars
+  pauzeerde en liet verdergaan. Het bleken races in oudere tests, opgelost door
+  te wachten op wat het product leest; drie groene runs na elkaar. Zie
+  [mijlpalen/M17-word-reimport.md](mijlpalen/M17-word-reimport.md).
