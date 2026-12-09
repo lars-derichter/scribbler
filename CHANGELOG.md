@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-09
+
 ### Added
 
 - A Sponsor link on the extension's page, to
