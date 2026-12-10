@@ -2,7 +2,7 @@
   "name": "scribbler",
   "displayName": "Scribbler",
   "description": "Write a book in plain markdown files: a Scrivener-style outline to reorder, split and merge them, and one manuscript for pandoc when you export.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "publisher": "lars-derichter",
   "license": "MIT",
   "author": "Lars De Richter",
