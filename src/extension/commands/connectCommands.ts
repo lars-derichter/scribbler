@@ -248,7 +248,14 @@ async function connectToServer(
       throw await connectError(services, project, git, remote, probed);
     case 'hasHistory':
       throw new UserError(
-        `The repository at ${displayUrl(url)} has save points of its own already, so Scribbler connected nothing. Create an empty repository, without a README, and connect to that.`,
+        `The repository at ${displayUrl(url)} has save points of its own already, so Scribbler connected nothing. Create an empty repository, without a README, and connect to that. To work on the project in that repository instead, copy it here with Open Project from Server.`,
+        [
+          {
+            title: 'Open Project from Server…',
+            run: () =>
+              vscode.commands.executeCommand('scribbler.openFromServer'),
+          },
+        ],
       );
     case 'empty':
       await connect(services, project, git, url);

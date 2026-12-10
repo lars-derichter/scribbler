@@ -389,7 +389,7 @@ export function remoteProblem(output: string): RemoteProblem {
     return 'auth';
   }
   if (
-    /could not resolve host|unable to access|connection (timed out|refused)|network is unreachable|could not read from remote repository|operation timed out/i.test(
+    /could not resolve host|unable to access|connection (timed out|refused)|network is unreachable|could not read from remote repository|operation timed out|repository .* does not exist|repository not found|does not appear to be a git repository/i.test(
       output,
     )
   ) {

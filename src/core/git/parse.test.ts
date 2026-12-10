@@ -206,6 +206,13 @@ describe('stderr classification', () => {
       ),
     ).toBe('auth');
     expect(remoteProblem('ssh: Could not resolve hostname x')).toBe('network');
+    for (const missing of [
+      "fatal: repository '/home/w/novel.git' does not exist",
+      'remote: Repository not found.',
+      "fatal: '/x' does not appear to be a git repository",
+    ]) {
+      expect(remoteProblem(missing), missing).toBe('network');
+    }
     expect(remoteProblem('fatal: weird')).toBe('other');
   });
 });

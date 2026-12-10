@@ -18,6 +18,10 @@ and this project adheres to
   **…** menu: paste the address of an empty repository on GitHub, GitLab or a
   server of your own, and Scribbler sends the project there and turns on
   `pushOnSavePoint` and `pullOnOpen`. No more `git remote add`.
+- **Open Project from Server…**, in the Command Palette and in the Scribbler
+  view while no folder is open: copy a project from one of your GitHub
+  repositories or from any address to a new folder, and open it. The second
+  computer needs no `git clone`.
 - **Send Save Points**, in the Command Palette and the Save Points view's **…**
   menu: sends the newest save point to the server by hand, also when
   `pushOnSavePoint` is off.

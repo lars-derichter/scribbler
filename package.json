@@ -417,6 +417,12 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.openFromServer",
+        "title": "Open Project from Server…",
+        "category": "Scribbler",
+        "icon": "$(repo-clone)"
+      },
+      {
         "command": "scribbler.connectToGitHub",
         "title": "Connect to GitHub…",
         "category": "Scribbler",
@@ -566,7 +572,7 @@
       {
         "view": "scribbler.outline",
         "when": "workbenchState == empty",
-        "contents": "Scribbler turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Open Folder](command:vscode.openFolder)\n[Read the getting started guide](https://github.com/lars-derichter/scribbler/blob/main/docs/getting-started.md)"
+        "contents": "Scribbler turns a folder of markdown files into a writing project with an outline you can reorder and nest.\n[Open Folder](command:vscode.openFolder)\n[Open Project from Server…](command:scribbler.openFromServer)\n[Read the getting started guide](https://github.com/lars-derichter/scribbler/blob/main/docs/getting-started.md)"
       },
       {
         "view": "scribbler.outline",

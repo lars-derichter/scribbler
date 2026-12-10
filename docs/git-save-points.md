@@ -292,8 +292,21 @@ turns on sending and getting in `scribbler.yaml`. A repository that has save
 points of its own already (a README counts) is refused: Scribbler never mixes
 two histories.
 
-To get the project onto the second computer, copy it from the server there with
-`git clone <address>`.
+### Open the project on the second computer
+
+On the second computer, run **Scribbler: Open Project from Server…** from the
+Command Palette. It works without a folder open, and the Scribbler view has a
+button for it while no folder is open.
+
+- **From GitHub**: VS Code asks you to sign in, the first time; pick the
+  project's repository from your list. Scribbler keeps signing in with that
+  account for this copy, as on the first computer.
+- **From an Address**: paste the address the server shows under **Clone** or
+  **Code**.
+
+Pick the folder to put the copy in. Scribbler makes a new folder in it, named
+after the repository, and never copies over a folder that exists. Then it opens
+the copy, in this window or a new one.
 
 ### Keeping the two in step
 
@@ -397,6 +410,7 @@ replaced.
 | Delete Permanently, Empty Trash   | a commit `Before deleting …` of the project folder, even when nothing changed; it replaces the unpushed autosaves right below it, and a save point never replaces it                                                                  |
 | Show Earlier Versions…            | `git show <commit>:<file>`, found through the scribble's id in each commit's `scribbler.yaml`                                                                                                                                         |
 | Click a save point                | `git diff <previous> <commit> -- <project>`                                                                                                                                                                                           |
+| Open Project from Server…         | `git clone --template= --no-checkout <address> <folder>`, then `git checkout -f HEAD -- .`; from GitHub it also sets `scribbler.signIn=github` in the copy                                                                            |
 | Connect to GitHub…                | creates a private repository through the GitHub API, sets `scribbler.signIn=github` in the repository's own config, then adds the remote and pushes as Connect to a Server… does (no `ls-remote`: the repository is new)              |
 | Connect to a Server…              | `git ls-remote <address>` must list nothing; then `git remote add origin <address>` (or an `origin` with that address) and `git push --set-upstream origin <branch>`, never forced; a remote it added goes again when that push fails |
 | Send Save Points, pushOnSavePoint | `git push <remote> <save point>:<remote branch>`, to the push URL that was shown (`git remote get-url --push`), never forced; by hand, the newest save point on the branch                                                            |

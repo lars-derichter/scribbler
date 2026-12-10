@@ -1,3 +1,4 @@
+import { openedFolders } from './commands/cloneCommands';
 import type { FakeGitHub } from './git/fakeGitHub';
 import type { Composites } from './commands/compositeCommands';
 import type { MarkerLook } from './composite/compositeDecorations';
@@ -103,6 +104,8 @@ export interface TestApi {
   readonly prompter: QueuedPrompter;
   /** The GitHub the extension talks to: no network, no sign-in. */
   readonly github: FakeGitHub;
+  /** Folders Open Project from Server would have opened, oldest first. */
+  readonly openedFolders: { folder: string; newWindow: boolean }[];
   readonly messages: { level: string; text: string; actions?: string[] }[];
   /** Presses a button of the newest message that has it; waits for it. */
   pressMessageButton(title: string): Promise<void>;
@@ -412,6 +415,7 @@ export function createTestApi(
   return {
     prompter,
     github,
+    openedFolders,
     messages: shownMessages,
     pressMessageButton,
     lastExport: () =>

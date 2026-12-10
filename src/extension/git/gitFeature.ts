@@ -33,7 +33,8 @@ export class GitFeature implements vscode.Disposable {
 
   constructor(
     private readonly manager: ProjectManager,
-    private readonly host: GitHost,
+    /** The git host every project uses; also for copying from a server. */
+    readonly host: GitHost,
     private readonly log: vscode.LogOutputChannel,
     private readonly outer: OuterRepositories = NO_OUTER_REPOSITORIES,
   ) {

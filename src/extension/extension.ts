@@ -19,6 +19,7 @@ import { registerOrderCommands } from './commands/orderCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
 import { registerScribbleCommands } from './commands/scribbleCommands';
+import { registerCloneCommands } from './commands/cloneCommands';
 import { registerConnectCommands } from './commands/connectCommands';
 import { registerRemoteCommands } from './commands/remoteCommands';
 import { registerReviewCommands } from './commands/reviewCommands';
@@ -139,6 +140,7 @@ export async function activate(
   registerSavePointCommands(services);
   registerRemoteCommands(services);
   registerConnectCommands(services);
+  registerCloneCommands(services);
   registerVersionCommands(services);
   registerReviewCommands(services);
   registerWordReviewCommands(services);
