@@ -135,6 +135,78 @@ suite('Save points: sending save points to a remote', function () {
   });
 });
 
+suite('Save points: sending save points by hand', function () {
+  this.timeout(GIT_TIMEOUT);
+  let api: TestApi;
+  let dir: string;
+  let remote: string;
+  const key = () => vscode.Uri.file(dir).toString();
+  const remoteSubject = () => git(remote, 'log', '-1', '--format=%s', 'main');
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('basic');
+    await addFolder(dir);
+    await vscode.commands.executeCommand(
+      'scribbler.startTrackingHistory',
+      key(),
+    );
+    await api.idle();
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('a project without a server says so', async () => {
+    await vscode.commands.executeCommand('scribbler.sendSavePoints', key());
+    await api.idle();
+    const message = api.messages.at(-1);
+    assert.equal(message?.level, 'warning');
+    assert.match(message?.text ?? '', /isn't connected to a server\.$/);
+  });
+
+  test('sends the newest save point, never the autosaves after it', async () => {
+    ({ remote } = remoteFor(dir));
+    fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), 'By hand.\n');
+    await api.idle();
+    api.prompter.queue('By hand', '');
+    await vscode.commands.executeCommand('scribbler.createSavePoint', key());
+    await api.idle();
+    assert.equal(remoteSubject(), 'Start');
+
+    fs.appendFileSync(path.join(dir, 'draft', 'calm.md'), 'Later.\n');
+    await api.idle();
+    assert.equal((await api.git.autosave(dir)).kind, 'saved');
+    await api.idle();
+
+    await vscode.commands.executeCommand('scribbler.sendSavePoints', key());
+    await api.idle();
+    assert.equal(remoteSubject(), 'By hand');
+    assert.notEqual(
+      git(remote, 'rev-parse', 'main'),
+      git(dir, 'rev-parse', 'HEAD'),
+    );
+    assert.equal(
+      api.messages.at(-1)?.text,
+      'Sent the save point to the server',
+    );
+  });
+
+  test('nothing new to send says so, and offers a save point', async () => {
+    await vscode.commands.executeCommand('scribbler.sendSavePoints', key());
+    await api.idle();
+    const message = api.messages.at(-1);
+    assert.equal(
+      message?.text,
+      'The server has the latest save point of Basic already. Changes since then go along with the next save point.',
+    );
+    assert.deepEqual(message?.actions, ['Create Save Point…']);
+    assert.equal(remoteSubject(), 'By hand');
+  });
+});
+
 suite('Save points: getting the latest changes on open', function () {
   this.timeout(GIT_TIMEOUT);
   let api: TestApi;

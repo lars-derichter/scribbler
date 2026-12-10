@@ -417,6 +417,12 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.sendSavePoints",
+        "title": "Send Save Points",
+        "category": "Scribbler",
+        "icon": "$(cloud-upload)"
+      },
+      {
         "command": "scribbler.getLatestChanges",
         "title": "Get Latest Changes",
         "category": "Scribbler",
@@ -962,6 +968,10 @@
           "when": "scribbler.hasProject && scribbler.git.ready"
         },
         {
+          "command": "scribbler.sendSavePoints",
+          "when": "scribbler.hasProject && scribbler.git.ready"
+        },
+        {
           "command": "scribbler.getLatestChanges",
           "when": "scribbler.hasProject && scribbler.git.ready"
         },
@@ -1095,9 +1105,14 @@
           "group": "2_undo@1"
         },
         {
-          "command": "scribbler.getLatestChanges",
+          "command": "scribbler.sendSavePoints",
           "when": "view == scribbler.savePoints && scribbler.git.ready",
           "group": "3_remote@1"
+        },
+        {
+          "command": "scribbler.getLatestChanges",
+          "when": "view == scribbler.savePoints && scribbler.git.ready",
+          "group": "3_remote@2"
         }
       ],
       "view/item/context": [

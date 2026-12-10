@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Send Save Points**, in the Command Palette and the Save Points view's **…**
+  menu: sends the newest save point to the server by hand, also when
+  `pushOnSavePoint` is off.
+
 ## [0.2.1] - 2026-12-09
 
 ### Added

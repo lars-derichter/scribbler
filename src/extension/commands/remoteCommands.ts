@@ -16,6 +16,11 @@ import { gitProject, readyGit } from './gitCommands';
 import { unsavedInProject } from './savePointCommands';
 
 export function registerRemoteCommands(services: Services): void {
+  registerCommand(services, 'scribbler.sendSavePoints', async (arg) => {
+    const project = await gitProject(services, arg);
+    const git = await readyGit(services, project);
+    await sendLatestSavePoint(services, project, git);
+  });
   registerCommand(services, 'scribbler.getLatestChanges', async (arg) => {
     const project = await gitProject(services, arg);
     const git = await readyGit(services, project);
@@ -103,6 +108,99 @@ async function network<T>(
   }
 }
 
+/** The address and branch a send goes to, as the consent remembers them. */
+export interface SendTarget {
+  pushUrl: string;
+  remoteRef: string;
+}
+
+/**
+ * Whether sending from this project may go ahead: always for a project
+ * that is its whole repository; for one inside a larger repository only
+ * after the writer said yes for this address and branch, once per
+ * workspace. Only a yes is remembered: Escape is no lasting no.
+ */
+export async function mayAffectWholeRepository(
+  services: Services,
+  project: Project,
+  git: ProjectGit,
+  target: SendTarget,
+): Promise<boolean> {
+  if (await git.core.isWholeRepo()) {
+    return true;
+  }
+  // A different address or branch is a different question.
+  const key = sendConsentKey(project.key, target.pushUrl, target.remoteRef);
+  if (services.context.workspaceState.get<boolean>(key)) {
+    return true;
+  }
+  const remote = serverName(target.pushUrl);
+  const approved = await services.prompter.confirm({
+    message: `Send the save points of ${project.title} to ${remote}?`,
+    detail: `${project.title} is part of a larger repository. Sending a save point sends that repository's whole history up to it, including changes outside the project folder that were made with git. It goes to ${displayUrl(target.pushUrl)}, branch ${shortRef(target.remoteRef)}. Scribbler asks this once in this workspace for each address and branch.`,
+    action: 'Send Save Points',
+  });
+  if (approved) {
+    await services.context.workspaceState.update(key, true);
+  }
+  return approved;
+}
+
+/**
+ * Send Save Points: the newest save point on this branch, with the
+ * history below it. Never an autosave: those are folded into the next
+ * save point, which only works while they are on this computer alone.
+ */
+async function sendLatestSavePoint(
+  services: Services,
+  project: Project,
+  git: ProjectGit,
+): Promise<void> {
+  const failed = 'Scribbler could not send the save point.';
+  const errors = { projectKey: project.key, failed };
+  const upstream = await withGitErrors(services.log, errors, () =>
+    git.core.upstream(),
+  );
+  if (!upstream) {
+    throw new UserError(`${project.title} isn't connected to a server.`);
+  }
+  const [newest] = await withGitErrors(services.log, errors, () =>
+    git.core.newestSavePoints(1),
+  );
+  const createSavePoint = {
+    title: 'Create Save Point…',
+    run: () =>
+      vscode.commands.executeCommand('scribbler.createSavePoint', project.key),
+  };
+  if (!newest) {
+    throw new UserError(`${project.title} has no save points to send yet.`, [
+      createSavePoint,
+    ]);
+  }
+  const remote = serverName(upstream.pushUrl);
+  if (await git.core.sent(newest.sha, upstream)) {
+    const head = await git.core.head();
+    if (head !== newest.sha || git.state.changes > 0) {
+      showInfo(
+        `${capitalize(remote)} has the latest save point of ${project.title} already. Changes since then go along with the next save point.`,
+        [createSavePoint],
+      );
+    } else {
+      showInfo(
+        `${capitalize(remote)} has the latest save point of ${project.title} already.`,
+      );
+    }
+    return;
+  }
+  await sendSavePoint(
+    services,
+    project,
+    git,
+    { sha: newest.sha, branch: upstream.branch },
+    { manual: true },
+  );
+}
+
 /**
  * Sends the save point `made` to the upstream of its branch, never forcing:
  * that commit (with the history below it) and to the push address the
@@ -113,6 +211,7 @@ async function sendSavePoint(
   project: Project,
   git: ProjectGit,
   made: MadeSavePoint,
+  { manual = false }: { manual?: boolean } = {},
 ): Promise<void> {
   const failed = 'Scribbler could not send the save point.';
   const upstream = await withGitErrors(
@@ -127,27 +226,13 @@ async function sendSavePoint(
     return;
   }
   const remote = serverName(upstream.pushUrl);
-  if (!(await git.core.isWholeRepo())) {
-    // A different address or branch is a different question.
-    const key = sendConsentKey(
-      project.key,
-      upstream.pushUrl,
-      upstream.remoteRef,
+  if (!(await mayAffectWholeRepository(services, project, git, upstream))) {
+    showInfo(
+      manual
+        ? 'The save point stays on this computer.'
+        : 'The save point stays on this computer. To stop sending save points, set pushOnSavePoint to false in scribbler.yaml.',
     );
-    if (!services.context.workspaceState.get<boolean>(key)) {
-      const approved = await services.prompter.confirm({
-        message: `Send the save points of ${project.title} to ${remote}?`,
-        detail: `${project.title} is part of a larger repository. Sending a save point sends that repository's whole history up to it, including changes outside the project folder that were made with git. It goes to ${displayUrl(upstream.pushUrl)}, branch ${shortRef(upstream.remoteRef)}. Scribbler asks this once in this workspace for each address and branch.`,
-        action: 'Send Save Points',
-      });
-      if (!approved) {
-        showInfo(
-          `The save point stays on this computer. To stop sending save points, set pushOnSavePoint to false in scribbler.yaml.`,
-        );
-        return;
-      }
-      await services.context.workspaceState.update(key, true);
-    }
+    return;
   }
   const result = await withProgress(`Sending save points to ${remote}…`, () =>
     // The timeout becomes its own message before the generic one.

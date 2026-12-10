@@ -1703,11 +1703,7 @@ export class GitProject {
     }
     // A newer save point went first: pushing this one would be refused as
     // going backwards, and the remote has it.
-    const there = await this.git(
-      ['merge-base', '--is-ancestor', sha, upstream.trackingRef],
-      { allowFail: true },
-    );
-    if (there.code === 0) {
+    if (await this.sent(sha, upstream)) {
       return { kind: 'pushed' };
     }
     const result = await this.git(
@@ -1723,6 +1719,18 @@ export class GitProject {
       problem: remoteProblem(output),
       detail: output.trim(),
     };
+  }
+
+  /**
+   * Whether `upstream`'s tracking branch (what the remote had at the last
+   * fetch or push) already holds the commit `sha`.
+   */
+  async sent(sha: string, upstream: Upstream): Promise<boolean> {
+    const there = await this.git(
+      ['merge-base', '--is-ancestor', sha, upstream.trackingRef],
+      { allowFail: true },
+    );
+    return there.code === 0;
   }
 
   /**
