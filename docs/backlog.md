@@ -174,3 +174,24 @@ release workflow) and Open VSX.
   event; its wait now explains the Scroll's state when it fails. Why the
   linked-out folder could not be deleted on Windows (EPERM) is not known: the
   suite now leaves it in the temp folder.
+
+## Follow-ups from connecting to a server
+
+- **Status:** decided, later
+- **Raised:** 2026-12-10, when Connect to GitHub and Open Project from Server
+  were built
+
+- GitLab sign-in through VS Code: VS Code has no built-in GitLab account. The
+  GitLab Workflow extension registers an authentication provider that could be
+  used like the GitHub one, with the same safeguards (header scoped to the host,
+  hooks off). Until then GitLab needs a credential helper or an SSH key.
+- The GitHub path is only tested end to end against a fake client and local bare
+  repositories: the runner adding the sign-in to a real `https://github.com/`
+  push is covered by unit tests of its parts, not by an e2e test. The release
+  checklist has a manual pass with a real account.
+- A first send that fails after Connect to GitHub created the repository leaves
+  that repository on GitHub, empty; the message says how to connect to it.
+  Deleting it needs the `delete_repo` scope, which Scribbler does not ask for.
+- The e2e test "splits a file with mixed line endings, keeping its bytes" failed
+  once in a full run on macOS (the second scribble kept the text after it) and
+  passed three times alone. Cause unknown.

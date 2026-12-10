@@ -467,6 +467,20 @@ in the status bar, never block activation, and turn git's errors into plain
 messages; `GIT_TERMINAL_PROMPT=0` makes a missing credential an error instead of
 a hanging prompt.
 
+Connecting and copying live next to them: `connectCommands.ts` (Connect to a
+Server, Connect to GitHub, through `GitProject.probe` and `GitProject.connect`)
+and `cloneCommands.ts` (Open Project from Server, through `GitProject.clone`).
+GitHub goes through a `GitHubClient` in `Services`
+(`src/extension/git/github.ts`; `FakeGitHub` in tests): VS Code's `github`
+authentication provider with the `repo` scope, and `fetch` for the REST calls.
+The token reaches git only through the runner: the core marks a network command
+with `signIn: 'github'` when the repository has `scribbler.signIn=github` and
+its addresses are `https://github.com/`, and `signInEnv` (`src/core/git/env.ts`)
+turns that into `GIT_CONFIG_*` variables, an `Authorization` header scoped to
+github.com plus `core.hooksPath` pointed at an empty folder, for `push`,
+`fetch`, `ls-remote` and `clone` only, with git 2.31 or newer. The token is
+never in argv, a config file or the log.
+
 ## Walkthrough, packaging and release
 
 The walkthrough is `contributes.walkthroughs` in `package.json`, with a markdown

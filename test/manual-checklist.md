@@ -178,6 +178,30 @@ git and an empty project use a new folder, e.g. `~/scribbler-try/novel`.
 - [ ] An ignored file in the way of a restore → refused, the file is named,
       nothing changed.
 
+### Connecting to a server (a real GitHub account; a throwaway repository)
+
+- [ ] Connect to GitHub… on `novel`: VS Code's sign-in in the browser, the name
+      suggested from the title, a private repository on github.com with the
+      project in it; `scribbler.yaml` has `pushOnSavePoint` and `pullOnOpen` on;
+      Open on GitHub opens it.
+- [ ] A new save point arrives on github.com without any credential helper set
+      up (try with `git config --global --unset credential.helper` on a test
+      account, or a machine without one).
+- [ ] Open Project from Server… → From GitHub in a second window: the list shows
+      the repository; the copy opens; edit, Send Save Points; Get Latest Changes
+      in the first window brings it in.
+- [ ] Connect to a Server… with a GitLab or Codeberg address of an empty
+      repository (credential helper or SSH key set up): connects and sends. With
+      a README in the repository: refused, nothing changed.
+- [ ] **Token safety (before a release ships this):** set the Scribbler output
+      to Trace and search it for the token (`gho_`): not there. `.git/config`
+      has the plain `https://github.com/…` address and `scribbler.signIn`,
+      nothing else new. During a send, `ps eww` shows the token only in git's
+      own processes. A `pre-push` hook in the connected repository does not run
+      for Scribbler's sends. Rename the repository on github.com: sends still
+      work. Sign out of GitHub in VS Code (Accounts menu): the next send fails
+      with Sign In to GitHub, no hang, and signing in sends.
+
 ## 8. Import (`import-notes`)
 
 - [ ] Import Markdown… (the Scribbler view's … menu): pick a folder with

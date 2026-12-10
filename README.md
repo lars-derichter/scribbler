@@ -102,9 +102,10 @@ for Word, EPUB or PDF. [Export](docs/export-and-pandoc.md)
 
 Keep a history of the whole project without learning git. Autosave every few
 minutes, name a save point before a big change, see what changed since, bring
-back an earlier version of one scribble or the whole project, and send save
-points to a server to work on two computers.
-[Save points](docs/git-save-points.md)
+back an earlier version of one scribble or the whole project. To work on two
+computers, connect the project to GitHub (sign in with your GitHub account in VS
+Code, no git setup) or any other server, and open it on the other computer from
+there. [Save points](docs/git-save-points.md)
 
 <!-- ![The Save Points view with named save points and word changes, and an earlier version of a scribble with Restore This Version](docs/images/save-points.png) -->
 
