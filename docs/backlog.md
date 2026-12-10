@@ -195,3 +195,11 @@ release workflow) and Open VSX.
 - The e2e test "splits a file with mixed line endings, keeping its bytes" failed
   once in a full run on macOS (the second scribble kept the text after it) and
   passed three times alone. Cause unknown.
+- pandoc is still started by its bare name when `scribbler.export.pandocPath` is
+  empty, so on Windows a `pandoc.exe` in the project folder would run on export.
+  Workspace trust guards it (pandoc never runs untrusted), but it should go
+  through `findExecutable` like git does.
+- A full e2e run on macOS had 11 editor tests time out or see stale text (Split,
+  the Scroll, comments, accept and reject, Merge, the Inspector, auto-rename);
+  the rerun right after passed all 429. Possibly load on the machine; watch for
+  it.
