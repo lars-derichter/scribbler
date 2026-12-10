@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { promises as fs } from 'node:fs';
+import { constants as fsConstants, promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type * as vscode from 'vscode';
@@ -8,6 +8,7 @@ import { type GitRunner, GitSpawnError } from '../../core/git/runner';
 import { gitEnvironment, gitSubcommand, signInEnv } from '../../core/git/env';
 import { parseVersion } from '../../core/git/parse';
 import { commandLine } from '../../core/pandoc';
+import { findExecutable } from '../../core/executable';
 
 /** Local commands; a lock or a huge repository can make them slow. */
 const LOCAL_TIMEOUT_MS = 60_000;
@@ -45,6 +46,19 @@ export interface SignInSource {
   hooksPath(): Promise<string>;
 }
 
+/** True when `file` is a regular file this user may run. */
+async function isExecutable(file: string): Promise<boolean> {
+  try {
+    if (!(await fs.stat(file)).isFile()) {
+      return false;
+    }
+    await fs.access(file, fsConstants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Test hook (e2e only): git subcommands that fail as if the process could
  * not run, e.g. `push` → `timeout`, without starting git.
@@ -56,8 +70,11 @@ export const gitFaults = new Map<string, GitSpawnError['reason']>();
  * expanded. Prompts are off (`GIT_TERMINAL_PROMPT=0`): git fails instead of
  * waiting for a password nobody can type. No `GIT_*` variable of the
  * extension host's environment reaches git (see `gitEnvironment`), so
- * nothing redirects it to another repository. Every command goes to `log`, with
- * its standard error; commands that change something at info level.
+ * nothing redirects it to another repository. git is started by its
+ * absolute path, found on `PATH` once (see `findExecutable`): a bare name
+ * would let Windows run a `git.exe` from the project folder. Every command
+ * goes to `log`, with its standard error; commands that change something at
+ * info level.
  */
 export function gitRunner(
   log: vscode.LogOutputChannel,
@@ -66,6 +83,23 @@ export function gitRunner(
   signIn?: SignInSource,
 ): GitRunner {
   let version: Promise<readonly number[] | undefined> | undefined;
+  let program: Promise<string | undefined> | undefined;
+  /** Kept once found; looked up again while missing, so installing git helps. */
+  const gitProgram = async (): Promise<string | undefined> => {
+    program ??= findExecutable('git', {
+      platform: process.platform,
+      pathVariable: process.env.PATH,
+      isExecutable,
+    }).then((found) => {
+      if (found) {
+        log.debug(`git is ${found}`);
+      } else {
+        program = undefined;
+      }
+      return found;
+    });
+    return program;
+  };
   const run: GitRunner = async (args, options = {}) => {
     if (!signIn || options.signIn === undefined || !options.network) {
       return spawn(args, options);
@@ -90,8 +124,9 @@ export function gitRunner(
       env ? { ...options, env: { ...options.env, ...env } } : options,
     );
   };
-  const spawn: GitRunner = (args, options = {}) =>
-    new Promise((resolve, reject) => {
+  const spawn: GitRunner = async (args, options = {}) => {
+    const file = await gitProgram();
+    return new Promise((resolve, reject) => {
       const line = commandLine('git', args);
       const write = READS.has(subcommand(args))
         ? (text: string) => log.debug(text)
@@ -103,8 +138,14 @@ export function gitRunner(
         reject(new GitSpawnError(fault, `${line} did not finish in time`));
         return;
       }
+      if (!file) {
+        const message = `git was not found on PATH (${process.env.PATH ?? ''})`;
+        log.error(message);
+        reject(new GitSpawnError('notFound', message));
+        return;
+      }
       const child = execFile(
-        'git',
+        file,
         [...args],
         {
           cwd: options.cwd,
@@ -159,6 +200,7 @@ export function gitRunner(
       child.stdin?.on('error', () => undefined);
       child.stdin?.end(options.input ?? '');
     });
+  };
   return run;
 }
 

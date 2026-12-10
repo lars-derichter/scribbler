@@ -26,6 +26,13 @@ and this project adheres to
   menu: sends the newest save point to the server by hand, also when
   `pushOnSavePoint` is off.
 
+### Security
+
+- Scribbler starts git by its full path, found on `PATH`, and never from the
+  project folder. On Windows, a `git.exe` inside a project could otherwise run
+  as soon as Scribbler used git there, for example right after Open Project from
+  Server copied it.
+
 ## [0.2.1] - 2026-12-09
 
 ### Added
