@@ -1,12 +1,10 @@
 # Releases
 
-Distribution is a VSIX attached to a GitHub release. No marketplace publishing.
-
-The repository is private for now: the release and the documentation links in
-the extension (welcome views, README) work only for people with access. Going
-public and publishing to the Marketplace wait until Lars has used the extension
-for real; see "Public repository and Marketplace" in
-[../backlog.md](../backlog.md).
+Scribbler is distributed on the Visual Studio Marketplace as
+`lars-derichter.scribbler`, and as a VSIX attached to each GitHub release. The
+release workflow makes the GitHub release; Lars uploads the same VSIX to the
+Marketplace by hand. Open VSX and publishing from the workflow are open items in
+"Public repository and Marketplace" in [../backlog.md](../backlog.md).
 
 ## Packaging
 
@@ -21,8 +19,8 @@ for real; see "Public repository and Marketplace" in
   `rsvg-convert` (MacPorts `librsvg`). Commit both.
 - vsce rewrites relative links in README.md to
   `https://github.com/lars-derichter/scribbler/blob/HEAD/…` (images to
-  `raw/HEAD`). They resolve only while the repository is public or the reader is
-  signed in to GitHub with access.
+  `raw/HEAD`). The Marketplace page shows the README with those links, so they
+  depend on the repository staying public.
 - CI packages on every push to main and uploads the VSIX as the workflow
   artifact `scribbler-vsix`. Its checkouts keep no token
   (`persist-credentials: false`); the workflows only read the repository.
@@ -59,6 +57,11 @@ for real; see "Public repository and Marketplace" in
    then `--list-extensions --show-versions` with the same two options. Open a
    fixture project with those options to check that the outline and the
    walkthrough appear.
+5. Publish to the Marketplace (Lars, by hand): download the VSIX from the GitHub
+   release and upload it as a new version of Scribbler on
+   <https://marketplace.visualstudio.com/manage/publishers/lars-derichter>. The
+   Marketplace rejects a version it already has, so bump first if an upload has
+   to be redone. Check the listing after its verification finishes.
 
 A failed run creates no release. Fix the cause in a new commit, then release the
 next patch version, or, if nobody can have fetched the tag yet, delete it

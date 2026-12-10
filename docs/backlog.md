@@ -36,10 +36,23 @@ M16.
 
 ## Public repository and Marketplace
 
-- **Status:** decided, later
+- **Status:** idea (what is left)
 - **Raised:** 2026-12-07, in the M10 QC review
 
-The repository is private, so for anyone without access the documentation links
+Done by 2026-12-10: the repository is public and Scribbler is on the Visual
+Studio Marketplace as `lars-derichter.scribbler`. Lars uploads each release's
+VSIX by hand on the Marketplace management page; the steps are in
+[agents/release.md](agents/release.md). Still open:
+
+- Uncomment the README screenshots.
+- Open VSX, for VSCodium and other editors that don't use the Microsoft
+  Marketplace.
+- Publishing from the release workflow (`vsce publish` with a token) instead of
+  the manual upload.
+
+The original entry:
+
+The repository was private, so for anyone without access the documentation links
 in the extension (the welcome views, the README in the Extensions view) give a
 404, and the GitHub release can't be downloaded. v0.1.0 ships that way, for
 Lars's own use. Lars wants to try the extension in real life before it goes
