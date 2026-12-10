@@ -12,6 +12,7 @@ export default {
     'Scribbler is a VS Code extension for writing a book in plain markdown files: an outline of your scenes, split and merge, and one manuscript for pandoc.',
   version: pkg.version,
   repo: REPO,
+  marketplace: `https://marketplace.visualstudio.com/items?itemName=${pkg.publisher}.${pkg.name}`,
   releases: `${REPO}/releases/latest`,
   coffee: 'https://buymeacoffee.com/larsderichter',
   docs: DOCS,
