@@ -417,6 +417,12 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.connectToGitHub",
+        "title": "Connect to GitHub…",
+        "category": "Scribbler",
+        "icon": "$(github)"
+      },
+      {
         "command": "scribbler.connectToServer",
         "title": "Connect to a Server…",
         "category": "Scribbler",
@@ -978,6 +984,10 @@
           "when": "scribbler.hasProject && scribbler.git.ready"
         },
         {
+          "command": "scribbler.connectToGitHub",
+          "when": "scribbler.hasProject && scribbler.git.ready && !scribbler.git.connected"
+        },
+        {
           "command": "scribbler.connectToServer",
           "when": "scribbler.hasProject && scribbler.git.ready && !scribbler.git.connected"
         },
@@ -1123,6 +1133,11 @@
           "command": "scribbler.getLatestChanges",
           "when": "view == scribbler.savePoints && scribbler.git.ready",
           "group": "3_remote@2"
+        },
+        {
+          "command": "scribbler.connectToGitHub",
+          "when": "view == scribbler.savePoints && scribbler.git.ready && !scribbler.git.connected",
+          "group": "3_remote@3"
         },
         {
           "command": "scribbler.connectToServer",

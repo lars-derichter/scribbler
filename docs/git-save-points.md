@@ -255,7 +255,31 @@ To write on a desktop and a laptop, keep the project in a repository on a server
 both can reach: a private repository on GitHub, GitLab, Codeberg or a server of
 your own.
 
-### Connect the project to a server
+### Connect the project to GitHub
+
+Run **Scribbler: Connect to GitHub…** from the Command Palette or the Save
+Points view's **…** menu.
+
+1. VS Code asks you to sign in to GitHub in your browser, the first time. It is
+   the same GitHub account VS Code uses for everything else, and VS Code keeps
+   it: Scribbler stores no password or token of its own.
+2. Scribbler suggests a name for the repository, made from the project's title.
+   Change it if you like.
+3. Scribbler creates a private repository with that name on your GitHub account,
+   sends your save points to it, and turns on sending and getting in
+   `scribbler.yaml`. **Open on GitHub** shows it in your browser.
+
+The repository is always private. To share it, change that in its settings on
+github.com.
+
+After that, Scribbler signs in with the same account every time it sends save
+points or gets the latest changes for this project. If GitHub refuses (you
+signed out of GitHub in VS Code, say), the message has a **Sign In to GitHub**
+button. Signing in through VS Code needs git 2.31 or newer.
+
+### Connect the project to another server
+
+For GitLab, Codeberg or a server of your own:
 
 1. On the website, create a new, empty repository: no README, no license, no
    `.gitignore`. Copy its address, such as `https://gitlab.com/you/novel.git` or
@@ -319,11 +343,12 @@ goes wrong, Scribbler stops and changes nothing:
   downloaded but changes no files. Save the editor (or undo your typing), then
   get the latest changes again.
 
-**Signing in.** Scribbler never asks for a password: git runs without a
-terminal, so a server that wants one refuses, and Scribbler says so. Set git up
-once to sign in on its own, with a credential helper (Git Credential Manager, or
-the macOS keychain helper that comes with git) or an SSH key, and Scribbler uses
-that.
+**Signing in.** A project you connected with **Connect to GitHub…** signs in
+with your GitHub account in VS Code. For any other server, Scribbler never asks
+for a password: git runs without a terminal, so a server that wants one refuses,
+and Scribbler says so. Set git up once to sign in on its own, with a credential
+helper (Git Credential Manager, or the macOS keychain helper that comes with
+git) or an SSH key, and Scribbler uses that.
 
 If the project is a folder inside a larger repository, sending a save point
 sends that repository's whole history, including changes outside the project
@@ -372,9 +397,20 @@ replaced.
 | Delete Permanently, Empty Trash   | a commit `Before deleting …` of the project folder, even when nothing changed; it replaces the unpushed autosaves right below it, and a save point never replaces it                                                                  |
 | Show Earlier Versions…            | `git show <commit>:<file>`, found through the scribble's id in each commit's `scribbler.yaml`                                                                                                                                         |
 | Click a save point                | `git diff <previous> <commit> -- <project>`                                                                                                                                                                                           |
+| Connect to GitHub…                | creates a private repository through the GitHub API, sets `scribbler.signIn=github` in the repository's own config, then adds the remote and pushes as Connect to a Server… does (no `ls-remote`: the repository is new)              |
 | Connect to a Server…              | `git ls-remote <address>` must list nothing; then `git remote add origin <address>` (or an `origin` with that address) and `git push --set-upstream origin <branch>`, never forced; a remote it added goes again when that push fails |
 | Send Save Points, pushOnSavePoint | `git push <remote> <save point>:<remote branch>`, to the push URL that was shown (`git remote get-url --push`), never forced; by hand, the newest save point on the branch                                                            |
 | Get Latest Changes, pullOnOpen    | `git fetch <remote>`, then `git merge --ff-only` when this branch is behind, the incoming changes stay inside the project, and HEAD did not move during the fetch                                                                     |
+
+**The GitHub sign-in.** In a repository with `scribbler.signIn=github` (only
+Connect to GitHub… sets it), Scribbler's own `push` and `fetch` to an
+`https://github.com/` address carry the token of VS Code's GitHub session, with
+the `repo` scope, as an `Authorization` header in `GIT_CONFIG_COUNT` variables
+scoped to `https://github.com/`: never on the command line, in a remote URL or
+in a config file. Those commands run with `core.hooksPath` pointed at an empty
+folder, so no hook runs with the token in its environment: your `pre-push` and
+`reference-transaction` hooks don't run for Scribbler's sends and gets. To stop
+it, `git config --unset scribbler.signIn`, and git signs in on its own again.
 
 Commits you make yourself show in the Save Points view as "changed outside
 Scribbler". Scribbler refuses to write while a merge, rebase or cherry-pick is

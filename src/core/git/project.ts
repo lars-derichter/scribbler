@@ -295,6 +295,8 @@ export const REFUSALS = {
  */
 export class GitProject {
   private versionChecked = false;
+  /** The version of git, once `checkGit` has read it. */
+  gitVersion: readonly number[] | undefined;
   /**
    * Whether a repository above the project folder may be used. Off by
    * default: git then stops looking at the project folder
@@ -417,6 +419,7 @@ export class GitProject {
         result.stderr,
       );
     }
+    this.gitVersion = version;
     if (!versionAtLeast(version, MIN_GIT_VERSION)) {
       throw new GitRefusal('tooOld', REFUSALS.tooOld(version.join('.')));
     }

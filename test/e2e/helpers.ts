@@ -128,6 +128,23 @@ export interface TestApi {
     /** The choices of every quick pick shown. */
     picks: { title: string; choices: Choice[] }[];
   };
+  /** Mirrors src/extension/git/fakeGitHub.ts. */
+  github: {
+    session: string | undefined;
+    account: string;
+    signInToken: string | undefined;
+    readonly taken: Set<string>;
+    readonly repos: {
+      fullName: string;
+      cloneUrl: string;
+      htmlUrl: string;
+      private: boolean;
+      description: string;
+    }[];
+    cloneUrlFor: (name: string) => string;
+    readonly calls: string[];
+    reset(): void;
+  };
   messages: { level: string; text: string; actions?: string[] }[];
   pressMessageButton(title: string): Promise<void>;
   /** Every line written to the Scribbler output channel, as `level: text`. */

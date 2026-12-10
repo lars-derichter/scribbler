@@ -10,6 +10,10 @@ and this project adheres to
 
 ### Added
 
+- **Connect to GitHub…**, in the Command Palette and the Save Points view's
+  **…** menu: sign in with your GitHub account in VS Code, and Scribbler creates
+  a private repository, sends the project there and keeps signing in with that
+  account for sends and gets. No git setup needed.
 - **Connect to a Server…**, in the Command Palette and the Save Points view's
   **…** menu: paste the address of an empty repository on GitHub, GitLab or a
   server of your own, and Scribbler sends the project there and turns on

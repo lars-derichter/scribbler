@@ -47,6 +47,8 @@ import { ProjectManager } from './project/projectManager';
 import { CriticDecorations } from './review/criticDecorations';
 import { ReviewCodeActions } from './review/reviewCodeActions';
 import { REVIEW_VIEW, ReviewProvider } from './review/reviewView';
+import { FakeGitHub } from './git/fakeGitHub';
+import { type GitHubClient, signInSource, vscodeGitHub } from './git/github';
 import { UndoStore } from './project/undo';
 import { QueuedPrompter, windowPrompter } from './prompts';
 import type { Services } from './services';
@@ -68,9 +70,14 @@ export async function activate(
     log: true,
   });
   const log = testMode ? recordingLog(channel) : channel;
+  const github: GitHubClient = testMode ? new FakeGitHub() : vscodeGitHub;
   const git = new GitFeature(
     manager,
-    gitHost(log, testMode ? TEST_GIT_ENV : []),
+    gitHost(
+      log,
+      testMode ? TEST_GIT_ENV : [],
+      signInSource(() => github, context.globalStorageUri),
+    ),
     log,
     outerRepositories(context.workspaceState, prompter),
   );
@@ -99,6 +106,7 @@ export async function activate(
     undo: new UndoStore(),
     log,
     git,
+    github,
     links,
     testMode,
   };
@@ -189,6 +197,7 @@ export async function activate(
           composites,
           critic,
           review,
+          github: github as FakeGitHub,
         },
         (now) => {
           clock = now ?? Date.now;

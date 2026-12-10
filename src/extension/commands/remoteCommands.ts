@@ -13,7 +13,7 @@ import { guard, saveAction, showInfo, showStatus, UserError } from '../notify';
 import type { Project } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import { gitProject, readyGit } from './gitCommands';
-import { connectActions } from './connectCommands';
+import { connectActions, signInAgainAction } from './connectCommands';
 import { unsavedInProject } from './savePointCommands';
 
 export function registerRemoteCommands(services: Services): void {
@@ -260,7 +260,7 @@ async function sendSavePoint(
         `Where ${project.title} sends its save points changed while Scribbler was getting ready to send, so the save point was not sent. It is safe on this computer; it goes along with the next save point.`,
       );
     case 'failed':
-      throw remoteError(services, project, remote, 'send', result);
+      throw await remoteError(services, project, remote, 'send', result, git);
   }
 }
 
@@ -394,7 +394,7 @@ async function getLatestChanges(
         output,
       );
     case 'failed':
-      throw remoteError(services, project, remote, 'get', result);
+      throw await remoteError(services, project, remote, 'get', result, git);
   }
 }
 
@@ -421,13 +421,14 @@ function unsavedNames(project: Project, uris: readonly vscode.Uri[]): string {
 }
 
 /** A failed push or fetch, in plain words, with the details in the log. */
-function remoteError(
+async function remoteError(
   services: Services,
   project: Project,
   remote: string,
   action: 'send' | 'get',
   result: { problem: RemoteProblem; detail: string },
-): UserError {
+  git: ProjectGit,
+): Promise<UserError> {
   services.log.warn(result.detail);
   const output = showOutputAction(services.log);
   switch (result.problem) {
@@ -447,6 +448,22 @@ function remoteError(
         ],
       );
     case 'auth':
+      if ((await git.core.signIn().catch(() => undefined)) === 'github') {
+        return new UserError(
+          `${capitalize(remote)} did not let git sign in with your GitHub account in VS Code. Sign in again, then try again.`,
+          [
+            signInAgainAction(services, () =>
+              vscode.commands.executeCommand(
+                action === 'send'
+                  ? 'scribbler.sendSavePoints'
+                  : 'scribbler.getLatestChanges',
+                project.key,
+              ),
+            ),
+            output,
+          ],
+        );
+      }
       return new UserError(
         `${capitalize(remote)} did not let git sign in, and Scribbler cannot ask for a password. Set up git to sign in without asking (a credential helper or an SSH key), then try again.`,
         [output],

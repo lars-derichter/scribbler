@@ -1,3 +1,4 @@
+import type { FakeGitHub } from './git/fakeGitHub';
 import type { Composites } from './commands/compositeCommands';
 import type { MarkerLook } from './composite/compositeDecorations';
 import type {
@@ -100,6 +101,8 @@ export interface PlainChanges {
 /** What `activate` returns in test mode, for e2e assertions. */
 export interface TestApi {
   readonly prompter: QueuedPrompter;
+  /** The GitHub the extension talks to: no network, no sign-in. */
+  readonly github: FakeGitHub;
   readonly messages: { level: string; text: string; actions?: string[] }[];
   /** Presses a button of the newest message that has it; waits for it. */
   pressMessageButton(title: string): Promise<void>;
@@ -319,6 +322,7 @@ export function createTestApi(
     composites: Composites;
     critic: CriticDecorations;
     review: ReviewProvider;
+    github: FakeGitHub;
   },
   setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
@@ -334,6 +338,7 @@ export function createTestApi(
     composites,
     critic,
     review,
+    github,
   } = parts;
   const projectGit = (folder: string) => {
     const project = manager.get(vscode.Uri.file(folder).toString());
@@ -406,6 +411,7 @@ export function createTestApi(
     );
   return {
     prompter,
+    github,
     messages: shownMessages,
     pressMessageButton,
     lastExport: () =>

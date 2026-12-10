@@ -181,3 +181,94 @@ suite(
     });
   },
 );
+
+suite('Save points: connecting to GitHub', function () {
+  this.timeout(GIT_TIMEOUT);
+  const token = 'gho_fake_token_for_tests';
+  let api: TestApi;
+  let dir: string;
+  let key: string;
+  let base: string;
+  const connect = async (...answers: unknown[]) => {
+    api.prompter.queue(...answers);
+    await vscode.commands.executeCommand('scribbler.connectToGitHub', key);
+    await api.idle();
+    assert.equal(api.prompter.pending(), 0, 'unused answers');
+  };
+
+  suiteSetup(async () => {
+    api = await getApi();
+    api.github.reset();
+    ({ dir, key } = await trackedProject(api));
+    base = path.dirname(dir);
+    api.github.cloneUrlFor = (name) => path.join(base, `${name}.git`);
+  });
+
+  suiteTeardown(async () => {
+    api.github.reset();
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('cancelling the sign-in changes nothing', async () => {
+    api.github.signInToken = undefined;
+    await connect();
+    assert.deepEqual(api.github.calls, ['signIn']);
+    assert.equal(git(dir, 'remote'), '');
+    api.github.signInToken = token;
+    api.github.calls.length = 0;
+  });
+
+  test('a taken name asks again', async () => {
+    api.github.taken.add('basic');
+    git(base, 'init', '-q', '--bare', '-b', 'main', 'basic-novel.git');
+    await connect('basic', 'basic-novel');
+    assert.match(
+      api.prompter.asked.at(-1) ?? '',
+      /writer has a repository called 'basic' on GitHub already/,
+    );
+    assert.deepEqual(
+      api.github.calls.filter((call) => call.startsWith('createRepo')),
+      ['createRepo basic', 'createRepo basic-novel'],
+    );
+  });
+
+  test('the new private repository gets the project, and the sign-in is kept', () => {
+    const remote = path.join(base, 'basic-novel.git');
+    assert.equal(
+      git(remote, 'rev-parse', 'main'),
+      git(dir, 'rev-parse', 'HEAD'),
+    );
+    assert.equal(git(dir, 'config', '--local', 'scribbler.signIn'), 'github');
+    assert.equal(api.github.repos[0]?.private, true);
+    const message = api.messages.at(-1);
+    assert.match(message?.text ?? '', /^Connected Basic to /);
+    assert.deepEqual(message?.actions, ['Open on GitHub']);
+    assert.match(
+      read(path.join(dir, 'scribbler.yaml')),
+      /pushOnSavePoint: true/,
+    );
+  });
+
+  test('a connected project says so', async () => {
+    await vscode.commands.executeCommand('scribbler.connectToGitHub', key);
+    await api.idle();
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /is connected to .* already\.$/,
+    );
+  });
+
+  test('the token is written nowhere', () => {
+    const places = {
+      log: api.log().join('\n'),
+      messages: JSON.stringify(api.messages),
+      gitConfig: read(path.join(dir, '.git', 'config')),
+      manifest: read(path.join(dir, 'scribbler.yaml')),
+      asked: api.prompter.asked.join('\n'),
+    };
+    for (const [place, text] of Object.entries(places)) {
+      assert.ok(!text.includes(token), `token in ${place}`);
+    }
+  });
+});
