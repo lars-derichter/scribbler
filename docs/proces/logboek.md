@@ -264,3 +264,15 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   Pages-workflow. Vijf commits, zonder subagents; de manager controleerde in
   Chrome en met een linkcontrole die een ontbrekend lettertype aan het licht
   bracht. Zie [mijlpalen/M18-site.md](mijlpalen/M18-site.md).
+
+## 10 december 2026
+
+- **M19 afgerond: verbinden met GitHub of een andere server.** Lars miste een
+  manier om een project op GitHub of GitLab te zetten. Hij koos voor aanmelden
+  met het GitHub-account van VS Code naast een geplakt adres, voor Open Project
+  from Server op de tweede computer, en voor Send Save Points. Bij het plan
+  vroeg hij de veiligheid na te gaan; de manager vond twee gaten (hooks die het
+  token erven, git ouder dan 2.31) en dichtte ze, met tests die echt gedrag van
+  git controleren. Zeven commits, zonder subagents voor de implementatie. De
+  ronde met een echt GitHub-account staat nog open voor Lars. Zie
+  [mijlpalen/M19-verbinden.md](mijlpalen/M19-verbinden.md).
