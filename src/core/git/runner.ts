@@ -82,6 +82,8 @@ export type RefusalReason =
   | 'ignoredInTheWay'
   | 'ignoredFiles'
   | 'busy'
+  | 'badAddress'
+  | 'folderExists'
   | 'error';
 
 /**

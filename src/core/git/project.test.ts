@@ -1734,6 +1734,151 @@ describe('the remote', () => {
   });
 });
 
+describe('connecting to a server', () => {
+  let remote: string;
+  let copies: string;
+
+  beforeEach(() => {
+    remote = tempFolder();
+    copies = tempFolder();
+  });
+
+  afterEach(() => {
+    cleanup(remote);
+    cleanup(copies);
+  });
+
+  const project = () =>
+    repoWith(root, {
+      'scribbler.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
+      'draft/a.md': 'one\n',
+    });
+
+  it('tells an empty repository from one with history', async () => {
+    const book = await project();
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    expect(await book.probe(remote)).toEqual({ kind: 'empty' });
+    git(root, 'push', '-q', remote, 'main');
+    expect(await book.probe(remote)).toEqual({ kind: 'hasHistory' });
+    expect(await book.probe(join(root, 'nowhere'))).toMatchObject({
+      kind: 'failed',
+    });
+  });
+
+  it('refuses an address git could read as an option', async () => {
+    const book = await project();
+    for (const url of ['', '--upload-pack=touch x', 'a b']) {
+      const refused = await refusal(book.probe(url));
+      expect(refused.reason).toBe('badAddress');
+      expect((await refusal(book.connect(url))).reason).toBe('badAddress');
+    }
+  });
+
+  it('adds the server, sends the branch and tracks it', async () => {
+    const book = await project();
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    const result = await book.connect(remote);
+    expect(result).toEqual({
+      kind: 'connected',
+      upstream: {
+        branch: 'refs/heads/main',
+        remote: 'origin',
+        remoteRef: 'refs/heads/main',
+        trackingRef: 'refs/remotes/origin/main',
+        url: remote,
+        pushUrl: remote,
+      },
+    });
+    expect(git(remote, 'log', '-1', '--format=%s', 'main')).toBe('First');
+    expect(await book.connect(remote)).toMatchObject({
+      kind: 'alreadyConnected',
+    });
+  });
+
+  it('never forces: a server with history refuses, and the remote goes again', async () => {
+    const book = await project();
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    git(copies, 'init', '-q', '-b', 'main');
+    writeFileSync(join(copies, 'readme'), 'theirs\n');
+    git(copies, 'add', '-A');
+    git(copies, 'commit', '-q', '-m', 'Readme');
+    git(copies, 'push', '-q', remote, 'main');
+    const result = await book.connect(remote);
+    expect(result).toMatchObject({ kind: 'failed', problem: 'rejected' });
+    expect(git(remote, 'log', '-1', '--format=%s', 'main')).toBe('Readme');
+    expect(git(root, 'remote')).toBe('');
+  });
+
+  it('removes the remote it added when the server cannot be reached', async () => {
+    const book = await project();
+    const result = await book.connect(join(root, 'nowhere'));
+    expect(result.kind).toBe('failed');
+    expect(git(root, 'remote')).toBe('');
+  });
+
+  it('uses an origin with the same address, and keeps one with another', async () => {
+    const book = await project();
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    git(root, 'remote', 'add', 'origin', remote);
+    expect((await book.connect(remote)).kind).toBe('connected');
+
+    git(root, 'branch', '--unset-upstream');
+    expect(await book.connect(join(root, 'elsewhere'))).toEqual({
+      kind: 'otherServer',
+      url: remote,
+    });
+    expect(git(root, 'remote', 'get-url', 'origin')).toBe(remote);
+  });
+
+  it('refuses before the first save point', async () => {
+    git(root, 'init', '-q', '-b', 'main');
+    await writeFiles(root, { 'scribbler.yaml': manifest([]) });
+    const book = new GitProject(nodeHost(), root);
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    expect((await refusal(book.connect(remote))).reason).toBe('unbornHead');
+  });
+
+  it('copies a repository without template hooks, files checked out', async () => {
+    await project();
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    git(root, 'push', '-q', remote, 'main');
+    const target = join(copies, 'novel');
+    expect(await GitProject.clone(nodeHost(), remote, target)).toEqual({
+      kind: 'cloned',
+    });
+    expect(read(join(target, 'draft/a.md'))).toBe('one\n');
+    expect(git(target, 'status', '--porcelain')).toBe('');
+    expect(existsSync(join(target, '.git', 'hooks'))).toBe(false);
+
+    const refused = await refusal(GitProject.clone(nodeHost(), remote, target));
+    expect(refused.reason).toBe('folderExists');
+    expect(refused.message).toContain("'novel'");
+  });
+
+  it('copies an empty repository, and reports one it cannot reach', async () => {
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    const target = join(copies, 'empty');
+    expect(await GitProject.clone(nodeHost(), remote, target)).toEqual({
+      kind: 'cloned',
+    });
+    expect(
+      await GitProject.clone(
+        nodeHost(),
+        join(copies, 'nowhere'),
+        join(copies, 'x'),
+      ),
+    ).toMatchObject({ kind: 'failed' });
+  });
+
+  it('remembers how it signs in, in the repository only', async () => {
+    const book = await project();
+    expect(await book.signIn()).toBeUndefined();
+    await book.setSignIn('github');
+    expect(await book.signIn()).toBe('github');
+    expect(git(root, 'config', '--local', 'scribbler.signIn')).toBe('github');
+  });
+});
+
 describe('beyond the history window', () => {
   /** `count` commits that change only the code next to the novel. */
   function codeCommits(count: number): void {

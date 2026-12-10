@@ -188,6 +188,44 @@ export type PushResult =
   | { kind: 'changed' }
   | { kind: 'failed'; problem: RemoteProblem; detail: string };
 
+/** What is at an address, before connecting to it. */
+export type ProbeResult =
+  | { kind: 'empty' }
+  /** It has branches already: connecting would mix two histories. */
+  | { kind: 'hasHistory' }
+  | { kind: 'failed'; problem: RemoteProblem; detail: string };
+
+export type ConnectResult =
+  | { kind: 'connected'; upstream: Upstream }
+  /** The branch has an upstream already; nothing changed. */
+  | { kind: 'alreadyConnected'; upstream: Upstream }
+  /** The repository has an `origin` with another address; nothing changed. */
+  | { kind: 'otherServer'; url: string }
+  /** The first push failed; a remote added for it was removed again. */
+  | { kind: 'failed'; problem: RemoteProblem; detail: string };
+
+export type CloneResult =
+  | { kind: 'cloned' }
+  | { kind: 'failed'; problem: RemoteProblem; detail: string };
+
+/** What a remote is called when Scribbler adds one. */
+export const REMOTE_NAME = 'origin';
+
+/** The repository-local config key that says how Scribbler signs in. */
+export const SIGN_IN_KEY = 'scribbler.signIn';
+
+export type SignIn = 'github';
+
+/**
+ * Refuses an address git could read as an option, or that can't be one:
+ * empty, with whitespace, or starting with a dash.
+ */
+export function checkAddress(url: string): void {
+  if (url === '' || /\s/.test(url) || url.startsWith('-')) {
+    throw new GitRefusal('badAddress', REFUSALS.badAddress, url);
+  }
+}
+
 export type PullResult =
   | { kind: 'upToDate' }
   | { kind: 'ahead' }
@@ -234,6 +272,10 @@ export const REFUSALS = {
   movedDuringPull:
     "The project's history changed while Scribbler was getting the latest changes, so it changed no files. Get the latest changes again.",
   unbornHead: 'This project has no save points yet.',
+  badAddress:
+    "That doesn't look like the address of a repository: it is empty, has spaces in it, or starts with a dash.",
+  folderExists: (name: string) =>
+    `There is already a folder '${name}' there. Pick another place, or rename that folder first.`,
   noEarlierSavePoint:
     'There is no earlier save point to go back to: that needs at least two save points.',
   notInSavePoint: 'That save point does not hold this project.',
@@ -1681,6 +1723,157 @@ export class GitProject {
       problem: remoteProblem(output),
       detail: output.trim(),
     };
+  }
+
+  /**
+   * What is at `url`: an empty repository, one with history, or a problem
+   * reaching it. Changes nothing.
+   */
+  async probe(url: string): Promise<ProbeResult> {
+    checkAddress(url);
+    const result = await this.git(['ls-remote', '--', url], {
+      network: true,
+      allowFail: true,
+    });
+    if (result.code !== 0) {
+      return {
+        kind: 'failed',
+        problem: remoteProblem(result.stderr),
+        detail: result.stderr.trim(),
+      };
+    }
+    return result.stdout.trim() === ''
+      ? { kind: 'empty' }
+      : { kind: 'hasHistory' };
+  }
+
+  /**
+   * Connects the current branch to `url`: adds the remote `origin` (or
+   * uses one with that address), then sends the branch and makes it the
+   * upstream. Never forces. A remote added here is removed again when the
+   * first send fails, so trying again starts from where it was.
+   */
+  async connect(url: string): Promise<ConnectResult> {
+    checkAddress(url);
+    await this.requireRepo();
+    const symbolic = await this.git(['symbolic-ref', '-q', 'HEAD'], {
+      allowFail: true,
+    });
+    if (symbolic.code !== 0) {
+      throw new GitRefusal('detached', REFUSALS.detached, 'HEAD is detached');
+    }
+    const branch = symbolic.stdout.trim();
+    if (!(await this.head())) {
+      throw new GitRefusal('unbornHead', REFUSALS.unbornHead);
+    }
+    const before = await this.upstream(branch);
+    if (before) {
+      return { kind: 'alreadyConnected', upstream: before };
+    }
+    const existing = await this.git(['remote', 'get-url', '--', REMOTE_NAME], {
+      allowFail: true,
+    });
+    const added = existing.code !== 0;
+    if (added) {
+      await this.git(['remote', 'add', '--', REMOTE_NAME, url]);
+    } else if (existing.stdout.trim() !== url) {
+      return { kind: 'otherServer', url: existing.stdout.trim() };
+    }
+    const pushed = await this.git(
+      [
+        'push',
+        '--porcelain',
+        '--set-upstream',
+        REMOTE_NAME,
+        `${branch}:${branch}`,
+      ],
+      { network: true, allowFail: true },
+    );
+    const upstream =
+      pushed.code === 0 ? await this.upstream(branch) : undefined;
+    if (!upstream) {
+      if (added) {
+        await this.git(['remote', 'remove', '--', REMOTE_NAME], {
+          allowFail: true,
+        });
+      }
+      const output = `${pushed.stdout}\n${pushed.stderr}`;
+      return {
+        kind: 'failed',
+        problem: remoteProblem(output),
+        detail: output.trim(),
+      };
+    }
+    return { kind: 'connected', upstream };
+  }
+
+  /**
+   * Copies the repository at `url` into the new folder `target`, which
+   * must not exist yet. The copy gets no hooks from git's templates, and
+   * its files are checked out by a separate, local command: whatever a
+   * network command carries (`env`) never reaches a hook or a filter.
+   */
+  static async clone(
+    host: GitHost,
+    url: string,
+    target: string,
+    env: Record<string, string> = {},
+  ): Promise<CloneResult> {
+    checkAddress(url);
+    if (await host.exists(target)) {
+      throw new GitRefusal(
+        'folderExists',
+        REFUSALS.folderExists(target.replace(/^.*[/\\]/, '')),
+        target,
+      );
+    }
+    const cloned = await host.run(
+      ['clone', '--quiet', '--template=', '--no-checkout', '--', url, target],
+      { network: true, env },
+    );
+    if (cloned.code !== 0) {
+      return {
+        kind: 'failed',
+        problem: remoteProblem(cloned.stderr),
+        detail: cloned.stderr.trim(),
+      };
+    }
+    const head = await host.run(['rev-parse', '-q', '--verify', 'HEAD'], {
+      cwd: target,
+    });
+    if (head.code === 0) {
+      const checkout = await host.run(
+        ['checkout', '-q', '-f', 'HEAD', '--', '.'],
+        {
+          cwd: target,
+        },
+      );
+      if (checkout.code !== 0) {
+        throw new GitCommandError(
+          ['checkout', '-f', 'HEAD'],
+          checkout.code,
+          checkout.stderr,
+        );
+      }
+    }
+    return { kind: 'cloned' };
+  }
+
+  /** How Scribbler signs in for this repository, if it set that up. */
+  async signIn(): Promise<SignIn | undefined> {
+    await this.requireRepo();
+    const result = await this.git(['config', '--local', '--get', SIGN_IN_KEY], {
+      allowFail: true,
+    });
+    return result.code === 0 && result.stdout.trim() === 'github'
+      ? 'github'
+      : undefined;
+  }
+
+  /** Remembers, in the repository's own config, how Scribbler signs in. */
+  async setSignIn(signIn: SignIn): Promise<void> {
+    await this.requireRepo();
+    await this.git(['config', '--local', SIGN_IN_KEY, signIn]);
   }
 
   /**
