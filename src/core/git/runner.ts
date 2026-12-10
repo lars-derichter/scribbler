@@ -20,6 +20,12 @@ export interface GitRunOptions {
   binary?: boolean;
   /** A command that talks to a remote: it gets a longer timeout. */
   network?: boolean;
+  /**
+   * Set by the core on a network command to a GitHub https address in a
+   * repository Scribbler connected to GitHub: the runner may sign it in
+   * (see `signInEnv`). Never set otherwise.
+   */
+  signIn?: 'github';
 }
 
 export interface GitResult {

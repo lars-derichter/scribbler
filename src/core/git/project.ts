@@ -6,6 +6,7 @@
  * the project folder are never touched; HEAD moves with a compare-and-swap.
  */
 import { RECORDS_FOLDER } from '../exportRecord';
+import { isGitHubHttps } from './env';
 import { type Manifest, parseManifest, type Section } from '../manifest';
 import { walk } from '../tree';
 import { countWords } from '../wordcount';
@@ -1708,7 +1709,11 @@ export class GitProject {
     }
     const result = await this.git(
       ['push', '--porcelain', upstream.remote, `${sha}:${upstream.remoteRef}`],
-      { network: true, allowFail: true },
+      {
+        network: true,
+        allowFail: true,
+        signIn: await this.signInFor(upstream.url, upstream.pushUrl),
+      },
     );
     if (result.code === 0) {
       return { kind: 'pushed' };
@@ -1795,6 +1800,10 @@ export class GitProject {
     } else if (existing.stdout.trim() !== url) {
       return { kind: 'otherServer', url: existing.stdout.trim() };
     }
+    const pushUrl = await this.git(
+      ['remote', 'get-url', '--push', '--', REMOTE_NAME],
+      { allowFail: true },
+    );
     const pushed = await this.git(
       [
         'push',
@@ -1803,7 +1812,11 @@ export class GitProject {
         REMOTE_NAME,
         `${branch}:${branch}`,
       ],
-      { network: true, allowFail: true },
+      {
+        network: true,
+        allowFail: true,
+        signIn: await this.signInFor(url, pushUrl.stdout.trim()),
+      },
     );
     const upstream =
       pushed.code === 0 ? await this.upstream(branch) : undefined;
@@ -1826,14 +1839,15 @@ export class GitProject {
   /**
    * Copies the repository at `url` into the new folder `target`, which
    * must not exist yet. The copy gets no hooks from git's templates, and
-   * its files are checked out by a separate, local command: whatever a
-   * network command carries (`env`) never reaches a hook or a filter.
+   * its files are checked out by a separate, local command: a sign-in
+   * (`signIn`, for a GitHub https address only) never reaches a hook or a
+   * filter.
    */
   static async clone(
     host: GitHost,
     url: string,
     target: string,
-    env: Record<string, string> = {},
+    signIn?: SignIn,
   ): Promise<CloneResult> {
     checkAddress(url);
     if (await host.exists(target)) {
@@ -1845,7 +1859,11 @@ export class GitProject {
     }
     const cloned = await host.run(
       ['clone', '--quiet', '--template=', '--no-checkout', '--', url, target],
-      { network: true, env },
+      {
+        network: true,
+        signIn:
+          signIn === 'github' && isGitHubHttps(url) ? 'github' : undefined,
+      },
     );
     if (cloned.code !== 0) {
       return {
@@ -1886,6 +1904,21 @@ export class GitProject {
       : undefined;
   }
 
+  /**
+   * Whether a network command to `url` (fetching) and `pushUrl` may carry
+   * the GitHub sign-in: only in a repository Scribbler connected to GitHub
+   * itself, and only when both addresses are GitHub https addresses.
+   */
+  private async signInFor(
+    url: string,
+    pushUrl: string,
+  ): Promise<SignIn | undefined> {
+    if (!isGitHubHttps(url) || !isGitHubHttps(pushUrl)) {
+      return undefined;
+    }
+    return (await this.signIn()) === 'github' ? 'github' : undefined;
+  }
+
   /** Remembers, in the repository's own config, how Scribbler signs in. */
   async setSignIn(signIn: SignIn): Promise<void> {
     await this.requireRepo();
@@ -1913,6 +1946,7 @@ export class GitProject {
     const fetched = await this.git(['fetch', '--quiet', upstream.remote], {
       network: true,
       allowFail: true,
+      signIn: await this.signInFor(upstream.url, upstream.pushUrl),
     });
     if (fetched.code !== 0) {
       return {

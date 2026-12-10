@@ -5,7 +5,8 @@ import * as path from 'node:path';
 import type * as vscode from 'vscode';
 import type { GitHost } from '../../core/git/project';
 import { type GitRunner, GitSpawnError } from '../../core/git/runner';
-import { gitEnvironment } from '../../core/git/env';
+import { gitEnvironment, gitSubcommand, signInEnv } from '../../core/git/env';
+import { parseVersion } from '../../core/git/parse';
 import { commandLine } from '../../core/pandoc';
 
 /** Local commands; a lock or a huge repository can make them slow. */
@@ -31,16 +32,17 @@ const READS = new Set([
   'hash-object',
 ]);
 
-/** The git command in `args`, after any `-c key=value` options. */
-function subcommand(args: readonly string[]): string {
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === '-c') {
-      i++;
-    } else {
-      return args[i] ?? '';
-    }
-  }
-  return '';
+const subcommand = gitSubcommand;
+
+/**
+ * Where the GitHub sign-in comes from: VS Code's GitHub account, asked
+ * without showing anything, and an empty folder for `core.hooksPath`.
+ */
+export interface SignInSource {
+  /** The token of a GitHub session that exists already; never prompts. */
+  token(): Promise<string | undefined>;
+  /** An empty folder that stays empty: hooks are looked up there. */
+  hooksPath(): Promise<string>;
 }
 
 /**
@@ -61,8 +63,34 @@ export function gitRunner(
   log: vscode.LogOutputChannel,
   /** `GIT_*` variables to inherit after all (the e2e tests' isolation). */
   keep: readonly string[] = [],
+  signIn?: SignInSource,
 ): GitRunner {
-  return (args, options = {}) =>
+  let version: Promise<readonly number[] | undefined> | undefined;
+  const run: GitRunner = async (args, options = {}) => {
+    if (!signIn || options.signIn === undefined || !options.network) {
+      return spawn(args, options);
+    }
+    version ??= spawn(['--version']).then(
+      (result) => (result.code === 0 ? parseVersion(result.stdout) : undefined),
+      () => undefined,
+    );
+    const env = signInEnv(args, options, {
+      version: await version,
+      token: await signIn.token(),
+      hooksPath: await signIn.hooksPath(),
+    });
+    if (env) {
+      // Says that, never what: the environment is not logged.
+      log.debug(
+        `git ${subcommand(args)}: signed in with VS Code's GitHub account`,
+      );
+    }
+    return spawn(
+      args,
+      env ? { ...options, env: { ...options.env, ...env } } : options,
+    );
+  };
+  const spawn: GitRunner = (args, options = {}) =>
     new Promise((resolve, reject) => {
       const line = commandLine('git', args);
       const write = READS.has(subcommand(args))
@@ -131,15 +159,17 @@ export function gitRunner(
       child.stdin?.on('error', () => undefined);
       child.stdin?.end(options.input ?? '');
     });
+  return run;
 }
 
 /** The git host on the real file system, with a temp folder per index. */
 export function gitHost(
   log: vscode.LogOutputChannel,
   keep: readonly string[] = [],
+  signIn?: SignInSource,
 ): GitHost {
   return {
-    run: gitRunner(log, keep),
+    run: gitRunner(log, keep, signIn),
     exists: async (target) => {
       try {
         await fs.stat(target);

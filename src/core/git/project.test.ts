@@ -1,7 +1,16 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { promises as fs } from 'node:fs';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { githubAuthEnv, gitSubcommand } from './env';
 import {
   GitProject,
   identityEmailProblem,
@@ -1876,6 +1885,207 @@ describe('connecting to a server', () => {
     await book.setSignIn('github');
     expect(await book.signIn()).toBe('github');
     expect(git(root, 'config', '--local', 'scribbler.signIn')).toBe('github');
+  });
+});
+
+describe('the GitHub sign-in stays where it belongs', () => {
+  const token = 'gho_secret_token_123';
+  let remote: string;
+  let hooks: string;
+  let noHooks: string;
+
+  beforeEach(() => {
+    remote = tempFolder();
+    hooks = tempFolder();
+    noHooks = tempFolder();
+  });
+
+  afterEach(() => {
+    for (const dir of [remote, hooks, noHooks]) {
+      cleanup(dir);
+    }
+  });
+
+  /** A project tracking a bare remote. */
+  async function tracked(): Promise<GitProject> {
+    git(remote, 'init', '-q', '--bare', '-b', 'main');
+    const project = await repoWith(root, {
+      'scribbler.yaml': manifest([{ id: 'aaaa', file: 'a.md' }]),
+      'draft/a.md': 'one\n',
+    });
+    git(root, 'remote', 'add', 'origin', remote);
+    git(root, 'push', '-q', '-u', 'origin', 'main');
+    return project;
+  }
+
+  function commit(text: string): void {
+    writeFileSync(join(root, 'draft/a.md'), text);
+    git(root, 'commit', '-q', '-am', text.trim());
+  }
+
+  it('runs no hook while git carries it', async () => {
+    await tracked();
+    const marker = join(hooks, 'ran');
+    for (const name of ['pre-push', 'reference-transaction']) {
+      const hook = join(hooks, name);
+      writeFileSync(
+        hook,
+        `#!/bin/sh\nenv >> "${marker.replace(/\\/g, '/')}"\n`,
+      );
+      chmodSync(hook, 0o755);
+    }
+    git(root, 'config', 'core.hooksPath', hooks);
+    const run = nodeRunner();
+    const env = githubAuthEnv(token, { hooksPath: noHooks });
+
+    commit('two\n');
+    rmSync(marker, { force: true });
+    expect(
+      (await run(['push', '-q', 'origin', 'main'], { cwd: root, env })).code,
+    ).toBe(0);
+    expect(
+      (await run(['fetch', '-q', 'origin'], { cwd: root, env })).code,
+    ).toBe(0);
+    expect(existsSync(marker)).toBe(false);
+    expect(git(remote, 'log', '-1', '--format=%s', 'main')).toBe('two');
+
+    // The hooks are real: without the sign-in they run.
+    commit('three\n');
+    rmSync(marker, { force: true });
+    expect(
+      (await run(['push', '-q', 'origin', 'main'], { cwd: root })).code,
+    ).toBe(0);
+    expect(existsSync(marker)).toBe(true);
+    expect(read(marker)).not.toContain(token);
+  });
+
+  it('is not sent on when a server redirects to another host', async () => {
+    const seen: { server: string; headers: IncomingHttpHeaders }[] = [];
+    const listen = (server: Server) =>
+      new Promise<number>((resolve) => {
+        server.listen(0, () => resolve((server.address() as AddressInfo).port));
+      });
+    const other = createServer((request, response) => {
+      seen.push({ server: 'other', headers: request.headers });
+      response.writeHead(404).end();
+    });
+    let otherPort = 0;
+    const first = createServer((request, response) => {
+      seen.push({ server: 'first', headers: request.headers });
+      response
+        .writeHead(301, {
+          Location: `http://localhost:${otherPort}${request.url ?? '/'}`,
+        })
+        .end();
+    });
+    try {
+      otherPort = await listen(other);
+      const firstPort = await listen(first);
+      const origin = `http://127.0.0.1:${firstPort}/`;
+      const result = await nodeRunner()(
+        ['ls-remote', '--', `${origin}novel.git`],
+        {
+          cwd: root,
+          env: githubAuthEnv(token, { hooksPath: noHooks, origin }),
+        },
+      );
+      expect(result.code).not.toBe(0);
+      const at = (server: string) => seen.filter((s) => s.server === server);
+      expect(at('first').length).toBeGreaterThan(0);
+      expect(at('first')[0]?.headers.authorization).toMatch(/^Basic /);
+      expect(at('other').length).toBeGreaterThan(0);
+      for (const { headers } of at('other')) {
+        expect(headers.authorization).toBeUndefined();
+      }
+    } finally {
+      first.close();
+      other.close();
+    }
+  });
+
+  /** Records whether network commands were marked for the sign-in. */
+  function spy(): { run: GitRunner; marked: (string | undefined)[] } {
+    const marked: (string | undefined)[] = [];
+    const real = nodeRunner();
+    const run: GitRunner = async (args, options = {}) => {
+      if (
+        options.network &&
+        ['push', 'fetch', 'clone'].includes(gitSubcommand(args))
+      ) {
+        marked.push(`${gitSubcommand(args)}:${options.signIn ?? '-'}`);
+        return {
+          code: 128,
+          stdout: '',
+          stderr: 'fatal: unable to access (test)',
+        };
+      }
+      return real(args, options);
+    };
+    return { run, marked };
+  }
+
+  it('is marked only for GitHub https addresses Scribbler connected', async () => {
+    await tracked();
+    const github = 'https://github.com/writer/novel.git';
+    const { run, marked } = spy();
+    const project = new GitProject(nodeHost(run), root);
+    const sendAndGet = async () => {
+      const { sha } = await project.savePoint('x', '');
+      const upstream = await project.upstream();
+      await project.push(sha, upstream!);
+      await project.pull();
+    };
+
+    git(root, 'remote', 'set-url', 'origin', github);
+    await sendAndGet();
+    expect(marked.splice(0)).toEqual(['push:-', 'fetch:-']);
+
+    await project.setSignIn('github');
+    await sendAndGet();
+    expect(marked.splice(0)).toEqual(['push:github', 'fetch:github']);
+
+    git(root, 'remote', 'set-url', '--push', 'origin', remote);
+    await sendAndGet();
+    expect(marked.splice(0)).toEqual(['push:-', 'fetch:-']);
+
+    git(root, 'config', '--unset', 'remote.origin.pushurl');
+    for (const url of [
+      'git@github.com:writer/novel.git',
+      'http://github.com/writer/novel.git',
+      'https://writer@github.com/writer/novel.git',
+      'https://gitlab.com/writer/novel.git',
+    ]) {
+      git(root, 'remote', 'set-url', 'origin', url);
+      await sendAndGet();
+      expect(marked.splice(0), url).toEqual(['push:-', 'fetch:-']);
+    }
+  });
+
+  it('is marked for a clone or a first send only to GitHub over https', async () => {
+    const { run, marked } = spy();
+    const host = nodeHost(run);
+    const target = join(remote, 'copy');
+    await GitProject.clone(
+      host,
+      'https://github.com/w/n.git',
+      target,
+      'github',
+    );
+    await GitProject.clone(
+      host,
+      'https://gitlab.com/w/n.git',
+      target,
+      'github',
+    );
+    await GitProject.clone(host, 'https://github.com/w/n.git', target);
+    expect(marked.splice(0)).toEqual(['clone:github', 'clone:-', 'clone:-']);
+
+    await repoWith(root, { 'scribbler.yaml': manifest([]) });
+    const project = new GitProject(host, root);
+    await project.setSignIn('github');
+    await project.connect('https://github.com/w/n.git');
+    await project.connect('https://gitlab.com/w/n.git');
+    expect(marked.splice(0)).toEqual(['push:github', 'push:-']);
   });
 });
 
