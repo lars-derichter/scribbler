@@ -4,6 +4,7 @@ import {
   type GitHost,
   GitProject,
   type RepoLocation,
+  type Upstream,
 } from '../../core/git/project';
 import { GitRefusal } from '../../core/git/runner';
 import {
@@ -26,6 +27,8 @@ export interface GitState {
   history?: History;
   /** Changed paths in the project folder that no commit holds yet. */
   changes: number;
+  /** For `ready`: where the current branch sends and gets save points. */
+  upstream?: Upstream;
   /** Why writes are refused right now, if they are. */
   blocked?: GitRefusal;
   /**
@@ -140,9 +143,10 @@ export class ProjectGit implements vscode.Disposable {
       if (!location) {
         return { kind: 'noRepo', changes: 0 };
       }
-      const [history, status] = await Promise.all([
+      const [history, status, upstream] = await Promise.all([
         this.core.history(),
         this.core.changes(),
+        this.core.upstream(),
       ]);
       let blocked: GitRefusal | undefined;
       try {
@@ -166,6 +170,9 @@ export class ProjectGit implements vscode.Disposable {
       }
       if (blocked) {
         state.blocked = blocked;
+      }
+      if (upstream) {
+        state.upstream = upstream;
       }
       return state;
     } catch (error) {

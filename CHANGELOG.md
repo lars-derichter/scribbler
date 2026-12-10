@@ -10,6 +10,10 @@ and this project adheres to
 
 ### Added
 
+- **Connect to a Server…**, in the Command Palette and the Save Points view's
+  **…** menu: paste the address of an empty repository on GitHub, GitLab or a
+  server of your own, and Scribbler sends the project there and turns on
+  `pushOnSavePoint` and `pullOnOpen`. No more `git remote add`.
 - **Send Save Points**, in the Command Palette and the Save Points view's **…**
   menu: sends the newest save point to the server by hand, also when
   `pushOnSavePoint` is off.

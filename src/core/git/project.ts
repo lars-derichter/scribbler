@@ -1721,6 +1721,14 @@ export class GitProject {
     };
   }
 
+  /** The branch HEAD is on, e.g. `refs/heads/main`; undefined when detached. */
+  async branch(): Promise<string | undefined> {
+    const result = await this.git(['symbolic-ref', '-q', 'HEAD'], {
+      allowFail: true,
+    });
+    return result.code === 0 ? result.stdout.trim() : undefined;
+  }
+
   /**
    * Whether `upstream`'s tracking branch (what the remote had at the last
    * fetch or push) already holds the commit `sha`.

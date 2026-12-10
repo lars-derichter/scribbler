@@ -251,14 +251,29 @@ two save points.
 
 ## Working on two computers
 
-To write on a desktop and a laptop, keep the project in a git repository that
-both can reach, for example a private repository on GitHub, GitLab or a server
-of your own. Setting that up takes git itself, once per computer: create the
-repository on the server, connect the project to it on the first computer
-(`git remote add origin <address>`, then `git push -u origin HEAD`) and copy it
-to the second with `git clone <address>`.
+To write on a desktop and a laptop, keep the project in a repository on a server
+both can reach: a private repository on GitHub, GitLab, Codeberg or a server of
+your own.
 
-After that, Scribbler can keep the two in step. In `scribbler.yaml`:
+### Connect the project to a server
+
+1. On the website, create a new, empty repository: no README, no license, no
+   `.gitignore`. Copy its address, such as `https://gitlab.com/you/novel.git` or
+   `git@gitlab.com:you/novel.git`.
+2. Run **Scribbler: Connect to a Server…** from the Command Palette or the Save
+   Points view's **…** menu, and paste the address.
+
+Scribbler checks that the repository is empty, sends your save points to it, and
+turns on sending and getting in `scribbler.yaml`. A repository that has save
+points of its own already (a README counts) is refused: Scribbler never mixes
+two histories.
+
+To get the project onto the second computer, copy it from the server there with
+`git clone <address>`.
+
+### Keeping the two in step
+
+Connecting turns these two settings on in `scribbler.yaml`:
 
 ```yaml
 git:
@@ -348,17 +363,18 @@ writes (`Autosave` and the trailer) and change nothing outside the project
 folder. A commit you amended or wrote yourself with the trailer is never
 replaced.
 
-| In Scribbler                      | In git                                                                                                                                                                     |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Turn On Save Points               | `git init`, a `.gitignore`, the first commit                                                                                                                               |
-| Autosave                          | a commit of the project folder only, when it changed                                                                                                                       |
-| Create Save Point…                | a commit; the run of unpushed autosaves right below it, if any, is replaced by it (one `update-ref`, no rebase)                                                            |
-| Restore Project / Go Back         | an autosave of the current state, then a commit whose project tree is the old one; files updated with `read-tree -m -u`                                                    |
-| Delete Permanently, Empty Trash   | a commit `Before deleting …` of the project folder, even when nothing changed; it replaces the unpushed autosaves right below it, and a save point never replaces it       |
-| Show Earlier Versions…            | `git show <commit>:<file>`, found through the scribble's id in each commit's `scribbler.yaml`                                                                              |
-| Click a save point                | `git diff <previous> <commit> -- <project>`                                                                                                                                |
-| Send Save Points, pushOnSavePoint | `git push <remote> <save point>:<remote branch>`, to the push URL that was shown (`git remote get-url --push`), never forced; by hand, the newest save point on the branch |
-| Get Latest Changes, pullOnOpen    | `git fetch <remote>`, then `git merge --ff-only` when this branch is behind, the incoming changes stay inside the project, and HEAD did not move during the fetch          |
+| In Scribbler                      | In git                                                                                                                                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Turn On Save Points               | `git init`, a `.gitignore`, the first commit                                                                                                                                                                                          |
+| Autosave                          | a commit of the project folder only, when it changed                                                                                                                                                                                  |
+| Create Save Point…                | a commit; the run of unpushed autosaves right below it, if any, is replaced by it (one `update-ref`, no rebase)                                                                                                                       |
+| Restore Project / Go Back         | an autosave of the current state, then a commit whose project tree is the old one; files updated with `read-tree -m -u`                                                                                                               |
+| Delete Permanently, Empty Trash   | a commit `Before deleting …` of the project folder, even when nothing changed; it replaces the unpushed autosaves right below it, and a save point never replaces it                                                                  |
+| Show Earlier Versions…            | `git show <commit>:<file>`, found through the scribble's id in each commit's `scribbler.yaml`                                                                                                                                         |
+| Click a save point                | `git diff <previous> <commit> -- <project>`                                                                                                                                                                                           |
+| Connect to a Server…              | `git ls-remote <address>` must list nothing; then `git remote add origin <address>` (or an `origin` with that address) and `git push --set-upstream origin <branch>`, never forced; a remote it added goes again when that push fails |
+| Send Save Points, pushOnSavePoint | `git push <remote> <save point>:<remote branch>`, to the push URL that was shown (`git remote get-url --push`), never forced; by hand, the newest save point on the branch                                                            |
+| Get Latest Changes, pullOnOpen    | `git fetch <remote>`, then `git merge --ff-only` when this branch is behind, the incoming changes stay inside the project, and HEAD did not move during the fetch                                                                     |
 
 Commits you make yourself show in the Save Points view as "changed outside
 Scribbler". Scribbler refuses to write while a merge, rebase or cherry-pick is

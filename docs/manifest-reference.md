@@ -102,8 +102,8 @@ outline rather than by hand, so ids and files stay together.
 | ----------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `autosave`        | `true`  | Keep saved changes in the history on a timer, after the first save point. With `false`, the copy before a permanent delete is still kept. |
 | `intervalMinutes` | `10`    | Minutes between autosaves, from 1 to 1440.                                                                                                |
-| `pushOnSavePoint` | `false` | Send every save point to the server the project's git branch follows.                                                                     |
-| `pullOnOpen`      | `false` | Get the latest changes from that server when the project opens, if nothing is in the way.                                                 |
+| `pushOnSavePoint` | `false` | Send every save point to the server the project's git branch follows. Connecting the project to a server turns it on.                     |
+| `pullOnOpen`      | `false` | Get the latest changes from that server when the project opens, if nothing is in the way. Connecting turns it on too.                     |
 
 ## Front matter in a scribble
 

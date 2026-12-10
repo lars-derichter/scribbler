@@ -13,6 +13,7 @@ import { guard, saveAction, showInfo, showStatus, UserError } from '../notify';
 import type { Project } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import { gitProject, readyGit } from './gitCommands';
+import { connectActions } from './connectCommands';
 import { unsavedInProject } from './savePointCommands';
 
 export function registerRemoteCommands(services: Services): void {
@@ -81,7 +82,10 @@ export function afterSavePoint(
 }
 
 /** Network work with a spinner in the status bar. */
-function withProgress<T>(title: string, body: () => Promise<T>): Thenable<T> {
+export function withProgress<T>(
+  title: string,
+  body: () => Promise<T>,
+): Thenable<T> {
   return vscode.window.withProgress(
     { location: vscode.ProgressLocation.Window, title },
     body,
@@ -89,7 +93,7 @@ function withProgress<T>(title: string, body: () => Promise<T>): Thenable<T> {
 }
 
 /** A remote that takes too long gets its own message. */
-async function network<T>(
+export async function network<T>(
   services: Services,
   remote: string,
   body: () => Promise<T>,
@@ -162,7 +166,10 @@ async function sendLatestSavePoint(
     git.core.upstream(),
   );
   if (!upstream) {
-    throw new UserError(`${project.title} isn't connected to a server.`);
+    throw new UserError(
+      `${project.title} isn't connected to a server.`,
+      connectActions(project),
+    );
   }
   const [newest] = await withGitErrors(services.log, errors, () =>
     git.core.newestSavePoints(1),
@@ -277,7 +284,10 @@ async function getLatestChanges(
   );
   if (!upstream) {
     if (!onOpen) {
-      showInfo(`${project.title} isn't connected to a server.`);
+      showInfo(
+        `${project.title} isn't connected to a server.`,
+        connectActions(project),
+      );
     }
     return;
   }
@@ -464,6 +474,6 @@ function shortRef(ref: string): string {
   return ref.replace(/^refs\/heads\//, '');
 }
 
-function capitalize(text: string): string {
+export function capitalize(text: string): string {
   return text.startsWith('the ') ? `T${text.slice(1)}` : text;
 }

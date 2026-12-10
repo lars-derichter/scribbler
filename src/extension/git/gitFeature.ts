@@ -261,7 +261,13 @@ export class GitFeature implements vscode.Disposable {
           : state.kind;
     }
     const ready = all.some((git) => git.state.kind === 'ready');
-    const signature = `${value}|${ready}`;
+    // With several projects: true only when every ready one is connected,
+    // so Connect stays offered while one of them is not.
+    const readyOnes = all.filter((git) => git.state.kind === 'ready');
+    const connected =
+      readyOnes.length > 0 &&
+      readyOnes.every((git) => git.state.upstream !== undefined);
+    const signature = `${value}|${ready}|${connected}`;
     if (signature === this.context) {
       return;
     }
@@ -275,6 +281,11 @@ export class GitFeature implements vscode.Disposable {
       'setContext',
       'scribbler.git.ready',
       ready,
+    );
+    void vscode.commands.executeCommand(
+      'setContext',
+      'scribbler.git.connected',
+      connected,
     );
   }
 }
