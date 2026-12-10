@@ -118,7 +118,15 @@ Files from outside the project are copied, never changed.
 
 ## Install
 
-Scribbler is not on the Visual Studio Marketplace. Install it from a VSIX file:
+Install Scribbler from the
+[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=lars-derichter.scribbler):
+in VS Code, open the Extensions view, search for **Scribbler** and click
+**Install**. From a terminal:
+`code --install-extension lars-derichter.scribbler`.
+
+### From a VSIX file
+
+Every GitHub release carries the extension as a VSIX file too:
 
 1. Download `scribbler-<version>.vsix` from the
    [latest GitHub release](https://github.com/lars-derichter/scribbler/releases/latest).
