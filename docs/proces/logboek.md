@@ -276,3 +276,14 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   git controleren. Zeven commits, zonder subagents voor de implementatie. De
   ronde met een echt GitHub-account staat nog open voor Lars. Zie
   [mijlpalen/M19-verbinden.md](mijlpalen/M19-verbinden.md).
+
+## 11 december 2026
+
+- **M20: automatisch publiceren op de Marketplace en Open VSX.** Lars wilde dat
+  een release-tag de extensie zelf naar de Marketplace en Open VSX stuurt. Bij
+  het nagaan van de aanmelding bleek de gebruikelijke weg, een globaal Azure
+  DevOps-token, sinds 1 december ingetrokken. Beide registries vertrouwen nu de
+  workflow via OIDC, zonder token in GitHub. Lars koos voor volledig automatisch
+  publiceren, zonder goedkeuringsklik. De eerste upload op Open VSX en de twee
+  policies doet Lars met de hand. Zie
+  [mijlpalen/M20-publiceren.md](mijlpalen/M20-publiceren.md).
