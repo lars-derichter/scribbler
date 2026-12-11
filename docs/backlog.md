@@ -40,15 +40,12 @@ M16.
 - **Raised:** 2026-12-07, in the M10 QC review
 
 Done by 2026-12-10: the repository is public and Scribbler is on the Visual
-Studio Marketplace as `lars-derichter.scribbler`. Lars uploads each release's
-VSIX by hand on the Marketplace management page; the steps are in
+Studio Marketplace as `lars-derichter.scribbler`. Done on 2026-12-11 (M20): the
+release workflow publishes each version tag to the Marketplace and Open VSX with
+trusted publishing, no stored token; the steps are in
 [agents/release.md](agents/release.md). Still open:
 
 - Uncomment the README screenshots.
-- Open VSX, for VSCodium and other editors that don't use the Microsoft
-  Marketplace.
-- Publishing from the release workflow (`vsce publish` with a token) instead of
-  the manual upload.
 
 The original entry:
 
@@ -66,6 +63,20 @@ Before going public: make the repository public (the process log in
 them with the markdown preview, uncomment the README screenshots, and decide on
 Marketplace publishing (`vsce publish`, a publisher account and a token in the
 release workflow) and Open VSX.
+
+## Pre-release channel on the registries
+
+- **Status:** idea
+- **Raised:** 2026-12-11, in M20
+
+A tag with a hyphen (`v1.0.0-beta.1`) makes a GitHub prerelease only: the
+Marketplace and Open VSX accept no semver prerelease versions, so the publish
+jobs skip it. Both registries have their own pre-release channel instead:
+`vsce publish --pre-release` and `ovsx publish --pre-release`, with a plain
+`major.minor.patch` version. The Marketplace recommends odd minor versions for
+pre-releases and even ones for releases; a version can be used only once across
+both channels. Needs a tag convention (for example a `-pre` suffix that the
+workflow strips) and packaging with `vsce package --pre-release`.
 
 ## Follow-ups from M10
 
