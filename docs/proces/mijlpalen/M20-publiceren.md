@@ -84,6 +84,15 @@ typecheck, unit tests en de e2e-suite. Wat daarbij bovenkwam:
   echte release na deze mijlpaal is de test. Faalt een publicatiejob, dan blijft
   de GitHub-release staan en volstaat Re-run failed jobs; `--skip-duplicate`
   maakt een herhaling onschuldig.
+- **De eerste echte release.** v0.3.1 was die test, op vraag van Lars. Alle vier
+  jobs slaagden: de GitHub-release, Open VSX meteen op 0.3.1, en de Marketplace
+  met "Published lars-derichter.scribbler v0.3.1." in de log. Lars zag de versie
+  daar in verificatie staan. De vraag of trusted publishing samengaat met een
+  environment in de policy, is daarmee beantwoord.
+- **CI op main was al rood**, op Windows alleen: een e2e-test van M19 die `C:\`
+  en `c:\` vergelijkt, en een tijdstest die één keer net boven zijn grens kwam.
+  Geen van beide raakt het publiceren, en de release-workflow draait op Linux.
+  Ze staan in de backlog.
 
 ## Beslissingen
 
