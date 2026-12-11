@@ -107,3 +107,74 @@ jobs:
             --title "Scribbler $version" \
             --notes-file release-notes.md \
             "${prerelease[@]}"
+
+  # The two publish jobs send the VSIX the build job made to the VS Code
+  # Marketplace and Open VSX, after the GitHub release exists. They hold no
+  # secret: each registry trusts this workflow file in the "publish"
+  # environment (which admits only v* tags) and swaps the job's OIDC token
+  # for a short-lived credential. They install vsce and ovsx from the
+  # lockfile without install scripts and run no project code. The
+  # registries take no semver prerelease versions, so a tag with a hyphen
+  # stays a GitHub prerelease only.
+  publish-marketplace:
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    environment: publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Download the VSIX
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      # --skip-duplicate makes a re-run harmless.
+      - name: Publish to the VS Code Marketplace
+        run: |
+          npx vsce publish --oidc --skip-duplicate \
+            --packagePath "$RUNNER_TEMP/release/scribbler-${GITHUB_REF_NAME#v}.vsix"
+
+  publish-openvsx:
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    environment: publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Download the VSIX
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      - name: Publish to Open VSX
+        run: |
+          npx ovsx publish "$RUNNER_TEMP/release/scribbler-${GITHUB_REF_NAME#v}.vsix" \
+            --trusted-publishing --skip-duplicate
