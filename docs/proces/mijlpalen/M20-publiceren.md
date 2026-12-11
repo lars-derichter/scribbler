@@ -39,7 +39,7 @@ Twee vragen aan Lars, met de antwoorden letterlijk:
 
 ## Resultaat
 
-Drie commits, één voor dit verslag, en één die wacht:
+Vier commits, en één voor dit verslag:
 
 1. `Add ovsx as a dev dependency`: `ovsx` 1.5.0 in de lockfile. Het hangt af van
    `@vscode/vsce ^4`, dat dus maar één keer in `node_modules` zit. De zeven
@@ -55,14 +55,15 @@ Drie commits, één voor dit verslag, en één die wacht:
    wat te doen als een publicatiejob faalt, en een sectie over de eenmalige
    instelling van trusted publishing. De backlog verloor twee open punten en
    kreeg een idee voor een pre-releasekanaal op de registries.
-4. `Point VSCodium users to Open VSX`: een link in de README en op de site. Die
-   commit volgt pas als v0.3.0 met de hand op Open VSX staat, zodat geen link
-   naar een lege pagina wijst.
+4. `Point VSCodium users to Open VSX`: een link in de README, op de site en in
+   de changelog. Die commit kwam pas nadat v0.3.0 met de hand op Open VSX stond,
+   zodat geen link naar een lege pagina wees.
 
 De environment `publish` op GitHub (alleen tags `v*`, geen reviewers, geen
 secrets) maakte de manager met `gh api`. De policies op de Marketplace en Open
-VSX en de eerste upload op Open VSX doet Lars zelf, met de stappen uit
-`docs/agents/release.md`.
+VSX en de eerste upload op Open VSX deed Lars zelf, met de stappen uit
+`docs/agents/release.md`. De manager controleerde daarna via de API van Open VSX
+dat 0.3.0 er stond, met een geverifieerde namespace.
 
 ## Review
 

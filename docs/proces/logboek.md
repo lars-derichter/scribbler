@@ -285,5 +285,5 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   DevOps-token, sinds 1 december ingetrokken. Beide registries vertrouwen nu de
   workflow via OIDC, zonder token in GitHub. Lars koos voor volledig automatisch
   publiceren, zonder goedkeuringsklik. De eerste upload op Open VSX en de twee
-  policies doet Lars met de hand. Zie
+  policies deed Lars met de hand. Zie
   [mijlpalen/M20-publiceren.md](mijlpalen/M20-publiceren.md).
