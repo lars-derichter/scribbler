@@ -124,6 +124,10 @@ in VS Code, open the Extensions view, search for **Scribbler** and click
 **Install**. From a terminal:
 `code --install-extension lars-derichter.scribbler`.
 
+VSCodium and other editors that use
+[Open VSX](https://open-vsx.org/extension/lars-derichter/scribbler) find it
+there, under the same name.
+
 ### From a VSIX file
 
 Every GitHub release carries the extension as a VSIX file too:

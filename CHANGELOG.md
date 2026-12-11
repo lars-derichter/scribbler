@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Scribbler is on
+  [Open VSX](https://open-vsx.org/extension/lars-derichter/scribbler), for
+  VSCodium and other editors that don't use the Visual Studio Marketplace.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added

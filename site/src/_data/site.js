@@ -13,6 +13,7 @@ export default {
   version: pkg.version,
   repo: REPO,
   marketplace: `https://marketplace.visualstudio.com/items?itemName=${pkg.publisher}.${pkg.name}`,
+  openVsx: `https://open-vsx.org/extension/${pkg.publisher}/${pkg.name}`,
   releases: `${REPO}/releases/latest`,
   coffee: 'https://buymeacoffee.com/larsderichter',
   docs: DOCS,
