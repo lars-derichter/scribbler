@@ -78,6 +78,30 @@ pre-releases and even ones for releases; a version can be used only once across
 both channels. Needs a tag convention (for example a `-pre` suffix that the
 workflow strips) and packaging with `vsce package --pre-release`.
 
+## CI fails on Windows
+
+- **Status:** idea
+- **Raised:** 2026-12-11, in M20
+
+CI on main has been red since M19 (`80f9e92`), on Windows only. The release
+workflow runs on Linux, so releases still go out, but a red main hides new
+failures. Two causes:
+
+- **e2e-windows, "Save points: opening a project from a server", copies a
+  project from an address and opens it.** Fails on every run since M19. The
+  expected folder is built from `os.tmpdir()` and starts with `C:\`; the opened
+  folder comes back through `vscode.Uri.file(parent)` and its `fsPath` starts
+  with `c:\`. Probably a test-only fix (compare against
+  `vscode.Uri.file(copy).fsPath`), but check that nothing else compares those
+  two forms of a path, in the code as well as in the tests.
+- **unit-windows, "parseComposite on a long Scroll > takes linear time with
+  intact markers".** Once, on 2026-12-11: the ratio of 4000 to 1000 scribbles
+  was 9.49 against a limit of 9 (linear growth is about 4). Noise on a shared
+  runner, most likely; the fastest of five runs isn't always enough there. A
+  wider margin, more runs, or a larger floor than 0.05 ms for the small case
+  would make it steadier without losing what it guards: quadratic growth gives
+  about 16.
+
 ## Follow-ups from M10
 
 - **Status:** idea
