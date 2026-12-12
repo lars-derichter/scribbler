@@ -1,11 +1,10 @@
 # Scribbler
 
-Scribbler turns VS Code into a writing environment in the spirit of Scrivener,
-for a novel, a thesis or any text too long for one file. You write in plain
-markdown files, one per scene or section, and arrange them in an outline in the
-sidebar: nest them, reorder them, split and merge them, give them a status and a
-word target. When the draft is ready, Scribbler exports it as one manuscript
-that pandoc turns into a Word document, an EPUB or a PDF.
+Write a novel, a thesis or any long text in plain markdown. Scribbler turns VS
+Code into a writing room in the spirit of Scrivener: one file per section,
+arranged in an outline you can nest, reorder, split and merge, with a status and
+a word target for each part. When the draft is ready, it exports one manuscript
+that you can turn into a Word document, an EPUB or a PDF.
 
 The documentation and news live at [scribbler.md](https://scribbler.md).
 
