@@ -151,22 +151,31 @@ a:focus-visible {
 /* Home */
 
 .hero {
+  --title-size: clamp(40px, 13vw, 136px);
   padding: clamp(40px, 7vw, 96px) 0 clamp(24px, 4vw, 48px);
 }
 .hero .title {
   margin: 0;
   font-family: var(--display);
   font-weight: 400;
-  font-size: clamp(40px, 13vw, 136px);
+  font-size: var(--title-size);
   line-height: 0.95;
   letter-spacing: -0.02em;
   filter: url(#ink);
 }
+/* The lede ends where "Scribbler" ends in the title, just before ".md": that
+   word is 4.86 times the title size wide in Special Elite. Measured in the
+   browser; measure again if the title's font or letter-spacing changes. */
 .lede {
   margin: 28px 0 0;
-  max-width: 34em;
+  max-width: calc(4.86 * var(--title-size));
   font-size: clamp(18px, 2vw, 21px);
   line-height: 1.55;
+}
+@media (max-width: 760px) {
+  .lede {
+    max-width: none;
+  }
 }
 .actions {
   display: flex;
