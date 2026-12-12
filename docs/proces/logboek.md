@@ -287,3 +287,15 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   publiceren, zonder goedkeuringsklik. De eerste upload op Open VSX en de twee
   policies deed Lars met de hand. Zie
   [mijlpalen/M20-publiceren.md](mijlpalen/M20-publiceren.md).
+
+## 12 december 2026
+
+- **Installatiegids voor wie VS Code niet kent.** Lars merkte op dat schrijvers
+  die op Scribbler afkomen misschien nog nooit VS Code geopend hebben. Nieuwe
+  pagina `docs/installation.md`, eerste in de navigatie van de site: VS Code of
+  VSCodium per besturingssysteem, Scribbler installeren, een korte rondleiding
+  door het venster, en korte secties over git en pandoc met links naar de
+  officiële instructies. De manager controleerde de stappen op de officiële
+  pagina's in plaats van uit het geheugen; twee herinneringen bleken fout (de
+  Mac-download is een `.dmg`, en een nieuwe map opent vaak in Restricted Mode
+  zonder vraag vooraf). Drie commits, zonder mijlpaalbestand.
