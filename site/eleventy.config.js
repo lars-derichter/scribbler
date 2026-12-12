@@ -21,6 +21,11 @@ function firstParagraph(body) {
     ?.replace(/\s*\r?\n\s*/g, ' ');
 }
 
+// Eleventy runs from the repository root (see the scripts in package.json), so
+// every path below is relative to it. The site uses docs/, media/ and
+// CHANGELOG.md from outside site/, and Eleventy 3.1 mishandles watched paths
+// outside its working directory: it moves the watcher up a level and never
+// maps the changed paths back, so `npm run serve` keeps writing stale pages.
 export default function (eleventyConfig) {
   let markdown;
   eleventyConfig.amendLibrary('md', (md) => {
@@ -96,37 +101,37 @@ export default function (eleventyConfig) {
   });
 
   // The virtual templates are read when the config runs: reload it when a
-  // source changes, so `npm run serve` shows edits to the docs.
-  eleventyConfig.addWatchTarget('../docs/*.md', { resetConfig: true });
-  eleventyConfig.addWatchTarget('../CHANGELOG.md', { resetConfig: true });
+  // source changes, so `npm run serve` shows edits to the docs and changelog.
+  eleventyConfig.addWatchTarget('docs/*.md', { resetConfig: true });
+  eleventyConfig.addWatchTarget('CHANGELOG.md', { resetConfig: true });
 
   eleventyConfig.addPassthroughCopy({
-    '../docs/images/*.{png,jpg,jpeg,gif,webp,svg}': 'docs/images',
-    '../media/icon.png': 'assets/icon.png',
-    'src/assets': 'assets',
-    'src/blog/img': 'blog/img',
+    'docs/images/*.{png,jpg,jpeg,gif,webp,svg}': 'docs/images',
+    'media/icon.png': 'assets/icon.png',
+    'site/src/assets': 'assets',
+    'site/src/blog/img': 'blog/img',
     // Fonts, self-hosted from their npm packages, with their licences.
-    'node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2':
+    'site/node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2':
       'assets/fonts/special-elite-latin-400-normal.woff2',
-    'node_modules/@fontsource/courier-prime/files/courier-prime-latin-[47]00-*.woff2':
+    'site/node_modules/@fontsource/courier-prime/files/courier-prime-latin-[47]00-*.woff2':
       'assets/fonts',
-    'node_modules/@fontsource/reenie-beanie/files/reenie-beanie-latin-400-normal.woff2':
+    'site/node_modules/@fontsource/reenie-beanie/files/reenie-beanie-latin-400-normal.woff2':
       'assets/fonts/reenie-beanie-latin-400-normal.woff2',
-    'node_modules/@fontsource/reenie-beanie/LICENSE':
+    'site/node_modules/@fontsource/reenie-beanie/LICENSE':
       'assets/fonts/LICENSE-reenie-beanie.txt',
-    'node_modules/@fontsource/special-elite/LICENSE':
+    'site/node_modules/@fontsource/special-elite/LICENSE':
       'assets/fonts/LICENSE-special-elite.txt',
-    'node_modules/@fontsource/courier-prime/LICENSE':
+    'site/node_modules/@fontsource/courier-prime/LICENSE':
       'assets/fonts/LICENSE-courier-prime.txt',
   });
 
   return {
     dir: {
-      input: 'src',
+      input: 'site/src',
       includes: '_includes',
       layouts: '_includes/layouts',
       data: '_data',
-      output: '_site',
+      output: 'site/_site',
     },
     htmlTemplateEngine: 'njk',
     markdownTemplateEngine: 'njk',

@@ -4,8 +4,8 @@
   "description": "The scribbler.md companion site, built with Eleventy.",
   "type": "module",
   "scripts": {
-    "build": "eleventy",
-    "serve": "eleventy --serve",
+    "build": "cd .. && eleventy --config=site/eleventy.config.js",
+    "serve": "cd .. && eleventy --config=site/eleventy.config.js --serve",
     "test": "node --test",
     "check": "node lib/check-links.js _site"
   },

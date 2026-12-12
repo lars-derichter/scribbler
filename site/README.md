@@ -11,6 +11,11 @@ npm test        # unit tests of lib/
 npm run check   # after a build: every internal link and anchor resolves
 ```
 
+Build and serve through these scripts, not with `npx eleventy` in this folder:
+they run Eleventy from the repository root, because the site reads `../docs/`,
+`../media/` and `../CHANGELOG.md` and Eleventy's watch mode writes stale pages
+when it watches files outside its working directory.
+
 ## The docs
 
 The pages under `/docs/` are the files in `../docs/`, rendered as they are. The
