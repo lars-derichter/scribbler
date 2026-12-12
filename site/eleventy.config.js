@@ -110,6 +110,10 @@ export default function (eleventyConfig) {
       'assets/fonts/special-elite-latin-400-normal.woff2',
     'node_modules/@fontsource/courier-prime/files/courier-prime-latin-[47]00-*.woff2':
       'assets/fonts',
+    'node_modules/@fontsource/reenie-beanie/files/reenie-beanie-latin-400-normal.woff2':
+      'assets/fonts/reenie-beanie-latin-400-normal.woff2',
+    'node_modules/@fontsource/reenie-beanie/LICENSE':
+      'assets/fonts/LICENSE-reenie-beanie.txt',
     'node_modules/@fontsource/special-elite/LICENSE':
       'assets/fonts/LICENSE-special-elite.txt',
     'node_modules/@fontsource/courier-prime/LICENSE':

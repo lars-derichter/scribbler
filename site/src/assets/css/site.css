@@ -9,6 +9,12 @@
   font-display: swap;
 }
 @font-face {
+  font-family: 'Reenie Beanie';
+  src: url('/assets/fonts/reenie-beanie-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
   font-family: 'Courier Prime';
   src: url('/assets/fonts/courier-prime-latin-400-normal.woff2') format('woff2');
   font-weight: 400;
@@ -44,6 +50,8 @@
   --tint: #efece3;
   --display: 'Special Elite', 'Courier New', monospace;
   --text: 'Courier Prime', 'Courier New', monospace;
+  --hand: 'Reenie Beanie', 'Bradley Hand', cursive;
+  --bic: #1f3b97;
   color-scheme: light;
 }
 
@@ -211,6 +219,22 @@ a:focus-visible {
   font-size: 30px;
   line-height: 1.1;
 }
+/* A ballpoint correction on the typescript: coffee struck out, tea written
+   in by hand. */
+.band h2 del {
+  text-decoration: line-through 2px var(--bic);
+}
+.band h2 .hand {
+  display: inline-block;
+  color: var(--bic);
+  font-family: var(--hand);
+  margin-left: 0.15em;
+  font-size: 1.8em;
+  line-height: 0;
+  text-decoration: none;
+  transform: rotate(-6deg) translateY(-0.05em);
+}
+
 .why {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
