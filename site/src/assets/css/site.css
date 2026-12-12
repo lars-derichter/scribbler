@@ -167,6 +167,11 @@ a:focus-visible {
   gap: 16px 28px;
   margin-top: 36px;
 }
+.next-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .button {
   display: inline-flex;
   align-items: center;
@@ -190,6 +195,9 @@ a:focus-visible {
   margin: 0;
   color: var(--muted);
   font-size: 15px;
+}
+.install-meta {
+  margin-top: 24px;
 }
 
 .band {
