@@ -4,6 +4,9 @@ Scribbler turns a folder of markdown files into a writing project. Every
 scribble is one `.md` file; the order and nesting of the scribbles live in a
 small project file, `scribbler.yaml`, at the root of the folder.
 
+Scribbler not installed yet, or new to VS Code? Start with
+[Installation](installation.md).
+
 Prefer to learn by doing? VS Code's Welcome page has a walkthrough, **Get
 Started with Scribbler**, with a button for each step: run **Welcome: Open
 Walkthrough…** from the Command Palette and pick it.

@@ -7,6 +7,7 @@ export const REPO = 'https://github.com/lars-derichter/scribbler';
 // Navigation order. Everything else in docs/ (architecture, plan, backlog,
 // agents/, proces/) is for developers and stays off the site.
 export const DOCS = [
+  { slug: 'installation', nav: 'Installation' },
   { slug: 'getting-started', nav: 'Getting started' },
   { slug: 'outliner', nav: 'The outliner' },
   { slug: 'metadata', nav: 'Metadata' },
