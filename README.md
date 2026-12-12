@@ -126,19 +126,13 @@ in VS Code, open the Extensions view, search for **Scribbler** and click
 
 VSCodium and other editors that use
 [Open VSX](https://open-vsx.org/extension/lars-derichter/scribbler) find it
-there, under the same name.
+there, under the same name. Every
+[GitHub release](https://github.com/lars-derichter/scribbler/releases/latest)
+also carries it as a VSIX file.
 
-### From a VSIX file
-
-Every GitHub release carries the extension as a VSIX file too:
-
-1. Download `scribbler-<version>.vsix` from the
-   [latest GitHub release](https://github.com/lars-derichter/scribbler/releases/latest).
-2. In VS Code, open the Extensions view, click its `…` menu and choose **Install
-   from VSIX…**, or run **Extensions: Install from VSIX…** from the Command
-   Palette, and pick the file.
-
-From a terminal: `code --install-extension scribbler-<version>.vsix`.
+New to VS Code? [Installation](docs/installation.md) takes you through it step
+by step: installing VS Code or VSCodium, then Scribbler, and git and pandoc if
+you want them.
 
 ## Quick start
 
@@ -159,6 +153,8 @@ it. Or read [Getting started](docs/getting-started.md).
   know your name and email yet, Scribbler asks for them.
 - [Pandoc](https://pandoc.org/installing.html), only for export presets that
   make a Word document, EPUB or PDF. PDF also needs LaTeX, such as TeX Live.
+
+[Installation](docs/installation.md) explains how to install each of them.
 
 ## Keyboard shortcuts
 
@@ -228,6 +224,7 @@ repository the project is already in.
 
 ## Documentation
 
+- [Installation](docs/installation.md)
 - [Getting started](docs/getting-started.md)
 - [The outliner](docs/outliner.md)
 - [Metadata](docs/metadata.md)
