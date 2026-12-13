@@ -103,14 +103,18 @@ it: the result is always what you asked for, even in a window VS Code reopened
 in Zen.
 
 While in Zen, Scribbler also hides the editor's scrollbar, the overview ruler
-with its marks for warnings, changes and search matches, and the row of editor
-buttons, in the project's settings: in Zen's centred layout they would stand
-beside the page instead of at the edge of the window. Leaving Zen through
-Scribbler puts back what was there before, such as the scrollbar width the
-writing setup chose; a setting you changed while in Zen keeps your value. Zen
-entered or left in another way (the View menu, **View: Toggle Zen Mode**) is not
-something Scribbler can see: then they stay as they were until you next toggle
-Zen through Scribbler.
+with its marks for warnings, changes and search matches, the row of editor
+buttons, and the lines on either side of the centred page (the editor group
+border, in `workbench.colorCustomizations`), in the project's settings: in Zen's
+centred layout they would stand beside the page instead of at the edge of the
+window. The buttons and the lines are window settings, so they are hidden only
+with the project folder open on its own, not in a workspace of several folders.
+Leaving Zen through Scribbler puts back what was there before, such as the
+scrollbar width the writing setup chose or a border colour of your own; a
+setting you changed while in Zen keeps your value. Zen entered or left in
+another way (the View menu, **View: Toggle Zen Mode**) is not something
+Scribbler can see: then they stay as they were until you next toggle Zen through
+Scribbler.
 
 To start in Zen when the project opens, set `scribbler.zen.onOpen` to `true` in
 the project's settings. VS Code also reopens a window in Zen when you closed it

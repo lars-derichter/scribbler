@@ -17,6 +17,8 @@ import {
  */
 const ZEN_EXTRAS: readonly {
   key: string;
+  /** For an object setting: the key in it that Zen sets. */
+  member?: string;
   value: unknown;
   language?: string;
   window: boolean;
@@ -36,6 +38,14 @@ const ZEN_EXTRAS: readonly {
   {
     key: 'workbench.editor.editorActionsLocation',
     value: 'hidden',
+    window: true,
+  },
+  // The lines on either side of the centred page are the editor group
+  // border's colour.
+  {
+    key: 'workbench.colorCustomizations',
+    member: 'editorGroup.border',
+    value: '#00000000',
     window: true,
   },
 ];
@@ -122,10 +132,10 @@ export class Zen {
         if (extra.window && !windowSettingsApply()) {
           continue;
         }
-        const id = `${project.key}|${extra.language ?? ''}|${extra.key}`;
+        const id = `${project.key}|${extra.language ?? ''}|${extra.key}|${extra.member ?? ''}`;
         const current = projectValue(folder, extra.key, extra.language);
         if (on) {
-          const entered = enterZen(current, extra.value);
+          const entered = enterZen(current, extra.value, extra.member);
           if (entered) {
             replaced[id] ??= entered.remember;
             await setProjectValue(
@@ -136,7 +146,12 @@ export class Zen {
             );
           }
         } else {
-          const left = leaveZen(current, extra.value, replaced[id]);
+          const left = leaveZen(
+            current,
+            extra.value,
+            replaced[id],
+            extra.member,
+          );
           if (left) {
             await setProjectValue(folder, extra.key, left.next, extra.language);
           }

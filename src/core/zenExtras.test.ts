@@ -32,3 +32,49 @@ describe('leaveZen', () => {
     expect(leaveZen(12, 0, { prev: 10 })).toBeNull();
   });
 });
+
+describe('a member of an object setting', () => {
+  const border = 'editorGroup.border';
+  const clear = '#00000000';
+
+  it("sets the member and keeps the writer's other colours", () => {
+    expect(enterZen({ 'editor.background': '#fff' }, clear, border)).toEqual({
+      next: { 'editor.background': '#fff', [border]: clear },
+      remember: {},
+    });
+  });
+
+  it('remembers the member it replaces', () => {
+    expect(enterZen({ [border]: '#ccc' }, clear, border)?.remember).toEqual({
+      prev: '#ccc',
+    });
+  });
+
+  it('puts the member back and keeps colours added in Zen', () => {
+    expect(
+      leaveZen(
+        { [border]: clear, 'editor.background': '#fff' },
+        clear,
+        { prev: '#ccc' },
+        border,
+      ),
+    ).toEqual({ next: { [border]: '#ccc', 'editor.background': '#fff' } });
+  });
+
+  it('removes the setting when nothing else is left in it', () => {
+    expect(leaveZen({ [border]: clear }, clear, {}, border)).toEqual({
+      next: undefined,
+    });
+  });
+
+  it('starts from no setting at all', () => {
+    expect(enterZen(undefined, clear, border)).toEqual({
+      next: { [border]: clear },
+      remember: {},
+    });
+  });
+
+  it('leaves a member the writer changed while in Zen', () => {
+    expect(leaveZen({ [border]: '#f00' }, clear, {}, border)).toBeNull();
+  });
+});

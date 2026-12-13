@@ -118,14 +118,21 @@ suite('Zen mode', () => {
       await waitFor(
         () => markdownValue(dir, 'editor.scrollbar.vertical') === 'hidden',
       );
-      // A window setting: the e2e window is a workspace of several folders,
-      // where VS Code won't apply it from a folder, so Scribbler leaves it.
-      assert.equal(
-        vscode.workspace
-          .getConfiguration('workbench.editor', vscode.Uri.file(dir))
-          .inspect('editorActionsLocation')?.workspaceFolderValue,
-        undefined,
-      );
+      // Window settings: the e2e window is a workspace of several folders,
+      // where VS Code won't apply them from a folder, so Scribbler leaves
+      // them. (The border's merge is unit-tested in zenExtras.test.ts.)
+      for (const key of [
+        'workbench.editor.editorActionsLocation',
+        'workbench.colorCustomizations',
+      ]) {
+        assert.equal(
+          vscode.workspace
+            .getConfiguration(undefined, vscode.Uri.file(dir))
+            .inspect(key)?.workspaceFolderValue,
+          undefined,
+          key,
+        );
+      }
       await vscode.commands.executeCommand('scribbler.toggleZenMode', {
         zen: false,
       });
