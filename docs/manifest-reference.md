@@ -65,6 +65,7 @@ until you fix it.
 | `version`   | The format version, `1`.                                                                                                                                                                                      |
 | `title`     | The project's title. Export uses it as the document title unless `metadata` sets one.                                                                                                                         |
 | `titleMode` | Where a scribble's title comes from: `heading` (the first heading in the file, the default) or `frontmatter` (`title` in the front matter).                                                                   |
+| `wrap`      | The width scribbles are hard-wrapped at, in columns, from 20 to 200. Scribbler writes it to `.editorconfig`, where Prettier reads it. A new project gets `76`. See [Wrap width](writing-setup.md#wrap-width). |
 | `metadata`  | Anything pandoc understands as [metadata](https://pandoc.org/MANUAL.html#metadata-variables), such as `author`, `lang` or `date`. Export writes it as a YAML header.                                          |
 | `defaults`  | The status, label and include in export every scribble gets unless a section, a parent or the scribble itself says otherwise.                                                                                 |
 | `statuses`  | The statuses you can pick, each with an `id`, a `label` and a codicon `icon`. At least one.                                                                                                                   |
@@ -73,7 +74,6 @@ until you fix it.
 | `sections`  | The outline: the sections and the scribbles in them, in order and nested.                                                                                                                                     |
 | `exports`   | Export presets, wikilinks as links or as plain text and what becomes of CriticMarkup included. See [Export](export-and-pandoc.md#presets).                                                                    |
 | `git`       | Save point options. See [Save points](git-save-points.md#autosave).                                                                                                                                           |
-| `wrap`      | The width scribbles are hard-wrapped at, in columns, from 20 to 200. Scribbler writes it to `.editorconfig`, where Prettier reads it. A new project gets `76`. See [Wrap width](writing-setup.md#wrap-width). |
 
 [Metadata](metadata.md) explains statuses, labels, include in export, inherited
 values and targets.

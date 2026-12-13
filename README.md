@@ -201,9 +201,9 @@ The outline keys work while the Scribbler view has focus. Change any of them in
 | `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbler view.                                                                     |
 | `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                              |
 | `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip.            |
-| `scribbler.wikilinks.enabled`          | `true`   | Complete, open, preview and check wikilinks in the editor. Turn it off when another extension (Foam, Markdown Memo) does this. |
 | `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.                  |
 | `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbler runs no git command.                                                                  |
+| `scribbler.wikilinks.enabled`          | `true`   | Complete, open, preview and check wikilinks in the editor. Turn it off when another extension (Foam, Markdown Memo) does this. |
 | `scribbler.zen.onOpen`                 | `false`  | Enter Zen mode when the project opens.                                                                                         |
 | `scribbler.typewriter.default`         | `off`    | How typewriter scrolling starts when the project opens: `off`, `on`, or `withZen`.                                             |
 | `scribbler.review.author`              | empty    | Your name on the tracked changes and comments of an export to Word. Empty: the name on your save points.                       |
@@ -251,14 +251,14 @@ repository the project is already in.
 - [Getting started](docs/getting-started.md)
 - [The outliner](docs/outliner.md)
 - [Metadata](docs/metadata.md)
-- [Links between scribbles](docs/links.md)
-- [Split and merge](docs/split-and-merge.md)
 - [The Scroll](docs/scroll.md)
+- [Split and merge](docs/split-and-merge.md)
+- [Links between scribbles](docs/links.md)
 - [Revising and commenting](docs/review.md), including
   [reading a reviewed Word file back](docs/review.md#reading-a-reviewed-word-file-back)
+- [Import](docs/import.md)
 - [Export](docs/export-and-pandoc.md)
 - [Save points](docs/git-save-points.md)
-- [Import](docs/import.md)
 - [Setting up VS Code for writing](docs/writing-setup.md)
 - [Project file and settings reference](docs/manifest-reference.md)
 - [Changelog](CHANGELOG.md)
