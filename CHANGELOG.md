@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.0-beta.1] - 2026-12-13
+
+A beta of 1.0.0, on GitHub only: the Visual Studio Marketplace and Open VSX take
+no beta versions. Install the VSIX from the release.
+
 ### Added
 
 - **Writing setup.** Create Project offers to set VS Code up for prose, in the
@@ -33,6 +38,7 @@ and this project adheres to
   the line you type on in the middle of the editor, with
   `scribbler.typewriter.default` saying how it starts: off, on, or with Zen.
 - The Scribbler view opens the first time a project opens in a window.
+- Screenshots in the README and on each documentation page.
 
 ## [0.3.1] - 2026-12-11
 
