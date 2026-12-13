@@ -242,7 +242,9 @@ failures. Two causes:
   Deleting it needs the `delete_repo` scope, which Scribbler does not ask for.
 - The e2e test "splits a file with mixed line endings, keeping its bytes" failed
   once in a full run on macOS (the second scribble kept the text after it) and
-  passed three times alone. Cause unknown.
+  passed three times alone. Cause unknown. In M21 it failed twice in eleven full
+  runs, both times in the second split (`splitWithSelectionAsTitle`), and passed
+  alone every time.
 - pandoc is still started by its bare name when `scribbler.export.pandocPath` is
   empty, so on Windows a `pandoc.exe` in the project folder would run on export.
   Workspace trust guards it (pandoc never runs untrusted), but it should go
@@ -251,3 +253,33 @@ failures. Two causes:
   the Scroll, comments, accept and reject, Merge, the Inspector, auto-rename);
   the rerun right after passed all 429. Possibly load on the machine; watch for
   it.
+
+## Follow-ups from M21 (writing environment)
+
+- **Status:** idea
+- **Raised:** 2026-12-13, when the writing setup was built
+
+- **A `.code-profile` export**, the "other channel" of #9: a VS Code profile
+  with the writing setup, to import once. Its format is internal to VS Code, and
+  it needs a curated copy of a real profile.
+- **Colour customizations belong in Scribbler Theme.** The Writing profile sets
+  `workbench.colorCustomizations` for `[scribbler-*]` (a transparent
+  `editorGroup.border` and overview ruler colours). A theme can set those
+  colours itself: a follow-up in the theme repository.
+- **The Writing profile after M21** is Lars's call, not a repository change: its
+  Zen and typewriter keybindings, the Settings Cycler extension and its leftover
+  keys are now redundant.
+- **Manual checks still open:** what VS Code does when the project names a theme
+  that isn't installed (T6), whether Markdown All in One's keys and its Enter
+  handling clash with Scribbler's in scribbles and the Scroll (T8), and whether
+  Reload Window is enough after a font install or VS Code needs a restart, on
+  macOS and Windows (T9).
+- `editor.overviewRulerLanes` can't be written through the configuration API (it
+  has no settings schema), so the quiet editor keeps the marks at the right
+  edge. Scribbler Theme could make them transparent.
+- Leaving Zen through the View menu, not through Scribbler, leaves the scrollbar
+  and editor actions hidden until the next Scribbler toggle: an extension can't
+  see Zen change.
+- The unit test "is marked only for GitHub https addresses Scribbler connected"
+  (`src/core/git/project.test.ts`) takes about 5 seconds and times out under
+  load. It did before M21 too.

@@ -299,3 +299,14 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   pagina's in plaats van uit het geheugen; twee herinneringen bleken fout (de
   Mac-download is een `.dmg`, en een nieuwe map opent vaak in Restricted Mode
   zonder vraag vooraf). Drie commits, zonder mijlpaalbestand.
+
+## 13 december 2026
+
+- **M21 afgerond: een schrijfomgeving in VS Code.** De drie open issues (#6, #7,
+  #9) werden één mijlpaal: de wrap-breedte bij het project, Zen mode en
+  typewriter scrolling als toggles, en een schrijfopstelling bij Create Project
+  met lettertypes die Scribbler op vraag installeert. Lars stuurde het plan bij:
+  alles zo dicht mogelijk bij het schrijfproject, niets in de
+  gebruikersinstellingen. Een e2e-test die elke instelling via de API van VS
+  Code schrijft, vond twee sleutels die VS Code weigert. Niet gepusht. Zie
+  [mijlpalen/M21-schrijfomgeving.md](mijlpalen/M21-schrijfomgeving.md).
