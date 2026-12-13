@@ -1,4 +1,6 @@
 import * as assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
@@ -10,6 +12,7 @@ import {
   read,
   removeFolder,
   type TestApi,
+  type TestFont,
   waitFor,
 } from '../helpers';
 
@@ -233,5 +236,63 @@ suite('Typewriter scrolling', () => {
         );
       await waitFor(() => lines() === undefined);
     }
+  });
+});
+
+suite('Font install', () => {
+  let api: TestApi;
+  let fonts: string;
+  const bytes = new TextEncoder().encode('not really a font');
+  const font = (sha256: string): TestFont => ({
+    id: 'typewriter',
+    family: 'Test Writer',
+    stack: "'Test Writer', monospace",
+    serif: false,
+    description: 'A test font',
+    licence: 'https://example.com/licence',
+    files: [
+      {
+        name: 'TestWriter-Regular.ttf',
+        url: 'https://example.com/TestWriter-Regular.ttf',
+        sha256,
+        style: 'Regular',
+      },
+    ],
+  });
+  const good = createHash('sha256').update(bytes).digest('hex');
+
+  suiteSetup(async () => {
+    api = await getApi();
+    fonts = emptyFolder('user-fonts');
+  });
+
+  setup(() => {
+    api.fonts({
+      fetch: () => Promise.resolve(bytes),
+      userFolder: fonts,
+      systemFolders: [],
+    });
+  });
+
+  suiteTeardown(() => {
+    api.fonts(undefined);
+  });
+
+  test('a file with the wrong checksum installs nothing', async () => {
+    const bad = font('0'.repeat(64));
+    await assert.rejects(api.installFont(bad), /checksum differs/);
+    assert.deepEqual(fs.readdirSync(fonts), []);
+    assert.equal(await api.fontInstalled(bad), false);
+  });
+
+  test('a checked file lands in the user font folder', async () => {
+    const checked = font(good);
+    assert.equal(await api.fontInstalled(checked), false);
+    await api.installFont(checked);
+    assert.deepEqual(
+      fs.readFileSync(path.join(fonts, 'TestWriter-Regular.ttf')),
+      Buffer.from(bytes),
+    );
+    assert.equal(await api.fontInstalled(checked), true);
   });
 });

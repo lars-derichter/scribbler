@@ -118,6 +118,22 @@ export interface Choice {
 }
 
 /** Mirrors src/extension/testApi.ts (kept loose: out of this tsconfig). */
+/** Mirrors `WritingFont` in src/core/fonts.ts. */
+export interface TestFont {
+  id: 'typewriter' | 'duospace' | 'serif';
+  family: string;
+  stack: string;
+  serif: boolean;
+  description: string;
+  licence: string;
+  files: {
+    name: string;
+    url: string;
+    sha256: string;
+    style: 'Regular' | 'Italic' | 'Bold' | 'Bold Italic';
+  }[];
+}
+
 export interface TestApi {
   prompter: {
     queue(...answers: unknown[]): void;
@@ -153,6 +169,18 @@ export interface TestApi {
   log(): string[];
   exportHook(hook: (() => Promise<void>) | undefined): void;
   linkHook(hook: (() => Promise<void>) | undefined): void;
+  /** Mirrors `fontHooks` in src/extension/fonts/fontInstaller.ts. */
+  fonts(
+    hooks:
+      | {
+          fetch?: (url: string) => Promise<Uint8Array>;
+          userFolder?: string;
+          systemFolders?: string[];
+        }
+      | undefined,
+  ): void;
+  installFont(font: TestFont): Promise<void>;
+  fontInstalled(font: TestFont): Promise<boolean>;
   /** The plan and report Import Reviewed Word File showed last. */
   wordReview(): { plan?: string; report?: string };
   lastExport():

@@ -16,6 +16,8 @@ import type { ScribbleNode } from '../core/manifest';
 import { exportHooks, exportOutcomes } from './export/exporter';
 import { linkChecks } from './links/linkDiagnostics';
 import { linkHooks } from './links/linkUpkeep';
+import { fontHooks, fontInstalled, installFont } from './fonts/fontInstaller';
+import type { WritingFont } from '../core/fonts';
 import { reviewHooks } from './commands/reviewCommands';
 import { wordReviewShown } from './commands/wordReviewCommands';
 import { activeEditorFlags } from './commands/openCommands';
@@ -128,6 +130,15 @@ export interface TestApi {
    * planned and before they are applied; undefined removes it.
    */
   linkHook(hook: (() => Promise<void>) | undefined): void;
+  /**
+   * Replaces the network and the font folders of font installs; undefined
+   * restores them. Tests never touch the real font folder.
+   */
+  fonts(hooks: typeof fontHooks | undefined): void;
+  /** Installs `font` as Scribbler does, through the hooks. */
+  installFont(font: WritingFont): Promise<void>;
+  /** Whether `font` counts as installed, through the hooks. */
+  fontInstalled(font: WritingFont): Promise<boolean>;
   /** Waits until pending loads and reloads have finished. */
   idle(): Promise<void>;
   /** How often the model fired a whole change and a words-only change. */
@@ -428,6 +439,14 @@ export function createTestApi(
     linkHook: (hook) => {
       linkHooks.beforeApply = hook;
     },
+    fonts: (hooks) => {
+      delete fontHooks.fetch;
+      delete fontHooks.userFolder;
+      delete fontHooks.systemFolders;
+      Object.assign(fontHooks, hooks);
+    },
+    installFont,
+    fontInstalled,
     idle,
     changes: () => ({ ...changes }),
     projects: () => manager.list().map(plainProject),
