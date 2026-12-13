@@ -80,6 +80,11 @@
         "icon": "$(go-to-file)"
       },
       {
+        "command": "scribbler.setWrapWidth",
+        "title": "Set Wrap Width…",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.openScribble",
         "title": "Open Scribble",
         "category": "Scribbler"
@@ -743,6 +748,10 @@
         },
         {
           "command": "scribbler.openManifest",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.setWrapWidth",
           "when": "scribbler.hasProject"
         },
         {
