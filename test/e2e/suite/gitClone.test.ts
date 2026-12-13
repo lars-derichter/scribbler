@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
   copyFixture,
+  fsPathOf,
   getApi,
   git,
   GIT_TIMEOUT,
@@ -62,10 +63,12 @@ suite('Save points: opening a project from a server', function () {
       git(copy, 'rev-parse', '--abbrev-ref', '@{upstream}'),
       'origin/main',
     );
+    // The folder as VS Code spells it: on Windows with a lowercase drive
+    // letter, where path.join keeps the uppercase one of os.tmpdir().
     assert.deepEqual(api.openedFolders.slice(before), [
-      { folder: copy, newWindow: false },
+      { folder: fsPathOf(copy), newWindow: false },
     ]);
-    assert.equal(api.prompter.details.at(-1), copy);
+    assert.equal(api.prompter.details.at(-1), fsPathOf(copy));
   });
 
   test('never copies over a folder that exists', async () => {
