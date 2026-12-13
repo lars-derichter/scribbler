@@ -151,6 +151,10 @@ editor:
 - **A file is not UTF-8.** Scribbler never rewrites such a file. Convert it to
   UTF-8 first.
 
+While a Scroll is the active editor, the Command Palette has the same two
+buttons: **Scribbler: Compare Scroll with Saved** and **Scribbler: Revert
+Scroll**.
+
 A refused save keeps the editor dirty, and VS Code reports the save as failed,
 with the same explanation. When you saved yourself, Scribbler also shows its own
 message with the buttons, so you see two notifications. With auto-save on,
