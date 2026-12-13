@@ -155,7 +155,6 @@ export function groupSettings(
         md('editor.selectionHighlight', false),
         md('editor.matchBrackets', 'never'),
         md('editor.unicodeHighlight.ambiguousCharacters', false),
-        md('editor.overviewRulerLanes', 0),
         md('editor.overviewRulerBorder', false),
         md('editor.hideCursorInOverviewRuler', true),
         md('editor.showFoldingControls', 'mouseover'),
@@ -164,7 +163,8 @@ export function groupSettings(
         md('editor.cursorWidth', 2),
         md('editor.smoothScrolling', true),
         md('editor.scrollbar.verticalScrollbarSize', 10),
-        md('editor.padding', { top: 32, bottom: 32 }),
+        md('editor.padding.top', 32),
+        md('editor.padding.bottom', 32),
       ];
     case 'quietWindow':
       return [
