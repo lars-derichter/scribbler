@@ -130,7 +130,7 @@ _Part 2_" names the scribble above it, and "by the section defaults" means its
 section's `defaults` say `include: false`. Section defaults are a good way to
 keep a Notes or Research section out of every export.
 
-## Synopsis and word target
+## Synopsis
 
 **Edit Synopsis…** sets a sentence or two about the scribble. It shows in the
 outline's tooltip and in the Inspector.
