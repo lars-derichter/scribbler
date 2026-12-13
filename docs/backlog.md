@@ -36,16 +36,15 @@ M16.
 
 ## Public repository and Marketplace
 
-- **Status:** idea (what is left)
+- **Status:** done
 - **Raised:** 2026-12-07, in the M10 QC review
 
 Done by 2026-12-10: the repository is public and Scribbler is on the Visual
 Studio Marketplace as `lars-derichter.scribbler`. Done on 2026-12-11 (M20): the
 release workflow publishes each version tag to the Marketplace and Open VSX with
 trusted publishing, no stored token; the steps are in
-[agents/release.md](agents/release.md). Still open:
-
-- Uncomment the README screenshots.
+[agents/release.md](agents/release.md). Done on 2026-12-13 (M22): the README
+shows the screenshots, made by `npm run screenshots`.
 
 The original entry:
 

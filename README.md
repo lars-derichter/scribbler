@@ -8,7 +8,7 @@ that you can turn into a Word document, an EPUB or a PDF.
 
 The documentation and news live at [scribbler.md](https://scribbler.md).
 
-<!-- ![The Scribbler view with statuses, POV labels and word targets, the Inspector and the word count in the status bar](docs/images/hero-outline.png) -->
+![The Scribbler view with a nested outline, status icons in the colours of POV labels and a word target of 1,000 words, the Inspector showing a status and label inherited from the chapter, and the word count and last save point in the status bar](docs/images/hero-outline.webp)
 
 ## Why Scribbler
 
@@ -48,7 +48,7 @@ without typing YAML. A chapter passes its values on to its scenes. Word counts
 follow your typing, with targets for the project and for each day.
 [Metadata](docs/metadata.md)
 
-<!-- ![Set Label… with the label colours and the inherited value](docs/images/set-label.png) -->
+![Set Label… on a scene: Inherit (currently: POV Anna from Arrival), No label, the project's labels and New Label…](docs/images/set-label.webp)
 
 ### Links between scribbles
 
@@ -59,13 +59,15 @@ markdown links included. The Inspector lists what links to a scribble, and an
 export turns wikilinks into links that work in Word, EPUB and PDF.
 [Links](docs/links.md)
 
+![Two opening brackets typed in a scene: Scribbler suggests the titles of the project's scribbles, with the section and chapter of each](docs/images/links.webp)
+
 ### Split and merge
 
 Split a scribble at the cursor (Cmd+Alt+K, Ctrl+Alt+K on Windows and Linux), at
 a selected title or at every heading. Merge selected scribbles into one. Each
 can be undone in one step. [Split and merge](docs/split-and-merge.md)
 
-<!-- ![Split at Cursor: the new scribble appears in the outline, with Undo in the notification](docs/images/split.gif) -->
+![Split at Cursor: the cursor sits before a heading, the second half becomes a new scribble right after the first in the outline, and the notification offers Undo](docs/images/split.webp)
 
 ### The Scroll
 
@@ -73,7 +75,7 @@ Open a chapter, a section or any selection as one continuous text. Edit across
 scenes, save, and every change goes back into its own file. Scribbler refuses a
 save that could put a word in the wrong place. [The Scroll](docs/scroll.md)
 
-<!-- ![Chapter One in the Scroll, with a dimmed marker line before each scene](docs/images/scroll.png) -->
+![A chapter and its scenes in the Scroll as one text, each scene starting with a dimmed marker line that shows its title, status and label, while the outline selects the scene under the cursor](docs/images/scroll.webp)
 
 ### Revising and commenting
 
@@ -88,6 +90,8 @@ Word document you exported back, their tracked changes, comments and untracked
 edits come back into the scribbles as marks, even in scribbles you changed
 since. [Revising and commenting](docs/review.md)
 
+![A scene with a suggested replacement, insertion and deletion and a comment, coloured in the editor, and the Review view listing them](docs/images/review.webp)
+
 ### Export
 
 Export the Draft, a selection or chosen sections to one markdown file. Heading
@@ -95,7 +99,7 @@ levels follow the outline, excluded scribbles stay out and the project's
 metadata becomes a pandoc header. Save an export as a preset, with a pandoc step
 for Word, EPUB or PDF. [Export](docs/export-and-pandoc.md)
 
-<!-- ![The Export… quick pick with presets, next to the Word document it made](docs/images/export.png) -->
+![The Export… quick pick with three presets, beside the first page of the Word document the Manuscript (Word) preset made](docs/images/export.webp)
 
 ### Save points
 
@@ -106,7 +110,7 @@ computers, connect the project to GitHub (sign in with your GitHub account in VS
 Code, no git setup) or any other server, and open it on the other computer from
 there. [Save points](docs/git-save-points.md)
 
-<!-- ![The Save Points view with named save points and word changes, and an earlier version of a scribble with Restore This Version](docs/images/save-points.png) -->
+![The Save Points view with named save points, how long ago each was and its word change, beside an earlier version of a scene in a diff with Restore This Version in the editor title](docs/images/save-points.webp)
 
 ### Set up for writing
 
@@ -117,12 +121,16 @@ extensions to recommend. Zen mode and typewriter scrolling are a keystroke away,
 and the project keeps its wrap width for Prettier.
 [Setting up for writing](docs/writing-setup.md)
 
+![A scene in Zen mode: the page centred in Courier Prime, with nothing beside it](docs/images/zen.webp)
+
 ### Import
 
 Turn a folder of markdown notes or a draft spread over files into scribbles in
 one step. Folders become chapters and titles come from headings or file names.
 Files from outside the project are copied, never changed.
 [Import](docs/import.md)
+
+![A folder of notes imported into Notes: its files nested as scribbles in the outline, and a notification with Undo](docs/images/import.webp)
 
 ## Install
 
