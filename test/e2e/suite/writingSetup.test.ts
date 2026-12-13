@@ -134,3 +134,104 @@ suite('Zen mode', () => {
     }
   });
 });
+
+suite('Typewriter scrolling', () => {
+  let api: TestApi;
+  let dir: string;
+  const lines = () => markdownValue(dir, 'editor.cursorSurroundingLines');
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = emptyFolder('typewriter');
+    await addFolder(dir);
+    api.prompter.queue('Typewriter');
+    await vscode.commands.executeCommand('scribbler.createProject');
+    await waitFor(() => projectAt(api, dir) !== undefined);
+  });
+
+  suiteTeardown(async () => {
+    await vscode.commands.executeCommand('workbench.action.exitZenMode');
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('is a [markdown] setting of the project, and of no other', async () => {
+    await vscode.commands.executeCommand('scribbler.toggleTypewriterScrolling');
+    await waitFor(() => lines() === 999);
+    const inspected = vscode.workspace
+      .getConfiguration(undefined, {
+        uri: vscode.Uri.file(dir),
+        languageId: 'markdown',
+      })
+      .inspect('editor.cursorSurroundingLines');
+    assert.equal(inspected?.globalLanguageValue, undefined);
+    assert.equal(inspected?.globalValue, undefined);
+    assert.equal(inspected?.workspaceFolderValue, undefined);
+    assert.match(
+      read(path.join(dir, '.vscode', 'settings.json')),
+      /"\[markdown\]"[\s\S]*"editor\.cursorSurroundingLines": 999/,
+    );
+
+    await vscode.commands.executeCommand('scribbler.toggleTypewriterScrolling');
+    await waitFor(() => lines() === undefined);
+  });
+
+  test('follows Zen mode with the withZen default', async () => {
+    await vscode.workspace
+      .getConfiguration('scribbler.typewriter', vscode.Uri.file(dir))
+      .update('default', 'withZen', vscode.ConfigurationTarget.WorkspaceFolder);
+    try {
+      await vscode.commands.executeCommand('scribbler.toggleZenMode', {
+        zen: true,
+      });
+      await waitFor(() => lines() === 999);
+      await vscode.commands.executeCommand('scribbler.toggleZenMode', {
+        zen: false,
+      });
+      await waitFor(() => lines() === undefined);
+    } finally {
+      await vscode.commands.executeCommand('workbench.action.exitZenMode');
+      await vscode.workspace
+        .getConfiguration('scribbler.typewriter', vscode.Uri.file(dir))
+        .update(
+          'default',
+          undefined,
+          vscode.ConfigurationTarget.WorkspaceFolder,
+        );
+    }
+  });
+
+  test('opening the project puts it in the state of its default', async () => {
+    await vscode.workspace
+      .getConfiguration('scribbler.typewriter', vscode.Uri.file(dir))
+      .update('default', 'on', vscode.ConfigurationTarget.WorkspaceFolder);
+    try {
+      await removeFolder(dir);
+      await waitFor(() => projectAt(api, dir) === undefined);
+      await addFolder(dir);
+      await waitFor(() => projectAt(api, dir) !== undefined);
+      await waitFor(() => lines() === 999);
+    } finally {
+      await vscode.workspace
+        .getConfiguration('scribbler.typewriter', vscode.Uri.file(dir))
+        .update(
+          'default',
+          undefined,
+          vscode.ConfigurationTarget.WorkspaceFolder,
+        );
+      // Clear it directly: toggling would turn it on in every open project.
+      await vscode.workspace
+        .getConfiguration(undefined, {
+          uri: vscode.Uri.file(dir),
+          languageId: 'markdown',
+        })
+        .update(
+          'editor.cursorSurroundingLines',
+          undefined,
+          vscode.ConfigurationTarget.WorkspaceFolder,
+          true,
+        );
+      await waitFor(() => lines() === undefined);
+    }
+  });
+});

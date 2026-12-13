@@ -90,6 +90,11 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.toggleTypewriterScrolling",
+        "title": "Toggle Typewriter Scrolling",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.openScribble",
         "title": "Open Scribble",
         "category": "Scribbler"
@@ -761,6 +766,10 @@
         },
         {
           "command": "scribbler.toggleZenMode",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.toggleTypewriterScrolling",
           "when": "scribbler.hasProject"
         },
         {
@@ -1622,6 +1631,22 @@
           "default": "",
           "markdownDescription": "Your name on the tracked changes and comments of an export to Word (`critic: word`), for example `Anna De Smet`. A comment that names its own author (`{>>@Ed: Cut this?<<}`) keeps that name. Empty: the name git writes on your save points (`user.name`), if save points are on."
         },
+        "scribbler.typewriter.default": {
+          "type": "string",
+          "enum": [
+            "off",
+            "on",
+            "withZen"
+          ],
+          "enumDescriptions": [
+            "Off when the project opens.",
+            "On when the project opens.",
+            "On in Zen mode and off outside it: toggling Zen through Scribbler switches it too."
+          ],
+          "default": "off",
+          "scope": "resource",
+          "markdownDescription": "How typewriter scrolling starts when this project opens. Typewriter scrolling keeps the line you type on in the middle of the editor (`editor.cursorSurroundingLines` in the project's settings). Set it in the project's settings, so it applies to this project only."
+        },
         "scribbler.zen.onOpen": {
           "type": "boolean",
           "default": false,
@@ -1713,6 +1738,12 @@
       }
     ],
     "keybindings": [
+      {
+        "command": "scribbler.toggleTypewriterScrolling",
+        "key": "ctrl+k t",
+        "mac": "cmd+k t",
+        "when": "scribbler.hasProject && !notebookCellListFocused"
+      },
       {
         "command": "scribbler.toggleZenMode",
         "key": "ctrl+k z",

@@ -19,6 +19,7 @@ import { registerOrderCommands } from './commands/orderCommands';
 import { registerOutlineCommands } from './commands/outlineCommands';
 import { registerProjectCommands } from './commands/projectCommands';
 import { registerSetupCommands } from './commands/setupCommands';
+import { Typewriter } from './focus/typewriter';
 import { Zen } from './focus/zen';
 import { registerScribbleCommands } from './commands/scribbleCommands';
 import { registerCloneCommands } from './commands/cloneCommands';
@@ -124,7 +125,7 @@ export async function activate(
   );
   registerProjectCommands(services);
   registerSetupCommands(services);
-  new Zen(services);
+  new Typewriter(services, new Zen(services));
   registerOutlineCommands(services);
   // Tests set the time of clicks; everyone else gets the real clock.
   let clock = Date.now;
