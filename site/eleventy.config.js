@@ -5,6 +5,7 @@ import { feedPlugin } from '@11ty/eleventy-plugin-rss';
 import { slug } from 'github-slugger';
 import markdownItAnchor from 'markdown-it-anchor';
 import { DOCS, docLinks, splitTitle } from './lib/docs.js';
+import { writeFontSubsets } from './lib/fonts.js';
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -110,13 +111,10 @@ export default function (eleventyConfig) {
     'media/icon.png': 'assets/icon.png',
     'site/src/assets': 'assets',
     'site/src/blog/img': 'blog/img',
-    // Fonts, self-hosted from their npm packages, with their licences.
-    'site/node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2':
-      'assets/fonts/special-elite-latin-400-normal.woff2',
+    // Fonts, self-hosted from their npm packages, with their licences. Special
+    // Elite and Reenie Beanie are subset after the build, below.
     'site/node_modules/@fontsource/courier-prime/files/courier-prime-latin-[47]00-*.woff2':
       'assets/fonts',
-    'site/node_modules/@fontsource/reenie-beanie/files/reenie-beanie-latin-400-normal.woff2':
-      'assets/fonts/reenie-beanie-latin-400-normal.woff2',
     'site/node_modules/@fontsource/reenie-beanie/LICENSE':
       'assets/fonts/LICENSE-reenie-beanie.txt',
     'site/node_modules/@fontsource/special-elite/LICENSE':
@@ -124,6 +122,18 @@ export default function (eleventyConfig) {
     'site/node_modules/@fontsource/courier-prime/LICENSE':
       'assets/fonts/LICENSE-courier-prime.txt',
   });
+
+  // The display and handwriting fonts, cut down to what the pages use. The
+  // handwriting is read from the built pages, so it follows the text.
+  eleventyConfig.on('eleventy.after', ({ results }) =>
+    writeFontSubsets({
+      modulesDir: path.join(repoRoot, 'site/node_modules'),
+      outDir: path.join(repoRoot, 'site/_site/assets/fonts'),
+      pages: results
+        .filter((r) => r.outputPath?.endsWith('.html'))
+        .map((r) => r.content),
+    }),
+  );
 
   return {
     dir: {
