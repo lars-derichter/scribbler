@@ -133,6 +133,15 @@ New to VS Code? [Installation](docs/installation.md) takes you through it step
 by step: installing VS Code or VSCodium, then Scribbler, and git and pandoc if
 you want them.
 
+### A theme to go with it
+
+[Scribbler Theme](https://theme.scribbler.md) is the companion theme: the look
+of scribbler.md in VS Code, with bond paper, black ink and a red ribbon, in a
+light, a softer and a dark variant. It colours Scribbler's CriticMarkup and
+gives the Markdown preview the typewriter fonts of scribbler.md. Search for
+**Scribbler Theme** in the Extensions view. It is optional: Scribbler works with
+any theme.
+
 ## Quick start
 
 1. Open the folder that should hold your project (**File > Open Folder…**).
