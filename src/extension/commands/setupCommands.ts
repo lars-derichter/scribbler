@@ -8,6 +8,7 @@ import type { Project } from '../project/project';
 import {
   changeFont,
   moveWrapColumn,
+  removeWritingSetup,
   runWritingSetup,
 } from '../setup/writingSetup';
 
@@ -31,6 +32,12 @@ export function registerSetupCommands(services: Services): void {
       }
     },
   );
+  registerCommand(services, 'scribbler.removeWritingSetup', async (arg) => {
+    const project = await projectOf(services, arg);
+    if (project) {
+      await removeWritingSetup(project);
+    }
+  });
 }
 
 /**

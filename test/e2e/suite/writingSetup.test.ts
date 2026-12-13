@@ -541,6 +541,41 @@ suite('Set Up Writing Environment', () => {
     await waitFor(() => value('editor.wordWrapColumn') === 66);
   });
 
+  test('Remove takes out what the setup wrote and nothing else', async () => {
+    const extensions = path.join(dir, '.vscode', 'extensions.json');
+    fs.writeFileSync(
+      extensions,
+      read(extensions).replace(
+        '"recommendations": [',
+        '"recommendations": [\n    "someone.their-own",',
+      ),
+    );
+    await openScribble();
+    const before = api.messages.length;
+    await vscode.commands.executeCommand('scribbler.removeWritingSetup');
+    await waitFor(() => value('editor.fontFamily') === undefined);
+    assert.equal(value('editor.fontSize'), undefined);
+    assert.equal(value('editor.wordWrapColumn'), undefined);
+    assert.equal(folderValue('markdown.preview.fontSize'), undefined);
+    // Changed by hand: stays.
+    assert.equal(value('editor.cursorWidth'), 3);
+    // The writer's own words and recommendation stay.
+    assert.ok(fs.existsSync(path.join(dir, 'cspell.json')));
+    const left = read(extensions);
+    assert.match(left, /"someone\.their-own"/);
+    assert.doesNotMatch(left, /lars-derichter|esbenp|streetsidesoftware/);
+    assert.equal(fs.existsSync(path.join(dir, '.markdownlint.jsonc')), false);
+    const message = api.messages.slice(before).at(-1);
+    assert.match(message?.text ?? '', /Removed the writing setup from 'Setup'/);
+    assert.deepEqual(message?.actions, ['Set Up Again']);
+
+    await vscode.commands.executeCommand('scribbler.removeWritingSetup');
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /'Setup' has no writing setup to remove/,
+    );
+  });
+
   test('VS Code takes every setting the setup writes from a project', async () => {
     // Trial T4: an application or machine setting can't be written to a
     // workspace, and a setting that isn't language-overridable can't be

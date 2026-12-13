@@ -9,6 +9,7 @@ import {
 } from '../../core/fonts';
 import { DEFAULT_WRAP } from '../../core/manifest';
 import {
+  isProseMarkdownlint,
   MARKDOWNLINT_FILE,
   MARKDOWNLINT_FILES,
   PROSE_MARKDOWNLINT,
@@ -16,10 +17,12 @@ import {
 import {
   addRecommendations,
   EXTENSIONS_FILE,
+  removeRecommendations,
 } from '../../core/recommendations';
 import {
   CSPELL_FILE,
   CSPELL_FILES,
+  DICTIONARY_EXTENSIONS,
   dictionaryExtensions,
   readSpellingLanguage,
   setSpellingLanguage,
@@ -46,6 +49,7 @@ import {
 } from '../../core/writingSetup';
 import { fontInstalled, offerFont } from '../fonts/fontInstaller';
 import {
+  assertWritable,
   exists,
   readText,
   readTextToRewrite,
@@ -498,4 +502,67 @@ export async function runWritingSetup(
     }
   }
   return true;
+}
+
+/**
+ * Takes out what the setup wrote: its settings where they still hold a
+ * value it writes, its recommendations, and `.markdownlint.jsonc` while it
+ * is unchanged. `cspell.json` stays: it holds the writer's own words. It
+ * keeps no record, so it works on any computer the project is on.
+ */
+export async function removeWritingSetup(project: Project): Promise<void> {
+  const folder = project.folder.uri;
+  const windowOk = windowSettingsApply();
+  let removed = 0;
+  for (const { key, scope } of uniqueSettings()) {
+    if (scope === 'window' && !windowOk) {
+      continue;
+    }
+    const value = current(project, key, scope);
+    if (value !== undefined && writtenBySetup(key, scope, value)) {
+      await setProjectValue(folder, key, undefined, language(scope));
+      removed++;
+    }
+  }
+
+  const extensionsUri = vscode.Uri.joinPath(
+    folder,
+    ...EXTENSIONS_FILE.split('/'),
+  );
+  if (await exists(extensionsUri)) {
+    const before = (await readTextToRewrite(extensionsUri)).text;
+    const after = removeRecommendations(before, [
+      ...SETUP_RECOMMENDATIONS.map((each) => each.id),
+      ...DICTIONARY_EXTENSIONS,
+    ]);
+    if (after !== before) {
+      await writeSettingsFile(extensionsUri, after, folder);
+      removed++;
+    }
+  }
+
+  const markdownlint = vscode.Uri.joinPath(folder, MARKDOWNLINT_FILE);
+  if (
+    (await exists(markdownlint)) &&
+    isProseMarkdownlint(await readText(markdownlint))
+  ) {
+    await assertWritable(markdownlint, folder);
+    await vscode.workspace.fs.delete(markdownlint);
+    removed++;
+  }
+
+  if (removed === 0) {
+    showInfo(`'${project.title}' has no writing setup to remove.`);
+    return;
+  }
+  showInfo(`Removed the writing setup from '${project.title}'.`, [
+    {
+      title: 'Set Up Again',
+      run: () =>
+        vscode.commands.executeCommand(
+          'scribbler.setUpWritingEnvironment',
+          folder,
+        ),
+    },
+  ]);
 }

@@ -95,6 +95,11 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.removeWritingSetup",
+        "title": "Remove Writing Setup",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.toggleZenMode",
         "title": "Toggle Zen Mode",
         "category": "Scribbler"
@@ -780,6 +785,10 @@
         },
         {
           "command": "scribbler.setUpWritingEnvironment",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.removeWritingSetup",
           "when": "scribbler.hasProject"
         },
         {
