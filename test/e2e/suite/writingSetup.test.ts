@@ -13,6 +13,16 @@ import {
   waitFor,
 } from '../helpers';
 
+/** The project's own value of `key` for markdown, as VS Code reads it. */
+function markdownValue(dir: string, key: string): unknown {
+  return vscode.workspace
+    .getConfiguration(undefined, {
+      uri: vscode.Uri.file(dir),
+      languageId: 'markdown',
+    })
+    .inspect(key)?.workspaceFolderLanguageValue;
+}
+
 suite('Wrap width', () => {
   let api: TestApi;
   let dir: string;
@@ -95,5 +105,32 @@ suite('Zen mode', () => {
       await vscode.commands.executeCommand('workbench.action.exitZenMode');
     }
     assert.equal(api.prompter.pending(), 0);
+  });
+
+  test('hides the scrollbar of scribbles while in Zen mode', async () => {
+    try {
+      await vscode.commands.executeCommand('scribbler.toggleZenMode', {
+        zen: true,
+      });
+      await waitFor(
+        () => markdownValue(dir, 'editor.scrollbar.vertical') === 'hidden',
+      );
+      // A window setting: the e2e window is a workspace of several folders,
+      // where VS Code won't apply it from a folder, so Scribbler leaves it.
+      assert.equal(
+        vscode.workspace
+          .getConfiguration('workbench.editor', vscode.Uri.file(dir))
+          .inspect('editorActionsLocation')?.workspaceFolderValue,
+        undefined,
+      );
+      await vscode.commands.executeCommand('scribbler.toggleZenMode', {
+        zen: false,
+      });
+      await waitFor(
+        () => markdownValue(dir, 'editor.scrollbar.vertical') === undefined,
+      );
+    } finally {
+      await vscode.commands.executeCommand('workbench.action.exitZenMode');
+    }
   });
 });

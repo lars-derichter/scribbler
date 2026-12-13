@@ -1,6 +1,35 @@
 import * as vscode from 'vscode';
 import type { Project } from '../project/project';
 import { registerCommand, type Services } from '../services';
+import {
+  projectValue,
+  setProjectValue,
+  windowSettingsApply,
+} from '../settings/folderSettings';
+
+/**
+ * What Zen hides on top of VS Code's own Zen settings, in each project's
+ * settings while Scribbler has Zen on. In Zen's centred layout the
+ * scrollbar would stand beside the page instead of at the window's edge.
+ */
+const ZEN_EXTRAS: readonly {
+  key: string;
+  value: string;
+  language?: string;
+  window: boolean;
+}[] = [
+  {
+    key: 'editor.scrollbar.vertical',
+    value: 'hidden',
+    language: 'markdown',
+    window: false,
+  },
+  {
+    key: 'workbench.editor.editorActionsLocation',
+    value: 'hidden',
+    window: true,
+  },
+];
 
 /**
  * Zen mode through Scribbler. VS Code has a toggle and an exit command but
@@ -58,8 +87,30 @@ export class Zen {
       await vscode.commands.executeCommand('workbench.action.toggleZenMode');
     }
     this.on = on;
+    await this.extras(on);
     for (const listener of this.listeners) {
       await listener(on);
+    }
+  }
+
+  /**
+   * Hides the extras in every project, or shows them again: removes only
+   * Scribbler's own value, so a value of the writer's own stays.
+   */
+  private async extras(on: boolean): Promise<void> {
+    for (const project of this.services.manager.list()) {
+      const folder = project.folder.uri;
+      for (const extra of ZEN_EXTRAS) {
+        if (extra.window && !windowSettingsApply()) {
+          continue;
+        }
+        const current = projectValue(folder, extra.key, extra.language);
+        if (on && current !== extra.value) {
+          await setProjectValue(folder, extra.key, extra.value, extra.language);
+        } else if (!on && current === extra.value) {
+          await setProjectValue(folder, extra.key, undefined, extra.language);
+        }
+      }
     }
   }
 
