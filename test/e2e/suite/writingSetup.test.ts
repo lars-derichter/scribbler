@@ -621,3 +621,68 @@ suite('Set Up Writing Environment', () => {
     assert.ok(seen.size > 40, `only ${seen.size} settings`);
   });
 });
+
+suite('A project in a font this computer lacks', () => {
+  let api: TestApi;
+  let dir: string;
+  let fonts: string;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    // The test profile keeps globalState from run to run.
+    await api.resetFontOffers(true);
+    fonts = emptyFolder('missing-fonts');
+    api.fonts({
+      fetch: () => Promise.reject(new Error('no network in tests')),
+      userFolder: fonts,
+      systemFolders: [],
+    });
+    dir = emptyFolder('serif-book');
+    fs.writeFileSync(
+      path.join(dir, 'scribbler.yaml'),
+      'version: 1\ntitle: Serif Book\nsections:\n  - { id: draft, title: Draft, folder: draft, children: [] }\n',
+    );
+    fs.mkdirSync(path.join(dir, 'draft'));
+    fs.mkdirSync(path.join(dir, '.vscode'));
+    fs.writeFileSync(
+      path.join(dir, '.vscode', 'settings.json'),
+      JSON.stringify({
+        '[markdown]': {
+          'editor.fontFamily': "'Source Serif 4', Charter, serif",
+        },
+      }),
+    );
+  });
+
+  suiteTeardown(async () => {
+    api.fonts(undefined);
+    await api.resetFontOffers(true);
+    await removeFolder(dir);
+  });
+
+  test('offers the font once when the project opens', async () => {
+    const asked = api.prompter.asked.length;
+    api.prompter.queue("Don't Ask Again");
+    await addFolder(dir);
+    await waitFor(() => projectAt(api, dir) !== undefined);
+    await waitFor(() => api.prompter.pending() === 0);
+    const questions = api.prompter.asked.slice(asked);
+    assert.equal(questions.length, 1, questions.join('\n'));
+    assert.match(
+      questions[0] ?? '',
+      /'Serif Book' writes in Source Serif 4, which isn't installed/,
+    );
+    assert.deepEqual(fs.readdirSync(fonts), []);
+  });
+
+  test("Don't Ask Again holds in a later session", async () => {
+    await removeFolder(dir);
+    await waitFor(() => projectAt(api, dir) === undefined);
+    await api.resetFontOffers(false);
+    const asked = api.prompter.asked.length;
+    await addFolder(dir);
+    await waitFor(() => projectAt(api, dir) !== undefined);
+    await api.idle();
+    assert.deepEqual(api.prompter.asked.slice(asked), []);
+  });
+});

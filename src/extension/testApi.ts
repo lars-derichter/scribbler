@@ -19,6 +19,7 @@ import { linkHooks } from './links/linkUpkeep';
 import { fontHooks, fontInstalled, installFont } from './fonts/fontInstaller';
 import type { WritingFont } from '../core/fonts';
 import { possibleSettings, type SetupSetting } from '../core/writingSetup';
+import { resetFontOffers } from './setup/writingSetup';
 import { reviewHooks } from './commands/reviewCommands';
 import { wordReviewShown } from './commands/wordReviewCommands';
 import { activeEditorFlags } from './commands/openCommands';
@@ -142,6 +143,11 @@ export interface TestApi {
   fontInstalled(font: WritingFont): Promise<boolean>;
   /** Every setting the writing setup can write, with each value. */
   writingSetupSettings(): SetupSetting[];
+  /**
+   * Forgets this session's offers of a project's font, as a new session
+   * would; with `declined`, the Don't Ask Again answers too.
+   */
+  resetFontOffers(declined: boolean): Promise<void>;
   /** Waits until pending loads and reloads have finished. */
   idle(): Promise<void>;
   /** How often the model fired a whole change and a words-only change. */
@@ -451,6 +457,7 @@ export function createTestApi(
     installFont,
     fontInstalled,
     writingSetupSettings: possibleSettings,
+    resetFontOffers,
     idle,
     changes: () => ({ ...changes }),
     projects: () => manager.list().map(plainProject),

@@ -47,7 +47,11 @@ import {
   type TypefaceId,
   writtenBySetup,
 } from '../../core/writingSetup';
-import { fontInstalled, offerFont } from '../fonts/fontInstaller';
+import {
+  fontInstalled,
+  installWithProgress,
+  offerFont,
+} from '../fonts/fontInstaller';
 import {
   assertWritable,
   exists,
@@ -56,7 +60,7 @@ import {
   writeSettingsFile,
   writeTextAtomic,
 } from '../fsUtil';
-import { showInfo } from '../notify';
+import { showInfo, showWarning } from '../notify';
 import type { Project } from '../project/project';
 import type { Services } from '../services';
 import {
@@ -565,4 +569,83 @@ export async function removeWritingSetup(project: Project): Promise<void> {
         ),
     },
   ]);
+}
+
+/** Font offers made this session, by font id: once is enough. */
+const offered = new Set<string>();
+/** `globalState` key: the fonts the writer said Don't Ask Again for. */
+const DONT_ASK = 'scribbler.fonts.dontAsk';
+let fontAnswers: vscode.Memento | undefined;
+
+/**
+ * For tests: forgets this session's offers, as a new session would, and
+ * with `declined` the Don't Ask Again answers too.
+ */
+export async function resetFontOffers(declined: boolean): Promise<void> {
+  offered.clear();
+  if (declined) {
+    await fontAnswers?.update(DONT_ASK, undefined);
+  }
+}
+
+/**
+ * Watches projects open: when one writes its scribbles in a catalogue font
+ * this computer lacks, offers to install it. A co-author, or the writer's
+ * second computer, gets the font the first time the project opens there.
+ */
+export function offerProjectFonts(services: Services): void {
+  fontAnswers = services.context.globalState;
+  const seen = new Set<string>();
+  const check = () => {
+    const open = new Set(services.manager.list().map((each) => each.key));
+    for (const key of seen) {
+      if (!open.has(key)) {
+        seen.delete(key);
+      }
+    }
+    for (const project of services.manager.list()) {
+      if (seen.has(project.key)) {
+        continue;
+      }
+      seen.add(project.key);
+      offerProjectFont(services, project).catch((error: unknown) =>
+        services.log.error(
+          `Could not offer the project's font: ${String(error)}`,
+        ),
+      );
+    }
+  };
+  services.context.subscriptions.push(services.manager.onDidChange(check));
+  check();
+}
+
+async function offerProjectFont(
+  services: Services,
+  project: Project,
+): Promise<void> {
+  const font = projectFont(project);
+  if (!font || offered.has(font.id)) {
+    return;
+  }
+  const { globalState } = services.context;
+  const declined = globalState.get<string[]>(DONT_ASK) ?? [];
+  if (declined.includes(font.id) || (await fontInstalled(font))) {
+    return;
+  }
+  offered.add(font.id);
+  const install = 'Download and Install';
+  const never = "Don't Ask Again";
+  const answer = await services.prompter.offer({
+    message: `'${project.title}' writes in ${font.family}, which isn't installed on this computer. Scribbler can download it (free, SIL Open Font License) and install it for your user account.`,
+    actions: [install, 'Not Now', never],
+  });
+  if (answer === install) {
+    await installWithProgress(font).catch((error: unknown) =>
+      showWarning(
+        `Scribbler couldn't install ${font.family}: ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
+  } else if (answer === never) {
+    await globalState.update(DONT_ASK, [...declined, font.id]);
+  }
 }

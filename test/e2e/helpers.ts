@@ -182,6 +182,7 @@ export interface TestApi {
   installFont(font: TestFont): Promise<void>;
   fontInstalled(font: TestFont): Promise<boolean>;
   /** Mirrors `possibleSettings` in src/core/writingSetup.ts. */
+  resetFontOffers(declined: boolean): Promise<void>;
   writingSetupSettings(): {
     key: string;
     scope: 'markdown' | 'resource' | 'window';
