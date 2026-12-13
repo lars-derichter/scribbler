@@ -85,6 +85,11 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.toggleZenMode",
+        "title": "Toggle Zen Mode",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.openScribble",
         "title": "Open Scribble",
         "category": "Scribbler"
@@ -752,6 +757,10 @@
         },
         {
           "command": "scribbler.setWrapWidth",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.toggleZenMode",
           "when": "scribbler.hasProject"
         },
         {
@@ -1612,6 +1621,12 @@
           "type": "string",
           "default": "",
           "markdownDescription": "Your name on the tracked changes and comments of an export to Word (`critic: word`), for example `Anna De Smet`. A comment that names its own author (`{>>@Ed: Cut this?<<}`) keeps that name. Empty: the name git writes on your save points (`user.name`), if save points are on."
+        },
+        "scribbler.zen.onOpen": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "markdownDescription": "Enter Zen mode when this project opens. Set it in the project's settings (Workspace or Folder), so it applies to this project only."
         }
       }
     },
@@ -1698,6 +1713,32 @@
       }
     ],
     "keybindings": [
+      {
+        "command": "scribbler.toggleZenMode",
+        "key": "ctrl+k z",
+        "mac": "cmd+k z",
+        "when": "scribbler.hasProject && !inZenMode",
+        "args": {
+          "zen": true
+        }
+      },
+      {
+        "command": "scribbler.toggleZenMode",
+        "key": "ctrl+k z",
+        "mac": "cmd+k z",
+        "when": "scribbler.hasProject && inZenMode",
+        "args": {
+          "zen": false
+        }
+      },
+      {
+        "command": "scribbler.toggleZenMode",
+        "key": "escape escape",
+        "when": "scribbler.hasProject && inZenMode",
+        "args": {
+          "zen": false
+        }
+      },
       {
         "command": "scribbler.newScribble",
         "key": "ctrl+n",
