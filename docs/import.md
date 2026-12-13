@@ -4,6 +4,8 @@ Most writing does not start in Scribbler. You may have a folder of notes, a
 draft split over a dozen files, or an Obsidian vault. Import turns those files
 into scribbles in one step and leaves the originals alone.
 
+![A folder of notes imported into Notes: its files nested as scribbles in the outline, and a notification with Undo](images/import.webp)
+
 ## Import a folder of notes
 
 1. Run **Scribbler: Import Markdown…** from the Command Palette, or choose it

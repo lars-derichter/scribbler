@@ -5,6 +5,8 @@ in Scrivener. Read a whole chapter from its first scene to its last, fix a
 sentence that runs from one scene into the next, then save: every change goes
 back into the scribble it belongs to. Each scribble stays its own file.
 
+![A chapter and its scenes in the Scroll as one text, each scene starting with a dimmed marker line that shows its title, status and label, while the outline selects the scene under the cursor](images/scroll.webp)
+
 ## Open a chapter as one text
 
 Right-click a scribble or a section in the outline and choose **Open as

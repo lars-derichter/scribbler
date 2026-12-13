@@ -116,6 +116,8 @@ character of each scene, so you see at a glance whose chapter it is.
 Set the label on a chapter to colour all its scenes. To take an inherited label
 off one scene, choose **No label** (stored as `label: none`).
 
+![Set Label… on a scene: Inherit (currently: POV Anna from Arrival), No label, the project's labels and New Label…](images/set-label.webp)
+
 ## Exclude notes from export
 
 **Toggle Include in Export** decides whether a scribble goes into an export.

@@ -5,6 +5,8 @@ turns into a Word document, a PDF or an e-book. Scribbler writes the headings
 for you: a chapter's title becomes a level 2 heading because it sits below a
 part, whatever level it has in its own file.
 
+![The Export… quick pick with three presets, beside the first page of the Word document the Manuscript (Word) preset made](images/export.webp)
+
 ## Export something
 
 Run **Scribbler: Export…** from the Command Palette, or click the export icon in

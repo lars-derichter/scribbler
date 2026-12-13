@@ -4,6 +4,8 @@ Link one scribble to another by its title: `[[The Storm]]`, or
 `[[The Storm|the night it all went wrong]]` to show other words. These are
 wikilinks, as in Obsidian and Foam, so notes you import from there keep working.
 
+![Two opening brackets typed in a scene: Scribbler suggests the titles of the project's scribbles, with the section and chapter of each](images/links.webp)
+
 ## Write a link
 
 Type `[[` in a scribble or in the Scroll. Scribbler suggests the titles of the

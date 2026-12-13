@@ -15,6 +15,8 @@ can read them.
 
 A highlight without a comment (`{==text==}`) marks text without saying why.
 
+![A scene with a suggested replacement, insertion and deletion and a comment, coloured in the editor, and the Review view listing them](images/review.webp)
+
 ## Where marks go
 
 A mark is read where markdown reads running text. Scribbler leaves these alone:

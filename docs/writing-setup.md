@@ -104,6 +104,8 @@ no command that only enters Zen, so Scribbler leaves it first and then toggles
 it: the result is always what you asked for, even in a window VS Code reopened
 in Zen.
 
+![A scene in Zen mode: the page centred in Courier Prime, with nothing beside it](images/zen.webp)
+
 While in Zen, Scribbler also hides the editor's scrollbar, the overview ruler
 with its marks for warnings, changes and search matches, the row of editor
 buttons, and the lines on either side of the centred page (the editor group

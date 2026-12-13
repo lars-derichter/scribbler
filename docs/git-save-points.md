@@ -158,6 +158,8 @@ shows how long ago you made it and how many words the project gained or lost
 since the save point before it, for example `2 hours ago · +345 words`. Hover
 over one to see its full date, its description and the files it changed.
 
+![The Save Points view with named save points, how long ago each was and its word change, beside an earlier version of a scene in a diff with Restore This Version in the editor title](images/save-points.webp)
+
 - **Changes since '<last save point>'** sits on top when there are autosaves or
   changes that no save point holds yet. It shows how many words the project
   gained since the last save point. Expand it to see the autosaves.

@@ -9,6 +9,8 @@ view. After that VS Code reopens whichever side bar view you left open. A
 project that starts in Zen mode (`scribbler.zen.onOpen`) is left alone, since
 Zen hides the side bar.
 
+![The Scribbler view with a nested outline, status icons in the colours of POV labels and a word target of 1,000 words, the Inspector showing a status and label inherited from the chapter, and the word count and last save point in the status bar](images/hero-outline.webp)
+
 ## What the outline shows
 
 - **Sections** are folders on disk. The Trash section has a trash icon and

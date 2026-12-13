@@ -16,6 +16,8 @@ Put the cursor where the new scribble should start and press **Cmd+Alt+K**
 **Split at Cursor**. The command is also in the Command Palette as **Scribbler:
 Split at Cursor**.
 
+![Split at Cursor: the cursor sits before a heading, the second half becomes a new scribble right after the first in the outline, and the notification offers Undo](images/split.webp)
+
 Everything from the cursor to the end of the file moves to a new scribble right
 after the current one. The current scribble keeps the text before the cursor,
 its front matter and its children.
