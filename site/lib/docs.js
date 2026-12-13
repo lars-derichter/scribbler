@@ -9,6 +9,7 @@ export const REPO = 'https://github.com/lars-derichter/scribbler';
 export const DOCS = [
   { slug: 'installation', nav: 'Installation' },
   { slug: 'getting-started', nav: 'Getting started' },
+  { slug: 'writing-setup', nav: 'Setting up for writing' },
   { slug: 'outliner', nav: 'The outliner' },
   { slug: 'metadata', nav: 'Metadata' },
   { slug: 'scroll', nav: 'The Scroll' },
@@ -18,7 +19,6 @@ export const DOCS = [
   { slug: 'import', nav: 'Import' },
   { slug: 'export-and-pandoc', nav: 'Export and pandoc' },
   { slug: 'git-save-points', nav: 'Save points' },
-  { slug: 'writing-setup', nav: 'Setting up for writing' },
   { slug: 'manifest-reference', nav: 'Project file reference' },
 ];
 

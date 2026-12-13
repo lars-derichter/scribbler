@@ -257,6 +257,7 @@ repository the project is already in.
 
 - [Installation](docs/installation.md)
 - [Getting started](docs/getting-started.md)
+- [Setting up VS Code for writing](docs/writing-setup.md)
 - [The outliner](docs/outliner.md)
 - [Metadata](docs/metadata.md)
 - [The Scroll](docs/scroll.md)
@@ -267,7 +268,6 @@ repository the project is already in.
 - [Import](docs/import.md)
 - [Export](docs/export-and-pandoc.md)
 - [Save points](docs/git-save-points.md)
-- [Setting up VS Code for writing](docs/writing-setup.md)
 - [Project file and settings reference](docs/manifest-reference.md)
 - [Changelog](CHANGELOG.md)
 
