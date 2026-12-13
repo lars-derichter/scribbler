@@ -343,6 +343,29 @@ from** list comes from `Project.backlinks`. A refused message is logged to the
 its own: after every edit, and on every change to the model, the extension
 pushes the state again.
 
+## The writing environment
+
+Everything that sets VS Code up for writing goes into the project's own files,
+never into user settings. Settings go through
+`src/extension/settings/folderSettings.ts`, which writes to the folder's
+`.vscode/settings.json` (or, with the folder open on its own, the workspace
+target that is the same file) and says whether window-scoped settings apply:
+they don't in a multi-root window, where VS Code reads them only from the
+`.code-workspace` file.
+
+`src/extension/focus/` holds the Zen mode and typewriter scrolling toggles.
+`src/extension/setup/writingSetup.ts` holds Set Up Writing Environment, Change
+Font, Remove Writing Setup and the offer of a project's missing font; the values
+come from `src/core/writingSetup.ts`, pure data that also tells Remove which
+values the setup could have written. The project files are pure text functions
+in `src/core/`: `editorConfig.ts`, `prettierConfig.ts`, `spellingConfig.ts`
+(`cspell.json`), `markdownlintConfig.ts` and `recommendations.ts`
+(`.vscode/extensions.json`, the one settings file Scribbler writes itself, see
+`settingsWriteProblem`). `src/core/fonts.ts` is the font catalogue, with pinned
+URLs and checksums; `src/extension/fonts/fontInstaller.ts` downloads and
+installs a font in the user's font folder, and tests replace its network and
+folders through `fontHooks`.
+
 ## Data flow
 
 A typical edit, such as dragging scribbles in the outline, goes like this: the

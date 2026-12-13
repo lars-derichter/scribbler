@@ -26,9 +26,9 @@ suite('Walkthrough', () => {
   );
   const steps = walkthrough?.steps ?? [];
 
-  test('Get Started with Scribbler is contributed with 5 to 8 steps', () => {
+  test('Get Started with Scribbler is contributed with 5 to 9 steps', () => {
     assert.equal(walkthrough?.title, 'Get Started with Scribbler');
-    assert.ok(steps.length >= 5 && steps.length <= 8, `${steps.length} steps`);
+    assert.ok(steps.length >= 5 && steps.length <= 9, `${steps.length} steps`);
   });
 
   test('every command a step runs or waits for exists', async () => {
@@ -60,6 +60,12 @@ suite('Walkthrough', () => {
       events('import').includes('onCommand:scribbler.importMarkdownHere'),
     );
     assert.ok(events('export').includes('onCommand:scribbler.exportSelection'));
+    // Create Project's Set Up… runs the command, so this ticks there too.
+    assert.ok(
+      events('writingSetup').includes(
+        'onCommand:scribbler.setUpWritingEnvironment',
+      ),
+    );
     for (const command of [
       'scribbler.review.focus',
       'scribbler.addComment',

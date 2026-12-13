@@ -108,6 +108,15 @@ there. [Save points](docs/git-save-points.md)
 
 <!-- ![The Save Points view with named save points and word changes, and an earlier version of a scribble with Restore This Version](docs/images/save-points.png) -->
 
+### Set up for writing
+
+Create Project offers to set VS Code up for prose in that project only: a
+typewriter, duospace or serif typeface (downloaded and installed when you lack
+it), a quieter editor and window, a theme, the spelling language and the
+extensions to recommend. Zen mode and typewriter scrolling are a keystroke away,
+and the project keeps its wrap width for Prettier.
+[Setting up for writing](docs/writing-setup.md)
+
 ### Import
 
 Turn a folder of markdown notes or a draft spread over files into scribbles in

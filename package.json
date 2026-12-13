@@ -668,6 +668,17 @@
             ]
           },
           {
+            "id": "writingSetup",
+            "title": "Set up VS Code for writing",
+            "description": "Pick a typeface, a quieter editor and window, a theme and the spelling language, for this project only.\n[Set Up Writing Environment…](command:scribbler.setUpWritingEnvironment)\nCmd+K Z (Ctrl+K Z) toggles Zen mode and Cmd+K T (Ctrl+K T) typewriter scrolling.",
+            "media": {
+              "markdown": "media/walkthrough/writing-setup.md"
+            },
+            "completionEvents": [
+              "onCommand:scribbler.setUpWritingEnvironment"
+            ]
+          },
+          {
             "id": "import",
             "title": "Bring in the notes you have",
             "description": "Import markdown files or a folder of them as scribbles. Files from outside the project stay as they are.\n[Import Markdown…](command:scribbler.importMarkdown)\nNo project yet? [Import Markdown Folder…](command:scribbler.importMarkdownFolder) makes one from your notes.",

@@ -3,6 +3,64 @@
 VS Code is set up for writing code. Scribbler sets it up for writing prose, in
 the project's own files, so other folders keep working as before.
 
+## The writing setup
+
+**Create Project** asks, after the title, whether to set VS Code up for writing
+in the project. **Skip** leaves VS Code as it is. **Set Up…** asks six short
+questions, and **Scribbler: Set Up Writing Environment…** asks them again in a
+project that exists. Everything goes into the project's own files, so other
+folders keep your usual setup, and a co-author or your other computer gets the
+same setup with the project. Running it again starts from what the project has:
+what you pick replaces it, and a group you turn off goes, except for values you
+changed by hand.
+
+1. **Typeface**: Courier Prime (a typewriter face), iA Writer Duo S (monospaced,
+   with wider m and w) or Source Serif 4 (a book serif), or your own font.
+2. **Size**: 16, 18 or 20 pixels, with a line height of 1.6.
+3. **Layout**, each group on unless you turn it off:
+   - _Typography_: wrap at the project's width (a serif gets 8 more columns,
+     since it is narrower), no line numbers, line highlight or suggestions.
+   - _Quiet editor_: no minimap, sticky scroll, lightbulb or highlights; room
+     above and below the text.
+   - _Quiet window_: no command center, layout buttons or breadcrumbs; a short
+     window title.
+   - _Zen mode_: centred, without tabs, status bar or activity bar.
+   - _Save when you leave the editor_: scribbles save when the editor loses
+     focus.
+   - _Format on save with Prettier_: wraps scribbles at the project's width when
+     you save (see [Wrap width](#wrap-width)).
+   - _Typewriter scrolling in Zen mode_ and _Start in Zen mode_ (off by
+     default): see [Zen mode](#zen-mode).
+4. **Theme**: [Scribbler Theme](https://theme.scribbler.md)'s Paper, Soft or
+   Carbon, or your own theme. When VS Code follows the system's light and dark
+   mode (`window.autoDetectColorScheme`), you pick a pair for day and night
+   instead. If Scribbler Theme isn't installed, Scribbler offers to install it.
+5. **Spelling language**, for Code Spell Checker, in `cspell.json`: English,
+   British English, Dutch, Dutch and British English, German, French or another
+   language code. The first choice follows `lang` in the project's metadata.
+   Scribbler sets only `language`, so your word list stays. A project with
+   another cspell config file keeps it as it is.
+6. **Recommended extensions**, in `.vscode/extensions.json`: Scribbler,
+   Scribbler Theme, Prettier, markdownlint, Markdown All in One, Code Spell
+   Checker and the dictionary for the spelling language. VS Code offers to
+   install them to anyone who opens the project.
+
+With markdownlint, the project also gets a `.markdownlint.jsonc` tuned for
+prose, unless it has a markdownlint config already: no line length rule
+(Prettier wraps), punctuation allowed at the end of a heading, and a bold or
+italic paragraph not taken for a missing heading. Add the names you want spelled
+the same way everywhere to its `MD044` list.
+
+Editor settings go in a `[markdown]` block, so `scribbler.yaml` and other files
+keep your usual font. The theme, the quiet window and Zen mode are window
+settings, which VS Code applies only with the project folder open on its own: in
+a workspace of several folders Scribbler leaves them out and says so.
+
+**Scribbler: Remove Writing Setup** takes out what the setup wrote: each setting
+that still has a value the setup writes (one you changed stays), the
+recommendations it added, and `.markdownlint.jsonc` while it is unchanged.
+`cspell.json` stays, since it holds your own words.
+
 ## Wrap width
 
 A project has a wrap width: the number of columns its scribbles are wrapped at.
@@ -76,3 +134,40 @@ project opens:
 
 When the project opens, Scribbler sets typewriter scrolling to its default, so
 the state a save point holds never surprises you or a co-author.
+
+## Fonts
+
+VS Code's editor uses only fonts installed on your computer, so a project's
+typeface shows only once it is installed. When you pick one that isn't,
+Scribbler offers to download it from the font's own repository on GitHub and
+install it for your user account: in `~/Library/Fonts` on macOS,
+`%LOCALAPPDATA%\Microsoft\Windows\Fonts` on Windows and `~/.local/share/fonts`
+on Linux. No administrator is needed. Each file is checked against a checksum
+built into Scribbler before anything is installed. The three fonts are free
+under the [SIL Open Font License](https://openfontlicense.org). Reload the
+window afterwards to use the font.
+
+Scribbler contacts the network only when you click **Download and Install**.
+
+When a project you open writes in one of these fonts and your computer lacks it,
+for instance a co-author's project or your own on another computer, Scribbler
+offers the download once per session. **Don't Ask Again** stops the offer for
+that font.
+
+**Scribbler: Change Font…** changes only the typeface of the project's
+scribbles: one of the three, or any font you have installed. It moves the wrap
+column with it when the project wraps at a column.
+
+## Spelling and grammar
+
+The setup uses Code Spell Checker, which is light and works in many languages.
+It knows words from a list, so it can flag a correct Dutch compound it has never
+seen. Two alternatives, if you want more:
+
+- [LTeX+](https://ltex-plus.github.io/ltex-plus) runs LanguageTool on your own
+  computer and checks grammar as well as spelling, in Dutch and English among
+  others. It starts a Java server in the background, so it is heavier.
+- [Harper](https://writewithharper.com) checks English grammar, fast and
+  offline. English only.
+
+Scribbler doesn't set them up for you.
