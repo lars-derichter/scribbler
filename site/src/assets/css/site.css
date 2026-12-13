@@ -163,12 +163,13 @@ a:focus-visible {
   letter-spacing: -0.02em;
   filter: url(#ink);
 }
-/* The lede ends where "Scribbler" ends in the title, just before ".md": that
-   word is 4.86 times the title size wide in Special Elite. Measured in the
-   browser; measure again if the title's font or letter-spacing changes. */
+/* The lede ends where the title ends, as on the Scribbler theme's site:
+   "Scribbler.md" is 6.42 times the title size wide in Special Elite. Measured
+   in the browser; measure again if the title's font or letter-spacing
+   changes. */
 .lede {
   margin: 28px 0 0;
-  max-width: calc(4.86 * var(--title-size));
+  max-width: calc(6.42 * var(--title-size));
   font-size: clamp(18px, 2vw, 21px);
   line-height: 1.55;
 }
