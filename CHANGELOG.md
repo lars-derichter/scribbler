@@ -8,6 +8,32 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Writing setup.** Create Project offers to set VS Code up for prose, in the
+  project's own files only: a typewriter, duospace or serif typeface, its size,
+  a quieter editor and window, Zen mode settings, save when you leave the
+  editor, format on save with Prettier, a theme, the spelling language for Code
+  Spell Checker (`cspell.json`) and the extensions VS Code recommends to anyone
+  who opens the project. **Set Up Writing Environment…** asks the same in a
+  project that exists, and **Remove Writing Setup** takes it out again.
+- **Fonts on demand.** A typeface the setup or **Change Font…** picks that isn't
+  installed can be downloaded from the font's own repository, checked against a
+  checksum and installed for your user account. A project that writes in such a
+  font offers the download when it opens on a computer without it.
+- **Wrap width.** `wrap` in `scribbler.yaml` (76 for a new project) goes to the
+  project's `.editorconfig`, where Prettier reads it as its width. A project
+  without a Prettier config gets a `.prettierrc` with `proseWrap: always`. **Set
+  Wrap Width…** changes it.
+- **Toggle Zen Mode** (Cmd+K Z, Ctrl+K Z on Windows and Linux) always ends in
+  the state you asked for. In Zen, Scribbler hides the scrollbar, the overview
+  ruler, the editor buttons and the lines beside the centred page, and puts them
+  back when you leave. `scribbler.zen.onOpen` starts the project in Zen.
+- **Toggle Typewriter Scrolling** (Cmd+K T, Ctrl+K T on Windows and Linux) keeps
+  the line you type on in the middle of the editor, with
+  `scribbler.typewriter.default` saying how it starts: off, on, or with Zen.
+- The Scribbler view opens the first time a project opens in a window.
+
 ## [0.3.1] - 2026-12-11
 
 ### Added
