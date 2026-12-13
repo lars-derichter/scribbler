@@ -102,12 +102,15 @@ no command that only enters Zen, so Scribbler leaves it first and then toggles
 it: the result is always what you asked for, even in a window VS Code reopened
 in Zen.
 
-While in Zen, Scribbler also hides the editor's scrollbar and its row of editor
-buttons, in the project's settings: in Zen's centred layout the scrollbar would
-stand beside the page instead of at the edge of the window. Leaving Zen through
-Scribbler shows them again. Zen entered or left in another way (the View menu,
-**View: Toggle Zen Mode**) is not something Scribbler can see: then they stay as
-they were until you next toggle Zen through Scribbler.
+While in Zen, Scribbler also hides the editor's scrollbar, the overview ruler
+with its marks for warnings, changes and search matches, and the row of editor
+buttons, in the project's settings: in Zen's centred layout they would stand
+beside the page instead of at the edge of the window. Leaving Zen through
+Scribbler puts back what was there before, such as the scrollbar width the
+writing setup chose; a setting you changed while in Zen keeps your value. Zen
+entered or left in another way (the View menu, **View: Toggle Zen Mode**) is not
+something Scribbler can see: then they stay as they were until you next toggle
+Zen through Scribbler.
 
 To start in Zen when the project opens, set `scribbler.zen.onOpen` to `true` in
 the project's settings. VS Code also reopens a window in Zen when you closed it

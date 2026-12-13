@@ -136,6 +136,51 @@ suite('Zen mode', () => {
       await vscode.commands.executeCommand('workbench.action.exitZenMode');
     }
   });
+
+  test('takes the ruler away in Zen and gives back its old width', async () => {
+    const size = () =>
+      markdownValue(dir, 'editor.scrollbar.verticalScrollbarSize');
+    const setSize = (value: number | undefined) =>
+      vscode.workspace
+        .getConfiguration(undefined, {
+          uri: vscode.Uri.file(dir),
+          languageId: 'markdown',
+        })
+        .update(
+          'editor.scrollbar.verticalScrollbarSize',
+          value,
+          vscode.ConfigurationTarget.WorkspaceFolder,
+          true,
+        );
+    try {
+      await setSize(10);
+      await waitFor(() => size() === 10);
+      await vscode.commands.executeCommand('scribbler.toggleZenMode', {
+        zen: true,
+      });
+      await waitFor(() => size() === 0);
+      await vscode.commands.executeCommand('scribbler.toggleZenMode', {
+        zen: false,
+      });
+      await waitFor(() => size() === 10);
+
+      // Changed by the writer while in Zen: stays when Zen ends.
+      await vscode.commands.executeCommand('scribbler.toggleZenMode', {
+        zen: true,
+      });
+      await waitFor(() => size() === 0);
+      await setSize(12);
+      await waitFor(() => size() === 12);
+      await vscode.commands.executeCommand('scribbler.toggleZenMode', {
+        zen: false,
+      });
+      await api.idle();
+      assert.equal(size(), 12);
+    } finally {
+      await vscode.commands.executeCommand('workbench.action.exitZenMode');
+      await setSize(undefined);
+    }
+  });
 });
 
 suite('Typewriter scrolling', () => {

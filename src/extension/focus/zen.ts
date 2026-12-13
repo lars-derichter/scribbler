@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { enterZen, leaveZen, type Remembered } from '../../core/zenExtras';
 import type { Project } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import {
@@ -10,17 +11,25 @@ import {
 /**
  * What Zen hides on top of VS Code's own Zen settings, in each project's
  * settings while Scribbler has Zen on. In Zen's centred layout the
- * scrollbar would stand beside the page instead of at the window's edge.
+ * scrollbar and the overview ruler would stand beside the page instead of
+ * at the window's edge. Hiding the scrollbar leaves the ruler, which is as
+ * wide as the scrollbar's size: a size of 0 takes it away.
  */
 const ZEN_EXTRAS: readonly {
   key: string;
-  value: string;
+  value: unknown;
   language?: string;
   window: boolean;
 }[] = [
   {
     key: 'editor.scrollbar.vertical',
     value: 'hidden',
+    language: 'markdown',
+    window: false,
+  },
+  {
+    key: 'editor.scrollbar.verticalScrollbarSize',
+    value: 0,
     language: 'markdown',
     window: false,
   },
@@ -38,6 +47,9 @@ const ZEN_EXTRAS: readonly {
  * then toggle always ends in Zen, even in a window VS Code reopened in Zen
  * (`zenMode.restore`).
  */
+/** `workspaceState` key: the values Zen replaced, to put back on leaving. */
+const REPLACED = 'scribbler.zen.replaced';
+
 export class Zen {
   /** Whether Zen is on, as far as Scribbler knows. */
   private on = false;
@@ -94,24 +106,45 @@ export class Zen {
   }
 
   /**
-   * Hides the extras in every project, or shows them again: removes only
-   * Scribbler's own value, so a value of the writer's own stays.
+   * Hides the extras in every project, or shows them again. Entering
+   * remembers each value it replaces, in `workspaceState` so a restart in
+   * Zen doesn't lose it; leaving puts it back while the setting still holds
+   * Zen's value. A value of the writer's own, from before or since, stays.
    */
   private async extras(on: boolean): Promise<void> {
+    const { workspaceState } = this.services.context;
+    const replaced = {
+      ...(workspaceState.get<Record<string, Remembered>>(REPLACED) ?? {}),
+    };
     for (const project of this.services.manager.list()) {
       const folder = project.folder.uri;
       for (const extra of ZEN_EXTRAS) {
         if (extra.window && !windowSettingsApply()) {
           continue;
         }
+        const id = `${project.key}|${extra.language ?? ''}|${extra.key}`;
         const current = projectValue(folder, extra.key, extra.language);
-        if (on && current !== extra.value) {
-          await setProjectValue(folder, extra.key, extra.value, extra.language);
-        } else if (!on && current === extra.value) {
-          await setProjectValue(folder, extra.key, undefined, extra.language);
+        if (on) {
+          const entered = enterZen(current, extra.value);
+          if (entered) {
+            replaced[id] ??= entered.remember;
+            await setProjectValue(
+              folder,
+              extra.key,
+              entered.next,
+              extra.language,
+            );
+          }
+        } else {
+          const left = leaveZen(current, extra.value, replaced[id]);
+          if (left) {
+            await setProjectValue(folder, extra.key, left.next, extra.language);
+          }
+          delete replaced[id];
         }
       }
     }
+    await workspaceState.update(REPLACED, replaced);
   }
 
   /** Enters Zen once a session, when a project that opens asks for it. */
