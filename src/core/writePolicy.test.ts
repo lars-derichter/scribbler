@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { recordWriteProblem, writeProblem } from './writePolicy';
+import {
+  recordWriteProblem,
+  settingsWriteProblem,
+  writeProblem,
+} from './writePolicy';
 
 describe('writeProblem', () => {
   it('allows ordinary paths', () => {
@@ -61,6 +65,34 @@ describe('recordWriteProblem', () => {
     ]) {
       expect(recordWriteProblem(path, path)).toBe(
         'it is not a record in .scribbler/exports',
+      );
+    }
+  });
+});
+
+describe('settingsWriteProblem', () => {
+  it('lets Scribbler write .vscode/extensions.json only', () => {
+    expect(
+      settingsWriteProblem(
+        '.vscode/extensions.json',
+        '.vscode/extensions.json',
+      ),
+    ).toBeUndefined();
+    expect(
+      settingsWriteProblem(
+        '.vscode/extensions.json',
+        'elsewhere/extensions.json',
+      ),
+    ).toBe('it leads to elsewhere/extensions.json through a link');
+    for (const path of [
+      '.vscode/settings.json',
+      '.vscode/tasks.json',
+      '.git/extensions.json',
+      'extensions.json',
+      '.vscode/sub/extensions.json',
+    ]) {
+      expect(settingsWriteProblem(path, path)).toBe(
+        'it is not .vscode/extensions.json',
       );
     }
   });

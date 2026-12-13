@@ -46,6 +46,29 @@ export function writeProblem(
   return undefined;
 }
 
+/** The one settings file Scribbler writes itself (see `settingsWriteProblem`). */
+export const SETTINGS_FILES = ['.vscode/extensions.json'] as const;
+
+/**
+ * Why `declared`, landing on `real`, may not be written as a project
+ * settings file; undefined when it may. VS Code writes the project's
+ * `settings.json` through its configuration API, but extension
+ * recommendations have no API, so Scribbler writes
+ * `.vscode/extensions.json` itself: that file only, reached without any
+ * link on the way, so a committed link can't carry the write elsewhere.
+ */
+export function settingsWriteProblem(
+  declared: string,
+  real: string,
+): string | undefined {
+  if (declared !== real) {
+    return `it leads to ${real} through a link`;
+  }
+  return (SETTINGS_FILES as readonly string[]).includes(real)
+    ? undefined
+    : `it is not ${SETTINGS_FILES.join(' or ')}`;
+}
+
 /**
  * Why a record of an export (see `exportRecord.ts`) may not be written to,
  * or deleted from, `declared`, landing on `real`; undefined when it may.

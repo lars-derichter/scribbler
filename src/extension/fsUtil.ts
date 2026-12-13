@@ -7,6 +7,7 @@ import { uriInside, uriKey } from '../core/uriCompare';
 import { displaySafe } from '../core/util';
 import {
   recordWriteProblem,
+  settingsWriteProblem,
   type WriteMode,
   writeProblem,
 } from '../core/writePolicy';
@@ -154,6 +155,26 @@ export async function writeTextAtomic(
   root: vscode.Uri | null,
 ): Promise<void> {
   await assertWritable(uri, root);
+  await writeViaTemp(uri, text);
+}
+
+/**
+ * Writes `text` to `.vscode/extensions.json` in `root` (see
+ * `settingsWriteProblem`), creating `.vscode` when needed, atomically as
+ * `writeTextAtomic` does.
+ */
+export async function writeSettingsFile(
+  uri: vscode.Uri,
+  text: string,
+  root: vscode.Uri,
+): Promise<void> {
+  await assertSettingsWritable(uri, root);
+  await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(uri, '..'));
+  await writeViaTemp(uri, text);
+}
+
+/** Writes through a temporary file renamed over `uri`; no checks. */
+async function writeViaTemp(uri: vscode.Uri, text: string): Promise<void> {
   if (writeFaults.check?.(uri)) {
     throw new Error(`Could not write ${baseName(uri)}`);
   }
@@ -450,6 +471,38 @@ export async function assertRecordWritable(
   if (problem) {
     throw new Error(
       `Scribbler won't write ${relativePath(target, root)}: ${problem}`,
+    );
+  }
+}
+
+/**
+ * Refuses to write `target` as a project settings file unless it is
+ * `.vscode/extensions.json` of `root`, with no link on the way (see
+ * `settingsWriteProblem`).
+ */
+export async function assertSettingsWritable(
+  target: vscode.Uri,
+  root: vscode.Uri,
+): Promise<void> {
+  let real: string | undefined;
+  try {
+    real = await landing(target, root, 'replace');
+  } catch (error) {
+    throw new UserError(
+      `Scribbler won't write ${relativePath(target, root)}: ${unfollowable(error)}.`,
+      [],
+      'error',
+    );
+  }
+  const problem =
+    real === undefined
+      ? 'it leads outside the project folder through a link'
+      : settingsWriteProblem(relativePath(target, root), real);
+  if (problem) {
+    throw new UserError(
+      `Scribbler won't write ${relativePath(target, root)}: ${problem}.`,
+      [],
+      'error',
     );
   }
 }
