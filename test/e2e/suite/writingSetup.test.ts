@@ -34,7 +34,7 @@ suite('Wrap width', () => {
     api = await getApi();
     dir = emptyFolder('wrapped');
     await addFolder(dir);
-    api.prompter.queue('Wrapped');
+    api.prompter.queue('Wrapped', 'Skip');
     await vscode.commands.executeCommand('scribbler.createProject');
     await waitFor(() => projectAt(api, dir) !== undefined);
     await closeAllEditors();
@@ -79,7 +79,7 @@ suite('Zen mode', () => {
     api = await getApi();
     dir = emptyFolder('zen');
     await addFolder(dir);
-    api.prompter.queue('Zen');
+    api.prompter.queue('Zen', 'Skip');
     await vscode.commands.executeCommand('scribbler.createProject');
     await waitFor(() => projectAt(api, dir) !== undefined);
   });
@@ -147,7 +147,7 @@ suite('Typewriter scrolling', () => {
     api = await getApi();
     dir = emptyFolder('typewriter');
     await addFolder(dir);
-    api.prompter.queue('Typewriter');
+    api.prompter.queue('Typewriter', 'Skip');
     await vscode.commands.executeCommand('scribbler.createProject');
     await waitFor(() => projectAt(api, dir) !== undefined);
   });
@@ -311,7 +311,7 @@ suite('Change Font', () => {
     api = await getApi();
     dir = emptyFolder('font');
     await addFolder(dir);
-    api.prompter.queue('Font');
+    api.prompter.queue('Font', 'Skip');
     await vscode.commands.executeCommand('scribbler.createProject');
     await waitFor(() => projectAt(api, dir) !== undefined);
     await closeAllEditors();
@@ -394,7 +394,7 @@ suite('Set Up Writing Environment', () => {
     api = await getApi();
     dir = emptyFolder('setup');
     await addFolder(dir);
-    api.prompter.queue('Setup');
+    api.prompter.queue('Setup', 'Skip');
     await vscode.commands.executeCommand('scribbler.createProject');
     await waitFor(() => projectAt(api, dir) !== undefined);
     await closeAllEditors();

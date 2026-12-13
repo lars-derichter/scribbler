@@ -37,7 +37,7 @@ suite('Create project', () => {
   });
 
   test('creates the manifest, the sections and a first scribble', async () => {
-    api.prompter.queue('My Novel');
+    api.prompter.queue('My Novel', 'Skip');
     await vscode.commands.executeCommand('scribbler.createProject');
 
     const manifest = read(path.join(dir, 'scribbler.yaml'));
@@ -67,6 +67,12 @@ suite('Create project', () => {
         path.join(dir, 'draft', 'untitled.md'),
     );
     assert.equal(vscode.window.activeTextEditor?.selection.active.line, 2);
+  });
+
+  test('Skip writes no writing setup', () => {
+    assert.equal(fs.existsSync(path.join(dir, '.vscode')), false);
+    assert.equal(fs.existsSync(path.join(dir, 'cspell.json')), false);
+    assert.equal(fs.existsSync(path.join(dir, '.markdownlint.jsonc')), false);
   });
 
   test('writes the wrap width to .editorconfig and turns on proseWrap', () => {
@@ -114,7 +120,7 @@ suite('Create project under a Prettier config', () => {
 
   test('keeps the config, says why the width does nothing, and adds the width to .editorconfig', async () => {
     const before = api.messages.length;
-    api.prompter.queue('Essay');
+    api.prompter.queue('Essay', 'Skip');
     await vscode.commands.executeCommand('scribbler.createProject');
     await waitFor(() => projectAt(api, dir) !== undefined);
 
@@ -133,5 +139,54 @@ suite('Create project under a Prettier config', () => {
     );
     assert.deepEqual(note.actions, ['Open File']);
     assert.equal(api.prompter.pending(), 0);
+  });
+});
+
+suite('Create project with the writing setup', () => {
+  let api: TestApi;
+  let dir: string;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = emptyFolder('poems');
+    await addFolder(dir);
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('Set Up runs the setup before the first scribble opens', async () => {
+    api.prompter.queue(
+      'Poems',
+      'Set Up…',
+      'keep', // typeface
+      '20',
+      ['typography'],
+      'en-GB',
+      [], // no recommendations
+    );
+    await vscode.commands.executeCommand('scribbler.createProject');
+    await waitFor(
+      () =>
+        vscode.window.activeTextEditor?.document.uri.fsPath ===
+        path.join(dir, 'draft', 'untitled.md'),
+    );
+    assert.equal(api.prompter.pending(), 0);
+    assert.equal(
+      vscode.workspace
+        .getConfiguration(undefined, {
+          uri: vscode.Uri.file(dir),
+          languageId: 'markdown',
+        })
+        .inspect('editor.fontSize')?.workspaceFolderLanguageValue,
+      20,
+    );
+    assert.match(read(path.join(dir, 'cspell.json')), /"language": "en-GB"/);
+    assert.equal(
+      fs.existsSync(path.join(dir, '.vscode', 'extensions.json')),
+      false,
+    );
   });
 });

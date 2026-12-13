@@ -42,10 +42,47 @@ async function createProject(
   const { manifestUri, first } = await writeProject(services, folder, title, {
     firstScribble: true,
   });
+  await offerWritingSetup(services, folder);
   if (first) {
     await openFile(first.uri, { cursorLine: first.cursorLine });
   }
   return manifestUri;
+}
+
+const SET_UP = 'Set Up…';
+
+/**
+ * Offers the writing setup for the project just created in `folder`. The
+ * project is there either way, so a setup that fails is a warning.
+ */
+async function offerWritingSetup(
+  services: Services,
+  folder: vscode.WorkspaceFolder,
+): Promise<void> {
+  const project = services.manager.get(folder.uri.toString());
+  if (!project) {
+    return;
+  }
+  const answer = await services.prompter.choose({
+    message: 'Set up VS Code for writing in this project?',
+    detail:
+      "Scribbler asks for a typeface, a quieter editor and window, a theme, the spelling language and the extensions to recommend, and writes them to this project's own settings. Other folders keep working as before. Set Up Writing Environment changes it later; Remove Writing Setup takes it out.",
+    actions: [SET_UP, 'Skip'],
+  });
+  if (answer !== SET_UP) {
+    return;
+  }
+  // Through the command, so the walkthrough step for it ticks too.
+  try {
+    await vscode.commands.executeCommand(
+      'scribbler.setUpWritingEnvironment',
+      project.folder.uri,
+    );
+  } catch (error) {
+    showWarning(
+      `Scribbler couldn't finish the writing setup: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
 }
 
 /**
