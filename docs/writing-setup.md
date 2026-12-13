@@ -122,9 +122,10 @@ in Zen (`zenMode.restore`, on by default).
 
 ## Typewriter scrolling
 
-**Scribbler: Toggle Typewriter Scrolling** (Cmd+K T, or Ctrl+K T) keeps the line
-you type on in the middle of the editor, as on a typewriter. A click with the
-mouse doesn't move the page; the arrow keys and typing do.
+**Scribbler: Toggle Typewriter Scrolling** (Cmd+K T, or Ctrl+K T on Windows and
+Linux) keeps the line you type on in the middle of the editor, as on a
+typewriter. A click with the mouse doesn't move the page; the arrow keys and
+typing do.
 
 It is `editor.cursorSurroundingLines` at 999 for markdown, in the project's own
 `.vscode/settings.json`, so it applies to scribbles in this project only and the

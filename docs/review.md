@@ -54,13 +54,13 @@ right-click the text:
 - **Suggest Replacement…** asks for the text to put in place of the selected
   text, which it offers to edit, and writes a substitution.
 
-They work in the Scroll as in a scribble. Each is one edit, so **Undo** (Cmd+Z
-or Ctrl+Z) takes it back. Scribbler refuses a mark where it would not be one (in
-code, in HTML, in the front matter, on a Scroll's marker line, across a blank
-line) or where it would change the text around it (before a heading's `#`), and
-says why before it asks for any text. A mark cannot go inside another mark
-either, and the text you type cannot hold the characters of a mark (`++}`,
-`<<}`, `{==` and the like).
+They work in the Scroll as in a scribble. Each is one edit, so **Undo** (Cmd+Z,
+or Ctrl+Z on Windows and Linux) takes it back. Scribbler refuses a mark where it
+would not be one (in code, in HTML, in the front matter, on a Scroll's marker
+line, across a blank line) or where it would change the text around it (before a
+heading's `#`), and says why before it asks for any text. A mark cannot go
+inside another mark either, and the text you type cannot hold the characters of
+a mark (`++}`, `<<}`, `{==` and the like).
 
 The Add Comment shortcut works while a scribble or the Scroll has the focus. On
 Windows, Ctrl+Alt is AltGr on many keyboard layouts, so Ctrl+Alt+M may type a
@@ -92,7 +92,7 @@ rejected, or as it stands before any suggestion when it keeps the marks.
 Put the cursor in a mark and run **Accept Change** or **Reject Change** for a
 suggested change, **Resolve Comment** for a comment or highlight. They are in
 the **Review** menu and the Command Palette, and in the light bulb that shows on
-a mark (Cmd+. or Ctrl+.).
+a mark (Cmd+., or Ctrl+. on Windows and Linux).
 
 | Mark         | Accept             | Reject             |
 | ------------ | ------------------ | ------------------ |
@@ -107,7 +107,8 @@ and removes its comment.
 suggested change, and leave the comments; **Resolve All Comments** removes every
 comment and keeps highlighted text. In a scribble or the Scroll they work on the
 selected text when there is a selection (every mark it touches), else on the
-whole text. Each is one edit, which Undo (Cmd+Z or Ctrl+Z) takes back.
+whole text. Each is one edit, which Undo (Cmd+Z, or Ctrl+Z on Windows and Linux)
+takes back.
 
 To review several scribbles at once, select them (or a section, for all its
 scribbles) in the Scribbler view, right-click and choose **Review**, then
@@ -139,10 +140,10 @@ offers **Add Comment…**.
 Click a mark to open its scribble with the mark selected. Hover over a change to
 accept or reject it, or over a comment to resolve it, or right-click it for the
 same. This changes the scribble the way the commands do in an editor: Undo
-(Cmd+Z or Ctrl+Z) in its editor takes it back. A scribble that had no unsaved
-changes is saved afterwards; one that had unsaved changes stays that way, for
-you to save. While a Scroll that shows the scribble has unsaved changes,
-Scribbler refuses: save or revert the Scroll first.
+(Cmd+Z, or Ctrl+Z on Windows and Linux) in its editor takes it back. A scribble
+that had no unsaved changes is saved afterwards; one that had unsaved changes
+stays that way, for you to save. While a Scroll that shows the scribble has
+unsaved changes, Scribbler refuses: save or revert the Scroll first.
 
 Right-click a scribble in the view for **Accept All Changes**, **Reject All
 Changes** or **Resolve All Comments** in it. These work on its file as they do

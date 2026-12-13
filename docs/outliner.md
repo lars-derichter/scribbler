@@ -32,8 +32,9 @@ Zen hides the side bar.
   ("Excluded from export by _Part 2_").
 - **A status or label that the project does not know**, such as a typo in the
   front matter, is ignored: the scribble shows the inherited value instead. The
-  tooltip and the Problems panel warn about it, and the quick fix (Cmd+. or
-  Ctrl+. on the line) adds it to the project or removes it from the file.
+  tooltip and the Problems panel warn about it, and the quick fix (Cmd+. on the
+  line, or Ctrl+. on Windows and Linux) adds it to the project or removes it
+  from the file.
 - **Errors in `scribbler.yaml`** appear as the first item of the outline. Click
   it to open `scribbler.yaml` at the problem. Until you fix it, the outline
   shows the last valid version.
@@ -168,34 +169,35 @@ save.
 
 ## Recover deleted scribbles
 
-**Move to Trash** (Delete, or Cmd+Backspace on macOS, in the outline) moves the
-selected scribbles and their children to the Trash section, and their files to
-the `trash/` folder. Nothing is lost, so there is no confirmation. Relative
-links to those files follow them there, and back when you restore them.
+**Move to Trash** (Delete or Cmd+Backspace in the outline, Ctrl+Backspace on
+Windows and Linux) moves the selected scribbles and their children to the Trash
+section, and their files to the `trash/` folder. Nothing is lost, so there is no
+confirmation. Relative links to those files follow them there, and back when you
+restore them.
 
 In the Trash:
 
 - **Restore from Trash** puts a scribble back where it was. If its parent is
   gone, it goes to the end of its old section.
-- **Delete Permanently** (or the Delete key, or Cmd+Backspace on macOS) deletes
-  the selected scribbles and their files, after a confirmation. Without save
-  points Scribbler keeps no copy. With [save points](git-save-points.md) turned
-  on, once you confirm, Scribbler first keeps the project as it is in the
-  history, as an entry called `Before deleting '<title>'` (or
-  `Before deleting 3 scribbles`), so the history holds the text up to the last
-  saved word. No later save point replaces that entry. To get the text back,
-  right-click the entry in the Save Points view and choose **Compare with
-  Current**, which shows the deleted file next to now so you can copy from it,
-  or **Restore Project to This Copy**, which brings back the whole project as it
-  was right before the delete. The copy is kept even with `autosave: false`,
-  because it is not an autosave. It follows the other rules of autosave, though:
-  in a project without save points, before the first save point in a repository
-  Scribbler did not start, or while git cannot write, Scribbler keeps no copy,
-  and the confirmation says which of these it is. When git refuses the copy
-  after you confirm (a `.gitignore` that leaves out the Trash, say), Scribbler
-  deletes nothing and says why. **Delete Without a Copy** in that message
-  deletes anyway, after a second confirmation that says the text cannot be
-  recovered from the history.
+- **Delete Permanently** (or Delete, or Cmd+Backspace; Ctrl+Backspace on Windows
+  and Linux) deletes the selected scribbles and their files, after a
+  confirmation. Without save points Scribbler keeps no copy. With
+  [save points](git-save-points.md) turned on, once you confirm, Scribbler first
+  keeps the project as it is in the history, as an entry called
+  `Before deleting '<title>'` (or `Before deleting 3 scribbles`), so the history
+  holds the text up to the last saved word. No later save point replaces that
+  entry. To get the text back, right-click the entry in the Save Points view and
+  choose **Compare with Current**, which shows the deleted file next to now so
+  you can copy from it, or **Restore Project to This Copy**, which brings back
+  the whole project as it was right before the delete. The copy is kept even
+  with `autosave: false`, because it is not an autosave. It follows the other
+  rules of autosave, though: in a project without save points, before the first
+  save point in a repository Scribbler did not start, or while git cannot write,
+  Scribbler keeps no copy, and the confirmation says which of these it is. When
+  git refuses the copy after you confirm (a `.gitignore` that leaves out the
+  Trash, say), Scribbler deletes nothing and says why. **Delete Without a Copy**
+  in that message deletes anyway, after a second confirmation that says the text
+  cannot be recovered from the history.
 - Cancel changes nothing, not even the history. When the Trash changes while the
   confirmation is open (you restore one of the scribbles, say), Scribbler
   deletes nothing and says so: look at the Trash and delete again.

@@ -35,8 +35,8 @@ the scribble first.
 
 ## Follow a link
 
-Hold Cmd (macOS) or Ctrl (Windows, Linux) and click a link to open the scribble
-it leads to. Hover over a link to see that scribble's place in the outline, its
+Hold Cmd (Ctrl on Windows and Linux) and click a link to open the scribble it
+leads to. Hover over a link to see that scribble's place in the outline, its
 synopsis, status, label and words, without opening it. A hover on a link that
 leads nowhere says why.
 
@@ -126,9 +126,9 @@ a scribble that is not in the export become plain text. See
 Open a scribble or a Scroll and Scribbler marks the links that cannot work, with
 a warning in the editor and in the Problems panel:
 
-- **No scribble has that title.** The quick fix (Cmd+. or Ctrl+.) _Create
-  Scribble 'X'_ makes a scribble with that title right after the one holding the
-  link, in the same place in the outline, and opens it.
+- **No scribble has that title.** The quick fix (Cmd+., or Ctrl+. on Windows and
+  Linux) _Create Scribble 'X'_ makes a scribble with that title right after the
+  one holding the link, in the same place in the outline, and opens it.
 - **Two or more scribbles have that title.** A link cannot say which one it
   means, so it leads to none of them. The quick fix offers to rename each of
   them: _Rename 'X' in Notes…_ asks for the new title. Scribbles in the Trash do

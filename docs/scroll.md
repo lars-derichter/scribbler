@@ -76,8 +76,8 @@ or text pasted from another view. Writing about scribbles in your text is fine.
 
 You do not have to save to find out. As soon as you damage a marker, its line is
 underlined in red and the problem shows in the Problems panel, saying which
-scribble it belongs to. The quick fix (the light bulb, or Cmd+. or Ctrl+.)
-offers:
+scribble it belongs to. The quick fix (the light bulb, or Cmd+., Ctrl+. on
+Windows and Linux) offers:
 
 - **Restore marker**, when Scribbler knows where the marker belongs: a marker
   you changed, or one you deleted while the text around it stayed as it was. It
@@ -104,7 +104,8 @@ file, including blank lines at its end.
 
 ## What happens on save
 
-Save a Scroll as any file (Cmd+S or Ctrl+S, or auto-save). Scribbler then:
+Save a Scroll as any file (Cmd+S, Ctrl+S on Windows and Linux, or auto-save).
+Scribbler then:
 
 1. checks the markers,
 2. finds the scribbles whose text you changed,
@@ -126,9 +127,9 @@ delete is gone. Saving a new title follows `scribbler.autoRenameFiles`, as
 saving the scribble itself would: the file is renamed to match the title. With
 `files.autoSave` set to `afterDelay`, a pause in typing saves a title that may
 be half typed, so the rename waits for the next save of the view that you make
-yourself (Cmd+S or Ctrl+S), even if that save changes another scribble. Links to
-a scribble whose title changed follow the new title (see
-[Links](links.md#when-a-scribble-gets-a-new-title)), in this Scroll's other
+yourself (Cmd+S, or Ctrl+S on Windows and Linux), even if that save changes
+another scribble. Links to a scribble whose title changed follow the new title
+(see [Links](links.md#when-a-scribble-gets-a-new-title)), in this Scroll's other
 scribbles too: the view reads them again after the save.
 
 ## When Scribbler refuses to save

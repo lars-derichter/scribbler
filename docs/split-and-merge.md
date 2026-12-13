@@ -147,5 +147,6 @@ restore the old text by hand (merged scribbles stay in the Trash until you empty
 it). A file with unsaved changes has to be saved or reverted before undo can
 check it.
 
-VS Code's own Undo (Cmd+Z, Ctrl+Z) does not undo a split or merge: it works
-inside one editor, and a split or merge changes several files.
+VS Code's own Undo (Cmd+Z, or Ctrl+Z on Windows and Linux) does not undo a split
+or merge: it works inside one editor, and a split or merge changes several
+files.
