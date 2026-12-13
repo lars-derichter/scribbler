@@ -11,7 +11,6 @@ layout: base.njk
 {% set next = site.docs[index + 1] %}
 {% if prev %}<a href="/docs/{{ prev.slug }}/" rel="prev">Previous: {{ prev.nav }}</a>{% endif %}
 {% if next %}<a href="/docs/{{ next.slug }}/" rel="next">Next: {{ next.nav }}</a>{% endif %}
-<a class="edit" href="{{ site.repo }}/edit/main/docs/{{ name }}.md">Edit this page on GitHub</a>
 </nav>
 </article>
 </div>
