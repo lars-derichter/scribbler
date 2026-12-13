@@ -1,21 +1,51 @@
+import * as vscode from 'vscode';
 import { DEFAULT_WRAP, WRAP_COLUMNS } from '../../core/manifest';
 import { showStatus } from '../notify';
 import { applyEdit } from '../project/transaction';
 import { writeWrapWidth } from '../project/wrapWidth';
 import { pickProject, registerCommand, type Services } from '../services';
-import { changeFont } from '../setup/writingSetup';
+import type { Project } from '../project/project';
+import {
+  changeFont,
+  moveWrapColumn,
+  runWritingSetup,
+} from '../setup/writingSetup';
 
 export function registerSetupCommands(services: Services): void {
   registerCommand(services, 'scribbler.setWrapWidth', (arg) =>
     setWrapWidth(services, arg),
   );
   registerCommand(services, 'scribbler.changeFont', async (arg) => {
-    const [element] = services.outline.targets(arg);
-    const project = await pickProject(services, element);
+    const project = await projectOf(services, arg);
     if (project) {
       await changeFont(services, project);
     }
   });
+  registerCommand(
+    services,
+    'scribbler.setUpWritingEnvironment',
+    async (arg) => {
+      const project = await projectOf(services, arg);
+      if (project) {
+        await runWritingSetup(services, project);
+      }
+    },
+  );
+}
+
+/**
+ * The project a setup command acts on: the folder `arg` names (a message
+ * button passes one), the outline's target, the active editor's, or a pick.
+ */
+async function projectOf(
+  services: Services,
+  arg: unknown,
+): Promise<Project | undefined> {
+  if (arg instanceof vscode.Uri) {
+    return services.manager.get(arg.toString());
+  }
+  const [element] = services.outline.targets(arg);
+  return pickProject(services, element);
 }
 
 /**
@@ -55,5 +85,6 @@ async function setWrapWidth(services: Services, arg: unknown): Promise<void> {
     ),
   );
   await writeWrapWidth(project.folder.uri, width);
+  await moveWrapColumn(project, width);
   showStatus(`Scribbles wrap at ${width} columns`);
 }

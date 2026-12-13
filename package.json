@@ -90,6 +90,11 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.setUpWritingEnvironment",
+        "title": "Set Up Writing Environment…",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.toggleZenMode",
         "title": "Toggle Zen Mode",
         "category": "Scribbler"
@@ -771,6 +776,10 @@
         },
         {
           "command": "scribbler.changeFont",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.setUpWritingEnvironment",
           "when": "scribbler.hasProject"
         },
         {

@@ -367,3 +367,222 @@ suite('Change Font', () => {
     await waitFor(() => column() === 76);
   });
 });
+
+const RECOMMENDED = [
+  'lars-derichter.scribbler',
+  'lars-derichter.scribbler-theme',
+  'esbenp.prettier-vscode',
+  'davidanson.vscode-markdownlint',
+  'yzhang.markdown-all-in-one',
+  'streetsidesoftware.code-spell-checker',
+];
+
+suite('Set Up Writing Environment', () => {
+  let api: TestApi;
+  let dir: string;
+  const value = (key: string) => markdownValue(dir, key);
+  const folderValue = (key: string) =>
+    vscode.workspace
+      .getConfiguration(undefined, vscode.Uri.file(dir))
+      .inspect(key)?.workspaceFolderValue;
+  const openScribble = () =>
+    vscode.window.showTextDocument(
+      vscode.Uri.file(path.join(dir, 'draft', 'untitled.md')),
+    );
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = emptyFolder('setup');
+    await addFolder(dir);
+    api.prompter.queue('Setup');
+    await vscode.commands.executeCommand('scribbler.createProject');
+    await waitFor(() => projectAt(api, dir) !== undefined);
+    await closeAllEditors();
+    api.fonts({
+      fetch: () => Promise.reject(new Error('no network in tests')),
+      userFolder: emptyFolder('setup-fonts'),
+      systemFolders: [],
+    });
+  });
+
+  suiteTeardown(async () => {
+    api.fonts(undefined);
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('writes the settings and files for the choices', async () => {
+    await openScribble();
+    api.prompter.queue(
+      'typewriter',
+      '18',
+      ['typography', 'quietEditor', 'autoSave', 'prettier'],
+      'nl',
+      [...RECOMMENDED, 'streetsidesoftware.code-spell-checker-dutch'],
+      undefined, // the font offer
+    );
+    await vscode.commands.executeCommand('scribbler.setUpWritingEnvironment');
+    await waitFor(() => api.prompter.pending() === 0);
+    await waitFor(() =>
+      fs.existsSync(path.join(dir, '.vscode', 'extensions.json')),
+    );
+    await waitFor(() => fs.existsSync(path.join(dir, '.markdownlint.jsonc')));
+
+    // A workspace of several folders: no theme step, no window settings.
+    const layout = api.prompter.picks.find((pick) =>
+      pick.title.includes('3/6'),
+    );
+    assert.deepEqual(
+      layout?.choices.map((choice) => choice.id),
+      [
+        'typography',
+        'quietEditor',
+        'autoSave',
+        'prettier',
+        'typewriterWithZen',
+        'zenOnOpen',
+      ],
+    );
+    assert.ok(!api.prompter.picks.some((pick) => pick.title.includes('4/6')));
+
+    assert.equal(
+      value('editor.fontFamily'),
+      "'Courier Prime', 'Courier New', monospace",
+    );
+    assert.equal(value('editor.fontSize'), 18);
+    assert.equal(value('editor.wordWrapColumn'), 76);
+    assert.equal(value('editor.minimap.enabled'), false);
+    assert.equal(value('files.autoSave'), 'onFocusChange');
+    assert.equal(value('editor.defaultFormatter'), 'esbenp.prettier-vscode');
+    assert.equal(folderValue('markdown.preview.fontSize'), 18);
+    assert.equal(folderValue('zenMode.centerLayout'), undefined);
+    assert.equal(
+      vscode.workspace
+        .getConfiguration(undefined, {
+          uri: vscode.Uri.file(dir),
+          languageId: 'markdown',
+        })
+        .inspect('editor.fontFamily')?.globalLanguageValue,
+      undefined,
+    );
+
+    assert.match(read(path.join(dir, 'cspell.json')), /"language": "nl"/);
+    const recommended = read(path.join(dir, '.vscode', 'extensions.json'));
+    for (const id of [
+      ...RECOMMENDED,
+      'streetsidesoftware.code-spell-checker-dutch',
+    ]) {
+      assert.ok(recommended.includes(`"${id}"`), id);
+    }
+    assert.match(read(path.join(dir, '.markdownlint.jsonc')), /"MD013": false/);
+    assert.ok(
+      api.messages.some((message) =>
+        message.text.includes(
+          'The theme, the quiet window and Zen mode were left out',
+        ),
+      ),
+    );
+  });
+
+  test('a second run starts from the project and keeps changes by hand', async () => {
+    await vscode.workspace
+      .getConfiguration(undefined, {
+        uri: vscode.Uri.file(dir),
+        languageId: 'markdown',
+      })
+      .update(
+        'editor.cursorWidth',
+        3,
+        vscode.ConfigurationTarget.WorkspaceFolder,
+        true,
+      );
+    await waitFor(() => value('editor.cursorWidth') === 3);
+    await openScribble();
+    const before = api.prompter.picks.length;
+    api.prompter.queue(
+      'typewriter',
+      '20',
+      ['typography'],
+      'nl',
+      RECOMMENDED,
+      undefined, // the font offer
+    );
+    await vscode.commands.executeCommand('scribbler.setUpWritingEnvironment');
+    await waitFor(() => api.prompter.pending() === 0);
+    await waitFor(() => value('editor.fontSize') === 20);
+
+    const picks = api.prompter.picks.slice(before);
+    const preselected = (n: number) =>
+      picks
+        .find((pick) => pick.title.includes(`${n}/6`))
+        ?.choices.filter((choice) => choice.current)
+        .map((choice) => choice.id);
+    assert.deepEqual(preselected(1), ['typewriter']);
+    assert.deepEqual(preselected(2), ['18']);
+    assert.deepEqual(preselected(3), [
+      'typography',
+      'quietEditor',
+      'autoSave',
+      'prettier',
+    ]);
+    assert.deepEqual(preselected(5), ['nl']);
+
+    // The groups left out this time go, except a value changed by hand.
+    await waitFor(() => value('editor.minimap.enabled') === undefined);
+    assert.equal(value('files.autoSave'), undefined);
+    assert.equal(value('editor.cursorWidth'), 3);
+    assert.equal(value('editor.wordWrapColumn'), 76);
+  });
+
+  test('Set Wrap Width moves the wrap column the setup wrote', async () => {
+    await openScribble();
+    api.prompter.queue('66');
+    await vscode.commands.executeCommand('scribbler.setWrapWidth');
+    await waitFor(() => value('editor.wordWrapColumn') === 66);
+  });
+
+  test('VS Code takes every setting the setup writes from a project', async () => {
+    // Trial T4: an application or machine setting can't be written to a
+    // workspace, and a setting that isn't language-overridable can't be
+    // written for markdown. Writing each one proves it is neither.
+    const config = (language: boolean) =>
+      language
+        ? vscode.workspace.getConfiguration(undefined, {
+            uri: vscode.Uri.file(dir),
+            languageId: 'markdown',
+          })
+        : vscode.workspace.getConfiguration(undefined, vscode.Uri.file(dir));
+    const seen = new Set<string>();
+    const refused: string[] = [];
+    for (const setting of api.writingSetupSettings()) {
+      const id = `${setting.scope}:${setting.key}`;
+      if (seen.has(id)) {
+        continue;
+      }
+      seen.add(id);
+      const markdown = setting.scope === 'markdown';
+      const target =
+        setting.scope === 'window'
+          ? vscode.ConfigurationTarget.Workspace
+          : vscode.ConfigurationTarget.WorkspaceFolder;
+      const before = markdown
+        ? config(true).inspect(setting.key)?.workspaceFolderLanguageValue
+        : setting.scope === 'window'
+          ? config(false).inspect(setting.key)?.workspaceValue
+          : config(false).inspect(setting.key)?.workspaceFolderValue;
+      try {
+        await config(markdown).update(
+          setting.key,
+          setting.value,
+          target,
+          markdown,
+        );
+        await config(markdown).update(setting.key, before, target, markdown);
+      } catch (error) {
+        refused.push(`${id}: ${String(error)}`);
+      }
+    }
+    assert.deepEqual(refused, []);
+    assert.ok(seen.size > 40, `only ${seen.size} settings`);
+  });
+});

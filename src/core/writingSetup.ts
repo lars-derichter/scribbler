@@ -262,6 +262,27 @@ function themeSettings(theme: ThemeId, autoDetect: boolean): SetupSetting[] {
   ];
 }
 
+/**
+ * The theme choice whose settings `read` gives back, or `keep`: what a
+ * second run of the setup preselects, so that running it again keeps the
+ * project's theme.
+ */
+export function themeOf(
+  read: (key: string) => unknown,
+  autoDetect: boolean,
+): ThemeId {
+  for (const choice of themeChoices(autoDetect)) {
+    const settings = themeSettings(choice.id, autoDetect);
+    if (
+      settings.length > 0 &&
+      settings.every((setting) => read(setting.key) === setting.value)
+    ) {
+      return choice.id;
+    }
+  }
+  return 'keep';
+}
+
 export interface SetupChoices {
   typeface: TypefaceId;
   /** Whether the writer's own font is a serif, for `typeface: 'keep'`. */

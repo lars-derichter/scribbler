@@ -181,6 +181,12 @@ export interface TestApi {
   ): void;
   installFont(font: TestFont): Promise<void>;
   fontInstalled(font: TestFont): Promise<boolean>;
+  /** Mirrors `possibleSettings` in src/core/writingSetup.ts. */
+  writingSetupSettings(): {
+    key: string;
+    scope: 'markdown' | 'resource' | 'window';
+    value: unknown;
+  }[];
   /** The plan and report Import Reviewed Word File showed last. */
   wordReview(): { plan?: string; report?: string };
   lastExport():

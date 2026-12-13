@@ -5,6 +5,7 @@ import {
   type SetupChoices,
   setupSettings,
   themeChoices,
+  themeOf,
   writtenBySetup,
 } from './writingSetup';
 
@@ -159,5 +160,30 @@ describe('writtenBySetup', () => {
     expect(writtenBySetup('editor.wordWrapColumn', 'markdown', 'x')).toBe(
       false,
     );
+  });
+});
+
+describe('themeOf', () => {
+  it('finds the theme the settings name', () => {
+    const values: Record<string, unknown> = {
+      'workbench.colorTheme': 'scribbler-carbon',
+    };
+    expect(themeOf((key) => values[key], false)).toBe('carbon');
+  });
+
+  it('finds a day and night pair', () => {
+    const values: Record<string, unknown> = {
+      'workbench.preferredLightColorTheme': 'scribbler-soft',
+      'workbench.preferredDarkColorTheme': 'scribbler-carbon',
+    };
+    expect(themeOf((key) => values[key], true)).toBe('soft');
+  });
+
+  it('keeps a theme the setup did not write', () => {
+    const values: Record<string, unknown> = {
+      'workbench.colorTheme': 'Monokai',
+    };
+    expect(themeOf((key) => values[key], false)).toBe('keep');
+    expect(themeOf(() => undefined, true)).toBe('keep');
   });
 });

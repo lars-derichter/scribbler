@@ -18,6 +18,7 @@ import { linkChecks } from './links/linkDiagnostics';
 import { linkHooks } from './links/linkUpkeep';
 import { fontHooks, fontInstalled, installFont } from './fonts/fontInstaller';
 import type { WritingFont } from '../core/fonts';
+import { possibleSettings, type SetupSetting } from '../core/writingSetup';
 import { reviewHooks } from './commands/reviewCommands';
 import { wordReviewShown } from './commands/wordReviewCommands';
 import { activeEditorFlags } from './commands/openCommands';
@@ -139,6 +140,8 @@ export interface TestApi {
   installFont(font: WritingFont): Promise<void>;
   /** Whether `font` counts as installed, through the hooks. */
   fontInstalled(font: WritingFont): Promise<boolean>;
+  /** Every setting the writing setup can write, with each value. */
+  writingSetupSettings(): SetupSetting[];
   /** Waits until pending loads and reloads have finished. */
   idle(): Promise<void>;
   /** How often the model fired a whole change and a words-only change. */
@@ -447,6 +450,7 @@ export function createTestApi(
     },
     installFont,
     fontInstalled,
+    writingSetupSettings: possibleSettings,
     idle,
     changes: () => ({ ...changes }),
     projects: () => manager.list().map(plainProject),
