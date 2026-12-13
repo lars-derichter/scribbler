@@ -262,10 +262,10 @@ failures. Two causes:
 - **A `.code-profile` export**, the "other channel" of #9: a VS Code profile
   with the writing setup, to import once. Its format is internal to VS Code, and
   it needs a curated copy of a real profile.
-- **Colour customizations belong in Scribbler Theme.** The Writing profile sets
-  `workbench.colorCustomizations` for `[scribbler-*]` (a transparent
-  `editorGroup.border` and overview ruler colours). A theme can set those
-  colours itself: a follow-up in the theme repository.
+- **Colour customizations belong in Scribbler Theme.** Done in the theme
+  (unreleased): no editor group border, and no warning or information marks in
+  the overview ruler. The Writing profile's `[scribbler-*]` block can go once
+  that version is out.
 - **The Writing profile after M21** is Lars's call, not a repository change: its
   Zen and typewriter keybindings, the Settings Cycler extension and its leftover
   keys are now redundant.
@@ -275,8 +275,9 @@ failures. Two causes:
   Reload Window is enough after a font install or VS Code needs a restart, on
   macOS and Windows (T9).
 - `editor.overviewRulerLanes` can't be written through the configuration API (it
-  has no settings schema), so the quiet editor keeps the marks at the right
-  edge. Scribbler Theme could make them transparent.
+  has no settings schema), so the quiet editor keeps the ruler at the right
+  edge. Scribbler Theme now hides its warning and information marks; changes,
+  errors and search matches still show there.
 - Leaving Zen through the View menu, not through Scribbler, leaves the scrollbar
   and editor actions hidden until the next Scribbler toggle: an extension can't
   see Zen change.
