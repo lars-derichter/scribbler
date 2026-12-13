@@ -310,3 +310,9 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   gebruikersinstellingen. Een e2e-test die elke instelling via de API van VS
   Code schrijft, vond twee sleutels die VS Code weigert. Niet gepusht. Zie
   [mijlpalen/M21-schrijfomgeving.md](mijlpalen/M21-schrijfomgeving.md).
+- **M22 afgerond: de docs nagelopen en de screenshots gemaakt.** Zes commits
+  zetten de docs recht (changelog, notatie van sneltoetsen, Create Project en de
+  schrijfopstelling, volgordes). `npm run screenshots` maakt nu tien beelden in
+  Scribbler Paper op een demoproject met echte proza, naar het voorbeeld van de
+  themarepo; ze staan in de README en op de docs-pagina's. Zie
+  [mijlpalen/M22-docs-en-screenshots.md](mijlpalen/M22-docs-en-screenshots.md).
