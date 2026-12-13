@@ -154,6 +154,24 @@ describe('parseManifest', () => {
     expect(ok(parseManifest(`targets:\n${MINIMAL}`)).targets).toEqual({});
   });
 
+  it('reads the wrap width', () => {
+    expect(ok(parseManifest(`wrap: 76\n${MINIMAL}`)).wrap).toBe(76);
+    expect(ok(parseManifest(MINIMAL))).not.toHaveProperty('wrap');
+    expect(ok(parseManifest(`wrap:\n${MINIMAL}`))).not.toHaveProperty('wrap');
+  });
+
+  it.each(['19', '201', '76.5', 'wide', '[76]'])(
+    'refuses the wrap width %s',
+    (value) => {
+      expect(errors(`wrap: ${value}\n${MINIMAL}`)).toEqual([
+        {
+          message: 'wrap must be a whole number of columns from 20 to 200',
+          line: 1,
+        },
+      ]);
+    },
+  );
+
   it('accepts label none in defaults', () => {
     const manifest = ok(
       parseManifest(`sections:

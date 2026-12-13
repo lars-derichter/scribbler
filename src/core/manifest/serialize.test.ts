@@ -700,6 +700,29 @@ describe('createManifest', () => {
     );
   });
 
+  it('sets the wrap width to 76 columns', () => {
+    const result = parseManifest(createManifest({ title: 'X' }));
+    expect(result.ok && result.manifest.wrap).toBe(76);
+  });
+
+  it('changes, adds and removes the wrap width', () => {
+    const text = createManifest({ title: 'X' });
+    expect(
+      edit(text, (m) => {
+        m.wrap = 72;
+      }),
+    ).toContain('\nwrap: 72\n');
+    const without = edit(text, (m) => {
+      delete m.wrap;
+    });
+    expect(without).not.toMatch(/^wrap:/m);
+    expect(
+      edit(without, (m) => {
+        m.wrap = 80;
+      }),
+    ).toMatch(/^wrap: 80$/m);
+  });
+
   it('round-trips without changes', () => {
     const text = createManifest({ title: 'X' });
     expect(edit(text, () => {})).toBe(text);

@@ -11,7 +11,12 @@ import {
 import { deepEqual, isPlainObject } from '../util';
 import { convertYaml, stringifyYaml } from '../yamlText';
 import { documentLocator, KNOWN_KEYS, manifestFromValue } from './parse';
-import type { Manifest, ScribbleNode, Section } from './types';
+import {
+  DEFAULT_WRAP,
+  type Manifest,
+  type ScribbleNode,
+  type Section,
+} from './types';
 
 /** Lines longer than this switch from flow (`{ ... }`) to block style. */
 const MAX_WIDTH = 80;
@@ -85,6 +90,7 @@ export function manifestToValue(manifest: Manifest): Record<string, unknown> {
     })),
     targets: { ...manifest.targets },
     git: { ...manifest.git },
+    wrap: manifest.wrap,
   };
   for (const [key, extra] of Object.entries(manifest.extra)) {
     if (!(KNOWN_KEYS as readonly string[]).includes(key)) {
@@ -495,6 +501,10 @@ title: ${titleYaml}
 # heading: the first heading in a file is its title.
 # frontmatter: the title key in the file's front matter is its title.
 titleMode: heading
+
+# Scribbles are hard-wrapped at this many columns. Scribbler writes it to
+# .editorconfig, where Prettier reads it as printWidth.
+wrap: ${DEFAULT_WRAP}
 
 # Written as the pandoc YAML header on export, e.g. author, lang, date.
 metadata: {}

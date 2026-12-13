@@ -141,6 +141,11 @@ export interface Manifest {
   exports: ExportPreset[];
   targets: ProjectTargets;
   git: GitSettings;
+  /**
+   * The width scribbles are hard-wrapped at, in columns. Scribbler writes it
+   * to `.editorconfig`, where Prettier reads it. Unset: no width.
+   */
+  wrap?: number;
   /** Unknown top-level keys, kept for forward compatibility. */
   extra: Record<string, unknown>;
 }
@@ -154,6 +159,12 @@ export const DEFAULT_STATUSES: readonly StatusDef[] = [
   { id: 'revised', label: 'Revised', icon: 'check' },
   { id: 'final', label: 'Final', icon: 'pass-filled' },
 ];
+
+/** The range of the wrap width, in columns. */
+export const WRAP_COLUMNS = { min: 20, max: 200 } as const;
+
+/** The wrap width a new project gets. */
+export const DEFAULT_WRAP = 76;
 
 /** The autosave interval's range in minutes: a minute to a day. */
 export const INTERVAL_MINUTES = { min: 1, max: 1440 } as const;

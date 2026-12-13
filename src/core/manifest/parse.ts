@@ -13,6 +13,7 @@ import {
   type ExportPreset,
   type GitSettings,
   INTERVAL_MINUTES,
+  WRAP_COLUMNS,
   type LabelDef,
   MANIFEST_VERSION,
   type Manifest,
@@ -51,6 +52,7 @@ export const KNOWN_KEYS = [
   'exports',
   'targets',
   'git',
+  'wrap',
 ] as const;
 
 type Path = readonly (string | number)[];
@@ -178,6 +180,7 @@ class Reader {
       }
     }
 
+    const wrap = this.wrap(root.wrap);
     return {
       version: this.version(root.version),
       title: this.title(root.title),
@@ -190,6 +193,7 @@ class Reader {
       exports: this.exports(root.exports),
       targets: this.targets(root.targets),
       git: this.git(root.git),
+      ...(wrap === undefined ? {} : { wrap }),
       extra,
     };
   }
@@ -908,6 +912,25 @@ class Reader {
       }
     }
     return targets;
+  }
+
+  private wrap(value: unknown): number | undefined {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+    if (
+      typeof value === 'number' &&
+      Number.isInteger(value) &&
+      value >= WRAP_COLUMNS.min &&
+      value <= WRAP_COLUMNS.max
+    ) {
+      return value;
+    }
+    this.fail(
+      ['wrap'],
+      `wrap must be a whole number of columns from ${WRAP_COLUMNS.min} to ${WRAP_COLUMNS.max}`,
+    );
+    return undefined;
   }
 
   private git(value: unknown): GitSettings {

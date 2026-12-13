@@ -18,6 +18,7 @@ shapes, `parse.ts` for validation and defaults); keep this page in sync with it.
 | `exports`   | list                         | `[]`                        | Presets: `{name, select, output, headings?, yamlHeader?, links?, critic?, ...}` |
 | `targets`   | map                          | `{}`                        | `project` and `session` word targets, whole numbers above 0                     |
 | `git`       | map                          | see below                   | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`                  |
+| `wrap`      | whole number, 20 to 200      | unset                       | Hard-wrap width in columns (`WRAP_COLUMNS`); `createManifest` writes `76`       |
 
 Default statuses: `todo` (To do, `circle-outline`), `draft` (Draft, `edit`),
 `revised` (Revised, `check`), `final` (Final, `pass-filled`). A status without
@@ -42,6 +43,11 @@ delete), `intervalMinutes` (a number of minutes from 1 to 1440, default `10`),
 `pullOnOpen` (fetch and fast-forward when the project opens), both `false`.
 Missing keys get their default; a wrong type is an error. `createManifest`
 writes all four.
+
+`wrap` is optional: unset means no width, and the parsed manifest has no `wrap`
+property. Anything but a whole number from 20 to 200 is an error. Scribbler
+writes it to the project's `.editorconfig` as `max_line_length` for `[*.md]`,
+which Prettier reads as `printWidth`.
 
 Unknown top-level keys are kept (`Manifest.extra`) and written back untouched,
 so a manifest from a newer minor version survives a round trip.

@@ -13,6 +13,7 @@ they are at the end of this page.
 version: 1
 title: The Lighthouse
 titleMode: heading
+wrap: 76
 metadata:
   author: Anna O'Brien
   lang: en-GB
@@ -72,6 +73,7 @@ until you fix it.
 | `sections`  | The outline: the sections and the scribbles in them, in order and nested.                                                                                            |
 | `exports`   | Export presets, wikilinks as links or as plain text and what becomes of CriticMarkup included. See [Export](export-and-pandoc.md#presets).                           |
 | `git`       | Save point options. See [Save points](git-save-points.md#autosave).                                                                                                  |
+| `wrap`      | The width scribbles are hard-wrapped at, in columns, from 20 to 200. Scribbler writes it to `.editorconfig`, where Prettier reads it. A new project gets `76`.       |
 
 [Metadata](metadata.md) explains statuses, labels, include in export, inherited
 values and targets.
