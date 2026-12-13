@@ -1,0 +1,59 @@
+# The demo project of the screenshots (scripts/screenshots.mjs).
+version: 1
+title: "The Lighthouse: A Novel"
+titleMode: heading
+wrap: 76
+metadata:
+  author: Anna O'Brien
+  lang: en-GB
+defaults: { status: todo, include: true }
+statuses:
+  - { id: todo, label: To do, icon: circle-outline }
+  - { id: draft, label: Draft, icon: edit }
+  - { id: revised, label: Revised, icon: check }
+  - { id: final, label: Final, icon: pass-filled }
+labels:
+  - { id: anna, label: POV Anna, color: charts.red }
+  - { id: ben, label: POV Ben, color: charts.blue }
+targets: { project: 80000, session: 500 }
+sections:
+  - id: draft
+    title: Draft
+    folder: draft
+    children:
+      - id: part1
+        file: part-one.md
+        children:
+          - id: arrv
+            file: arrival.md
+            children:
+              - { id: boat, file: the-boat.md }
+              - { id: keep, file: the-keeper.md }
+          - { id: strm, file: the-storm.md }
+      - id: part2
+        file: part-two.md
+        children:
+          - { id: letr, file: the-letter.md }
+          - { id: retn, file: the-return.md }
+  - id: notes
+    title: Notes
+    folder: notes
+    defaults: { include: false }
+    children:
+      - { id: chrs, file: characters.md }
+      - { id: plcs, file: places.md }
+  - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }
+exports:
+  - name: Manuscript
+    select: [draft]
+    output: build/manuscript.md
+  - name: Manuscript (Word)
+    select: [draft]
+    output: build/manuscript.md
+    critic: accept
+    pandoc: { args: [-o, build/manuscript.docx] }
+  - name: E-book
+    select: [draft]
+    output: build/the-lighthouse.md
+    critic: accept
+    pandoc: { args: [-o, build/the-lighthouse.epub, --toc] }
