@@ -3,11 +3,19 @@ import { showStatus } from '../notify';
 import { applyEdit } from '../project/transaction';
 import { writeWrapWidth } from '../project/wrapWidth';
 import { pickProject, registerCommand, type Services } from '../services';
+import { changeFont } from '../setup/writingSetup';
 
 export function registerSetupCommands(services: Services): void {
   registerCommand(services, 'scribbler.setWrapWidth', (arg) =>
     setWrapWidth(services, arg),
   );
+  registerCommand(services, 'scribbler.changeFont', async (arg) => {
+    const [element] = services.outline.targets(arg);
+    const project = await pickProject(services, element);
+    if (project) {
+      await changeFont(services, project);
+    }
+  });
 }
 
 /**

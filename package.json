@@ -85,6 +85,11 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.changeFont",
+        "title": "Change Font…",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.toggleZenMode",
         "title": "Toggle Zen Mode",
         "category": "Scribbler"
@@ -762,6 +767,10 @@
         },
         {
           "command": "scribbler.setWrapWidth",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.changeFont",
           "when": "scribbler.hasProject"
         },
         {

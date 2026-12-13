@@ -296,3 +296,74 @@ suite('Font install', () => {
     assert.equal(await api.fontInstalled(checked), true);
   });
 });
+
+suite('Change Font', () => {
+  let api: TestApi;
+  let dir: string;
+  const family = () => markdownValue(dir, 'editor.fontFamily');
+  const column = () => markdownValue(dir, 'editor.wordWrapColumn');
+  const openScribble = () =>
+    vscode.window.showTextDocument(
+      vscode.Uri.file(path.join(dir, 'draft', 'untitled.md')),
+    );
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = emptyFolder('font');
+    await addFolder(dir);
+    api.prompter.queue('Font');
+    await vscode.commands.executeCommand('scribbler.createProject');
+    await waitFor(() => projectAt(api, dir) !== undefined);
+    await closeAllEditors();
+    api.fonts({
+      fetch: () => Promise.reject(new Error('no network in tests')),
+      userFolder: emptyFolder('font-folder'),
+      systemFolders: [],
+    });
+  });
+
+  suiteTeardown(async () => {
+    api.fonts(undefined);
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('writes the font for scribbles and offers a missing one', async () => {
+    const asked = api.prompter.asked.length;
+    await openScribble();
+    api.prompter.queue('serif', undefined);
+    await vscode.commands.executeCommand('scribbler.changeFont');
+    await waitFor(() => api.prompter.pending() === 0);
+    await waitFor(() => family() === "'Source Serif 4', Charter, serif");
+    assert.ok(
+      api.prompter.asked
+        .slice(asked)
+        .some((question) =>
+          question.includes("Source Serif 4 isn't installed"),
+        ),
+      api.prompter.asked.slice(asked).join('\n'),
+    );
+    const typefaces = api.prompter.picks.at(-1)?.choices ?? [];
+    assert.match(typefaces[0]?.description ?? '', /Scribbler downloads it/);
+  });
+
+  test('moves a wrap column the setup wrote with the font', async () => {
+    await vscode.workspace
+      .getConfiguration(undefined, {
+        uri: vscode.Uri.file(dir),
+        languageId: 'markdown',
+      })
+      .update(
+        'editor.wordWrapColumn',
+        84,
+        vscode.ConfigurationTarget.WorkspaceFolder,
+        true,
+      );
+    await waitFor(() => column() === 84);
+    await openScribble();
+    api.prompter.queue('other', 'Menlo, monospace');
+    await vscode.commands.executeCommand('scribbler.changeFont');
+    await waitFor(() => family() === 'Menlo, monospace');
+    await waitFor(() => column() === 76);
+  });
+});
