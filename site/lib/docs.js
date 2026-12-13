@@ -18,6 +18,7 @@ export const DOCS = [
   { slug: 'import', nav: 'Import' },
   { slug: 'export-and-pandoc', nav: 'Export and pandoc' },
   { slug: 'git-save-points', nav: 'Save points' },
+  { slug: 'writing-setup', nav: 'Setting up for writing' },
   { slug: 'manifest-reference', nav: 'Project file reference' },
 ];
 

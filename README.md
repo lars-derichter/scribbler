@@ -244,6 +244,7 @@ repository the project is already in.
 - [Export](docs/export-and-pandoc.md)
 - [Save points](docs/git-save-points.md)
 - [Import](docs/import.md)
+- [Setting up VS Code for writing](docs/writing-setup.md)
 - [Project file and settings reference](docs/manifest-reference.md)
 - [Changelog](CHANGELOG.md)
 
