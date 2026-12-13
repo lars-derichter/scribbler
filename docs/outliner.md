@@ -4,6 +4,11 @@ The **Scribbler** view in the Scribbler sidebar shows your project: its sections
 (Draft, Notes, Trash and any you add) and the scribbles in them, in order and
 nested. These pages call the tree it shows the outline.
 
+The first time a project opens in a folder or workspace, Scribbler shows this
+view. After that VS Code reopens whichever side bar view you left open. A
+project that starts in Zen mode (`scribbler.zen.onOpen`) is left alone, since
+Zen hides the side bar.
+
 ## What the outline shows
 
 - **Sections** are folders on disk. The Trash section has a trash icon and
