@@ -86,6 +86,9 @@ const ctx = await esbuild.context({
   platform: 'node',
   target: 'node22',
   external: ['vscode'],
+  // jsonc-parser's main build is UMD, which loads its parts with a require
+  // esbuild can't follow; its ES module build bundles.
+  alias: { 'jsonc-parser': './node_modules/jsonc-parser/lib/esm/main.js' },
   minify: production,
   sourcemap: !production,
   sourcesContent: false,
