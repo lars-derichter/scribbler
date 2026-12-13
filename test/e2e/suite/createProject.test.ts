@@ -69,6 +69,15 @@ suite('Create project', () => {
     assert.equal(vscode.window.activeTextEditor?.selection.active.line, 2);
   });
 
+  test('writes the wrap width to .editorconfig and turns on proseWrap', () => {
+    assert.match(read(path.join(dir, 'scribbler.yaml')), /^wrap: 76$/m);
+    const editorConfig = read(path.join(dir, '.editorconfig'));
+    assert.match(editorConfig, /^\[\*\.md\]\nmax_line_length = 76\n$/m);
+    assert.doesNotMatch(editorConfig, /^root\s*=/m);
+    // No Prettier config up the temp folder's tree, so the project gets one.
+    assert.match(read(path.join(dir, '.prettierrc')), /^proseWrap: always$/m);
+  });
+
   test('does not create a second project', async () => {
     const before = api.messages.length;
     await vscode.commands.executeCommand('scribbler.createProject');
@@ -76,5 +85,53 @@ suite('Create project', () => {
       api.messages[before]?.text ?? '',
       /Every workspace folder already has a Scribbler project/,
     );
+  });
+});
+
+suite('Create project under a Prettier config', () => {
+  let api: TestApi;
+  let dir: string;
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = emptyFolder('essay');
+    // Prettier would use this config for the project's markdown.
+    fs.writeFileSync(
+      path.join(path.dirname(dir), '.prettierrc.json'),
+      '{ "singleQuote": true }\n',
+    );
+    fs.writeFileSync(
+      path.join(dir, '.editorconfig'),
+      '[*]\nindent_size = 2\n\n[*.md]\ntrim_trailing_whitespace = false\n',
+    );
+    await addFolder(dir);
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('keeps the config, says why the width does nothing, and adds the width to .editorconfig', async () => {
+    const before = api.messages.length;
+    api.prompter.queue('Essay');
+    await vscode.commands.executeCommand('scribbler.createProject');
+    await waitFor(() => projectAt(api, dir) !== undefined);
+
+    assert.equal(fs.existsSync(path.join(dir, '.prettierrc')), false);
+    assert.equal(
+      read(path.join(dir, '.editorconfig')),
+      '[*]\nindent_size = 2\n\n[*.md]\ntrim_trailing_whitespace = false\nmax_line_length = 76\n',
+    );
+    const note = api.messages
+      .slice(before)
+      .find((message) => /proseWrap/.test(message.text));
+    assert.ok(note, 'a note about proseWrap');
+    assert.match(
+      note.text,
+      /\.prettierrc\.json, which doesn't set proseWrap: always/,
+    );
+    assert.deepEqual(note.actions, ['Open File']);
+    assert.equal(api.prompter.pending(), 0);
   });
 });

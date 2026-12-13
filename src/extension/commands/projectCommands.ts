@@ -12,8 +12,9 @@ import { uniqueFileName } from '../../core/slug';
 import { collectIds, insertNodes } from '../../core/tree';
 import { openFile } from '../editors';
 import { exists, listFiles, writeNewFile, writeTextAtomic } from '../fsUtil';
-import { showInfo, UserError } from '../notify';
+import { showInfo, showWarning, UserError } from '../notify';
 import { MANIFEST_FILE } from '../project/project';
+import { writeWrapWidth } from '../project/wrapWidth';
 import { registerCommand, type Services } from '../services';
 
 export function registerProjectCommands(services: Services): void {
@@ -130,7 +131,8 @@ export function newProjectManifest(title: string): {
 /**
  * Writes a new project into `folder`: the section folders, with
  * `firstScribble` an empty first scribble in Draft, and the manifest; then
- * loads it.
+ * loads it, and writes the wrap width to `.editorconfig` (and a
+ * `.prettierrc` when Prettier has no config).
  */
 export async function writeProject(
   services: Services,
@@ -187,5 +189,14 @@ export async function writeProject(
     folder.uri,
   );
   await services.manager.addFolder(folder);
+  if (manifest.wrap !== undefined) {
+    // The project is there either way; a width that can't be written is
+    // worth a warning, not a failed Create Project.
+    await writeWrapWidth(folder.uri, manifest.wrap).catch((error: unknown) =>
+      showWarning(
+        `Scribbler couldn't write the wrap width to .editorconfig: ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
+  }
   return first ? { manifestUri, first } : { manifestUri };
 }
