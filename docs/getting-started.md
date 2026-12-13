@@ -22,10 +22,16 @@ Walkthrough…** from the Command Palette and pick it.
 3. Click **Create Scribbler Project**, or run **Scribbler: Create Project…**
    from the Command Palette.
 4. Enter a title for the project. The folder name is suggested.
+5. Scribbler asks whether to set VS Code up for writing in this project: a
+   typeface, a quieter editor, a theme and the spelling language. Choose **Set
+   Up…** to answer a few short questions, or **Skip** to leave VS Code as it is.
+   You can run **Scribbler: Set Up Writing Environment…** later; see
+   [Setting up for writing](writing-setup.md).
 
 Scribbler then writes `scribbler.yaml`, creates the section folders `draft/`,
 `notes/` and `trash/`, and opens a first scribble, `draft/untitled.md`, so you
-can start writing right away.
+can start writing right away. The Scribbler view shows the outline the first
+time a project opens; after that VS Code reopens whichever view you left open.
 
 In a multi-root workspace every workspace folder can hold its own project.
 **Create Project…** asks which folder to use when more than one is free.
@@ -46,12 +52,17 @@ To add files to a project you already have, use **Scribbler: Import Markdown…*
 
 ## What is in a project
 
-| Path             | What it is                                                   |
-| ---------------- | ------------------------------------------------------------ |
-| `scribbler.yaml` | The project file: project title, sections, order and nesting |
-| `draft/`         | The Draft section: the text you are writing                  |
-| `notes/`         | The Notes section: research, characters, ideas               |
-| `trash/`         | The Trash: scribbles you deleted, ready to be restored       |
+| Path             | What it is                                                    |
+| ---------------- | ------------------------------------------------------------- |
+| `scribbler.yaml` | The project file: project title, sections, order and nesting  |
+| `draft/`         | The Draft section: the text you are writing                   |
+| `notes/`         | The Notes section: research, characters, ideas                |
+| `trash/`         | The Trash: scribbles you deleted, ready to be restored        |
+| `.editorconfig`  | The wrap width, for Prettier and other editors                |
+| `.prettierrc`    | Only when Prettier has no config yet: wrap prose at the width |
+
+The writing setup adds `.vscode/settings.json` and `.vscode/extensions.json`,
+`cspell.json` and, with markdownlint, `.markdownlint.jsonc`.
 
 Each section is one folder, and the folders are flat: nesting exists only in
 `scribbler.yaml`, so moving a scribble in the outline never moves it between
@@ -70,6 +81,11 @@ Next:
 - [The outliner](outliner.md): add, reorder, rename and recover scribbles.
 - [Metadata](metadata.md): statuses, labels, synopses and word targets.
 - [The Scroll](scroll.md): read and edit a chapter as one text.
+- [Split and merge](split-and-merge.md): reshape scribbles without copying text.
+- [Links](links.md): link scribbles by title with `[[The Storm]]`.
+- [Revising and commenting](review.md): suggest changes and comment in the text.
 - [Export](export-and-pandoc.md): one markdown file for pandoc, or a Word
   document, EPUB or PDF.
 - [Save points](git-save-points.md): keep every version of the project.
+- [Setting up for writing](writing-setup.md): typeface, Zen mode, typewriter
+  scrolling and the wrap width.

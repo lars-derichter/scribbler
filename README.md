@@ -157,7 +157,9 @@ any theme.
 2. Click the Scribbler icon in the activity bar and choose **Create Scribbler
    Project**. Already have notes in markdown? Choose **Import Markdown Folder…**
    instead.
-3. Start writing in the first scribble that opens.
+3. Choose **Set Up…** to give the project a typeface, a quieter editor and a
+   theme, or **Skip**.
+4. Start writing in the first scribble that opens.
 
 The walkthrough on VS Code's Welcome page, **Get Started with Scribbler**, takes
 you through the rest step by step: run **Welcome: Open Walkthrough…** and pick

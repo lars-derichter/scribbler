@@ -29,8 +29,9 @@ changed by hand.
      focus.
    - _Format on save with Prettier_: wraps scribbles at the project's width when
      you save (see [Wrap width](#wrap-width)).
-   - _Typewriter scrolling in Zen mode_ and _Start in Zen mode_ (off by
-     default): see [Zen mode](#zen-mode).
+   - _Typewriter scrolling in Zen mode_, and _Start in Zen mode_ (off by
+     default): see [Zen mode](#zen-mode) and
+     [Typewriter scrolling](#typewriter-scrolling).
 4. **Theme**: [Scribbler Theme](https://theme.scribbler.md)'s Paper, Soft or
    Carbon, or your own theme. When VS Code follows the system's light and dark
    mode (`window.autoDetectColorScheme`), you pick a pair for day and night
@@ -83,8 +84,9 @@ leaves line breaks as you typed them, and then the width does nothing.
 `.editorconfig` can't set `proseWrap`, so:
 
 - **No Prettier config:** when Prettier finds no config file for the project (in
-  its folder or any folder above it), Create Project writes a `.prettierrc` that
-  sets only `proseWrap: always`. The width still comes from `.editorconfig`.
+  its folder or any folder above it), Create Project and Import Markdown Folder…
+  write a `.prettierrc` that sets only `proseWrap: always`. The width still
+  comes from `.editorconfig`.
 - **A config of your own:** when there is one, Scribbler leaves it alone. If it
   doesn't set `proseWrap: always`, or sets a `printWidth` of its own (which wins
   over `.editorconfig`), Scribbler says so, with a button to open the file.

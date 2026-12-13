@@ -38,7 +38,10 @@ offers **Import Markdown Folder…**. Pick the folder with your notes: Scribbler
 asks for the project's title, shows the same preview, then creates the project
 and imports the folder's files and subfolders into Draft. Nothing is written
 until you click **Import**. The project starts without the empty `Untitled`
-scribble that **Create Project…** adds.
+scribble that **Create Project…** adds. It gets the same `.editorconfig` and,
+when needed, `.prettierrc` (see [Wrap width](writing-setup.md#wrap-width)), but
+Scribbler doesn't ask about the writing setup here: run **Scribbler: Set Up
+Writing Environment…** afterwards if you want it.
 
 ## What becomes a scribble
 

@@ -14,3 +14,6 @@ Every scribble is one markdown file. The order and nesting live in
 
 Markdown files already in the folder stay where they are, outside the outline.
 To turn them into scribbles, use **Import Markdown Folder…** instead.
+
+Scribbler then offers to set VS Code up for writing in this project. **Skip** is
+fine: the next step can do it later.
