@@ -234,8 +234,9 @@ Context keys the extension sets, for `when` clauses in `package.json`:
 `scribbler.selection.any` when anything is selected),
 `scribbler.outlineSelection.*` (what the visible outline selection holds),
 `scribbler.git.state` and `scribbler.git.ready` (save points),
-`scribbler.versionDiff` (an earlier version is open in a diff). A palette clause
-counts the active editor only when nothing is selected
+`scribbler.versionDiff` (an earlier version is open in a diff),
+`scribbler.typewriter` (typewriter scrolling is on in every project of the
+window). A palette clause counts the active editor only when nothing is selected
 (`!scribbler.selection.any && scribbler.activeEditorIsScribble`), as `targets()`
 does. The palette shows a command only where it can work; see
 [agents/ux-conventions.md](agents/ux-conventions.md).

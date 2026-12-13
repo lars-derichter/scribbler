@@ -177,6 +177,8 @@ it. Or read [Getting started](docs/getting-started.md).
 | Delete Permanently (in the Trash) | Delete or Cmd+Backspace | Delete or Ctrl+Backspace |
 | Split at Cursor (editor)          | Cmd+Alt+K               | Ctrl+Alt+K               |
 | Add Comment… (editor)             | Cmd+Alt+M               | Ctrl+Alt+M               |
+| Toggle Zen Mode                   | Cmd+K Z                 | Ctrl+K Z                 |
+| Toggle Typewriter Scrolling       | Cmd+K T                 | Ctrl+K T                 |
 
 The outline keys work while the Scribbler view has focus. Change any of them in
 **Preferences: Open Keyboard Shortcuts**.
@@ -191,6 +193,8 @@ The outline keys work while the Scribbler view has focus. Change any of them in
 | `scribbler.wikilinks.enabled`          | `true`   | Complete, open, preview and check wikilinks in the editor. Turn it off when another extension (Foam, Markdown Memo) does this. |
 | `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.                  |
 | `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbler runs no git command.                                                                  |
+| `scribbler.zen.onOpen`                 | `false`  | Enter Zen mode when the project opens.                                                                                         |
+| `scribbler.typewriter.default`         | `off`    | How typewriter scrolling starts when the project opens: `off`, `on`, or `withZen`.                                             |
 | `scribbler.review.author`              | empty    | Your name on the tracked changes and comments of an export to Word. Empty: the name on your save points.                       |
 
 Project-wide options, such as statuses, labels, targets and export presets, live
