@@ -226,8 +226,11 @@ function install() {
 
 // Each shot gets its own copy of the project and a fresh profile, so no
 // state (layout, Zen, workspace state) leaks from one shot into the next.
+// The folder is numbered, not named after the shot: VS Code's IPC socket is in
+// the profile, and macOS refuses a socket path over 103 characters.
+let launches = 0;
 async function withVSCode(name, { open = [], extra = {} }, shoot) {
-  const dir = join(tmp, name);
+  const dir = join(tmp, String(++launches));
   const project = join(dir, 'lighthouse');
   const userDir = join(dir, 'user');
   cpSync(base, project, { recursive: true });
