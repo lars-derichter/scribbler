@@ -50,8 +50,10 @@ To change a scribble's status, label and other metadata, see
 ## Open a scribble
 
 Click a scribble to open it. Like in the Explorer, a single click opens a
-preview editor that the next click replaces, and a double click keeps the editor
-open. A scribble whose file is missing shows a warning instead.
+preview editor that the next click replaces and leaves the focus in the outline,
+so its keys (below) act on the scribble you clicked. A double click keeps the
+editor open and puts the cursor in it; Enter in the outline puts the cursor in
+it too. A scribble whose file is missing shows a warning instead.
 
 The outline follows the editor: when you switch to a scribble's editor, the
 outline selects that scribble without taking the focus. In the
@@ -239,7 +241,7 @@ Command Palette.
 
 | Key                             | Action                                          |
 | ------------------------------- | ----------------------------------------------- |
-| Enter                           | Open the scribble                               |
+| Enter                           | Open the scribble, with the cursor in it        |
 | Cmd+N (macOS), Ctrl+N           | New Scribble…                                   |
 | Cmd+Alt+N (macOS), Ctrl+Alt+N   | New Child Scribble…                             |
 | Alt+Up                          | Move Up (scribbles and sections)                |

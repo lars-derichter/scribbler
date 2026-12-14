@@ -60,6 +60,15 @@ suite('Open scribbles', () => {
     }
   });
 
+  test('Enter in the outline opens the selected scribble', async () => {
+    await api.select(dir, 'calm');
+    await vscode.commands.executeCommand(
+      'scribbler.openScribble',
+      'outlineKey',
+    );
+    await waitFor(() => activeFile() === path.join(dir, 'draft', 'calm.md'));
+  });
+
   test('the outline follows the active editor', async () => {
     await vscode.commands.executeCommand('scribbler.outline.focus');
     const storm = vscode.Uri.file(path.join(dir, 'draft', 'the-storm.md'));

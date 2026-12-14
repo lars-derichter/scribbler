@@ -4,6 +4,7 @@ import { isComposite } from '../composite/compositeUri';
 import { openFile } from '../editors';
 import { UserError } from '../notify';
 import type { ScribbleElement } from '../outline/outlineProvider';
+import { OUTLINE_KEY } from '../outline/outlineView';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import { registerCommand, type Services } from '../services';
@@ -14,16 +15,26 @@ export function registerOpenCommands(
 ): void {
   const { manager, outline, context } = services;
 
-  // Run by a click on a scribble. A single click opens a preview editor (if
-  // previews are on), a double click keeps the editor open, like the
-  // Explorer.
+  // Run by a click on a scribble, like the Explorer: a single click opens a
+  // preview editor (if previews are on) and leaves the focus in the
+  // outline, so its keys go on working; a double click keeps the editor
+  // open and moves the focus to it. Enter in the outline (`OUTLINE_KEY`)
+  // opens the selected scribble and moves the focus to it, to write.
   registerCommand(services, 'scribbler.openScribble', async (arg) => {
     const [element] = outline.scribbleTargets(arg);
     if (!element) {
       return;
     }
+    if (arg === OUTLINE_KEY) {
+      await openScribble(services, element);
+      return;
+    }
     const double = clicks.click(element.key);
-    await openScribble(services, element, double ? { preview: false } : {});
+    await openScribble(
+      services,
+      element,
+      double ? { preview: false } : { preserveFocus: true },
+    );
     if (!double) {
       clicks.done(element.key);
     }
@@ -252,7 +263,7 @@ async function followEditor(
 export async function openScribble(
   services: Services,
   element: ScribbleElement,
-  options: { preview?: boolean } = {},
+  options: { preview?: boolean; preserveFocus?: boolean } = {},
 ): Promise<void> {
   const project = services.outline.provider.project(element);
   const scribble = project?.scribbles.get(element.nodeId);

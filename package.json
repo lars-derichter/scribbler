@@ -1879,6 +1879,12 @@
         "args": "outlineKey"
       },
       {
+        "command": "scribbler.openScribble",
+        "key": "enter",
+        "when": "focusedView == scribbler.outline && scribbler.outlineSelection.scribble && !scribbler.outlineSelection.multipleScribbles && !inputFocus",
+        "args": "outlineKey"
+      },
+      {
         "command": "scribbler.splitAtCursor",
         "key": "ctrl+alt+k",
         "mac": "cmd+alt+k",
