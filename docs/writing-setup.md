@@ -54,7 +54,10 @@ changed by hand.
    the default. **Not now** installs nothing: VS Code offers them the next time
    the project opens, at the bottom right of the window. If one fails to
    install, for instance without a network connection, the others still install
-   and Scribbler says which one failed.
+   and Scribbler says which one failed. VS Code may first ask whether you trust
+   an extension's publisher, once for each publisher you haven't installed from
+   before; the installs wait until you answer. **Extensions: Manage Trusted
+   Extensions Publishers** lists the ones you trust.
 
 With markdownlint, the project also gets a `.markdownlint.jsonc` tuned for
 prose, unless it has a markdownlint config already: no line length rule
