@@ -48,13 +48,16 @@ right-click the text:
   selection, it puts the comment at the cursor (`{>>comment<<}`). Its shortcut
   is **Cmd+Alt+M** on macOS and **Ctrl+Alt+M** on Windows and Linux, as in
   Google Docs and in Word on Windows.
-- **Suggest Insertion…** asks for text and puts it at the cursor as an
-  insertion.
-- **Suggest Deletion** marks the selected text for deletion. A list marker, `>`
-  or `#` at the start of the selection stays outside the mark, so the line stays
-  a list item, quote or heading.
-- **Suggest Replacement…** asks for the text to put in place of the selected
-  text, which it offers to edit, and writes a substitution.
+- **Suggest Insertion…** (Cmd+Alt+A, for add) asks for text and puts it at the
+  cursor as an insertion.
+- **Suggest Deletion** (Cmd+Alt+Backspace) marks the selected text for deletion.
+  A list marker, `>` or `#` at the start of the selection stays outside the
+  mark, so the line stays a list item, quote or heading.
+- **Suggest Replacement…** (Cmd+Alt+X, for exchange) asks for the text to put in
+  place of the selected text, which it offers to edit, and writes a
+  substitution.
+
+On Windows and Linux, the shortcuts are Ctrl+Alt with the same key.
 
 They work in the Scroll as in a scribble. Each is one edit, so **Undo** (Cmd+Z,
 or Ctrl+Z on Windows and Linux) takes it back. Scribbler refuses a mark where it
@@ -64,10 +67,11 @@ heading's `#`), and says why before it asks for any text. A mark cannot go
 inside another mark either, and the text you type cannot hold the characters of
 a mark (`++}`, `<<}`, `{==` and the like).
 
-The Add Comment shortcut works while a scribble or the Scroll has the focus. On
-Windows, Ctrl+Alt is AltGr on many keyboard layouts, so Ctrl+Alt+M may type a
-character there (AltGr+M is µ on a German layout). To change the shortcut, open
-**Keyboard Shortcuts** and search for `scribbler.addComment`.
+The review shortcuts work while a scribble or the Scroll has the focus. On
+Windows, Ctrl+Alt is AltGr on many keyboard layouts, so a shortcut may take the
+place of a character you type with AltGr (AltGr+M is µ on a German layout). To
+change a shortcut, open **Keyboard Shortcuts** and search for `scribbler.`
+followed by the command, such as `scribbler.addComment`.
 
 Comments Scribbler writes carry no author. A comment that starts with `@Name:`
 names its author, `{>>@Ed: Cut this?<<}`, which is what the export to Word
@@ -91,10 +95,11 @@ rejected, or as it stands before any suggestion when it keeps the marks.
 
 ## Accept, reject and resolve
 
-Put the cursor in a mark and run **Accept Change** or **Reject Change** for a
-suggested change, **Resolve Comment** for a comment or highlight. They are in
-the **Review** menu and the Command Palette, and in the light bulb that shows on
-a mark (Cmd+., or Ctrl+. on Windows and Linux).
+Put the cursor in a mark and run **Accept Change** (Cmd+Alt+Y, for yes) or
+**Reject Change** (Cmd+Alt+J) for a suggested change, **Resolve Comment** for a
+comment or highlight. On Windows and Linux, the shortcuts are Ctrl+Alt+Y and
+Ctrl+Alt+J. All three are in the **Review** menu and the Command Palette, and in
+the light bulb that shows on a mark (Cmd+., or Ctrl+. on Windows and Linux).
 
 | Mark         | Accept             | Reject             |
 | ------------ | ------------------ | ------------------ |

@@ -79,23 +79,30 @@ suite('Comment and suggest changes', () => {
     );
   });
 
-  test('Add Comment has a shortcut in scribbles and the Scroll', () => {
+  test('the review commands have shortcuts in scribbles and the Scroll', () => {
     const extension = vscode.extensions.getExtension(EXTENSION_ID);
+    const keys: Record<string, string> = {
+      'scribbler.addComment': 'm',
+      'scribbler.suggestInsertion': 'a',
+      'scribbler.suggestDeletion': 'backspace',
+      'scribbler.suggestReplacement': 'x',
+      'scribbler.acceptChange': 'y',
+      'scribbler.rejectChange': 'j',
+    };
     const bindings = (
       extension?.packageJSON as {
-        contributes: { keybindings: Record<string, string>[] };
+        contributes: { keybindings: { command: string }[] };
       }
-    ).contributes.keybindings.filter(
-      (binding) => binding.command === 'scribbler.addComment',
-    );
-    assert.deepEqual(bindings, [
-      {
-        command: 'scribbler.addComment',
-        key: 'ctrl+alt+m',
-        mac: 'cmd+alt+m',
+    ).contributes.keybindings.filter((binding) => binding.command in keys);
+    assert.deepEqual(
+      bindings,
+      Object.entries(keys).map(([command, key]) => ({
+        command,
+        key: `ctrl+alt+${key}`,
+        mac: `cmd+alt+${key}`,
         when: 'editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly',
-      },
-    ]);
+      })),
+    );
   });
 
   test('Suggest Insertion at the cursor', async () => {

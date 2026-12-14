@@ -4,12 +4,14 @@ Select text in a scribble or the Scroll, right-click it and choose **Review**:
 
 - **Add Comment…** (Cmd+Alt+M, Ctrl+Alt+M) attaches a note to the selection or
   puts one at the cursor;
-- **Suggest Insertion…**, **Suggest Deletion** and **Suggest Replacement…**
-  propose a change without making it.
+- **Suggest Insertion…** (Cmd+Alt+A), **Suggest Deletion** (Cmd+Alt+Backspace)
+  and **Suggest Replacement…** (Cmd+Alt+X) propose a change without making it;
+  on Windows and Linux, Ctrl+Alt with the same key.
 
 Scribbler writes them as CriticMarkup, plain text such as `{++new++}` and
-`{>>a note<<}`, and colours them. Put the cursor on one and use the light bulb
-to accept or reject a change, or to resolve a comment.
+`{>>a note<<}`, and colours them. Put the cursor on a change and press Cmd+Alt+Y
+to accept it or Cmd+Alt+J to reject it, or use the light bulb, which also
+resolves comments.
 
 The **Review** view, below the outline, lists every open change and comment per
 scribble. Click one to go to it, or accept them all at once. An export can

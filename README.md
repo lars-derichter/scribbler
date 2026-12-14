@@ -196,6 +196,11 @@ it. Or read [Getting started](docs/getting-started.md).
 | Delete Permanently (in the Trash) | Delete or Cmd+Backspace | Delete or Ctrl+Backspace |
 | Split at Cursor (editor)          | Cmd+Alt+K               | Ctrl+Alt+K               |
 | Add Comment… (editor)             | Cmd+Alt+M               | Ctrl+Alt+M               |
+| Suggest Insertion… (editor)       | Cmd+Alt+A               | Ctrl+Alt+A               |
+| Suggest Deletion (editor)         | Cmd+Alt+Backspace       | Ctrl+Alt+Backspace       |
+| Suggest Replacement… (editor)     | Cmd+Alt+X               | Ctrl+Alt+X               |
+| Accept Change (editor)            | Cmd+Alt+Y               | Ctrl+Alt+Y               |
+| Reject Change (editor)            | Cmd+Alt+J               | Ctrl+Alt+J               |
 | Toggle Zen Mode                   | Cmd+K Z                 | Ctrl+K Z                 |
 | Toggle Typewriter Scrolling       | Cmd+K T                 | Ctrl+K T                 |
 
