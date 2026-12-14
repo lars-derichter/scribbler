@@ -8,6 +8,18 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.0-beta.3] - 2026-12-14
+
+The third beta of 1.0.0, on GitHub only, like the others. Install the VSIX from
+the release.
+
+### Changed
+
+- **Typewriter scrolling centres the first lines too.** While it's on, the top
+  half of the editor stays blank above a scribble's first line, so the line you
+  type on is in the middle from the start, even in an empty scribble. Before, it
+  only reached the middle once a screenful of text was above it.
+
 ## [1.0.0-beta.2] - 2026-12-14
 
 The second beta of 1.0.0, on GitHub only, like the first. Install the VSIX from
