@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.0-beta.2] - 2026-12-14
+
+The second beta of 1.0.0, on GitHub only, like the first. Install the VSIX from
+the release.
+
 ### Changed
 
 - **The writing setup installs what it recommends.** When some of the
