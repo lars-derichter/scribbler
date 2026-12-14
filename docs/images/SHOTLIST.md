@@ -19,16 +19,15 @@ Needs macOS, the installed VS Code (`VSCODE_APP` overrides the app), Courier
 Prime, `cwebp` and `img2webp` (MacPorts `webp`), `ffmpeg`, `pandoc` and git. Not
 run in CI.
 
-| File                   | Shows                                                                                                                          | Used in                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| `hero-outline.webp`    | The whole outline with statuses, label colours and a word target, the Inspector on _The Keeper_ (inherited values), status bar | README top, `outliner.md`                     |
-| `set-label.webp`       | Set Label… on _The Keeper_: Inherit (currently: POV Anna from Arrival), No label, the labels, New Label…                       | README Metadata, `metadata.md`                |
-| `split.webp`           | Animated: the cursor before `## Morning` in _The Return_, Split at Cursor, _Morning_ in the outline, the Undo notification     | README Split and merge, `split-and-merge.md`  |
-| `scroll.webp`          | _Arrival_ and its scenes in the Scroll, marker lines with title, status and label, the outline following the cursor            | README The Scroll, `scroll.md`                |
-| `export.webp`          | The Export… quick pick with presets, beside a Quick Look render of the Word document the Manuscript (Word) preset made         | README Export, `export-and-pandoc.md`         |
-| `save-points.webp`     | The Save Points view with times and word changes, an earlier version of _The Keeper_ in a diff, Restore This Version           | README Save points, `git-save-points.md`      |
-| `review.webp`          | CriticMarkup in _The Storm_, coloured, and the Review view listing the changes and the comment                                 | README Revising and commenting, `review.md`   |
-| `links.webp`           | The titles Scribbler suggests after `[[` in _The Letter_                                                                       | README Links, `links.md`                      |
-| `zen.webp`             | _The Boat_ in Zen mode: the centred page, no scrollbar, ruler or border                                                        | README Set up for writing, `writing-setup.md` |
-| `import.webp`          | A folder of notes imported into Notes: the new scribbles nested in the outline, the notification with Undo                     | README Import, `import.md`                    |
-| `recommendations.webp` | VS Code's offer to install the recommended extensions when the project opens, cropped to the notification                      | `writing-setup.md`                            |
+| File                | Shows                                                                                                                          | Used in                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| `hero-outline.webp` | The whole outline with statuses, label colours and a word target, the Inspector on _The Keeper_ (inherited values), status bar | README top, `outliner.md`                     |
+| `set-label.webp`    | Set Label… on _The Keeper_: Inherit (currently: POV Anna from Arrival), No label, the labels, New Label…                       | README Metadata, `metadata.md`                |
+| `split.webp`        | Animated: the cursor before `## Morning` in _The Return_, Split at Cursor, _Morning_ in the outline, the Undo notification     | README Split and merge, `split-and-merge.md`  |
+| `scroll.webp`       | _Arrival_ and its scenes in the Scroll, marker lines with title, status and label, the outline following the cursor            | README The Scroll, `scroll.md`                |
+| `export.webp`       | The Export… quick pick with presets, beside a Quick Look render of the Word document the Manuscript (Word) preset made         | README Export, `export-and-pandoc.md`         |
+| `save-points.webp`  | The Save Points view with times and word changes, an earlier version of _The Keeper_ in a diff, Restore This Version           | README Save points, `git-save-points.md`      |
+| `review.webp`       | CriticMarkup in _The Storm_, coloured, and the Review view listing the changes and the comment                                 | README Revising and commenting, `review.md`   |
+| `links.webp`        | The titles Scribbler suggests after `[[` in _The Letter_                                                                       | README Links, `links.md`                      |
+| `zen.webp`          | _The Boat_ in Zen mode: the centred page, no scrollbar, ruler or border                                                        | README Set up for writing, `writing-setup.md` |
+| `import.webp`       | A folder of notes imported into Notes: the new scribbles nested in the outline, the notification with Undo                     | README Import, `import.md`                    |

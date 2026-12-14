@@ -52,8 +52,6 @@ changed by hand.
    (**Developer: Reload Window**) and accept it at the bottom right, or open the
    Extensions view and type `@recommended` to see and install them.
 
-   ![VS Code asks whether to install the recommended extensions, with Install and Show Recommendations](images/recommendations.webp)
-
 With markdownlint, the project also gets a `.markdownlint.jsonc` tuned for
 prose, unless it has a markdownlint config already: no line length rule
 (Prettier wraps), punctuation allowed at the end of a heading, and a bold or
