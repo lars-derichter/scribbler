@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.0-beta.6] - 2026-12-14
+
+The sixth beta of 1.0.0, on GitHub only, like the others. Install the VSIX from
+the release.
+
 ### Added
 
 - **Export to Word, EPUB or PDF straight away.** Export Selection and Export
