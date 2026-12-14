@@ -91,7 +91,56 @@ suite('Export', () => {
       (docx as { detail?: string } | undefined)?.detail,
       'Draft · then pandoc',
     );
-    assert.equal(choices.at(-1)?.label, 'Export Sections…');
+    assert.deepEqual(
+      choices.slice(-2).map((choice) => choice.label),
+      ['Export Sections…', 'New Export Preset…'],
+    );
+  });
+
+  test('New Export Preset saves the preset and runs it', async () => {
+    clearBuild();
+    const manifest = read(file('scribbler.yaml'));
+    try {
+      await exportWith(
+        '$newPreset',
+        'Full manuscript',
+        ['draft', 'notes'],
+        () => {
+          const asked = api.prompter.asked.at(-1);
+          assert.equal(
+            asked,
+            'The markdown file to write, in the project folder',
+          );
+          return 'build/full-manuscript.md';
+        },
+        'markdown',
+      );
+      await api.idle();
+      assert.match(
+        read(file('scribbler.yaml')),
+        /- name: Full manuscript\n\s+select: \[draft, notes\]\n\s+output: build\/full-manuscript\.md\n/,
+      );
+      assert.ok(fs.existsSync(file('build', 'full-manuscript.md')));
+      assert.equal(api.lastExport()?.result.stats.scribbles, 5);
+    } finally {
+      fs.writeFileSync(file('scribbler.yaml'), manifest);
+      await api.idle();
+    }
+  });
+
+  test('New Export Preset refuses an output a preset may not write', async () => {
+    const manifest = read(file('scribbler.yaml'));
+    for (const [output, message] of [
+      ['../outside.md', /inside the project folder/],
+      ['build/book.docx', /must be a markdown file/],
+      ['draft/compiled.md', /can't go into draft\//],
+      ['.vscode/notes.md', /starts with a dot/],
+    ] as const) {
+      api.prompter.queue('$newPreset', 'Checked', ['draft'], output);
+      await assert.rejects(async () => run('export'), message);
+      assert.equal(api.prompter.pending(), 0);
+    }
+    assert.equal(read(file('scribbler.yaml')), manifest);
   });
 
   test('Run Last Export Again writes again, with unsaved text', async () => {

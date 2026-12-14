@@ -14,6 +14,8 @@ and this project adheres to
   Sections ask for the format first; pandoc makes the document next to the
   markdown. Save as Preset… keeps that format, and is now also offered after an
   export that ran pandoc.
+- **New Export Preset…** in the Export list asks for a name, the sections, the
+  markdown file and the format, saves the preset and runs it.
 
 ### Changed
 

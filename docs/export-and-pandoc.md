@@ -20,6 +20,9 @@ the outline's title bar. The list offers:
   Right-click them and choose **Export Selection…** for the same.
 - **Export Sections…**, to pick one or more sections. The Draft section is
   picked to start with.
+- **New Export Preset…**, to save an export under a name before you run it. It
+  asks for the name, the sections, the markdown file (`build/<name>.md` to start
+  with) and the format, saves the preset in `scribbler.yaml` and runs it.
 
 Export Selection and Export Sections first ask for the format: **Markdown
 only**, **Word document**, **EPUB e-book** or **PDF** (which needs a LaTeX
@@ -240,10 +243,10 @@ exports:
 ```
 
 Only `name`, `select` and `output` are required. The ids in `select` are the
-`id`s in the outline part of `scribbler.yaml`; a preset you made with **Save as
-Preset…** has them filled in. The output must be a markdown file (`.md` or
-`.markdown`) inside the project folder, and no folder on the way may start with
-a dot; see [Trust](#trust).
+`id`s in the outline part of `scribbler.yaml`; a preset you made with **New
+Export Preset…** or **Save as Preset…** has them filled in. The output must be a
+markdown file (`.md` or `.markdown`) inside the project folder, and no folder on
+the way may start with a dot; see [Trust](#trust).
 
 ## Run pandoc after the export
 

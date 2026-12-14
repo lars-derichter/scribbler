@@ -3,6 +3,7 @@ import type { Choice } from '../../core/choices';
 import {
   defaultOutput,
   normalizeOutput,
+  outputProblem,
   presetOutputProblem,
 } from '../../core/exportPaths';
 import {
@@ -10,8 +11,11 @@ import {
   formatStep,
   PANDOC_FORMATS,
   type PandocFormat,
+  presetFor,
+  presetNameProblem,
   presetOptions,
 } from '../../core/exportPresets';
+import { slugify } from '../../core/slug';
 import type { ExportPreset } from '../../core/manifest';
 import { defaultSection } from '../../core/project';
 import {
@@ -20,6 +24,7 @@ import {
   MARKDOWN_ONLY,
   pickFormat,
   rememberLast,
+  savePreset,
   runExport,
 } from '../export/exporter';
 import { exists, isInside, realRelative } from '../fsUtil';
@@ -33,6 +38,7 @@ const LAST = '$last';
 const SELECTION = '$selection';
 const SECTIONS = '$sections';
 const PRESET = 'preset:';
+const NEW_PRESET = '$newPreset';
 
 export function registerExportCommands(services: Services): void {
   registerCommand(services, 'scribbler.export', () => exportPick(services));
@@ -100,12 +106,20 @@ async function exportPick(services: Services): Promise<void> {
       icon: 'list-selection',
     });
   }
-  choices.push({
-    id: SECTIONS,
-    label: 'Export Sections…',
-    description: 'Pick the sections to export',
-    icon: 'folder',
-  });
+  choices.push(
+    {
+      id: SECTIONS,
+      label: 'Export Sections…',
+      description: 'Pick the sections to export',
+      icon: 'folder',
+    },
+    {
+      id: NEW_PRESET,
+      label: 'New Export Preset…',
+      description: 'Save what to export, where, and in which format',
+      icon: 'add',
+    },
+  );
   const picked = await services.prompter.pick(choices, {
     title: 'Export',
     placeHolder:
@@ -122,6 +136,8 @@ async function exportPick(services: Services): Promise<void> {
     await exportAdHoc(services, project, selection, 'Selection');
   } else if (picked.id === SECTIONS) {
     await exportSections(services, project);
+  } else if (picked.id === NEW_PRESET) {
+    await newPreset(services, project);
   } else if (picked.id.startsWith(PRESET)) {
     await exportPreset(services, project, picked.id.slice(PRESET.length));
   }
@@ -183,6 +199,27 @@ async function exportSections(
   services: Services,
   project: Project,
 ): Promise<void> {
+  const picked = await pickSections(services, project, 'Export Sections');
+  if (!picked) {
+    return;
+  }
+  await exportAdHoc(
+    services,
+    project,
+    picked.map((choice) => choice.id),
+    picked.map((choice) => choice.label).join(', '),
+  );
+}
+
+/**
+ * Asks for sections to export, Draft preselected and the Trash left out.
+ * Undefined when the writer cancels or picks none.
+ */
+async function pickSections(
+  services: Services,
+  project: Project,
+  title: string,
+): Promise<Choice[] | undefined> {
   const sections = (project.manifest?.sections ?? []).filter(
     (section) => section.kind !== 'trash',
   );
@@ -194,16 +231,72 @@ async function exportSections(
       description: `${section.folder}/`,
       current: section.id === preselected,
     })),
-    { title: 'Export Sections', placeHolder: 'Pick the sections to export' },
+    { title, placeHolder: 'Pick the sections to export' },
   );
-  if (!picked || picked.length === 0) {
+  return picked && picked.length > 0 ? picked : undefined;
+}
+
+/**
+ * New Export Preset…: asks the name, the sections, the output and the
+ * format, saves the preset in the manifest and runs it.
+ */
+async function newPreset(services: Services, project: Project): Promise<void> {
+  const exports = project.manifest?.exports ?? [];
+  const typed = await services.prompter.input({
+    title: 'New Export Preset',
+    prompt: 'Name of the export preset',
+    placeHolder: 'Full manuscript',
+    validateInput: (value) => presetNameProblem(value, exports),
+  });
+  if (typed === undefined) {
     return;
   }
-  await exportAdHoc(
-    services,
-    project,
-    picked.map((choice) => choice.id),
-    picked.map((choice) => choice.label).join(', '),
+  const name = typed.trim();
+  const title = `New Export Preset '${name}'`;
+  const sections = await pickSections(services, project, title);
+  if (!sections) {
+    return;
+  }
+  const typedOutput = await services.prompter.input({
+    title,
+    prompt: 'The markdown file to write, in the project folder',
+    value: `build/${slugify(name)}.md`,
+    validateInput: (value) => newOutputProblem(project, name, value),
+  });
+  const output = typedOutput && normalizeOutput(typedOutput);
+  if (output === undefined) {
+    return;
+  }
+  const format = await pickFormat(services, output, title);
+  if (!format) {
+    return;
+  }
+  const preset = presetFor({
+    name,
+    select: sections.map((choice) => choice.id),
+    output,
+  });
+  if (format !== MARKDOWN_ONLY) {
+    preset.pandoc = formatStep(output, format);
+  }
+  if (await savePreset(services, project, preset)) {
+    await exportPreset(services, project, preset.name);
+  }
+}
+
+/** Why New Export Preset can't write to `value`, as typed. */
+function newOutputProblem(
+  project: Project,
+  name: string,
+  value: string,
+): string | undefined {
+  const output = normalizeOutput(value);
+  if (output === undefined) {
+    return 'Choose a path inside the project folder, such as build/book.md.';
+  }
+  return (
+    presetOutputProblem(name, output) ??
+    (project.manifest && outputProblem(output, project.manifest))
   );
 }
 

@@ -13,6 +13,7 @@ import { decodeUtf8 } from '../../core/encoding';
 import {
   CRITIC_EXPORTS,
   type CriticExport,
+  type ExportPreset,
   type Manifest,
 } from '../../core/manifest';
 import {
@@ -1087,11 +1088,43 @@ export async function saveAsPreset(
   });
   if (format !== MARKDOWN_ONLY) {
     preset.pandoc = formatStep(output, format);
-    const problem =
-      project.manifest &&
-      pandocOutputProblem(preset.pandoc.args, project.manifest);
+  }
+  if (await savePreset(services, project, preset)) {
+    rememberLast(project, {
+      ...request,
+      presetName: preset.name,
+      label: preset.name,
+    });
+  }
+}
+
+/**
+ * Adds `preset` to the manifest, after the checks a run of it makes: its
+ * output and its pandoc step's, links resolved as they are now. Returns
+ * whether it was saved.
+ */
+export async function savePreset(
+  services: Services,
+  project: Project,
+  preset: ExportPreset,
+): Promise<boolean> {
+  const manifest = project.manifest;
+  if (manifest) {
+    const problem = await landingProblem(
+      project,
+      manifest,
+      vscode.Uri.joinPath(project.folder.uri, ...preset.output.split('/')),
+      preset.output,
+    );
     if (problem) {
-      throw new UserError(problem);
+      throw new UserError(
+        `A preset can't write to ${preset.output}: it ${problem}`,
+      );
+    }
+    const pandocProblem =
+      preset.pandoc && pandocOutputProblem(preset.pandoc.args, manifest);
+    if (pandocProblem) {
+      throw new UserError(pandocProblem);
     }
   }
   const saved = await project.run(() =>
@@ -1104,13 +1137,9 @@ export async function saveAsPreset(
     }),
   );
   if (saved) {
-    rememberLast(project, {
-      ...request,
-      presetName: preset.name,
-      label: preset.name,
-    });
     showStatus(`Saved the export preset '${preset.name}' in ${MANIFEST_FILE}`);
   }
+  return saved === true;
 }
 
 /** The format choice that adds no pandoc step. */
