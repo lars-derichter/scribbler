@@ -226,14 +226,19 @@ function install() {
 
 // Each shot gets its own copy of the project and a fresh profile, so no
 // state (layout, Zen, workspace state) leaks from one shot into the next.
+// `files` maps paths in the project to text written there before launch.
 // The folder is numbered, not named after the shot: VS Code's IPC socket is in
 // the profile, and macOS refuses a socket path over 103 characters.
 let launches = 0;
-async function withVSCode(name, { open = [], extra = {} }, shoot) {
+async function withVSCode(name, { open = [], extra = {}, files = {} }, shoot) {
   const dir = join(tmp, String(++launches));
   const project = join(dir, 'lighthouse');
   const userDir = join(dir, 'user');
   cpSync(base, project, { recursive: true });
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(join(project, path, '..'), { recursive: true });
+    writeFileSync(join(project, path), text);
+  }
   mkdirSync(join(userDir, 'User'), { recursive: true });
   writeFileSync(
     join(userDir, 'User/settings.json'),
@@ -413,6 +418,29 @@ function webp(png, name) {
 }
 
 // ----- The shots --------------------------------------------------------
+
+// The recommendations the writing setup writes for this project
+// (SETUP_RECOMMENDATIONS in src/core/writingSetup.ts, and the dictionary
+// for its lang, en-GB).
+const RECOMMENDATIONS = [
+  'lars-derichter.scribbler',
+  'lars-derichter.scribbler-theme',
+  'esbenp.prettier-vscode',
+  'davidanson.vscode-markdownlint',
+  'yzhang.markdown-all-in-one',
+  'streetsidesoftware.code-spell-checker',
+  'streetsidesoftware.code-spell-checker-british-english',
+];
+
+// A clip around `box`, `margin` pixels wider on every side.
+function around(box, margin = 16) {
+  return {
+    x: Math.max(0, box.x - margin),
+    y: Math.max(0, box.y - margin),
+    width: box.width + 2 * margin,
+    height: box.height + 2 * margin,
+  };
+}
 
 // A clip from the left edge of the window to the right edge of `box`.
 function leftOf(box, margin = 16) {
@@ -609,6 +637,30 @@ const shots = {
         .waitFor();
       await wait(1200);
       webp(await ui.shot('links'), 'links');
+    });
+  },
+
+  // VS Code's offer to install the recommended extensions, which it makes
+  // when a project with the writing setup opens.
+  async recommendations() {
+    const options = {
+      extra: { 'extensions.ignoreRecommendations': false },
+      files: {
+        '.vscode/extensions.json': JSON.stringify(
+          { recommendations: RECOMMENDATIONS },
+          null,
+          2,
+        ),
+      },
+    };
+    await withVSCode('recommendations', options, async (ui) => {
+      const toast = ui.page
+        .locator('.notification-toast')
+        .filter({ hasText: 'recommended extensions' });
+      await toast.waitFor({ timeout: 60000 });
+      await wait(1500);
+      const clip = around(await ui.box(toast), 6);
+      webp(await ui.shot('recommendations', clip), 'recommendations');
     });
   },
 
