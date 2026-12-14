@@ -8,6 +8,19 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.0-beta.5] - 2026-12-14
+
+The fifth beta of 1.0.0, on GitHub only, like the others. Install the VSIX from
+the release.
+
+### Added
+
+- **Shortcuts for every review command**, in scribbles and the Scroll, next to
+  Add Comment's Cmd+Alt+M: Suggest Insertion… (Cmd+Alt+A), Suggest Deletion
+  (Cmd+Alt+Backspace), Suggest Replacement… (Cmd+Alt+X), Accept Change
+  (Cmd+Alt+Y) and Reject Change (Cmd+Alt+J). On Windows and Linux, Ctrl+Alt with
+  the same key.
+
 ## [1.0.0-beta.4] - 2026-12-14
 
 The fourth beta of 1.0.0, on GitHub only, like the others. Install the VSIX from
