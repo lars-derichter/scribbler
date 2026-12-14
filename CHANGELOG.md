@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **Cmd+Alt+arrows (Ctrl+Alt+arrows) move and indent scribbles**, in the outline
+  and while you type in a scribble, where they move that scribble. Alt+arrows
+  still work in the outline.
+
 ## [1.0.0-beta.5] - 2026-12-14
 
 The fifth beta of 1.0.0, on GitHub only, like the others. Install the VSIX from

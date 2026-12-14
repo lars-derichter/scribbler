@@ -27,6 +27,11 @@ export const OUTLINE_KEY = 'outlineKey';
  * view/title commands get none of their own.
  */
 export const OUTLINE_TOOLBAR = 'outlineToolbar';
+/**
+ * The argument the keybindings of a scribble's editor pass: act on the
+ * scribble open in it only.
+ */
+export const EDITOR_KEY = 'editorKey';
 
 export class OutlineView implements vscode.Disposable {
   readonly provider: OutlineProvider;
@@ -203,7 +208,9 @@ export class OutlineView implements vscode.Disposable {
    * the visible selection only: with nothing selected they act on nothing,
    * never on the editor the writer happens to have open. The toolbar passes
    * `OUTLINE_TOOLBAR`: the visible selection, else the active editor's
-   * scribble. All three count as using the outline. The palette passes
+   * scribble. All three count as using the outline. The editor's own keys
+   * pass `EDITOR_KEY` and act on the active editor's scribble only, never
+   * on the selection. The palette passes
    * nothing: it acts where the writer
    * worked last, the visible selection or the active editor's scribble,
    * else on whichever of the two there is. A selection in a hidden outline
@@ -224,6 +231,9 @@ export class OutlineView implements vscode.Disposable {
       return [...visible];
     }
     const active = this.activeScribble();
+    if (arg === EDITOR_KEY) {
+      return active ? [active] : [];
+    }
     if (arg === OUTLINE_TOOLBAR) {
       return visible.length > 0 ? [...visible] : active ? [active] : [];
     }

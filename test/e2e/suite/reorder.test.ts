@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import {
   addFolder,
   copyFixture,
+  EXTENSION_ID,
   getApi,
   type PlainNode,
   type PlainProject,
@@ -78,6 +79,63 @@ suite('Reordering', () => {
     await run('moveDown', element('open'), [element('open'), element('char')]);
     assert.equal(outline(), 'draft: calm open(stor) | notes: char | trash:');
     await run('moveUp', element('open'), [element('open')]);
+  });
+
+  test('the move keys work in the outline and in a scribble', () => {
+    const extension = vscode.extensions.getExtension(EXTENSION_ID);
+    const keys: Record<string, string> = {
+      'scribbler.moveUp': 'up',
+      'scribbler.moveDown': 'down',
+      'scribbler.indent': 'right',
+      'scribbler.outdent': 'left',
+    };
+    const inOutline = 'focusedView == scribbler.outline && !inputFocus';
+    const bindings = (
+      extension?.packageJSON as {
+        contributes: { keybindings: { command: string }[] };
+      }
+    ).contributes.keybindings.filter((binding) => binding.command in keys);
+    assert.deepEqual(
+      bindings,
+      Object.entries(keys).flatMap(([command, key]) => [
+        { command, key: `alt+${key}`, when: inOutline, args: 'outlineKey' },
+        {
+          command,
+          key: `ctrl+alt+${key}`,
+          mac: `cmd+alt+${key}`,
+          when: inOutline,
+          args: 'outlineKey',
+        },
+        {
+          command,
+          key: `ctrl+alt+${key}`,
+          mac: `cmd+alt+${key}`,
+          when: 'editorTextFocus && scribbler.activeEditorIsScribble',
+          args: 'editorKey',
+        },
+      ]),
+    );
+  });
+
+  test('the editor keys move the open scribble, not the selection', async () => {
+    assert.equal(outline(), 'draft: open(stor) calm | notes: char | trash:');
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'calm.md')),
+    );
+    // After the editor: the outline follows the active editor.
+    await api.select(dir, 'open');
+    try {
+      await run('moveUp', 'editorKey');
+      assert.equal(outline(), 'draft: calm open(stor) | notes: char | trash:');
+      await run('moveDown', 'editorKey');
+      assert.equal(outline(), 'draft: open(stor) calm | notes: char | trash:');
+      await run('indent', 'editorKey');
+      assert.equal(outline(), 'draft: open(stor calm) | notes: char | trash:');
+      await run('outdent', 'editorKey');
+      assert.equal(outline(), 'draft: open(stor) calm | notes: char | trash:');
+    } finally {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    }
   });
 
   test('dropping on a scribble places before it', async () => {

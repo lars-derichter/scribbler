@@ -79,12 +79,19 @@ title. Names that Windows reserves for devices (`con`, `aux`, `nul`, `prn`,
 
 ## Reorder scribbles
 
-**With the keyboard**, select one or more scribbles in the outline and use:
+**With the keyboard**, select one or more scribbles in the outline and use
+(Ctrl+Alt instead of Cmd+Alt on Windows and Linux):
 
-- **Alt+Up / Alt+Down**: move them up or down among their siblings.
-- **Alt+Right** (Indent): make each one the last child of the scribble above it,
-  as in Scrivener.
-- **Alt+Left** (Outdent): make each one the next sibling of its parent.
+- **Cmd+Alt+Up / Cmd+Alt+Down**: move them up or down among their siblings.
+- **Cmd+Alt+Right** (Indent): make each one the last child of the scribble above
+  it, as in Scrivener.
+- **Cmd+Alt+Left** (Outdent): make each one the next sibling of its parent.
+
+The same keys work while you type in a scribble: there they move the scribble
+you are writing in, and the cursor stays in the text. In scribbles they take the
+place of VS Code's Add Cursor Above and Below and of switching to the previous
+or next editor tab (Ctrl+Tab still does that). In the outline, Alt+Up, Alt+Down,
+Alt+Right and Alt+Left work too.
 
 The same commands are in the context menu under **Move** and in the Command
 Palette. Tab and Shift+Tab are not used: in a tree view, Tab moves the focus out
@@ -100,7 +107,8 @@ them:
 
 VS Code's tree views show no insertion line and pass no modifier keys to a drop,
 so a drop can only mean "before this item". To make a dragged scribble a child,
-drop it before the scribble that should follow it and press Alt+Right.
+drop it before the scribble that should follow it and press Cmd+Alt+Right
+(Ctrl+Alt+Right).
 
 Moving a scribble to another section moves its file to that section's folder. If
 the name is taken there, the file gets a `-2` suffix. Relative links in the file
@@ -124,8 +132,8 @@ cut scenes or anything else:
   outline. The folder keeps its name, so links between files, git history and
   anything else that points into the folder keep working. Rename the folder by
   hand in `scribbler.yaml` and on disk if you need to.
-- **Move Section Up / Down** (or Alt+Up and Alt+Down on a section) changes the
-  order of the sections.
+- **Move Section Up / Down** (or Cmd+Alt+Up and Cmd+Alt+Down on a section)
+  changes the order of the sections.
 - **Delete Section** removes an empty section from the outline, and its folder
   when that is empty too. A section with scribbles, or with markdown files
   (`.md` or `.markdown`) that are not in the outline, cannot be deleted: move
@@ -237,25 +245,29 @@ These work while the outline has the focus, on what is selected in it. With
 nothing selected they do nothing (except New Scribble, which adds one at the end
 of the Draft), never act on the scribble open in the editor. To put the focus
 there from the keyboard, run **Scribbler: Focus on Scribbler View** from the
-Command Palette.
+Command Palette. The four Cmd+Alt arrow keys are the exception: in a scribble's
+editor they move that scribble.
 
-| Key                             | Action                                          |
-| ------------------------------- | ----------------------------------------------- |
-| Enter                           | Open the scribble, with the cursor in it        |
-| Cmd+N (macOS), Ctrl+N           | New Scribble…                                   |
-| Cmd+Alt+N (macOS), Ctrl+Alt+N   | New Child Scribble…                             |
-| Alt+Up                          | Move Up (scribbles and sections)                |
-| Alt+Down                        | Move Down (scribbles and sections)              |
-| Alt+Right                       | Indent                                          |
-| Alt+Left                        | Outdent                                         |
-| F2                              | Rename (scribbles and sections)                 |
-| Delete, Cmd+Backspace (macOS)   | Move to Trash; in the Trash: Delete Permanently |
-| Ctrl+Backspace (Windows, Linux) | Move to Trash; in the Trash: Delete Permanently |
+| Key                                   | Action                                          |
+| ------------------------------------- | ----------------------------------------------- |
+| Enter                                 | Open the scribble, with the cursor in it        |
+| Cmd+N (macOS), Ctrl+N                 | New Scribble…                                   |
+| Cmd+Alt+N (macOS), Ctrl+Alt+N         | New Child Scribble…                             |
+| Cmd+Alt+Up (macOS), Ctrl+Alt+Up       | Move Up (scribbles and sections)                |
+| Cmd+Alt+Down (macOS), Ctrl+Alt+Down   | Move Down (scribbles and sections)              |
+| Cmd+Alt+Right (macOS), Ctrl+Alt+Right | Indent                                          |
+| Cmd+Alt+Left (macOS), Ctrl+Alt+Left   | Outdent                                         |
+| F2                                    | Rename (scribbles and sections)                 |
+| Delete, Cmd+Backspace (macOS)         | Move to Trash; in the Trash: Delete Permanently |
+| Ctrl+Backspace (Windows, Linux)       | Move to Trash; in the Trash: Delete Permanently |
 
-On Windows and Linux, Alt+Left and Alt+Right normally mean Go Back and Go
-Forward, and Cmd+N (Ctrl+N) normally makes a new text file. In the outline they
-indent, outdent and add a scribble instead; everywhere else they keep their
-usual meaning.
+Cmd+N (Ctrl+N) normally makes a new text file, and on Windows and Linux Alt+Left
+and Alt+Right mean Go Back and Go Forward. In the outline they add a scribble,
+outdent and indent instead; everywhere else they keep their usual meaning.
+
+On some Windows computers the graphics driver rotates the screen on
+Ctrl+Alt+arrows, and some Linux desktops switch workspaces with them. VS Code
+never sees those keys there: use Alt+arrows in the outline instead.
 
 Commands that act on the selection in the outline, such as Indent or Locate
 File…, appear in the Command Palette only while that selection fits them. The

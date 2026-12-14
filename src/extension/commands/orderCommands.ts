@@ -21,7 +21,8 @@ const COMMANDS: [string, Reorder, string | undefined][] = [
 export function registerOrderCommands(services: Services): void {
   for (const [id, reorder, sectionCommand] of COMMANDS) {
     registerCommand(services, id, async (arg, args) => {
-      // Alt+Up and Alt+Down on a section move the section.
+      // Move Up and Move Down on a section (Alt+Up, Cmd+Alt+Up) move the
+      // section.
       const [first] = services.outline.targets(arg, args);
       if (first?.kind === 'section') {
         if (!sectionCommand) {

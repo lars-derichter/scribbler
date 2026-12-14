@@ -1861,10 +1861,38 @@
         "args": "outlineKey"
       },
       {
+        "command": "scribbler.moveUp",
+        "key": "ctrl+alt+up",
+        "mac": "cmd+alt+up",
+        "when": "focusedView == scribbler.outline && !inputFocus",
+        "args": "outlineKey"
+      },
+      {
+        "command": "scribbler.moveUp",
+        "key": "ctrl+alt+up",
+        "mac": "cmd+alt+up",
+        "when": "editorTextFocus && scribbler.activeEditorIsScribble",
+        "args": "editorKey"
+      },
+      {
         "command": "scribbler.moveDown",
         "key": "alt+down",
         "when": "focusedView == scribbler.outline && !inputFocus",
         "args": "outlineKey"
+      },
+      {
+        "command": "scribbler.moveDown",
+        "key": "ctrl+alt+down",
+        "mac": "cmd+alt+down",
+        "when": "focusedView == scribbler.outline && !inputFocus",
+        "args": "outlineKey"
+      },
+      {
+        "command": "scribbler.moveDown",
+        "key": "ctrl+alt+down",
+        "mac": "cmd+alt+down",
+        "when": "editorTextFocus && scribbler.activeEditorIsScribble",
+        "args": "editorKey"
       },
       {
         "command": "scribbler.indent",
@@ -1873,10 +1901,38 @@
         "args": "outlineKey"
       },
       {
+        "command": "scribbler.indent",
+        "key": "ctrl+alt+right",
+        "mac": "cmd+alt+right",
+        "when": "focusedView == scribbler.outline && !inputFocus",
+        "args": "outlineKey"
+      },
+      {
+        "command": "scribbler.indent",
+        "key": "ctrl+alt+right",
+        "mac": "cmd+alt+right",
+        "when": "editorTextFocus && scribbler.activeEditorIsScribble",
+        "args": "editorKey"
+      },
+      {
         "command": "scribbler.outdent",
         "key": "alt+left",
         "when": "focusedView == scribbler.outline && !inputFocus",
         "args": "outlineKey"
+      },
+      {
+        "command": "scribbler.outdent",
+        "key": "ctrl+alt+left",
+        "mac": "cmd+alt+left",
+        "when": "focusedView == scribbler.outline && !inputFocus",
+        "args": "outlineKey"
+      },
+      {
+        "command": "scribbler.outdent",
+        "key": "ctrl+alt+left",
+        "mac": "cmd+alt+left",
+        "when": "editorTextFocus && scribbler.activeEditorIsScribble",
+        "args": "editorKey"
       },
       {
         "command": "scribbler.openScribble",
