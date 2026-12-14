@@ -17,6 +17,7 @@ import {
 import {
   addRecommendations,
   EXTENSIONS_FILE,
+  missingExtensions,
   removeRecommendations,
 } from '../../core/recommendations';
 import {
@@ -36,6 +37,7 @@ import {
   LAYOUT_GROUPS,
   type LayoutGroupId,
   MARKDOWNLINT_EXTENSION,
+  offersTheme,
   possibleSettings,
   SETUP_RECOMMENDATIONS,
   type SettingScope,
@@ -60,6 +62,7 @@ import {
   writeSettingsFile,
   writeTextAtomic,
 } from '../fsUtil';
+import { extensionInstalled, installExtensions } from './extensionInstaller';
 import { showInfo, showWarning } from '../notify';
 import type { Project } from '../project/project';
 import type { Services } from '../services';
@@ -70,10 +73,12 @@ import {
 } from '../settings/folderSettings';
 
 const TITLE = 'Set Up Writing Environment';
-const STEPS = 6;
+const STEPS = 7;
 const KEEP = 'keep';
 const OTHER = 'other';
 const SKIP = 'skip';
+const INSTALL = 'install';
+const LATER = 'later';
 
 function language(scope: SettingScope): string | undefined {
   return scope === 'markdown' ? 'markdown' : undefined;
@@ -211,10 +216,6 @@ function uniqueSettings(): { key: string; scope: SettingScope }[] {
   return unique;
 }
 
-function installed(id: string): boolean {
-  return vscode.extensions.getExtension(id) !== undefined;
-}
-
 /** Whether the project holds the first setting of a layout group. */
 function groupPresent(project: Project, id: LayoutGroupId): boolean {
   const [first] = groupSettings(id, { wrap: DEFAULT_WRAP, serif: false });
@@ -244,7 +245,9 @@ async function otherConfig(
 /**
  * Asks how to set VS Code up for writing in `project` and writes it to the
  * project: settings, `cspell.json`, `.markdownlint.jsonc` and extension
- * recommendations. Nothing is written when any question is cancelled. A
+ * recommendations, and installs the recommended extensions this computer
+ * lacks when the writer agrees. Nothing is written or installed when any
+ * question is cancelled. A
  * second run starts from what the project has and replaces it. True when
  * it was written.
  */
@@ -399,6 +402,51 @@ export async function runWritingSetup(
     return false;
   }
 
+  // 7. Install the recommendations this computer lacks.
+  const missing = missingExtensions(
+    pickedRecommendations.map((choice) => choice.id),
+    extensionInstalled,
+  ).map((id) => {
+    const recommendation = recommendations.find((each) => each.id === id);
+    const label = recommendation?.label ?? id;
+    return {
+      id,
+      label: DICTIONARY_EXTENSIONS.includes(id) ? `${label} dictionary` : label,
+    };
+  });
+  let toInstall: typeof missing = [];
+  if (missing.length > 0) {
+    const count =
+      missing.length === 1
+        ? 'the extension'
+        : `the ${missing.length} extensions`;
+    const install = await prompter.pick(
+      [
+        {
+          id: INSTALL,
+          label: 'Install now',
+          detail: missing.map((each) => each.label).join(', '),
+          current: true,
+        },
+        {
+          id: LATER,
+          label: 'Not now',
+          detail: 'VS Code offers them the next time the project opens',
+        },
+      ],
+      {
+        title: step(7),
+        placeHolder: `Install ${count} you don't have yet?`,
+      },
+    );
+    if (!install) {
+      return false;
+    }
+    if (install.id === INSTALL) {
+      toInstall = missing;
+    }
+  }
+
   // Write the settings. One the setup wrote before and that is not picked
   // this time goes, unless the writer changed it.
   const settings = setupSettings({
@@ -461,7 +509,7 @@ export async function runWritingSetup(
 
   const markdownlintWanted =
     picked.includes(MARKDOWNLINT_EXTENSION) ||
-    installed(MARKDOWNLINT_EXTENSION);
+    extensionInstalled(MARKDOWNLINT_EXTENSION);
   if (
     markdownlintWanted &&
     !(await otherConfig(folder, MARKDOWNLINT_FILES, undefined))
@@ -471,6 +519,15 @@ export async function runWritingSetup(
       PROSE_MARKDOWNLINT,
       folder,
     );
+  }
+
+  if (toInstall.length > 0) {
+    const { failed, error } = await installExtensions(toInstall);
+    if (failed.length > 0) {
+      showWarning(
+        `Scribbler couldn't install ${failed.join(', ')}: ${error ?? 'unknown error'}. VS Code offers them the next time the project opens.`,
+      );
+    }
   }
 
   const notes: string[] = [];
@@ -492,7 +549,13 @@ export async function runWritingSetup(
   if (chosenFont && !(await fontInstalled(chosenFont))) {
     await offerFont(services, chosenFont);
   }
-  if (theme !== KEEP && !installed(THEME_EXTENSION)) {
+  if (
+    offersTheme(
+      theme,
+      extensionInstalled(THEME_EXTENSION),
+      missing.map((each) => each.id),
+    )
+  ) {
     const install = 'Install Scribbler Theme';
     const answer = await prompter.offer({
       message: 'Scribbler Theme is not installed, so VS Code keeps your theme.',

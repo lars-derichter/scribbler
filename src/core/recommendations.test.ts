@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addRecommendations,
+  missingExtensions,
   readRecommendations,
   removeRecommendations,
 } from './recommendations';
@@ -66,5 +67,26 @@ describe('readRecommendations', () => {
     expect(readRecommendations('{ "recommendations": ["a", 3] }')).toEqual([
       'a',
     ]);
+  });
+});
+
+describe('missingExtensions', () => {
+  it('keeps the picked order and each id once', () => {
+    const installed = new Set(['lars-derichter.scribbler']);
+    expect(
+      missingExtensions(
+        [
+          'lars-derichter.scribbler',
+          'esbenp.prettier-vscode',
+          'Esbenp.Prettier-VSCode',
+          'yzhang.markdown-all-in-one',
+        ],
+        (id) => installed.has(id),
+      ),
+    ).toEqual(['esbenp.prettier-vscode', 'yzhang.markdown-all-in-one']);
+  });
+
+  it('is empty when everything is installed', () => {
+    expect(missingExtensions(['a.one'], () => true)).toEqual([]);
   });
 });

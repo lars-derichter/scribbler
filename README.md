@@ -117,9 +117,9 @@ there. [Save points](docs/git-save-points.md)
 Create Project offers to set VS Code up for prose in that project only: a
 typewriter, duospace or serif typeface (downloaded and installed when you lack
 it), a quieter editor and window, a theme, the spelling language and the
-extensions to recommend. Zen mode and typewriter scrolling are a keystroke away,
-and the project keeps its wrap width for Prettier.
-[Setting up for writing](docs/writing-setup.md)
+extensions to recommend, installed for you when you lack them. Zen mode and
+typewriter scrolling are a keystroke away, and the project keeps its wrap width
+for Prettier. [Setting up for writing](docs/writing-setup.md)
 
 ![A scene in Zen mode: the page centred in Courier Prime, with nothing beside it](docs/images/zen.webp)
 

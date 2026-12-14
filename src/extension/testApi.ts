@@ -17,6 +17,7 @@ import { exportHooks, exportOutcomes } from './export/exporter';
 import { linkChecks } from './links/linkDiagnostics';
 import { linkHooks } from './links/linkUpkeep';
 import { fontHooks, fontInstalled, installFont } from './fonts/fontInstaller';
+import { extensionHooks } from './setup/extensionInstaller';
 import type { WritingFont } from '../core/fonts';
 import { possibleSettings, type SetupSetting } from '../core/writingSetup';
 import { resetFontOffers } from './setup/writingSetup';
@@ -137,6 +138,12 @@ export interface TestApi {
    * restores them. Tests never touch the real font folder.
    */
   fonts(hooks: typeof fontHooks | undefined): void;
+  /**
+   * Replaces VS Code's extensions in the writing setup: which ones count as
+   * installed, and installing one; undefined restores them. Tests never
+   * install from the Marketplace.
+   */
+  extensions(hooks: typeof extensionHooks | undefined): void;
   /** Installs `font` as Scribbler does, through the hooks. */
   installFont(font: WritingFont): Promise<void>;
   /** Whether `font` counts as installed, through the hooks. */
@@ -453,6 +460,11 @@ export function createTestApi(
       delete fontHooks.userFolder;
       delete fontHooks.systemFolders;
       Object.assign(fontHooks, hooks);
+    },
+    extensions: (hooks) => {
+      delete extensionHooks.installed;
+      delete extensionHooks.install;
+      Object.assign(extensionHooks, hooks);
     },
     installFont,
     fontInstalled,

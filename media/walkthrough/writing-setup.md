@@ -11,6 +11,7 @@ project, and only there: other folders keep working as before.
 | Theme      | Scribbler Paper, Soft or Carbon, or yours                 |
 | Spelling   | The language Code Spell Checker checks in                 |
 | Extensions | The ones VS Code recommends to anyone opening the project |
+| Install    | The recommended extensions you lack, installed right away |
 
 Everything goes into the project's own files, so it travels with the project.
 **Remove Writing Setup** takes it out again.

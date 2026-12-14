@@ -432,6 +432,19 @@ const RECOMMENDED = [
 suite('Set Up Writing Environment', () => {
   let api: TestApi;
   let dir: string;
+  // A stand-in for VS Code's extensions: what counts as installed, what
+  // the setup installed, and what fails to install.
+  const installed = new Set<string>();
+  const installs: string[] = [];
+  const failing = new Set<string>();
+  const resetExtensions = () => {
+    installed.clear();
+    installed.add('lars-derichter.scribbler');
+    installs.length = 0;
+    failing.clear();
+  };
+  const missing = (ids: readonly string[]) =>
+    ids.filter((id) => id !== 'lars-derichter.scribbler');
   const value = (key: string) => markdownValue(dir, key);
   const folderValue = (key: string) =>
     vscode.workspace
@@ -455,10 +468,23 @@ suite('Set Up Writing Environment', () => {
       userFolder: emptyFolder('setup-fonts'),
       systemFolders: [],
     });
+    resetExtensions();
+    api.extensions({
+      installed: (id) => installed.has(id),
+      install: (id) => {
+        installs.push(id);
+        if (failing.has(id)) {
+          return Promise.reject(new Error('Marketplace unreachable'));
+        }
+        installed.add(id);
+        return Promise.resolve();
+      },
+    });
   });
 
   suiteTeardown(async () => {
     api.fonts(undefined);
+    api.extensions(undefined);
     await closeAllEditors();
     await removeFolder(dir);
   });
@@ -471,6 +497,7 @@ suite('Set Up Writing Environment', () => {
       ['typography', 'quietEditor', 'autoSave', 'prettier'],
       'nl',
       [...RECOMMENDED, 'streetsidesoftware.code-spell-checker-dutch'],
+      'install',
       undefined, // the font offer
     );
     await vscode.commands.executeCommand('scribbler.setUpWritingEnvironment');
@@ -482,7 +509,7 @@ suite('Set Up Writing Environment', () => {
 
     // A workspace of several folders: no theme step, no window settings.
     const layout = api.prompter.picks.find((pick) =>
-      pick.title.includes('3/6'),
+      pick.title.includes('3/7'),
     );
     assert.deepEqual(
       layout?.choices.map((choice) => choice.id),
@@ -495,7 +522,22 @@ suite('Set Up Writing Environment', () => {
         'zenOnOpen',
       ],
     );
-    assert.ok(!api.prompter.picks.some((pick) => pick.title.includes('4/6')));
+    assert.ok(!api.prompter.picks.some((pick) => pick.title.includes('4/7')));
+
+    // The recommendations this computer lacks, installed when asked.
+    const install = api.prompter.picks.find((pick) =>
+      pick.title.includes('7/7'),
+    );
+    assert.deepEqual(
+      install?.choices.filter((choice) => choice.current).map((c) => c.id),
+      ['install'],
+    );
+    assert.match(install?.choices[0]?.detail ?? '', /^Scribbler Theme, /);
+    assert.match(install?.choices[0]?.detail ?? '', /, dutch dictionary$/);
+    assert.deepEqual(
+      installs,
+      missing([...RECOMMENDED, 'streetsidesoftware.code-spell-checker-dutch']),
+    );
 
     assert.equal(
       value('editor.fontFamily'),
@@ -566,7 +608,7 @@ suite('Set Up Writing Environment', () => {
     const picks = api.prompter.picks.slice(before);
     const preselected = (n: number) =>
       picks
-        .find((pick) => pick.title.includes(`${n}/6`))
+        .find((pick) => pick.title.includes(`${n}/7`))
         ?.choices.filter((choice) => choice.current)
         .map((choice) => choice.id);
     assert.deepEqual(preselected(1), ['typewriter']);
@@ -578,6 +620,8 @@ suite('Set Up Writing Environment', () => {
       'prettier',
     ]);
     assert.deepEqual(preselected(5), ['nl']);
+    // Everything recommended is installed by now: no question 7.
+    assert.equal(preselected(7), undefined);
 
     // The groups left out this time go, except a value changed by hand.
     await waitFor(() => value('editor.minimap.enabled') === undefined);
@@ -671,6 +715,71 @@ suite('Set Up Writing Environment', () => {
     }
     assert.deepEqual(refused, []);
     assert.ok(seen.size > 40, `only ${seen.size} settings`);
+  });
+
+  test('Not now writes the setup and installs nothing', async () => {
+    resetExtensions();
+    await openScribble();
+    api.prompter.queue(
+      'typewriter',
+      '20',
+      ['typography'],
+      'nl',
+      RECOMMENDED,
+      'later',
+      undefined, // the font offer
+    );
+    await vscode.commands.executeCommand('scribbler.setUpWritingEnvironment');
+    await waitFor(() => api.prompter.pending() === 0);
+    await waitFor(() => value('editor.fontSize') === 20);
+    assert.deepEqual(installs, []);
+  });
+
+  test('cancelling the install question writes and installs nothing', async () => {
+    resetExtensions();
+    await openScribble();
+    api.prompter.queue(
+      'typewriter',
+      '16',
+      ['typography'],
+      'nl',
+      RECOMMENDED,
+      undefined,
+    );
+    await vscode.commands.executeCommand('scribbler.setUpWritingEnvironment');
+    await waitFor(() => api.prompter.pending() === 0);
+    await api.idle();
+    assert.equal(value('editor.fontSize'), 20);
+    assert.deepEqual(installs, []);
+  });
+
+  test('an install that fails leaves the others and says which', async () => {
+    resetExtensions();
+    failing.add('esbenp.prettier-vscode');
+    await openScribble();
+    const before = api.messages.length;
+    api.prompter.queue(
+      'typewriter',
+      '20',
+      ['typography'],
+      'nl',
+      RECOMMENDED,
+      'install',
+      undefined, // the font offer
+    );
+    await vscode.commands.executeCommand('scribbler.setUpWritingEnvironment');
+    await waitFor(() => api.prompter.pending() === 0);
+    await waitFor(() => installs.length === missing(RECOMMENDED).length);
+    assert.deepEqual(installs, missing(RECOMMENDED));
+    assert.equal(installed.has('esbenp.prettier-vscode'), false);
+    assert.equal(installed.has('yzhang.markdown-all-in-one'), true);
+    const warning = api.messages
+      .slice(before)
+      .find((message) => message.level === 'warning');
+    assert.match(
+      warning?.text ?? '',
+      /^Scribbler couldn't install Prettier: Marketplace unreachable\./,
+    );
   });
 });
 

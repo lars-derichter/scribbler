@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **The writing setup installs what it recommends.** When some of the
+  recommended extensions you tick aren't installed, a seventh question offers to
+  install them straight away (**Install now**, the default, or **Not now**).
+  Scribbler Theme is among them. Before, VS Code only offered the extensions
+  after a reload, and the theme offer was a notification that was easy to miss.
+
 ## [1.0.0-beta.1] - 2026-12-13
 
 A beta of 1.0.0, on GitHub only: the Visual Studio Marketplace and Open VSX take

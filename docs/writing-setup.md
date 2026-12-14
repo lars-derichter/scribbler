@@ -6,9 +6,9 @@ the project's own files, so other folders keep working as before.
 ## The writing setup
 
 **Create Project** asks, after the title, whether to set VS Code up for writing
-in the project. **Skip** leaves VS Code as it is. **Set Up…** asks six short
-questions, and **Scribbler: Set Up Writing Environment…** asks them again in a
-project that exists. Everything goes into the project's own files, so other
+in the project. **Skip** leaves VS Code as it is. **Set Up…** asks up to seven
+short questions, and **Scribbler: Set Up Writing Environment…** asks them again
+in a project that exists. Everything goes into the project's own files, so other
 folders keep your usual setup, and a co-author or your other computer gets the
 same setup with the project. Running it again starts from what the project has:
 what you pick replaces it, and a group you turn off goes, except for values you
@@ -35,10 +35,10 @@ changed by hand.
 4. **Theme**: [Scribbler Theme](https://theme.scribbler.md)'s Paper, Soft or
    Carbon, or your own theme. When VS Code follows the system's light and dark
    mode (`window.autoDetectColorScheme`), you pick a pair for day and night
-   instead. If Scribbler Theme isn't installed, Scribbler offers to install it
-   once the questions are done, in a notification at the bottom right of the
-   window. Until you click **Install Scribbler Theme** there, VS Code keeps your
-   own theme.
+   instead. If Scribbler Theme isn't installed, the setup installs it with the
+   other extensions you tick (see 7). When you untick it there, Scribbler offers
+   to install it once the setup is done, in a notification at the bottom right
+   of the window; until then VS Code keeps your own theme.
 5. **Spelling language**, for Code Spell Checker, in `cspell.json`: English,
    British English, Dutch, Dutch and British English, German, French or another
    language code. The first choice follows `lang` in the project's metadata.
@@ -47,10 +47,14 @@ changed by hand.
 6. **Recommended extensions**, in `.vscode/extensions.json`: Scribbler,
    Scribbler Theme, Prettier, markdownlint, Markdown All in One, Code Spell
    Checker and the dictionary for the spelling language. VS Code offers to
-   install them to anyone who opens the project, but only when the folder opens,
-   not right after the setup. To get the offer now, reload the window
-   (**Developer: Reload Window**) and accept it at the bottom right, or open the
-   Extensions view and type `@recommended` to see and install them.
+   install them to anyone who opens the project, such as a co-author, or you on
+   another computer.
+7. **Install**: when some of the extensions you ticked aren't installed on this
+   computer, the setup offers to install them straight away. **Install now** is
+   the default. **Not now** installs nothing: VS Code offers them the next time
+   the project opens, at the bottom right of the window. If one fails to
+   install, for instance without a network connection, the others still install
+   and Scribbler says which one failed.
 
 With markdownlint, the project also gets a `.markdownlint.jsonc` tuned for
 prose, unless it has a markdownlint config already: no line length rule
@@ -66,7 +70,8 @@ a workspace of several folders Scribbler leaves them out and says so.
 **Scribbler: Remove Writing Setup** takes out what the setup wrote: each setting
 that still has a value the setup writes (one you changed stays), the
 recommendations it added, and `.markdownlint.jsonc` while it is unchanged.
-`cspell.json` stays, since it holds your own words.
+`cspell.json` stays, since it holds your own words, and the extensions stay
+installed.
 
 ## Wrap width
 

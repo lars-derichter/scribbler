@@ -425,5 +425,22 @@ export const SETUP_RECOMMENDATIONS: readonly Recommendation[] = [
   },
 ];
 
+/**
+ * Whether the setup offers to install Scribbler Theme after it is done: when
+ * a Scribbler theme is picked, the theme is not installed, and it was not
+ * among the recommendations the setup asked to install.
+ */
+export function offersTheme(
+  theme: ThemeId,
+  themeInstalled: boolean,
+  recommended: readonly string[],
+): boolean {
+  return (
+    theme !== 'keep' &&
+    !themeInstalled &&
+    !recommended.some((id) => id.toLowerCase() === THEME_EXTENSION)
+  );
+}
+
 /** The markdownlint extension, which reads `.markdownlint.jsonc`. */
 export const MARKDOWNLINT_EXTENSION = 'davidanson.vscode-markdownlint';

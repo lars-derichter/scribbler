@@ -119,3 +119,14 @@ function unique(ids: readonly string[]): string[] {
 function lower(id: string): string {
   return id.toLowerCase();
 }
+
+/**
+ * The ids of `picked` that `installed` says are missing, each once (ids
+ * compare without case), in the order picked.
+ */
+export function missingExtensions(
+  picked: readonly string[],
+  installed: (id: string) => boolean,
+): string[] {
+  return unique(picked).filter((id) => !installed(id));
+}

@@ -179,6 +179,14 @@ export interface TestApi {
         }
       | undefined,
   ): void;
+  extensions(
+    hooks:
+      | {
+          installed?: (id: string) => boolean;
+          install?: (id: string) => Promise<void>;
+        }
+      | undefined,
+  ): void;
   installFont(font: TestFont): Promise<void>;
   fontInstalled(font: TestFont): Promise<boolean>;
   /** Mirrors `possibleSettings` in src/core/writingSetup.ts. */

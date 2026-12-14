@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   LAYOUT_GROUPS,
+  offersTheme,
   possibleSettings,
   type SetupChoices,
   setupSettings,
@@ -185,5 +186,25 @@ describe('themeOf', () => {
     };
     expect(themeOf((key) => values[key], false)).toBe('keep');
     expect(themeOf(() => undefined, true)).toBe('keep');
+  });
+});
+
+describe('offersTheme', () => {
+  const theme = 'lars-derichter.scribbler-theme';
+
+  it('offers a picked Scribbler theme that is not installed', () => {
+    expect(offersTheme('paper', false, ['esbenp.prettier-vscode'])).toBe(true);
+  });
+
+  it('does not offer it when the setup asked to install it', () => {
+    expect(offersTheme('paper', false, [theme])).toBe(false);
+    expect(offersTheme('soft', false, ['Lars-Derichter.Scribbler-Theme'])).toBe(
+      false,
+    );
+  });
+
+  it('does not offer it when installed or when the theme is kept', () => {
+    expect(offersTheme('carbon', true, [])).toBe(false);
+    expect(offersTheme('keep', false, [])).toBe(false);
   });
 });
