@@ -8,6 +8,20 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.0-beta.4] - 2026-12-14
+
+The fourth beta of 1.0.0, on GitHub only, like the others. Install the VSIX from
+the release.
+
+### Fixed
+
+- **A click in the outline leaves the focus there.** A single click on a
+  scribble opened it and moved the focus to its editor, so the outline's keys
+  went to the text: Alt+Up and Alt+Down moved a line instead of the scribble.
+  Like the Explorer, a single click now opens the scribble and keeps the focus
+  in the outline; a double click, or Enter in the outline, puts the cursor in
+  the scribble.
+
 ## [1.0.0-beta.3] - 2026-12-14
 
 The third beta of 1.0.0, on GitHub only, like the others. Install the VSIX from
