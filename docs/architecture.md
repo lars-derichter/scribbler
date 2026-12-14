@@ -353,18 +353,21 @@ target that is the same file) and says whether window-scoped settings apply:
 they don't in a multi-root window, where VS Code reads them only from the
 `.code-workspace` file.
 
-`src/extension/focus/` holds the Zen mode and typewriter scrolling toggles.
-`src/extension/setup/writingSetup.ts` holds Set Up Writing Environment, Change
-Font, Remove Writing Setup and the offer of a project's missing font; the values
-come from `src/core/writingSetup.ts`, pure data that also tells Remove which
-values the setup could have written. The project files are pure text functions
-in `src/core/`: `editorConfig.ts`, `prettierConfig.ts`, `spellingConfig.ts`
-(`cspell.json`), `markdownlintConfig.ts` and `recommendations.ts`
-(`.vscode/extensions.json`, the one settings file Scribbler writes itself, see
-`settingsWriteProblem`). `src/core/fonts.ts` is the font catalogue, with pinned
-URLs and checksums; `src/extension/fonts/fontInstaller.ts` downloads and
-installs a font in the user's font folder, and tests replace its network and
-folders through `fontHooks`.
+`src/extension/focus/` holds the Zen mode and typewriter scrolling toggles; what
+Zen puts back on leaving is `src/core/zenExtras.ts`, and the top padding
+typewriter scrolling takes over from the writing setup is
+`src/core/typewriter.ts`. `src/extension/setup/writingSetup.ts` holds Set Up
+Writing Environment, Change Font, Remove Writing Setup and the offer of a
+project's missing font; the values come from `src/core/writingSetup.ts`, pure
+data that also tells Remove which values the setup could have written. The
+project files are pure text functions in `src/core/`: `editorConfig.ts`,
+`prettierConfig.ts`, `spellingConfig.ts` (`cspell.json`),
+`markdownlintConfig.ts` and `recommendations.ts` (`.vscode/extensions.json`, the
+one settings file Scribbler writes itself, see `settingsWriteProblem`).
+`src/core/fonts.ts` is the font catalogue, with pinned URLs and checksums;
+`src/extension/fonts/fontInstaller.ts` downloads and installs a font in the
+user's font folder, and tests replace its network and folders through
+`fontHooks`.
 
 ## Data flow
 

@@ -26,6 +26,20 @@ function markdownValue(dir: string, key: string): unknown {
     .inspect(key)?.workspaceFolderLanguageValue;
 }
 
+/** Sets the project's own value of `key` for markdown; undefined removes it. */
+async function setMarkdownValue(
+  dir: string,
+  key: string,
+  value: unknown,
+): Promise<void> {
+  await vscode.workspace
+    .getConfiguration(undefined, {
+      uri: vscode.Uri.file(dir),
+      languageId: 'markdown',
+    })
+    .update(key, value, vscode.ConfigurationTarget.WorkspaceFolder, true);
+}
+
 suite('Wrap width', () => {
   let api: TestApi;
   let dir: string;
@@ -194,6 +208,7 @@ suite('Typewriter scrolling', () => {
   let api: TestApi;
   let dir: string;
   const lines = () => markdownValue(dir, 'editor.cursorSurroundingLines');
+  const top = () => markdownValue(dir, 'editor.padding.top');
 
   suiteSetup(async () => {
     api = await getApi();
@@ -213,6 +228,7 @@ suite('Typewriter scrolling', () => {
   test('is a [markdown] setting of the project, and of no other', async () => {
     await vscode.commands.executeCommand('scribbler.toggleTypewriterScrolling');
     await waitFor(() => lines() === 999);
+    assert.equal(top(), 400);
     const inspected = vscode.workspace
       .getConfiguration(undefined, {
         uri: vscode.Uri.file(dir),
@@ -229,6 +245,26 @@ suite('Typewriter scrolling', () => {
 
     await vscode.commands.executeCommand('scribbler.toggleTypewriterScrolling');
     await waitFor(() => lines() === undefined);
+    assert.equal(top(), undefined);
+  });
+
+  test("takes the top padding over and gives the setup's back", async () => {
+    await setMarkdownValue(dir, 'editor.padding.top', 32);
+    await setMarkdownValue(dir, 'editor.padding.bottom', 32);
+    try {
+      await waitFor(() => top() === 32);
+      await vscode.commands.executeCommand(
+        'scribbler.toggleTypewriterScrolling',
+      );
+      await waitFor(() => lines() === 999 && top() === 400);
+      await vscode.commands.executeCommand(
+        'scribbler.toggleTypewriterScrolling',
+      );
+      await waitFor(() => lines() === undefined && top() === 32);
+    } finally {
+      await setMarkdownValue(dir, 'editor.padding.top', undefined);
+      await setMarkdownValue(dir, 'editor.padding.bottom', undefined);
+    }
   });
 
   test('follows Zen mode with the withZen default', async () => {
@@ -275,18 +311,9 @@ suite('Typewriter scrolling', () => {
           vscode.ConfigurationTarget.WorkspaceFolder,
         );
       // Clear it directly: toggling would turn it on in every open project.
-      await vscode.workspace
-        .getConfiguration(undefined, {
-          uri: vscode.Uri.file(dir),
-          languageId: 'markdown',
-        })
-        .update(
-          'editor.cursorSurroundingLines',
-          undefined,
-          vscode.ConfigurationTarget.WorkspaceFolder,
-          true,
-        );
-      await waitFor(() => lines() === undefined);
+      await setMarkdownValue(dir, 'editor.cursorSurroundingLines', undefined);
+      await setMarkdownValue(dir, 'editor.padding.top', undefined);
+      await waitFor(() => lines() === undefined && top() === undefined);
     }
   });
 });
@@ -780,6 +807,34 @@ suite('Set Up Writing Environment', () => {
       warning?.text ?? '',
       /^Scribbler couldn't install Prettier: Marketplace unreachable\./,
     );
+  });
+
+  test('a run while typewriter scrolling is on leaves its top padding', async () => {
+    resetExtensions();
+    for (const id of RECOMMENDED) {
+      installed.add(id);
+    }
+    await setMarkdownValue(dir, 'editor.cursorSurroundingLines', 999);
+    await setMarkdownValue(dir, 'editor.padding.top', 400);
+    try {
+      await waitFor(() => value('editor.padding.top') === 400);
+      await openScribble();
+      api.prompter.queue(
+        'typewriter',
+        '20',
+        ['quietEditor'],
+        'nl',
+        RECOMMENDED,
+        undefined, // the font offer
+      );
+      await vscode.commands.executeCommand('scribbler.setUpWritingEnvironment');
+      await waitFor(() => api.prompter.pending() === 0);
+      await waitFor(() => value('editor.padding.bottom') === 32);
+      assert.equal(value('editor.padding.top'), 400);
+    } finally {
+      await setMarkdownValue(dir, 'editor.cursorSurroundingLines', undefined);
+      await setMarkdownValue(dir, 'editor.padding.top', undefined);
+    }
   });
 });
 

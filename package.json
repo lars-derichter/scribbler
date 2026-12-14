@@ -1683,7 +1683,7 @@
           ],
           "default": "off",
           "scope": "resource",
-          "markdownDescription": "How typewriter scrolling starts when this project opens. Typewriter scrolling keeps the line you type on in the middle of the editor (`editor.cursorSurroundingLines` in the project's settings). Set it in the project's settings, so it applies to this project only."
+          "markdownDescription": "How typewriter scrolling starts when this project opens. Typewriter scrolling keeps the line you type on in the middle of the editor, from the first line on (`editor.cursorSurroundingLines` and `editor.padding.top` in the project's settings). Set it in the project's settings, so it applies to this project only."
         },
         "scribbler.zen.onOpen": {
           "type": "boolean",

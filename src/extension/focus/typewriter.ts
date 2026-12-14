@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { CENTRED, topPadding } from '../../core/typewriter';
 import type { Project } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import { projectValue, setProjectValue } from '../settings/folderSettings';
@@ -6,18 +7,20 @@ import type { Zen } from './zen';
 
 /** The editor setting that keeps the cursor line in the middle. */
 const KEY = 'editor.cursorSurroundingLines';
-/** More lines than fit: the editor centres the cursor line instead. */
-const CENTRED = 999;
+/** The space above the first line, so it can sit in the middle too. */
+const TOP = 'editor.padding.top';
+const BOTTOM = 'editor.padding.bottom';
 
 /** `scribbler.typewriter.default`: the state a project opens in. */
 type TypewriterDefault = 'off' | 'on' | 'withZen';
 
 /**
  * Typewriter scrolling: the line you type on stays in the middle of the
- * editor. It is `editor.cursorSurroundingLines` at 999 in the `[markdown]`
- * block of each project's own settings, so it applies to scribbles in the
- * project's window and nowhere else, and the editor's own scrolling does
- * the work. Mouse clicks don't move the page (the default
+ * editor, from the first line on. It is `editor.cursorSurroundingLines` at
+ * 999 and a top padding of about half the editor (see `core/typewriter`) in
+ * the `[markdown]` block of each project's own settings, so it applies to
+ * scribbles in the project's window and nowhere else, and the editor's own
+ * scrolling does the work. Mouse clicks don't move the page (the default
  * `editor.cursorSurroundingLinesStyle`).
  */
 export class Typewriter {
@@ -60,8 +63,8 @@ export class Typewriter {
 
   /**
    * Turns typewriter scrolling on or off in `projects`. Off removes the
-   * setting only where it is Scribbler's value, so a value of the writer's
-   * own stays.
+   * settings only where they hold Scribbler's value, so a value of the
+   * writer's own stays.
    */
   async set(
     on: boolean,
@@ -73,6 +76,14 @@ export class Typewriter {
         await setProjectValue(project.folder.uri, KEY, CENTRED, 'markdown');
       } else if (!on && current === CENTRED) {
         await setProjectValue(project.folder.uri, KEY, undefined, 'markdown');
+      }
+      const padding = topPadding(
+        on,
+        projectValue(project.folder.uri, TOP, 'markdown'),
+        projectValue(project.folder.uri, BOTTOM, 'markdown'),
+      );
+      if (padding !== 'keep') {
+        await setProjectValue(project.folder.uri, TOP, padding, 'markdown');
       }
     }
     await this.updateContext();

@@ -26,6 +26,8 @@ export type TypefaceId = WritingFont['id'] | 'keep';
 export const FONT_SIZES = [16, 18, 20] as const;
 export const DEFAULT_FONT_SIZE = 18;
 const LINE_HEIGHT = 1.6;
+/** The quiet editor's top and bottom padding, in pixels. */
+export const QUIET_PADDING = 32;
 
 export type LayoutGroupId =
   | 'typography'
@@ -163,8 +165,8 @@ export function groupSettings(
         md('editor.cursorWidth', 2),
         md('editor.smoothScrolling', true),
         md('editor.scrollbar.verticalScrollbarSize', 10),
-        md('editor.padding.top', 32),
-        md('editor.padding.bottom', 32),
+        md('editor.padding.top', QUIET_PADDING),
+        md('editor.padding.bottom', QUIET_PADDING),
       ];
     case 'quietWindow':
       return [

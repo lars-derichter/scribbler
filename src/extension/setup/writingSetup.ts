@@ -30,6 +30,7 @@ import {
   SPELLING_LANGUAGES,
   spellingLanguageFor,
 } from '../../core/spellingConfig';
+import { CENTRED } from '../../core/typewriter';
 import {
   DEFAULT_FONT_SIZE,
   FONT_SIZES,
@@ -449,6 +450,10 @@ export async function runWritingSetup(
 
   // Write the settings. One the setup wrote before and that is not picked
   // this time goes, unless the writer changed it.
+  // While typewriter scrolling is on, the top padding is its own: turning
+  // it off gives the setup's back.
+  const typewriterOn =
+    current(project, 'editor.cursorSurroundingLines', 'markdown') === CENTRED;
   const settings = setupSettings({
     typeface: typeface.id as TypefaceId,
     keptSerif: isSerifStack(
@@ -461,7 +466,11 @@ export async function runWritingSetup(
     theme,
     autoDetect,
     wrap: project.manifest?.wrap ?? DEFAULT_WRAP,
-  }).filter((setting) => windowOk || setting.scope !== 'window');
+  }).filter(
+    (setting) =>
+      (windowOk || setting.scope !== 'window') &&
+      !(typewriterOn && setting.key === 'editor.padding.top'),
+  );
   const writing = new Set(settings.map((each) => `${each.scope}:${each.key}`));
   for (const { key, scope } of uniqueSettings()) {
     if (writing.has(`${scope}:${key}`) || (scope === 'window' && !windowOk)) {

@@ -145,10 +145,20 @@ Linux) keeps the line you type on in the middle of the editor, as on a
 typewriter. A click with the mouse doesn't move the page; the arrow keys and
 typing do.
 
-It is `editor.cursorSurroundingLines` at 999 for markdown, in the project's own
-`.vscode/settings.json`, so it applies to scribbles in this project only and the
-editor's own smooth scrolling does the work. Being a project setting, it is in
-your save points too.
+It works from the first line: while it's on, the top half of the editor stays
+blank above a scribble's first line, so even an empty scribble starts in the
+middle. That blank space is a fixed 400 pixels, because VS Code doesn't tell
+Scribbler how tall the editor is. On a tall screen the first few lines sit a
+little above the middle; on a low one they start a little below it, and the
+first keystroke moves them up.
+
+It is `editor.cursorSurroundingLines` at 999 and `editor.padding.top` at 400 for
+markdown, in the project's own `.vscode/settings.json`, so it applies to
+scribbles in this project only and the editor's own smooth scrolling does the
+work. Being project settings, they are in your save points too. Turning it off
+gives the top padding back to the writing setup's 32 pixels, or takes it away
+when the project has no writing setup. A top padding of your own doesn't survive
+typewriter scrolling: set it again afterwards.
 
 `scribbler.typewriter.default` says how typewriter scrolling starts when the
 project opens:
