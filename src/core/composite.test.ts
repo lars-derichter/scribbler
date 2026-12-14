@@ -540,11 +540,12 @@ describe('parseComposite on a long Scroll', () => {
     return { ids, text };
   }
 
-  /** The fastest of a few runs, in milliseconds. */
+  /** The fastest of a few runs after a warm-up, in milliseconds. */
   function fastest(n: number, damaged: boolean): number {
     const { ids, text } = scroll(n, damaged);
+    parseComposite(text, ids);
     let best = Infinity;
-    for (let run = 0; run < 5; run++) {
+    for (let run = 0; run < 7; run++) {
       const start = performance.now();
       parseComposite(text, ids);
       best = Math.min(best, performance.now() - start);
@@ -558,16 +559,17 @@ describe('parseComposite on a long Scroll', () => {
     expect(result.ok && result.segments.map((s) => s.id)).toEqual(ids);
   });
 
-  // Four times the scribbles may take about four times as long, never
-  // sixteen: the work grows with the Scroll, not with its square.
+  // Sixteen times the scribbles take about sixteen times as long when the
+  // work grows with the Scroll, and 256 times when it grows with its square.
+  // The limit is their geometric middle, so noise on a shared runner would
+  // have to skew the timing fourfold either way to change the outcome.
   it.each([
     ['intact', false],
     ['damaged', true],
   ])('takes linear time with %s markers', (_, damaged) => {
-    fastest(500, damaged);
     const small = fastest(1000, damaged);
-    const large = fastest(4000, damaged);
-    expect(large / Math.max(small, 0.05)).toBeLessThan(9);
+    const large = fastest(16000, damaged);
+    expect(large / Math.max(small, 0.05)).toBeLessThan(64);
   });
 });
 

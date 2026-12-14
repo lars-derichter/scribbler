@@ -84,7 +84,10 @@ workflow strips) and packaging with `vsce package --pre-release`.
 
 CI on main has been red since M19 (`80f9e92`), on Windows only. The release
 workflow runs on Linux, so releases still go out, but a red main hides new
-failures. Two causes:
+failures. Two causes. The unit test "takes linear time" in `composite.test.ts`
+failed now and then through noise on the runner; since 2026-12-14 it measures
+1000 against 16000 scribbles, which leaves a fourfold margin on either side. The
+other:
 
 - **e2e-windows, "Save points: opening a project from a server", copies a
   project from an address and opens it.** Fails on every run since M19. The
@@ -93,13 +96,6 @@ failures. Two causes:
   with `c:\`. Probably a test-only fix (compare against
   `vscode.Uri.file(copy).fsPath`), but check that nothing else compares those
   two forms of a path, in the code as well as in the tests.
-- **unit-windows, "parseComposite on a long Scroll > takes linear time with
-  intact markers".** Once, on 2026-12-11: the ratio of 4000 to 1000 scribbles
-  was 9.49 against a limit of 9 (linear growth is about 4). Noise on a shared
-  runner, most likely; the fastest of five runs isn't always enough there. A
-  wider margin, more runs, or a larger floor than 0.05 ms for the small case
-  would make it steadier without losing what it guards: quadratic growth gives
-  about 16.
 
 ## Follow-ups from M10
 
