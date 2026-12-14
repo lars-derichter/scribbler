@@ -14,7 +14,7 @@ import {
   rememberLast,
   runExport,
 } from '../export/exporter';
-import { realRelative } from '../fsUtil';
+import { exists, isInside, realRelative } from '../fsUtil';
 import { UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
 import { MANIFEST_FILE, type Project } from '../project/project';
@@ -211,12 +211,23 @@ async function exportAdHoc(
     folder,
     ...defaultOutput(project.title).split('/'),
   );
-  const output = await services.prompter.saveFile({
-    title: `Export ${label}`,
-    saveLabel: 'Export',
-    defaultUri: suggested,
-    filters: { Markdown: ['md'] },
-  });
+  // The macOS save dialog ignores a suggested folder that does not exist
+  // and opens somewhere else: make build/ first, and take it away again
+  // when the export does not go there and it is still empty.
+  const made = await makeFolder(vscode.Uri.joinPath(suggested, '..'));
+  let output: vscode.Uri | undefined;
+  try {
+    output = await services.prompter.saveFile({
+      title: `Export ${label}`,
+      saveLabel: 'Export',
+      defaultUri: suggested,
+      filters: { Markdown: ['md'] },
+    });
+  } finally {
+    if (made && !(output && isInside(output, made))) {
+      await removeIfEmpty(made);
+    }
+  }
   if (!output) {
     return;
   }
@@ -232,6 +243,32 @@ async function exportAdHoc(
   }
   await runExport(services, project, request);
   rememberLast(project, request);
+}
+
+/** Creates `folder` when nothing is there; returns it when it did. */
+async function makeFolder(folder: vscode.Uri): Promise<vscode.Uri | undefined> {
+  if (await exists(folder)) {
+    return undefined;
+  }
+  try {
+    await vscode.workspace.fs.createDirectory(folder);
+    return folder;
+  } catch {
+    // The dialog then opens where it likes: no worse than before.
+    return undefined;
+  }
+}
+
+/** Deletes `folder` when it holds nothing. */
+async function removeIfEmpty(folder: vscode.Uri): Promise<void> {
+  try {
+    const entries = await vscode.workspace.fs.readDirectory(folder);
+    if (entries.length === 0) {
+      await vscode.workspace.fs.delete(folder);
+    }
+  } catch {
+    // Gone already, or not ours to tidy.
+  }
 }
 
 /** Runs the preset `name` from the project's manifest. */

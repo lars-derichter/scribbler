@@ -418,6 +418,29 @@ suite('Export', () => {
     assert.ok(result?.stats.skipped.some((skip) => skip.id === 'n1'));
   });
 
+  test('the save dialog opens with build/ there, which a cancel takes away', async () => {
+    clearBuild();
+    let there = false;
+    await exportWith('$sections', ['draft'], () => {
+      there = fs.statSync(file('build')).isDirectory();
+      return undefined;
+    });
+    assert.ok(there, 'build/ is missing while the dialog is open');
+    assert.equal(fs.existsSync(file('build')), false);
+
+    // Saved elsewhere: an empty build/ goes too.
+    const elsewhere = vscode.Uri.file(file('elsewhere.md'));
+    await exportWith('$sections', ['draft'], elsewhere);
+    assert.ok(fs.existsSync(elsewhere.fsPath));
+    assert.equal(fs.existsSync(file('build')), false);
+    fs.rmSync(elsewhere.fsPath);
+
+    // A build/ that was there stays, even empty.
+    fs.mkdirSync(file('build'));
+    await exportWith('$sections', ['draft'], undefined);
+    assert.ok(fs.existsSync(file('build')));
+  });
+
   test('an ad hoc export cannot overwrite a scribble', async () => {
     const before = read(file('draft', 'the-boat.md'));
     await exportWith(

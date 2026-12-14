@@ -22,15 +22,17 @@ the outline's title bar. The list offers:
   picked to start with.
 
 Export Selection and Export Sections ask where to write the file, suggesting
-`build/<project-name>.md` in the project folder. When the export is done, a
-notification says how many scribbles and words went in, with buttons to open the
-file or reveal it in the Explorer view. **Save as Preset…** in that notification
-saves what you just did as a preset, so that next time it is one click. After
-the preset's name it asks whether pandoc should also turn the markdown into
-another format: **Markdown only**, **Word document**, **EPUB e-book** or **PDF**
-(which needs a LaTeX installation such as TeX Live). A format adds a
-[pandoc step](#run-pandoc-after-the-export) that writes, for example,
-`build/manuscript.docx` next to `build/manuscript.md`. Pandoc has to be
+`build/<project-name>.md` in the project folder. Scribbler makes the `build`
+folder first if it is not there, so the dialog opens in it, and removes it again
+when you cancel or save elsewhere and it is still empty. When the export is
+done, a notification says how many scribbles and words went in, with buttons to
+open the file or reveal it in the Explorer view. **Save as Preset…** in that
+notification saves what you just did as a preset, so that next time it is one
+click. After the preset's name it asks whether pandoc should also turn the
+markdown into another format: **Markdown only**, **Word document**, **EPUB
+e-book** or **PDF** (which needs a LaTeX installation such as TeX Live). A
+format adds a [pandoc step](#run-pandoc-after-the-export) that writes, for
+example, `build/manuscript.docx` next to `build/manuscript.md`. Pandoc has to be
 installed for that step to run. The button is there only when a preset could
 write to that file again: a `.md` or `.markdown` file inside the project folder,
 not in a folder or file whose name starts with a dot. When you press it,

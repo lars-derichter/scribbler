@@ -14,6 +14,12 @@ and this project adheres to
   and while you type in a scribble, where they move that scribble. Alt+arrows
   still work in the outline.
 
+### Fixed
+
+- **An ad hoc export lands in `build/`** on macOS. When the project had no
+  `build` folder yet, the save dialog opened elsewhere and the markdown ended up
+  in the project folder. Scribbler now makes the folder before the dialog opens.
+
 ## [1.0.0-beta.5] - 2026-12-14
 
 The fifth beta of 1.0.0, on GitHub only, like the others. Install the VSIX from
