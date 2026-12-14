@@ -8,6 +8,7 @@
 - the project's title and metadata, such as the author, go in a header that
   pandoc reads.
 
-**Save as Preset…** keeps the choice under a name for next time, and can add a
-pandoc step that turns the file into a Word document, an EPUB or a PDF. Pandoc
-is a separate, free program; PDF also needs LaTeX.
+Pick a format to go with it: **Word document**, **EPUB e-book** or **PDF**, and
+pandoc makes it next to the markdown. Pandoc is a separate, free program; PDF
+also needs LaTeX. **Save as Preset…** keeps the choice, format included, under a
+name for next time.

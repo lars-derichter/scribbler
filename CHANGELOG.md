@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Export to Word, EPUB or PDF straight away.** Export Selection and Export
+  Sections ask for the format first; pandoc makes the document next to the
+  markdown. Save as Preset… keeps that format, and is now also offered after an
+  export that ran pandoc.
+
 ### Changed
 
 - **Cmd+Alt+arrows (Ctrl+Alt+arrows) move and indent scribbles**, in the outline

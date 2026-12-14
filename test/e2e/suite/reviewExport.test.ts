@@ -143,7 +143,7 @@ suite('Export CriticMarkup', () => {
 
   test('an export without a preset asks, without offering to save', async () => {
     const output = vscode.Uri.file(file('out', 'calm.md'));
-    api.prompter.queue(output, 'reject');
+    api.prompter.queue('markdown', output, 'reject');
     await run('exportSelection', api.element(dir, 'calm'), [
       api.element(dir, 'calm'),
     ]);

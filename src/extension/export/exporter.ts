@@ -26,6 +26,7 @@ import {
   formatOutput,
   formatStep,
   PANDOC_FORMATS,
+  type PandocFormat,
   presetFor,
   presetNameProblem,
   setPresetCritic,
@@ -256,6 +257,15 @@ function publish(
       const detailsAction: { title: string; run: () => unknown }[] = details
         ? [{ title: 'Show Details', run: () => services.log.show(true) }]
         : [];
+      const presetAction =
+        presetOutput(request) !== undefined
+          ? [
+              {
+                title: 'Save as Preset…',
+                run: () => saveAsPreset(services, project, request),
+              },
+            ]
+          : [];
 
       if (step.kind === 'run' && request.relative !== undefined) {
         if (token.isCancellationRequested) {
@@ -318,12 +328,14 @@ function publish(
                 vscode.commands.executeCommand('revealInExplorer', targetUri),
             },
             ...detailsAction,
+            ...presetAction,
           ]);
           return outcome;
         }
         showInfo(`${summary}, then ran pandoc`, [
           { title: 'Open', run: () => openFile(request.output) },
           ...detailsAction,
+          ...presetAction,
         ]);
         return outcome;
       }
@@ -336,14 +348,7 @@ function publish(
             vscode.commands.executeCommand('revealInExplorer', request.output),
         },
         ...detailsAction,
-        ...(presetOutput(request) !== undefined
-          ? [
-              {
-                title: 'Save as Preset…',
-                run: () => saveAsPreset(services, project, request),
-              },
-            ]
-          : []),
+        ...presetAction,
       ]);
       if (step.kind === 'untrusted') {
         showWarning(
@@ -1066,31 +1071,22 @@ export async function saveAsPreset(
   if (name === undefined) {
     return;
   }
-  const format = await services.prompter.pick(
-    [
-      { id: MARKDOWN_ONLY, label: 'Markdown only', description: output },
-      ...PANDOC_FORMATS.map((entry) => ({
-        ...entry,
-        description: formatOutput(output, entry.id),
-      })),
-    ],
-    {
-      title: `Save as Preset '${name.trim()}'`,
-      placeHolder: 'Also turn the markdown into another format with pandoc?',
-    },
-  );
+  // An export that made a format already keeps it, without asking again.
+  const made = request.pandoc && builtInFormat(output, request.pandoc.args);
+  const format =
+    made ||
+    (await pickFormat(services, output, `Save as Preset '${name.trim()}'`));
   if (!format) {
     return;
   }
-  const pandocFormat = PANDOC_FORMATS.find((entry) => entry.id === format.id);
   const preset = presetFor({
     name,
     select: request.select,
     output,
     options: request.options,
   });
-  if (pandocFormat) {
-    preset.pandoc = formatStep(output, pandocFormat.id);
+  if (format !== MARKDOWN_ONLY) {
+    preset.pandoc = formatStep(output, format);
     const problem =
       project.manifest &&
       pandocOutputProblem(preset.pandoc.args, project.manifest);
@@ -1117,8 +1113,39 @@ export async function saveAsPreset(
   }
 }
 
-/** The Save as Preset choice that adds no pandoc step. */
-const MARKDOWN_ONLY = 'markdown';
+/** The format choice that adds no pandoc step. */
+export const MARKDOWN_ONLY = 'markdown';
+
+/**
+ * Asks which format pandoc should also make from the markdown at `output`
+ * (relative to the project folder): `MARKDOWN_ONLY`, a format, or
+ * undefined when the writer cancels.
+ */
+export async function pickFormat(
+  services: Services,
+  output: string,
+  title: string,
+): Promise<PandocFormat | typeof MARKDOWN_ONLY | undefined> {
+  const picked = await services.prompter.pick(
+    [
+      { id: MARKDOWN_ONLY, label: 'Markdown only', description: output },
+      ...PANDOC_FORMATS.map((entry) => ({
+        ...entry,
+        description: formatOutput(output, entry.id),
+      })),
+    ],
+    {
+      title,
+      placeHolder: 'Also turn the markdown into another format with pandoc?',
+    },
+  );
+  if (!picked) {
+    return undefined;
+  }
+  return (
+    PANDOC_FORMATS.find((entry) => entry.id === picked.id)?.id ?? MARKDOWN_ONLY
+  );
+}
 
 /** The last export of each project this session, by project key. */
 const lastExports = new Map<string, ExportRequest>();

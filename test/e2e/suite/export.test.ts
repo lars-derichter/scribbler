@@ -277,7 +277,7 @@ suite('Export', () => {
   test('Export Selection exports the selection and saves it as a preset', async () => {
     fs.rmSync(file('out'), { recursive: true, force: true });
     const output = vscode.Uri.file(file('out', 'selection.md'));
-    api.prompter.queue(output);
+    api.prompter.queue('markdown', output);
     await run('exportSelection', element('ch2'), [
       element('ch2'),
       element('sc2'),
@@ -351,7 +351,7 @@ suite('Export', () => {
   test('Save as Preset checks the output as a run of the preset would', async function () {
     skipWithoutLinks(this);
     fs.rmSync(file('out'), { recursive: true, force: true });
-    api.prompter.queue(vscode.Uri.file(file('out', 'linked.md')));
+    api.prompter.queue('markdown', vscode.Uri.file(file('out', 'linked.md')));
     await run('exportSelection', element('ch2'), [element('ch2')]);
     assert.ok(lastMessage()?.actions?.includes('Save as Preset…'));
     // Before the button is pressed, out/ becomes a link into a section.
@@ -374,7 +374,7 @@ suite('Export', () => {
   test('Save as Preset is offered only for an output a preset can replay', async () => {
     fs.rmSync(file('out'), { recursive: true, force: true });
     for (const name of [['.drafts', 'selection.md'], ['selection.txt']]) {
-      api.prompter.queue(vscode.Uri.file(file('out', ...name)));
+      api.prompter.queue('markdown', vscode.Uri.file(file('out', ...name)));
       await run('exportSelection', element('ch2'), [element('ch2')]);
       assert.ok(fs.existsSync(file('out', ...name)));
       assert.deepEqual(lastMessage()?.actions, [
@@ -384,7 +384,7 @@ suite('Export', () => {
     }
 
     // Saved, then run again from the Export quick pick.
-    api.prompter.queue(vscode.Uri.file(file('out', 'replay.md')));
+    api.prompter.queue('markdown', vscode.Uri.file(file('out', 'replay.md')));
     await run('exportSelection', element('ch2'), [element('ch2')]);
     api.prompter.queue('Replay', 'markdown');
     await api.pressMessageButton('Save as Preset…');
@@ -403,9 +403,11 @@ suite('Export', () => {
   test('Export Sections preselects Draft', async () => {
     clearBuild();
     const output = vscode.Uri.file(file('build', 'sections.md'));
-    await exportWith('$sections', ['draft', 'notes'], output);
+    await exportWith('$sections', ['draft', 'notes'], 'markdown', output);
     assert.ok(fs.existsSync(output.fsPath));
-    const sections = lastPick()?.choices ?? [];
+    const sections =
+      api.prompter.picks.find((pick) => pick.title === 'Export Sections')
+        ?.choices ?? [];
     assert.deepEqual(
       sections.map((choice) => [choice.id, choice.current === true]),
       [
@@ -421,7 +423,7 @@ suite('Export', () => {
   test('the save dialog opens with build/ there, which a cancel takes away', async () => {
     clearBuild();
     let there = false;
-    await exportWith('$sections', ['draft'], () => {
+    await exportWith('$sections', ['draft'], 'markdown', () => {
       there = fs.statSync(file('build')).isDirectory();
       return undefined;
     });
@@ -430,14 +432,14 @@ suite('Export', () => {
 
     // Saved elsewhere: an empty build/ goes too.
     const elsewhere = vscode.Uri.file(file('elsewhere.md'));
-    await exportWith('$sections', ['draft'], elsewhere);
+    await exportWith('$sections', ['draft'], 'markdown', elsewhere);
     assert.ok(fs.existsSync(elsewhere.fsPath));
     assert.equal(fs.existsSync(file('build')), false);
     fs.rmSync(elsewhere.fsPath);
 
     // A build/ that was there stays, even empty.
     fs.mkdirSync(file('build'));
-    await exportWith('$sections', ['draft'], undefined);
+    await exportWith('$sections', ['draft'], 'markdown', undefined);
     assert.ok(fs.existsSync(file('build')));
   });
 
@@ -446,6 +448,7 @@ suite('Export', () => {
     await exportWith(
       '$sections',
       ['draft'],
+      'markdown',
       vscode.Uri.file(file('draft', 'the-boat.md')),
     );
     assert.match(
@@ -464,7 +467,7 @@ suite('Export', () => {
       path.basename(dir).toUpperCase(),
     );
     const target = vscode.Uri.file(path.join(upper, 'draft', 'new.md'));
-    await exportWith('$sections', ['draft'], target);
+    await exportWith('$sections', ['draft'], 'markdown', target);
     assert.match(lastMessage()?.text ?? '', /can't go into draft\//);
     assert.equal(fs.existsSync(file('draft', 'new.md')), false);
   });
@@ -477,6 +480,7 @@ suite('Export', () => {
       await exportWith(
         '$sections',
         ['draft'],
+        'markdown',
         vscode.Uri.file(file('build', 'loop.md')),
       );
       assert.equal(
@@ -492,6 +496,7 @@ suite('Export', () => {
     await exportWith(
       '$sections',
       ['draft'],
+      'markdown',
       vscode.Uri.file(file('draft', 'the-boat.md', 'x.md')),
     );
     assert.equal(
@@ -505,6 +510,7 @@ suite('Export', () => {
     await exportWith(
       '$sections',
       ['draft'],
+      'markdown',
       vscode.Uri.file(file('build', 'folder.md')),
     );
     assert.equal(
@@ -749,6 +755,58 @@ suite('Export', () => {
         'book.docx',
         'book.md',
       ]);
+    });
+
+    test('an ad hoc export makes the format asked for, and a preset keeps it', async function () {
+      const pandoc = findPandoc();
+      if (!pandoc) {
+        this.skip();
+      }
+      await setPandoc(pandoc);
+      clearBuild();
+      const output = vscode.Uri.file(file('build', 'adhoc.md'));
+      await exportWith('$sections', ['draft'], 'docx', output);
+      const format = api.prompter.picks.find(
+        (pick) => pick.title === 'Export Draft',
+      );
+      assert.deepEqual(
+        format?.choices.map((choice) => choice.id),
+        ['markdown', 'docx', 'epub', 'pdf'],
+      );
+      assert.equal(
+        lastMessage()?.text,
+        'Exported 5 scribbles (44 words) to build/adhoc.md; pandoc wrote build/adhoc.docx',
+      );
+      const docx = fs.readFileSync(file('build', 'adhoc.docx'));
+      assert.equal(docx.subarray(0, 2).toString(), 'PK', 'not a zip file');
+
+      // Save as Preset takes the format over without asking for it.
+      const manifest = read(file('scribbler.yaml'));
+      try {
+        api.prompter.queue('Ad hoc docx');
+        await api.pressMessageButton('Save as Preset…');
+        assert.equal(api.prompter.pending(), 0);
+        await api.idle();
+        assert.match(
+          read(file('scribbler.yaml')),
+          /name: Ad hoc docx[\s\S]*-o[\s\S]*build\/adhoc\.docx/,
+        );
+      } finally {
+        fs.writeFileSync(file('scribbler.yaml'), manifest);
+        await api.idle();
+      }
+    });
+
+    test('an ad hoc export outside the project makes no format', async () => {
+      const outside = vscode.Uri.file(
+        path.join(os.tmpdir(), `scribbler-outside-${process.pid}.md`),
+      );
+      await exportWith('$sections', ['draft'], 'docx', outside);
+      assert.match(
+        lastMessage()?.text ?? '',
+        /^Pandoc makes the Word document only from an export inside the project folder/,
+      );
+      assert.equal(fs.existsSync(outside.fsPath), false);
     });
 
     test('two exports to the same output publish one after the other', async function () {

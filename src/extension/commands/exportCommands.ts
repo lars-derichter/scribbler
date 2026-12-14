@@ -5,12 +5,20 @@ import {
   normalizeOutput,
   presetOutputProblem,
 } from '../../core/exportPaths';
-import { describeSelection, presetOptions } from '../../core/exportPresets';
+import {
+  describeSelection,
+  formatStep,
+  PANDOC_FORMATS,
+  type PandocFormat,
+  presetOptions,
+} from '../../core/exportPresets';
 import type { ExportPreset } from '../../core/manifest';
 import { defaultSection } from '../../core/project';
 import {
   type ExportRequest,
   lastExport,
+  MARKDOWN_ONLY,
+  pickFormat,
   rememberLast,
   runExport,
 } from '../export/exporter';
@@ -207,10 +215,12 @@ async function exportAdHoc(
   label: string,
 ): Promise<void> {
   const folder = project.folder.uri;
-  const suggested = vscode.Uri.joinPath(
-    folder,
-    ...defaultOutput(project.title).split('/'),
-  );
+  const suggestion = defaultOutput(project.title);
+  const format = await pickFormat(services, suggestion, `Export ${label}`);
+  if (!format) {
+    return;
+  }
+  const suggested = vscode.Uri.joinPath(folder, ...suggestion.split('/'));
   // The macOS save dialog ignores a suggested folder that does not exist
   // and opens somewhere else: make build/ first, and take it away again
   // when the export does not go there and it is still empty.
@@ -241,8 +251,24 @@ async function exportAdHoc(
   if (relative !== undefined) {
     request.relative = relative;
   }
+  if (format !== MARKDOWN_ONLY) {
+    const markdown =
+      relative === undefined ? undefined : normalizeOutput(relative);
+    if (markdown === undefined) {
+      throw new UserError(
+        `Pandoc makes the ${formatName(format)} only from an export inside the project folder. Export to a path such as ${suggestion} instead.`,
+      );
+    }
+    request.pandoc = formatStep(markdown, format);
+  }
   await runExport(services, project, request);
   rememberLast(project, request);
+}
+
+/** A format's name after "the": `Word document`, `PDF`. */
+function formatName(format: PandocFormat): string {
+  const label = PANDOC_FORMATS.find((entry) => entry.id === format)?.label;
+  return format === 'pdf' ? 'PDF' : (label ?? format);
 }
 
 /** Creates `folder` when nothing is there; returns it when it did. */
