@@ -34,6 +34,16 @@ suite('Export', () => {
     assert.equal(api.prompter.pending(), 0, 'unused answers');
   };
   const lastPick = () => api.prompter.picks[api.prompter.picks.length - 1];
+  /**
+   * Waits until Export… offers the preset `name`: VS Code reports a
+   * scribbler.yaml written from outside a moment later, and only then does
+   * `api.idle()` know of a reload to wait for.
+   */
+  const presetOffered = (name: string) =>
+    waitFor(async () => {
+      await exportWith(undefined);
+      return !!lastPick()?.choices.some(({ id }) => id === `preset:${name}`);
+    }, 15_000);
   /** Removes exports/, so no test passes on a file an earlier one wrote. */
   const clearExports = () =>
     fs.rmSync(file('exports'), { recursive: true, force: true });
@@ -470,7 +480,7 @@ suite('Export', () => {
     pandoc: { args: [-o, build/old.docx, --toc] }
 `,
       );
-      await api.idle();
+      await presetOffered('Old docx');
       await exportWith('preset:Old docx');
       assert.match(
         lastMessage()?.text ?? '',
@@ -565,7 +575,7 @@ suite('Export', () => {
     output: exports/manuscript.md
 `,
       );
-      await api.idle();
+      await presetOffered('Only notes');
 
       await exportWith('preset:Stale');
       assert.deepEqual(fs.readFileSync(output), before);
