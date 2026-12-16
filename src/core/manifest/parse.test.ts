@@ -74,9 +74,9 @@ describe('parseManifest', () => {
       {
         name: 'Full manuscript',
         select: ['draft'],
-        output: 'build/manuscript.md',
+        output: 'exports/manuscript.md',
         headings: { baseLevel: 1, emit: { 3: false } },
-        pandoc: { args: ['-o', 'build/manuscript.docx'] },
+        pandoc: { args: ['-o', 'exports/manuscript.docx'] },
       },
     ]);
     expect(manifest.git).toEqual({
@@ -267,7 +267,7 @@ sections:
       parseManifest(`exports:
   - name: Book
     select: [draft]
-    output: build/book.md
+    output: exports/book.md
     headings: { baseLevel: 2, sectionTitles: true }
     yamlHeader: false
     links: text
@@ -278,7 +278,7 @@ ${MINIMAL}`),
       {
         name: 'Book',
         select: ['draft'],
-        output: 'build/book.md',
+        output: 'exports/book.md',
         headings: { baseLevel: 2, sectionTitles: true },
         yamlHeader: false,
         links: 'text',
@@ -291,7 +291,7 @@ ${MINIMAL}`),
     const result = errors(`exports:
   - name: Book
     select: [draft]
-    output: build/book.md
+    output: exports/book.md
     links: wiki
 ${MINIMAL}`);
     expect(result.map((error) => error.message)).toContain(
@@ -305,7 +305,7 @@ ${MINIMAL}`);
         parseManifest(`exports:
   - name: Book
     select: [draft]
-    output: build/book.md
+    output: exports/book.md
     critic: ${critic}
 ${MINIMAL}`),
       );
@@ -317,18 +317,18 @@ ${MINIMAL}`),
     const preset = (pandoc: string) => `exports:
   - name: Book
     select: [draft]
-    output: build/book.md
+    output: exports/book.md
     critic: word
 ${pandoc}${MINIMAL}`;
     const manifest = ok(
-      parseManifest(preset('    pandoc: { args: [-o, build/Book.DOCX] }\n')),
+      parseManifest(preset('    pandoc: { args: [-o, exports/Book.DOCX] }\n')),
     );
     expect(manifest.exports[0]?.critic).toBe('word');
     const message =
-      "Export preset 'Book' has critic: word, which needs a pandoc step that writes a .docx file, such as pandoc: { args: [-o, build/book.docx] }";
+      "Export preset 'Book' has critic: word, which needs a pandoc step that writes a .docx file, such as pandoc: { args: [-o, exports/book.docx] }";
     expect(errors(preset('')).map((error) => error.message)).toContain(message);
     expect(
-      errors(preset('    pandoc: { args: [-o, build/book.epub] }\n')).map(
+      errors(preset('    pandoc: { args: [-o, exports/book.epub] }\n')).map(
         (error) => error.message,
       ),
     ).toContain(message);
@@ -338,7 +338,7 @@ ${pandoc}${MINIMAL}`;
     const result = errors(`exports:
   - name: Book
     select: [draft]
-    output: build/book.md
+    output: exports/book.md
     critic: yes
 ${MINIMAL}`);
     expect(result.map((error) => error.message)).toContain(

@@ -31,4 +31,4 @@ sections:
 exports:
   - name: Book
     select: [draft]
-    output: build/book.md
+    output: exports/book.md

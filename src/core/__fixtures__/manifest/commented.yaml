@@ -38,9 +38,9 @@ sections:
 exports:
   - name: Full manuscript
     select: [draft]
-    output: build/manuscript.md
+    output: exports/manuscript.md
     headings: { baseLevel: 1, emit: { 3: false } }
-    pandoc: { args: [-o, build/manuscript.docx] }
+    pandoc: { args: [-o, exports/manuscript.docx] }
 
 git: { autosave: true, intervalMinutes: 10 } # pushes are manual
 

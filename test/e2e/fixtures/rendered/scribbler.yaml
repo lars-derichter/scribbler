@@ -15,7 +15,7 @@ sections:
 exports:
   - name: Rendered
     select: [draft]
-    output: build/rendered.md
+    output: exports/rendered.md
     critic: accept
     pandoc:
       args:
@@ -24,4 +24,4 @@ exports:
         - refs.bib
         - --number-sections
         - -o
-        - build/rendered.docx
+        - exports/rendered.docx

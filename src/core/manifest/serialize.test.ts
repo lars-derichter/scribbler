@@ -334,10 +334,10 @@ sections:
 
   it('changes one item of a plain list in place', () => {
     const output = edit(fixture, (m) => {
-      m.exports[0]!.pandoc = { args: ['-o', 'build/novel.docx'] };
+      m.exports[0]!.pandoc = { args: ['-o', 'exports/novel.docx'] };
     });
     expect(output).toBe(
-      replaceOnce(fixture, 'build/manuscript.docx', 'build/novel.docx'),
+      replaceOnce(fixture, 'exports/manuscript.docx', 'exports/novel.docx'),
     );
   });
 
@@ -346,7 +346,7 @@ sections:
       m.exports.push({
         name: 'Notes',
         select: ['notes'],
-        output: 'build/notes.md',
+        output: 'exports/notes.md',
         headings: { emit: { 2: false } },
       });
     });
@@ -354,7 +354,7 @@ sections:
       [
         '  - name: Notes',
         '    select: [notes]',
-        '    output: build/notes.md',
+        '    output: exports/notes.md',
         '    headings: { emit: { 2: false } }',
       ].join('\n'),
     );
@@ -594,7 +594,7 @@ sections:
 
   it('keeps unknown preset keys when a preset changes', () => {
     const output = edit(text, (m) => {
-      m.exports[0]!.output = 'build/a.md';
+      m.exports[0]!.output = 'exports/a.md';
       m.exports[0]!.headings = { sectionTitles: true };
     });
     expect(output).toContain('    owner: lars');

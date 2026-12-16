@@ -617,8 +617,8 @@ sections:
 describe('exportSummary', () => {
   it('counts scribbles and words, singular for one', () => {
     expect(
-      exportSummary({ scribbles: 12, words: 4321 }, 'build/novel.md', 'en'),
-    ).toBe('Exported 12 scribbles (4,321 words) to build/novel.md');
+      exportSummary({ scribbles: 12, words: 4321 }, 'exports/novel.md', 'en'),
+    ).toBe('Exported 12 scribbles (4,321 words) to exports/novel.md');
     expect(exportSummary({ scribbles: 1, words: 1 }, 'a.md', 'en')).toBe(
       'Exported 1 scribble (1 word) to a.md',
     );

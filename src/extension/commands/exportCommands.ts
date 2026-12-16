@@ -1,21 +1,23 @@
 import * as vscode from 'vscode';
 import type { Choice } from '../../core/choices';
 import {
-  defaultOutput,
+  exportNameProblem,
+  exportOutput,
+  EXPORTS_FOLDER,
   normalizeOutput,
-  outputProblem,
   presetOutputProblem,
 } from '../../core/exportPaths';
 import {
   describeSelection,
+  formatOutput,
   formatStep,
-  PANDOC_FORMATS,
-  type PandocFormat,
+  movePresetsToExports,
+  outsideExports,
   presetFor,
   presetNameProblem,
   presetOptions,
 } from '../../core/exportPresets';
-import { slugify } from '../../core/slug';
+import { slugify, uniqueFileName } from '../../core/slug';
 import type { ExportPreset } from '../../core/manifest';
 import { defaultSection } from '../../core/project';
 import {
@@ -27,11 +29,12 @@ import {
   savePreset,
   runExport,
 } from '../export/exporter';
-import { exists, isInside, realRelative } from '../fsUtil';
-import { UserError } from '../notify';
+import { exists } from '../fsUtil';
+import { showStatus, UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
 import { MANIFEST_FILE, type Project } from '../project/project';
 import { openManifest } from '../project/projectManager';
+import { applyEdit } from '../project/transaction';
 import { pickProject, registerCommand, type Services } from '../services';
 
 const LAST = '$last';
@@ -237,8 +240,8 @@ async function pickSections(
 }
 
 /**
- * New Export Preset…: asks the name, the sections, the output and the
- * format, saves the preset in the manifest and runs it.
+ * New Export Preset…: asks the name, the sections and the format, saves the
+ * preset in the manifest and runs it. Its file is named after the preset.
  */
 async function newPreset(services: Services, project: Project): Promise<void> {
   const exports = project.manifest?.exports ?? [];
@@ -257,16 +260,11 @@ async function newPreset(services: Services, project: Project): Promise<void> {
   if (!sections) {
     return;
   }
-  const typedOutput = await services.prompter.input({
-    title,
-    prompt: 'The markdown file to write, in the project folder',
-    value: `build/${slugify(name)}.md`,
-    validateInput: (value) => newOutputProblem(project, name, value),
-  });
-  const output = typedOutput && normalizeOutput(typedOutput);
-  if (output === undefined) {
-    return;
-  }
+  // Another preset's file is not this one's to overwrite.
+  const taken = new Set(
+    exports.map((preset) => preset.output.split('/').pop() ?? ''),
+  );
+  const output = `${EXPORTS_FOLDER}/${uniqueFileName(slugify(name), taken)}`;
   const format = await pickFormat(services, output, title);
   if (!format) {
     return;
@@ -284,110 +282,60 @@ async function newPreset(services: Services, project: Project): Promise<void> {
   }
 }
 
-/** Why New Export Preset can't write to `value`, as typed. */
-function newOutputProblem(
-  project: Project,
-  name: string,
-  value: string,
-): string | undefined {
-  const output = normalizeOutput(value);
-  if (output === undefined) {
-    return 'Choose a path inside the project folder, such as build/book.md.';
-  }
-  return (
-    presetOutputProblem(name, output) ??
-    (project.manifest && outputProblem(output, project.manifest))
-  );
-}
-
-/** An export without a preset: asks where to write it. */
+/** An export without a preset: asks for the format and the file's name. */
 async function exportAdHoc(
   services: Services,
   project: Project,
   select: string[],
   label: string,
 ): Promise<void> {
-  const folder = project.folder.uri;
-  const suggestion = defaultOutput(project.title);
-  const format = await pickFormat(services, suggestion, `Export ${label}`);
+  const title = `Export ${label}`;
+  const suggestion = slugify(project.title);
+  const format = await pickFormat(services, exportOutput(suggestion), title);
   if (!format) {
     return;
   }
-  const suggested = vscode.Uri.joinPath(folder, ...suggestion.split('/'));
-  // The macOS save dialog ignores a suggested folder that does not exist
-  // and opens somewhere else: make build/ first, and take it away again
-  // when the export does not go there and it is still empty.
-  const made = await makeFolder(vscode.Uri.joinPath(suggested, '..'));
-  let output: vscode.Uri | undefined;
-  try {
-    output = await services.prompter.saveFile({
-      title: `Export ${label}`,
-      saveLabel: 'Export',
-      defaultUri: suggested,
-      filters: { Markdown: ['md'] },
-    });
-  } finally {
-    if (made && !(output && isInside(output, made))) {
-      await removeIfEmpty(made);
-    }
-  }
-  if (!output) {
+  const fileOf = (path: string) =>
+    vscode.Uri.joinPath(project.folder.uri, ...path.split('/'));
+  const name = await services.prompter.input({
+    title,
+    prompt: `Name of the file in ${EXPORTS_FOLDER}/`,
+    value: suggestion,
+    validateInput: async (value) => {
+      const problem = exportNameProblem(value);
+      if (problem) {
+        return problem;
+      }
+      const markdown = exportOutput(value);
+      const made =
+        format === MARKDOWN_ONLY ? markdown : formatOutput(markdown, format);
+      for (const path of new Set([made, markdown])) {
+        if (await exists(fileOf(path))) {
+          return {
+            message: `${path} is there already. This export replaces it.`,
+            severity: vscode.InputBoxValidationSeverity.Info,
+          };
+        }
+      }
+      return undefined;
+    },
+  });
+  if (name === undefined) {
     return;
   }
+  const relative = exportOutput(name);
   const request: ExportRequest = {
     label,
     select,
-    output,
+    output: fileOf(relative),
+    relative,
     options: {},
+    ...(format === MARKDOWN_ONLY
+      ? {}
+      : { pandoc: formatStep(relative, format) }),
   };
-  const relative = await realRelative(output, folder);
-  if (relative !== undefined) {
-    request.relative = relative;
-  }
-  if (format !== MARKDOWN_ONLY) {
-    const markdown =
-      relative === undefined ? undefined : normalizeOutput(relative);
-    if (markdown === undefined) {
-      throw new UserError(
-        `Pandoc makes the ${formatName(format)} only from an export inside the project folder. Export to a path such as ${suggestion} instead.`,
-      );
-    }
-    request.pandoc = formatStep(markdown, format);
-  }
   await runExport(services, project, request);
   rememberLast(project, request);
-}
-
-/** A format's name after "the": `Word document`, `PDF`. */
-function formatName(format: PandocFormat): string {
-  const label = PANDOC_FORMATS.find((entry) => entry.id === format)?.label;
-  return format === 'pdf' ? 'PDF' : (label ?? format);
-}
-
-/** Creates `folder` when nothing is there; returns it when it did. */
-async function makeFolder(folder: vscode.Uri): Promise<vscode.Uri | undefined> {
-  if (await exists(folder)) {
-    return undefined;
-  }
-  try {
-    await vscode.workspace.fs.createDirectory(folder);
-    return folder;
-  } catch {
-    // The dialog then opens where it likes: no worse than before.
-    return undefined;
-  }
-}
-
-/** Deletes `folder` when it holds nothing. */
-async function removeIfEmpty(folder: vscode.Uri): Promise<void> {
-  try {
-    const entries = await vscode.workspace.fs.readDirectory(folder);
-    if (entries.length === 0) {
-      await vscode.workspace.fs.delete(folder);
-    }
-  } catch {
-    // Gone already, or not ours to tidy.
-  }
 }
 
 /** Runs the preset `name` from the project's manifest. */
@@ -410,8 +358,48 @@ async function exportPreset(
     );
   }
   const request = presetRequest(project, preset);
+  const outside = outsideExports(preset);
+  if (outside !== undefined) {
+    throw new UserError(
+      `The export preset '${name}' writes to ${outside}, but every export goes into ${EXPORTS_FOLDER}/.`,
+      [
+        {
+          title: `Use ${EXPORTS_FOLDER}/ for All Presets`,
+          run: async () => {
+            if (await usePresetsInExports(services, project)) {
+              await exportPreset(services, project, name);
+            }
+          },
+        },
+        { title: 'Open scribbler.yaml', run: () => openManifest(project) },
+      ],
+    );
+  }
   await runExport(services, project, request);
   rememberLast(project, request);
+}
+
+/**
+ * Points every preset that writes elsewhere (older ones went to `build/`)
+ * at the exports folder, in the manifest. The files they made stay where
+ * they are. Returns whether the manifest was saved.
+ */
+async function usePresetsInExports(
+  services: Services,
+  project: Project,
+): Promise<boolean> {
+  const saved = await project.run(() =>
+    applyEdit(services.manager, project, ({ manifest }) => ({
+      manifest: {
+        ...manifest,
+        exports: movePresetsToExports(manifest.exports),
+      },
+    })),
+  );
+  if (saved) {
+    showStatus(`The export presets now write to ${EXPORTS_FOLDER}/`);
+  }
+  return saved === true;
 }
 
 /** The request for a preset; refuses an output outside the project. */
@@ -431,7 +419,7 @@ export function presetRequest(
   }
   if (relative === undefined) {
     throw new UserError(
-      `The output of the export preset '${preset.name}' must be a path inside the project folder, such as build/book.md.`,
+      `The output of the export preset '${preset.name}' must be a path inside the project folder, such as exports/book.md.`,
       [{ title: 'Open scribbler.yaml', run: () => openManifest(project) }],
     );
   }

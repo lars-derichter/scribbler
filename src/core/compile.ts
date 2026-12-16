@@ -1201,7 +1201,7 @@ function trimBlankLines(text: string): string {
   return trimmed.trim() === '' ? '' : trimmed;
 }
 
-/** "Exported 12 scribbles (4,321 words) to build/novel.md". */
+/** "Exported 12 scribbles (4,321 words) to exports/novel.md". */
 export function exportSummary(
   stats: Pick<CompileResult['stats'], 'scribbles' | 'words'>,
   output: string,

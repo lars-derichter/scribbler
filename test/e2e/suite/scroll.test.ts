@@ -491,7 +491,7 @@ suite('The Scroll', () => {
     // Export output, and the files of scribbles the view doesn't hold, as
     // the file watcher reports them: handled at once, nothing queued.
     for (const parts of [
-      ['build', 'manuscript.md'],
+      ['exports', 'manuscript.md'],
       ['draft', 'chapter-two.md'],
       ['notes', 'characters.md'],
     ]) {

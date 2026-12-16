@@ -44,8 +44,8 @@ sections:
 exports:
   - name: Manuscript
     select: [draft]
-    output: build/manuscript.md
-    pandoc: { args: [-o, build/manuscript.docx] }
+    output: exports/manuscript.md
+    pandoc: { args: [-o, exports/manuscript.docx] }
 git:
   autosave: true
   intervalMinutes: 10

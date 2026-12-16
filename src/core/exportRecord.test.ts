@@ -54,7 +54,7 @@ describe('buildRecord', () => {
     const record = buildRecord({
       time: new Date('2026-12-09T14:03:22.456Z'),
       preset: undefined,
-      docx: 'build/book.docx',
+      docx: 'exports/book.docx',
       critic: 'accept',
       result,
       titles: new Map([['k3f9', 'Calm']]),
@@ -63,7 +63,7 @@ describe('buildRecord', () => {
       version: RECORD_VERSION,
       time: '2026-12-09T14:03:22Z',
       preset: null,
-      docx: 'build/book.docx',
+      docx: 'exports/book.docx',
       critic: 'accept',
       markdown: result.markdown,
       scribbles: [
@@ -81,7 +81,7 @@ describe('buildRecord', () => {
     const withBaseline = buildRecord({
       time: new Date(0),
       preset: 'Editor',
-      docx: 'build/book.docx',
+      docx: 'exports/book.docx',
       critic: 'accept',
       result,
       titles: new Map(),
@@ -122,7 +122,7 @@ describe('record names', () => {
     expect(recordTime(new Date('2026-12-09T14:03:22.9Z'))).toBe(
       '2026-12-09T14:03:22Z',
     );
-    expect(recordFileName('2026-12-09T14:03:22Z', 'build/book.docx')).toBe(
+    expect(recordFileName('2026-12-09T14:03:22Z', 'exports/book.docx')).toBe(
       '2026-12-09T14-03-22Z-book.json',
     );
     expect(recordFileName('2026-12-09T14:03:22Z', 'book.DOCX', 2)).toBe(

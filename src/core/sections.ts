@@ -3,6 +3,7 @@
  * never mutate their input and return it unchanged when nothing changes. The
  * trash section cannot be renamed, moved or removed.
  */
+import { EXPORTS_FOLDER } from './exportPaths';
 import type { Section } from './manifest/types';
 import { slugify, uniqueFileName } from './slug';
 import { collectIds } from './tree';
@@ -13,8 +14,8 @@ export type SectionResult =
 /**
  * Adds an empty section before the trash (or at the end without one). Its
  * id and folder are slugs of the title, made unique: the id among all ids,
- * the folder among the sections' folders and `takenFolders` (the folders on
- * disk), ignoring case.
+ * the folder among the sections' folders, `takenFolders` (the folders on
+ * disk) and the exports folder, ignoring case.
  */
 export function addSection(
   sections: readonly Section[],
@@ -31,6 +32,7 @@ export function addSection(
   const folders = new Set([
     ...sections.map((section) => section.folder),
     ...takenFolders,
+    EXPORTS_FOLDER,
   ]);
   const folder = uniqueFileName(slug, folders, '');
   const section: Section = { id, title: clean, folder, children: [] };

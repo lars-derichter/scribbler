@@ -3,7 +3,7 @@
  * writes, and its command line for the log.
  */
 import { parseDocument } from 'yaml';
-import { normalizeOutput, outputProblem } from './exportPaths';
+import { inExports, normalizeOutput, outputProblem } from './exportPaths';
 import type { ExportPreset, Manifest } from './manifest/types';
 import { displaySafe } from './util';
 import { convertYaml } from './yamlText';
@@ -431,7 +431,7 @@ export function defaultsFileWrites(
   return { ok: true, args };
 }
 
-/** How messages name a write: "Pandoc's output build/a.docx". */
+/** How messages name a write: "Pandoc's output exports/a.docx". */
 export function describeWrite(write: PandocWrite): string {
   const what =
     write.kind === 'output'
@@ -446,7 +446,8 @@ export function describeWrite(write: PandocWrite): string {
  * Why pandoc may not write `writes`, or undefined when it may: the same
  * rules as an export preset's output, except that any file type is fine.
  * Inside the project folder, no segment starting with a dot, not over the
- * manifest or a scribble, not into a section folder.
+ * manifest or a scribble, not into a section folder. The output itself goes
+ * into the exports folder; a log or extracted media may go elsewhere.
  */
 export function pandocWriteProblem(
   writes: readonly PandocWrite[],
@@ -456,7 +457,7 @@ export function pandocWriteProblem(
     const name = describeWrite(write);
     const normalized = normalizeOutput(write.path);
     if (normalized === undefined) {
-      return `${name} must be a path inside the project folder, such as build/book.docx.`;
+      return `${name} must be a path inside the project folder, such as exports/book.docx.`;
     }
     if (normalized.split('/').some((segment) => segment.startsWith('.'))) {
       return `${name} can't be in a folder or file whose name starts with a dot: those hold settings, not exports.`;
@@ -464,6 +465,9 @@ export function pandocWriteProblem(
     const problem = outputProblem(normalized, manifest);
     if (problem) {
       return `${name}: ${problem}`;
+    }
+    if (write.kind === 'output' && !inExports(normalized)) {
+      return `${name} must be in exports/, where every export goes, such as exports/book.docx.`;
     }
   }
   return undefined;

@@ -825,7 +825,7 @@ class Reader {
         ) {
           this.fail(
             [...path, 'critic'],
-            `Export preset '${name}' has critic: word, which needs a pandoc step that writes a .docx file, such as pandoc: { args: [-o, build/book.docx] }`,
+            `Export preset '${name}' has critic: word, which needs a pandoc step that writes a .docx file, such as pandoc: { args: [-o, exports/book.docx] }`,
           );
         }
         return [preset];

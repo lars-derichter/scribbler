@@ -30,6 +30,13 @@ const ids = (sections: readonly Section[]) =>
   sections.map((section) => section.id);
 
 describe('addSection', () => {
+  it('keeps its folder off the one for exports', () => {
+    expect(addSection(outline(), 'Exports').section).toMatchObject({
+      id: 'exports',
+      folder: 'exports-2',
+    });
+  });
+
   it('adds an empty section before the trash', () => {
     const before = outline();
     const { sections, section } = addSection(before, '  Research  Notes ');

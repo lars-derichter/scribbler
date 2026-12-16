@@ -126,12 +126,13 @@ anything is given back, rejecting the new marks as `findMarks` reads them must
 give the scribble's text byte for byte, with no mark broken that wasn't;
 otherwise nothing in the scribble is placed. **`reviewReport.ts`** turns the
 outcome into the plan, the report and the message after applying.
-**`exportPaths.ts`** decides where an export may write: inside the project, not
-over the manifest or a scribble, not into a section folder.
-**`exportPresets.ts`** turns a preset from the manifest into compile options and
-back, describes what a preset selects, and adds a preset to the manifest;
-`PANDOC_FORMATS` and `formatStep` are the Word, EPUB and PDF steps that Save as
-Preset offers.
+**`exportPaths.ts`** decides where an export may write: in the `exports` folder
+(`EXPORTS_FOLDER`) and, links resolved, not over the manifest or a scribble and
+not into a section folder. **`exportPresets.ts`** turns a preset from the
+manifest into compile options and back, describes what a preset selects, adds a
+preset to the manifest and points older presets at `exports/`
+(`movePresetsToExports`); `PANDOC_FORMATS` and `formatStep` are the Word, EPUB
+and PDF steps that Save as Preset offers.
 
 **`composite.ts`** is the Scroll: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the

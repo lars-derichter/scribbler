@@ -46,14 +46,14 @@ sections:
 exports:
   - name: Manuscript
     select: [draft]
-    output: build/manuscript.md
+    output: exports/manuscript.md
   - name: Manuscript (Word)
     select: [draft]
-    output: build/manuscript.md
+    output: exports/manuscript.md
     critic: accept
-    pandoc: { args: [-o, build/manuscript.docx] }
+    pandoc: { args: [-o, exports/manuscript.docx] }
   - name: E-book
     select: [draft]
-    output: build/the-lighthouse.md
+    output: exports/the-lighthouse.md
     critic: accept
-    pandoc: { args: [-o, build/the-lighthouse.epub, --toc] }
+    pandoc: { args: [-o, exports/the-lighthouse.epub, --toc] }

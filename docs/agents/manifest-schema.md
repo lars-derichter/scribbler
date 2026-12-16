@@ -113,11 +113,13 @@ list of strings. Unknown keys on a preset are kept. `presetOptions` and
 `presetFor` (`src/core/exportPresets.ts`) convert between a preset and compile
 options; `addPreset` appends one (Save as Preset). The output path is checked
 when the export runs, not when the manifest is parsed: a `.md` or `.markdown`
-file inside the project folder, no segment starting with `.`, not through a link
-out of the project (`presetOutputProblem`, `checkWrite`), not over the manifest,
-a scribble or into a section folder (`outputProblem`). The last rules apply to
-the declared path and again to where it lands with links resolved, so `build`
-linked to `draft` does not carry an export into the Draft folder.
+file in `exports/` (`outsideExports`), no segment starting with `.`, not through
+a link out of the project (`presetOutputProblem`, `checkWrite`), not over the
+manifest, a scribble or into a section folder (`outputProblem`). The last rules
+apply to the declared path and again to where it lands with links resolved, so
+`exports` linked to `draft` does not carry an export into the Draft folder. A
+pandoc step's `-o` must be in `exports/` too. `movePresetsToExports` changes
+older presets (`build/…`), on the writer's word.
 
 ### Validation
 

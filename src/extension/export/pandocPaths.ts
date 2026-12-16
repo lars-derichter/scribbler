@@ -57,7 +57,7 @@ export async function checkPandocWrites(
     const checked = await checkWrite(uri, root, 'follow');
     if (!checked.ok) {
       throw refuse(
-        `${describeWrite(write)} ${checked.reason.replace(/^it /, '')}. Choose a folder inside the project, such as build/.`,
+        `${describeWrite(write)} ${checked.reason.replace(/^it /, '')}. Choose a folder inside the project, such as exports/.`,
       );
     }
     const linked = checked.real === normalized ? undefined : checked.real;

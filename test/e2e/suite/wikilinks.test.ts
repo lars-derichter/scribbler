@@ -86,7 +86,7 @@ suite('Wikilinks', () => {
     api.prompter.queue('preset:Book');
     await vscode.commands.executeCommand('scribbler.export');
     assert.equal(api.prompter.pending(), 0, 'unused answers');
-    const output = file('build', 'book.md');
+    const output = file('exports', 'book.md');
     const markdown = read(output);
     assert.match(markdown, /^# Opening \{#opening\}$/m);
     assert.match(markdown, /^## The Storm \{#the-storm\}$/m);
@@ -509,7 +509,7 @@ suite('Wikilinks', () => {
     api.prompter.queue('preset:Book');
     await vscode.commands.executeCommand('scribbler.export');
     assert.equal(api.prompter.pending(), 0, 'unused answers');
-    const output = file('build', 'book.md');
+    const output = file('exports', 'book.md');
     const markdown = read(output);
     assert.match(markdown, /^# Calm \{\.unnumbered #calm\}$/m);
     assert.match(markdown, /^## The Storm \{#the-storm-2\}$/m);

@@ -30,15 +30,15 @@ sections:
 exports:
   - name: Editor
     select: [draft]
-    output: build/editor.md
+    output: exports/editor.md
     critic: accept
-    pandoc: { args: [-o, build/editor.docx] }
+    pandoc: { args: [-o, exports/editor.docx] }
   - name: Editor word
     select: [draft]
-    output: build/word.md
+    output: exports/word.md
     critic: word
-    pandoc: { args: [-o, build/word.docx] }
+    pandoc: { args: [-o, exports/word.docx] }
   - name: Markdown
     select: [draft]
-    output: build/book.md
+    output: exports/book.md
     critic: accept

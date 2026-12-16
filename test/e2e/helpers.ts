@@ -139,6 +139,8 @@ export interface TestApi {
     queue(...answers: unknown[]): void;
     pending(): number;
     asked: string[];
+    /** Every note shown below an input that was accepted all the same. */
+    notes: string[];
     /** The detail text of every confirmation. */
     details: string[];
     /** The choices of every quick pick shown. */

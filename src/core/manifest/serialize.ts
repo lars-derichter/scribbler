@@ -532,7 +532,7 @@ sections:
 # Export presets, for example:
 #   - name: Full manuscript
 #     select: [draft]
-#     output: build/manuscript.md
+#     output: exports/manuscript.md
 #     headings: { baseLevel: 1 }
 exports: []
 

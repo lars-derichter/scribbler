@@ -3,8 +3,9 @@
  * words, and adding a preset to the manifest (Save as Preset).
  */
 import type { CompileOptions } from './compile';
+import { EXPORTS_FOLDER, inExports, normalizeOutput } from './exportPaths';
 import type { CriticExport, ExportPreset, Manifest } from './manifest/types';
-import { writesDocx } from './pandoc';
+import { pandocOutputs, writesDocx } from './pandoc';
 import { findNode } from './tree';
 
 /** The compile options a preset asks for. */
@@ -181,7 +182,7 @@ export type PandocFormat = (typeof PANDOC_FORMATS)[number]['id'];
 
 /**
  * Where pandoc writes a format: next to the exported markdown, with the
- * format's extension (`build/manuscript.md` gives `build/manuscript.docx`).
+ * format's extension (`exports/manuscript.md` gives `exports/manuscript.docx`).
  */
 export function formatOutput(output: string, format: PandocFormat): string {
   const slash = output.lastIndexOf('/');
@@ -213,4 +214,79 @@ export function builtInFormat(
   return PANDOC_FORMATS.find(
     (format) => formatOutput(output, format.id) === args[1],
   )?.id;
+}
+
+/**
+ * The file a preset writes outside the exports folder: its markdown, else
+ * what its pandoc step names with `-o`. Undefined when it writes none there.
+ */
+export function outsideExports(
+  preset: Pick<ExportPreset, 'output' | 'pandoc'>,
+): string | undefined {
+  return [preset.output, ...pandocOutputs(preset.pandoc?.args ?? [])].find(
+    (path) => !inExports(normalizeOutput(path) ?? ''),
+  );
+}
+
+/**
+ * The presets with every output outside the exports folder moved into it:
+ * `build/novel.md` becomes `exports/novel.md`, in `output` and in what the
+ * pandoc step names with `-o`. Where that would give two files one path
+ * (`build/novel.md` and `out/novel.md`), the old folder stays in all of
+ * them: `exports/build/novel.md`. A path Scribbler never writes to (a
+ * hidden folder) stays as it is, and so does refusing it.
+ */
+export function movePresetsToExports(
+  presets: readonly ExportPreset[],
+): ExportPreset[] {
+  const paths = presets.flatMap((preset) => [
+    preset.output,
+    ...pandocOutputs(preset.pandoc?.args ?? []),
+  ]);
+  const sources = new Map<string, string>();
+  const collide = paths.some((path) => {
+    const source = (normalizeOutput(path) ?? path).toLowerCase();
+    const target = movedPath(path, false).toLowerCase();
+    const known = sources.get(target);
+    sources.set(target, source);
+    return known !== undefined && known !== source;
+  });
+  const move = (path: string) => movedPath(path, collide);
+  return presets.map((preset) => {
+    const moved: ExportPreset = { ...preset, output: move(preset.output) };
+    if (preset.pandoc) {
+      const outputs = new Set(pandocOutputs(preset.pandoc.args));
+      moved.pandoc = {
+        args: preset.pandoc.args.map((arg) => {
+          const path = [...outputs].find(
+            (output) =>
+              arg === output || (arg.startsWith('-') && arg.endsWith(output)),
+          );
+          return path === undefined
+            ? arg
+            : arg.slice(0, arg.length - path.length) + move(path);
+        }),
+      };
+    }
+    return moved;
+  });
+}
+
+function movedPath(path: string, keepFolder: boolean): string {
+  const normalized = normalizeOutput(path);
+  if (normalized !== undefined && inExports(normalized)) {
+    return path;
+  }
+  const segments = (normalized ?? path.replace(/\\/g, '/')).split('/');
+  if (segments.some((segment) => /^\.[^.]/.test(segment))) {
+    return path;
+  }
+  // Outside the project only the file's name says something.
+  const kept =
+    normalized === undefined
+      ? segments.slice(-1)
+      : segments.length > 1 && !keepFolder
+        ? segments.slice(1)
+        : segments;
+  return [EXPORTS_FOLDER, ...kept].join('/');
 }

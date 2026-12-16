@@ -74,7 +74,7 @@ suite('Export records', () => {
 
   test('an export to a Word document keeps a record of what went in', async () => {
     await exportWith('Editor');
-    assert.ok(fs.existsSync(file('build', 'editor.docx')));
+    assert.ok(fs.existsSync(file('exports', 'editor.docx')));
     const names = recordNames();
     assert.equal(names.length, 1, JSON.stringify(names));
     assert.match(
@@ -98,9 +98,9 @@ suite('Export records', () => {
       ['was', 1],
     ]);
     assert.equal(record.preset, 'Editor');
-    assert.equal(record.docx, 'build/editor.docx');
+    assert.equal(record.docx, 'exports/editor.docx');
     assert.equal(record.critic, 'accept');
-    assert.equal(record.markdown, read(file('build', 'editor.md')));
+    assert.equal(record.markdown, read(file('exports', 'editor.md')));
     assert.deepEqual(record.marks, []);
     assert.deepEqual(
       record.scribbles.map(({ id, path: where, title }) => [id, where, title]),
@@ -196,15 +196,15 @@ suite('Export records', () => {
       );
       fs.rmSync(path.dirname(fake), { recursive: true, force: true });
     }
-    assert.ok(fs.existsSync(file('build', 'editor.docx')));
+    assert.ok(fs.existsSync(file('exports', 'editor.docx')));
     const [name] = recordNames();
     assert.match(
       readRecord(name ?? '').baseline?.problem ?? '',
-      /^Pandoc could not read build\/editor\.docx \(exit code 3\)/,
+      /^Pandoc could not read exports\/editor\.docx \(exit code 3\)/,
     );
     assert.match(
       api.log().join('\n'),
-      /could not read build\/editor\.docx back/,
+      /could not read exports\/editor\.docx back/,
     );
   });
 
@@ -229,7 +229,7 @@ suite('Export records', () => {
       return name;
     };
     const editor = Array.from({ length: 10 }, (_, i) =>
-      old(i + 1, 'build/editor.docx', 'editor'),
+      old(i + 1, 'exports/editor.docx', 'editor'),
     );
     const elsewhere = old(1, 'other/editor.docx', 'editor-2');
     fs.writeFileSync(path.join(records(), 'notes.txt'), 'not a record');
@@ -248,23 +248,23 @@ suite('Export records', () => {
     fs.writeFileSync(
       file('scribbler.yaml'),
       read(file('scribbler.yaml')).replace(
-        '[-o, build/editor.docx]',
-        '[-o, ./build/../build/editor.docx]',
+        '[-o, exports/editor.docx]',
+        '[-o, ./exports/../exports/editor.docx]',
       ),
     );
     await addFolder(dir);
     await exportWith('Editor');
     assert.match(
       api.log().join('\n'),
-      /-o \.\/build\/\.\.\/build\/editor\.docx/,
+      /-o \.\/exports\/\.\.\/exports\/editor\.docx/,
     );
     const [name] = recordNames();
-    assert.equal(readRecord(name ?? '').docx, 'build/editor.docx');
+    assert.equal(readRecord(name ?? '').docx, 'exports/editor.docx');
   });
 
   test('an export without a Word document keeps no record', async () => {
     await exportWith('Markdown');
-    assert.ok(fs.existsSync(file('build', 'book.md')));
+    assert.ok(fs.existsSync(file('exports', 'book.md')));
     assert.ok(!fs.existsSync(file('.scribbler')));
   });
 
@@ -272,15 +272,15 @@ suite('Export records', () => {
     // A file where the folder should be.
     fs.writeFileSync(file('.scribbler'), 'in the way');
     await exportWith('Editor');
-    assert.ok(fs.existsSync(file('build', 'editor.docx')));
+    assert.ok(fs.existsSync(file('exports', 'editor.docx')));
     assert.match(
       api.messages.at(-1)?.text ?? '',
-      /pandoc wrote build\/editor\.docx$/,
+      /pandoc wrote exports\/editor\.docx$/,
     );
     assert.ok(api.messages.at(-1)?.actions?.includes('Show Details'));
     assert.match(
       api.log().join('\n'),
-      /could not keep a record of this export, so build\/editor\.docx can't be read back after review/,
+      /could not keep a record of this export, so exports\/editor\.docx can't be read back after review/,
     );
   });
 });

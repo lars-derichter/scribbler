@@ -66,15 +66,15 @@ suite('Import Reviewed Word File', () => {
   };
   /** A Word file made by pandoc from `markdown`, in the project's build. */
   const docx = (name: string, markdown: string): vscode.Uri => {
-    const source = file('build', `${name}.md`);
-    const target = file('build', `${name}.docx`);
+    const source = file('exports', `${name}.md`);
+    const target = file('exports', `${name}.docx`);
     fs.writeFileSync(source, markdown);
     execFileSync(pandoc, [source, '-o', target]);
     return vscode.Uri.file(target);
   };
   /** The editor's review of the Editor export. */
   const reviewed = (): vscode.Uri => {
-    let markdown = read(file('build', 'editor.md'));
+    let markdown = read(file('exports', 'editor.md'));
     for (const [from, to] of EDITS) {
       assert.ok(markdown.includes(from), `not exported: ${from}`);
       markdown = markdown.replace(from, to);
@@ -321,7 +321,7 @@ suite('Import Reviewed Word File', () => {
     const name = fs
       .readdirSync(file('.scribbler', 'exports'))
       .find((entry) => entry.endsWith('-word.json'));
-    api.prompter.queue(vscode.Uri.file(file('build', 'word.docx')), name);
+    api.prompter.queue(vscode.Uri.file(file('exports', 'word.docx')), name);
     await run();
     assert.equal(api.prompter.pending(), 0);
     assert.match(
@@ -476,7 +476,7 @@ suite('Import Reviewed Word File: what pandoc renders', () => {
     api.prompter.queue('preset:Rendered');
     await vscode.commands.executeCommand('scribbler.export');
     assert.equal(api.prompter.pending(), 0);
-    const docx = file('build', 'rendered.docx');
+    const docx = file('exports', 'rendered.docx');
     assert.ok(fs.existsSync(docx), 'pandoc wrote no Word file');
     const before = [read(opening.fsPath), read(file('draft', 'harbour.md'))];
     const name = fs.readdirSync(file('.scribbler', 'exports')).at(0);

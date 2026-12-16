@@ -20,6 +20,11 @@ const TRANSLITERATIONS: Record<string, string> = {
  */
 const RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/;
 
+/** Whether Windows reserves `name` (with any extension, in any case). */
+export function isReservedName(name: string): boolean {
+  return RESERVED.test((name.split('.')[0] ?? '').trim().toLowerCase());
+}
+
 /**
  * Turns a title into a file-name-safe slug: accents stripped, lowercase ASCII
  * letters and digits, dashes between words, at most 60 characters (cut at a

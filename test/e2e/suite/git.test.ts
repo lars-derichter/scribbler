@@ -53,7 +53,7 @@ suite('Save points: starting a history', function () {
       key(),
     );
     await api.idle();
-    assert.equal(read(path.join(dir, '.gitignore')), 'build/\n.DS_Store\n');
+    assert.equal(read(path.join(dir, '.gitignore')), 'exports/\n.DS_Store\n');
     assert.equal(git(dir, 'log', '--format=%s'), 'Start');
     assert.equal(
       git(

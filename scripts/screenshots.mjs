@@ -168,7 +168,7 @@ async function makeBase() {
     join(base, '.editorconfig'),
     '# Prettier reads max_line_length as printWidth.\n\n[*.md]\nmax_line_length = 76\n',
   );
-  writeFileSync(join(base, '.gitignore'), 'build/\n.DS_Store\n');
+  writeFileSync(join(base, '.gitignore'), 'exports/\n.DS_Store\n');
 
   const final = {};
   const older = ['the-boat', 'arrival', 'the-storm', 'the-keeper'];
@@ -529,9 +529,9 @@ const shots = {
       await ui.page.keyboard.type('Manuscript (Word)');
       await wait(500);
       await ui.page.keyboard.press('Enter');
-      const docx = join(ui.project, 'build/manuscript.docx');
+      const docx = join(ui.project, 'exports/manuscript.docx');
       for (let i = 0; i < 60 && !existsSync(docx); i++) await wait(500);
-      if (!existsSync(docx)) throw new Error('No build/manuscript.docx');
+      if (!existsSync(docx)) throw new Error('No exports/manuscript.docx');
       await wait(1500);
       await ui.palette('Notifications: Clear All Notifications');
       await ui.palette('Scribbler: Export…');

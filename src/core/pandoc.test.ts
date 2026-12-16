@@ -52,7 +52,7 @@ describe('commandLine', () => {
   it('quotes arguments that need it', () => {
     expect(
       commandLine('pandoc', [
-        'build/a.md',
+        'exports/a.md',
         '-o',
         'My Book.docx',
         "it's",
@@ -60,18 +60,18 @@ describe('commandLine', () => {
         '--metadata=title:x',
       ]),
     ).toBe(
-      `pandoc build/a.md -o 'My Book.docx' 'it'\\''s' '' --metadata=title:x`,
+      `pandoc exports/a.md -o 'My Book.docx' 'it'\\''s' '' --metadata=title:x`,
     );
   });
 });
 
 describe('pandocArgs', () => {
   it("puts the exported file's folder on the resource path", () => {
-    expect(pandocArgs('build/a.md', ['-o', 'build/a.docx'], ':')).toEqual([
-      './build/a.md',
-      '--resource-path=build:.',
+    expect(pandocArgs('exports/a.md', ['-o', 'exports/a.docx'], ':')).toEqual([
+      './exports/a.md',
+      '--resource-path=exports:.',
       '-o',
-      'build/a.docx',
+      'exports/a.docx',
     ]);
     expect(pandocArgs('out/x/a.md', [], ';')).toEqual([
       './out/x/a.md',
@@ -80,13 +80,11 @@ describe('pandocArgs', () => {
   });
 
   it('leaves the resource path to the preset, or the root', () => {
-    expect(pandocArgs('build/a.md', ['--resource-path', 'img'], ':')).toEqual([
-      './build/a.md',
-      '--resource-path',
-      'img',
-    ]);
-    expect(pandocArgs('build/a.md', ['--resource-path=img'], ':')).toEqual([
-      './build/a.md',
+    expect(pandocArgs('exports/a.md', ['--resource-path', 'img'], ':')).toEqual(
+      ['./exports/a.md', '--resource-path', 'img'],
+    );
+    expect(pandocArgs('exports/a.md', ['--resource-path=img'], ':')).toEqual([
+      './exports/a.md',
       '--resource-path=img',
     ]);
     expect(pandocArgs('a.md', ['-o', 'a.pdf'], ':')).toEqual([
@@ -124,7 +122,7 @@ describe('pandocOutputProblem', () => {
       pandocOutputs(['-o', 'a.docx', '--output=b.pdf', '-oc.epub', '-o', '-']),
     ).toEqual(['a.docx', 'b.pdf', 'c.epub']);
     expect(
-      pandocOutputProblem(['-o', 'build/a.docx'], manifest),
+      pandocOutputProblem(['-o', 'exports/a.docx'], manifest),
     ).toBeUndefined();
     expect(pandocOutputProblem(['--toc'], manifest)).toBeUndefined();
   });
@@ -140,13 +138,19 @@ describe('pandocOutputProblem', () => {
       /can't go into draft\//,
     );
     expect(pandocOutputProblem(['-o', '../x.docx'], manifest)).toBe(
-      "Pandoc's output ../x.docx (-o) must be a path inside the project folder, such as build/book.docx.",
+      "Pandoc's output ../x.docx (-o) must be a path inside the project folder, such as exports/book.docx.",
     );
+    expect(pandocOutputProblem(['-o', 'build/x.docx'], manifest)).toBe(
+      "Pandoc's output build/x.docx (-o) must be in exports/, where every export goes, such as exports/book.docx.",
+    );
+    expect(
+      pandocOutputProblem(['--log=logs/pandoc.json'], manifest),
+    ).toBeUndefined();
     expect(pandocOutputProblem(['-o', '/tmp/x.docx'], manifest)).toMatch(
       /inside the project folder/,
     );
     expect(
-      pandocOutputProblem(['-o', 'build/ok.docx', '-o.git/config'], manifest),
+      pandocOutputProblem(['-o', 'exports/ok.docx', '-o.git/config'], manifest),
     ).toMatch(/starts with a dot/);
   });
 });
@@ -225,7 +229,7 @@ describe('defaultsFileWrites', () => {
   it('reads what a defaults file writes and pulls in, in order', () => {
     expect(
       defaultsFileWrites(
-        'output-file: build/a.html\nlog-file: ${.}/log.json\nextract-media: media\ndefaults: [more, other.yaml]\nstandalone: true\n',
+        'output-file: exports/a.html\nlog-file: ${.}/log.json\nextract-media: media\ndefaults: [more, other.yaml]\nstandalone: true\n',
         'presets/d.yaml',
       ),
     ).toEqual({
@@ -233,7 +237,7 @@ describe('defaultsFileWrites', () => {
       args: [
         {
           kind: 'output',
-          path: 'build/a.html',
+          path: 'exports/a.html',
           source: 'defaults file presets/d.yaml',
         },
         {

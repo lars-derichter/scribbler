@@ -50,7 +50,7 @@ export function exported(
   return buildRecord({
     time: new Date('2026-12-09T10:00:00Z'),
     preset: 'Editor',
-    docx: 'build/book.docx',
+    docx: 'exports/book.docx',
     critic,
     result,
     titles: new Map([

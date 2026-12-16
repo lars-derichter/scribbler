@@ -57,8 +57,6 @@ export interface Prompter {
     choices: readonly Choice[],
     options: { title: string; placeHolder: string },
   ): Promise<Choice[] | undefined>;
-  /** A save dialog: the file to write. */
-  saveFile(options: vscode.SaveDialogOptions): Promise<vscode.Uri | undefined>;
 }
 
 interface ChoiceItem extends vscode.QuickPickItem {
@@ -194,9 +192,6 @@ export const windowPrompter: Prompter = {
     });
     return picked?.map((item) => item.choice);
   },
-  async saveFile(options) {
-    return vscode.window.showSaveDialog(options);
-  },
 };
 
 /** Answers prompts from a queue, for e2e tests. */
@@ -206,13 +201,15 @@ export class QueuedPrompter implements Prompter {
   readonly asked: string[] = [];
   /** The choices of every quick pick shown, in order. */
   readonly picks: { title: string; choices: Choice[] }[] = [];
+  /** Every note shown below an input that was accepted all the same. */
+  readonly notes: string[] = [];
   /** The detail text of every confirmation, in order. */
   readonly details: string[] = [];
 
   /**
    * Queues answers: a string (or undefined to cancel) for input, a boolean
-   * for confirm, a folder name for pickFolder, a Uri for pickFile and
-   * saveFile, a Uri or a list of them for pickSources, a button title for
+   * for confirm, a folder name for pickFolder, a Uri for pickFile,
+   * a Uri or a list of them for pickSources, a button title for
    * choose and offer, a choice id for pick, a list of choice ids for pickMany. A function is called when the question is asked,
    * and what it returns is the answer: to change things while a prompt is
    * open.
@@ -234,6 +231,14 @@ export class QueuedPrompter implements Prompter {
       const problem = await options.validateInput(answer);
       if (problem) {
         const text = typeof problem === 'string' ? problem : problem.message;
+        if (
+          typeof problem !== 'string' &&
+          problem.severity !== vscode.InputBoxValidationSeverity.Error
+        ) {
+          // Shown below the box, and Enter still accepts the input.
+          this.notes.push(text);
+          return answer;
+        }
         throw new Error(`Invalid input '${answer}': ${text}`);
       }
     }
@@ -363,13 +368,6 @@ export class QueuedPrompter implements Prompter {
         return choice;
       }),
     );
-  }
-
-  async saveFile(
-    options: vscode.SaveDialogOptions,
-  ): Promise<vscode.Uri | undefined> {
-    const uri = this.next(options.title ?? 'save');
-    return Promise.resolve(uri instanceof vscode.Uri ? uri : undefined);
   }
 
   private next(question: string): unknown {

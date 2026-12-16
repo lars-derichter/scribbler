@@ -30,12 +30,12 @@ sections:
 exports:
   - name: Manuscript
     select: [draft]
-    output: build/manuscript.md
+    output: exports/manuscript.md
     headings: { emit: { 3: false } }
   - name: Manuscript docx
     select: [draft]
-    output: build/manuscript-docx.md
-    pandoc: { args: [-o, build/manuscript.docx] }
+    output: exports/manuscript-docx.md
+    pandoc: { args: [-o, exports/manuscript.docx] }
   - name: Into the draft
     select: [draft]
     output: draft/compiled.md
@@ -47,32 +47,32 @@ exports:
     output: .vscode/notes.md
   - name: Through a link
     select: [draft]
-    output: linked/escape.md
+    output: exports/linked/escape.md
   - name: Pandoc over the manifest
     select: [draft]
-    output: build/over.md
+    output: exports/over.md
     pandoc: { args: [-o, scribbler.yaml] }
   - name: Book docx
     select: [draft]
-    output: build/book.md
-    pandoc: { args: [-o, build/book.docx] }
+    output: exports/book.md
+    pandoc: { args: [-o, exports/book.docx] }
   - name: Pandoc defaults into the draft
     select: [draft]
-    output: build/defaults.md
+    output: exports/defaults.md
     pandoc: { args: [-d, pandoc/into-draft] }
   - name: Pandoc defaults by bare name
     select: [draft]
-    output: build/defaults.md
+    output: exports/defaults.md
     pandoc: { args: [-d, pandoc/bare] }
   - name: Pandoc defaults missing
     select: [draft]
-    output: build/defaults.md
+    output: exports/defaults.md
     pandoc: { args: [--defaults=pandoc/nowhere.yaml] }
   - name: Pandoc log into git
     select: [draft]
-    output: build/log.md
-    pandoc: { args: [-so, build/log.html, --log=.git/pandoc.json] }
+    output: exports/log.md
+    pandoc: { args: [-so, exports/log.html, --log=.git/pandoc.json] }
   - name: Pandoc to standard output
     select: [draft]
-    output: build/stdout.md
+    output: exports/stdout.md
     pandoc: { args: [-t, plain] }

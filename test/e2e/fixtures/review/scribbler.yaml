@@ -30,15 +30,15 @@ sections:
 exports:
   - name: Book
     select: [draft]
-    output: build/book.md
+    output: exports/book.md
   - name: Book accepted
     select: [draft]
-    output: build/accepted.md
+    output: exports/accepted.md
     critic: accept
   - name: Book docx
     select: [draft]
-    output: build/book-docx.md
-    pandoc: { args: [-o, build/book.docx] }
+    output: exports/book-docx.md
+    pandoc: { args: [-o, exports/book.docx] }
   - name: Plain
     select: [plain]
-    output: build/plain.md
+    output: exports/plain.md

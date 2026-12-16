@@ -8,6 +8,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **Every export goes into the `exports` folder** of the project, instead of
+  `build` or wherever you saved it. Export Selection and Export Sections ask for
+  a name, no longer for a place, and New Export Preset… names the file after the
+  preset. A preset that writes elsewhere is refused, with a button that changes
+  all presets in `scribbler.yaml` to `exports/`. Files you exported earlier stay
+  where they are. A `.gitignore` that Scribbler wrote gets `exports/` added.
+
 ## [1.0.0-beta.6] - 2026-12-14
 
 The sixth beta of 1.0.0, on GitHub only, like the others. Install the VSIX from

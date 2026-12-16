@@ -68,12 +68,12 @@ export async function exists(uri: vscode.Uri): Promise<boolean> {
  * overwritten. On disk the file is created exclusively (`wx`), so a file
  * another program creates at the same moment is not overwritten either.
  * `root` is the project folder the file must stay in (see
- * `assertWritable`), or null for a place the user chose.
+ * `assertWritable`).
  */
 export async function writeNewFile(
   uri: vscode.Uri,
   content: string | Uint8Array,
-  root: vscode.Uri | null,
+  root: vscode.Uri,
 ): Promise<void> {
   await assertWritable(uri, root);
   if (writeFaults.check?.(uri)) {
@@ -147,12 +147,12 @@ export const writeFaults: { check?: (uri: vscode.Uri) => boolean } = {};
  * `overwrite` deletes the target first (VS Code's file service does that
  * before every overwriting move), which leaves a moment without the file.
  * `root` is the project folder the file must stay in (see
- * `assertWritable`), or null for a place the user chose.
+ * `assertWritable`).
  */
 export async function writeTextAtomic(
   uri: vscode.Uri,
   text: string,
-  root: vscode.Uri | null,
+  root: vscode.Uri,
 ): Promise<void> {
   await assertWritable(uri, root);
   await writeViaTemp(uri, text);
@@ -367,31 +367,6 @@ function realInside(child: string, parent: string): boolean {
 }
 
 /**
- * `target` relative to `folder` with `/` between segments, comparing real
- * paths: links resolved and letter case as on disk, so `/Users/a/Novel`
- * and `/users/a/novel` are one folder on macOS and Windows. Undefined when
- * `target` lies outside `folder` (or is `folder` itself).
- */
-export async function realRelative(
-  target: vscode.Uri,
-  folder: vscode.Uri,
-): Promise<string | undefined> {
-  if (target.scheme !== 'file' || folder.scheme !== 'file') {
-    return undefined;
-  }
-  const [real, base] = await Promise.all([
-    readablePathOf(target.fsPath),
-    readablePathOf(folder.fsPath),
-  ]);
-  const relative = path.relative(base, real);
-  return relative === '' ||
-    relative.startsWith('..') ||
-    path.isAbsolute(relative)
-    ? undefined
-    : relative.split(path.sep).join('/');
-}
-
-/**
  * Refuses to write `target` when, links resolved, the write would land
  * outside `root`, the project folder, or where Scribbler never writes by
  * name (see `writeProblem`): a section folder can be a committed link to a
@@ -399,16 +374,13 @@ export async function realRelative(
  * must not carry ordinary actions (set a status, rename, split) there.
  * `mode` says whether the write replaces a link at the target itself or
  * follows it (see `WriteMode`). Returns where the write lands, relative to
- * `root`; a null `root` (a place the user chose) checks nothing.
+ * `root`.
  */
 export async function assertWritable(
   target: vscode.Uri,
-  root: vscode.Uri | null,
+  root: vscode.Uri,
   mode: WriteMode = 'replace',
-): Promise<string | undefined> {
-  if (root === null) {
-    return undefined;
-  }
+): Promise<string> {
   const checked = await checkWrite(target, root, mode);
   if (!checked.ok) {
     throw new UserError(

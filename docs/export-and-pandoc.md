@@ -21,32 +21,38 @@ the outline's title bar. The list offers:
 - **Export Sections…**, to pick one or more sections. The Draft section is
   picked to start with.
 - **New Export Preset…**, to save an export under a name before you run it. It
-  asks for the name, the sections, the markdown file (`build/<name>.md` to start
-  with) and the format, saves the preset in `scribbler.yaml` and runs it.
+  asks for the name, the sections and the format, saves the preset in
+  `scribbler.yaml` and runs it. The file is named after the preset.
 
 Export Selection and Export Sections first ask for the format: **Markdown
 only**, **Word document**, **EPUB e-book** or **PDF** (which needs a LaTeX
 installation such as TeX Live). For any format but markdown, pandoc turns the
-markdown into it right after the export, next to it: `build/novel.md` gives
-`build/novel.docx`. Pandoc has to be installed for that, and the markdown has to
-go into the project folder.
+markdown into it right after the export, next to it: `exports/novel.md` gives
+`exports/novel.docx`. Pandoc has to be installed for that.
 
-Then they ask where to write the markdown, suggesting `build/<project-name>.md`
-in the project folder. Scribbler makes the `build` folder first if it is not
-there, so the dialog opens in it, and removes it again when you cancel or save
-elsewhere and it is still empty. When the export is done, a notification says
-how many scribbles and words went in, with buttons to open the file or reveal it
-in the Explorer view.
+Then they ask for a name, with the project's title filled in. Type it without a
+folder: every export goes into the `exports` folder of the project, which
+Scribbler makes when it is not there. When a file of that name is there already,
+the box says that this export replaces it. When the export is done, a
+notification says how many scribbles and words went in, with buttons to open the
+file or reveal it in the Explorer view.
 
 **Save as Preset…** in that notification saves what you just did as a preset, so
 that next time it is one click. The preset keeps the format you chose; after a
 Markdown only export, it asks again whether pandoc should also make a format. A
-format adds a [pandoc step](#run-pandoc-after-the-export) to the preset. The
-button is there only when a preset could write to that file again: a `.md` or
-`.markdown` file inside the project folder, not in a folder or file whose name
-starts with a dot. When you press it, Scribbler checks the file as a run of the
-preset would, links resolved as they are then, and saves nothing if a link now
-leads the file somewhere a preset may not write.
+format adds a [pandoc step](#run-pandoc-after-the-export) to the preset. When
+you press the button, Scribbler checks the file as a run of the preset would,
+and saves nothing if a link now leads the file somewhere an export may not go.
+
+### Presets from before version 1.0
+
+Exports used to go to a `build` folder, or wherever a preset said. Such a preset
+no longer runs as it is: the export says where it writes and offers **Use
+exports/ for All Presets**. That changes `output`, and the `-o` of the pandoc
+step, of every preset in `scribbler.yaml` (`build/novel.md` becomes
+`exports/novel.md`), then runs the export. The files in `build` stay where they
+are; delete them when you no longer need them. If Scribbler wrote your
+`.gitignore`, the first export adds `exports/` to it.
 
 Export uses the text as it is in your editors: unsaved changes go into the
 export, without saving them. It reads the outline and the scribbles at one
@@ -56,9 +62,9 @@ step included: the one you started last is the one you get. That goes by the
 markdown file: two presets with different markdown files whose pandoc steps
 write one file through a hand-written `-o` are not kept apart.
 
-The output file is generated: an export overwrites the previous one. It can't go
-into a section folder (it would show up there as an unlisted scribble), and it
-never overwrites a scribble or `scribbler.yaml`.
+The output file is generated: an export overwrites the previous one. A section
+can't have `exports` as its folder: a new section called "Exports" gets
+`exports-2`.
 
 An export that would hold none of its scribbles writes nothing, and leaves the
 previous output (and what pandoc made from it) as it was: when every scribble or
@@ -91,7 +97,7 @@ with **Edit Export Presets** for a preset and **Show Details** for the warnings.
   Each case gets a warning that names the file.
 - Relative links and images are rewritten to work from the export's folder:
   `![Map](img/map.png)` in a scribble in `draft/` becomes
-  `![Map](../draft/img/map.png)` in `build/manuscript.md`. This covers inline
+  `![Map](../draft/img/map.png)` in `exports/manuscript.md`. This covers inline
   links and images and reference definitions (`[map]: img/map.png`). Links with
   a scheme (`https:`, `mailto:`), anchors (`#part`), absolute paths and anything
   in code stay as written. A destination Scribbler cannot tell apart in the text
@@ -230,7 +236,7 @@ Presets** opens the file there. A preset with every option:
 exports:
   - name: Manuscript # shown in the Export… list; unique
     select: [draft] # section and scribble ids, each with its subtree
-    output: build/manuscript.md # relative to the project folder
+    output: exports/manuscript.md # relative to the project folder
     headings:
       baseLevel: 1 # level of the depth 1 titles (1 to 6)
       emit: { 3: false } # leave out the titles at depth 3
@@ -245,8 +251,8 @@ exports:
 Only `name`, `select` and `output` are required. The ids in `select` are the
 `id`s in the outline part of `scribbler.yaml`; a preset you made with **New
 Export Preset…** or **Save as Preset…** has them filled in. The output must be a
-markdown file (`.md` or `.markdown`) inside the project folder, and no folder on
-the way may start with a dot; see [Trust](#trust).
+markdown file (`.md` or `.markdown`) in the `exports` folder, or in a folder
+inside it, and no folder on the way may start with a dot; see [Trust](#trust).
 
 ## Run pandoc after the export
 
@@ -257,13 +263,13 @@ right after writing it:
 exports:
   - name: Manuscript (Word)
     select: [draft]
-    output: build/manuscript.md
+    output: exports/manuscript.md
     pandoc:
-      args: [-o, build/manuscript.docx]
+      args: [-o, exports/manuscript.docx]
 ```
 
 Scribbler runs
-`pandoc ./build/manuscript.md --resource-path=build:. -o build/manuscript.docx`
+`pandoc ./exports/manuscript.md --resource-path=exports:. -o exports/manuscript.docx`
 in the project folder: the exported file first, then the `args` as written, each
 list item one argument. No shell is involved, so spaces, quotes and `*` in an
 argument reach pandoc as they are. A notification shows the progress; cancel it
@@ -285,12 +291,13 @@ write:
   there is such a file, else `book.yaml`. A defaults file it can't read there
   (one that pandoc would find in its user data folder, say) stops the export.
 
-Each follows the rules of a preset's output, except that any file type is fine:
-inside the project folder, not under a folder whose name starts with a dot, not
-over a scribble or `scribbler.yaml`, not into a section folder. The same holds
-for where the path leads once links are resolved, the file itself included:
-pandoc writes through a link there. Scribbler refuses the export before writing
-anything otherwise.
+The output has to go into `exports`, like the markdown, with any file type. The
+log file and the media folder may go elsewhere in the project folder, but not
+under a folder whose name starts with a dot, not over a scribble or
+`scribbler.yaml`, and not into a section folder. The same holds for where the
+path leads once links are resolved, the file itself included: pandoc writes
+through a link there. Scribbler refuses the export before writing anything
+otherwise.
 
 A pandoc step made by **Save as Preset…** (only `-o` and the file next to the
 markdown) writes to a temporary file in the same folder first. Scribbler moves
@@ -298,7 +305,7 @@ it into place when pandoc succeeds, so a failed or cancelled run leaves the
 previous document as it was.
 
 Pandoc looks for images relative to its working directory, so Scribbler adds
-`--resource-path=build:.` (the export's folder, then the project folder; `;`
+`--resource-path=exports:.` (the export's folder, then the project folder; `;`
 instead of `:` on Windows) to the arguments; set `--resource-path` in `args` to
 choose your own.
 
@@ -318,21 +325,21 @@ change its styles in Word):
 
 ```yaml
 pandoc:
-  args: [-o, build/novel.docx, --reference-doc=styles/reference.docx]
+  args: [-o, exports/novel.docx, --reference-doc=styles/reference.docx]
 ```
 
 A PDF, through LaTeX (needs a TeX distribution such as TeX Live):
 
 ```yaml
 pandoc:
-  args: [-o, build/novel.pdf, --pdf-engine=xelatex, -V, geometry:a5paper]
+  args: [-o, exports/novel.pdf, --pdf-engine=xelatex, -V, geometry:a5paper]
 ```
 
 An EPUB with a cover and a table of contents:
 
 ```yaml
 pandoc:
-  args: [-o, build/novel.epub, --epub-cover-image=cover.jpg, --toc]
+  args: [-o, exports/novel.epub, --epub-cover-image=cover.jpg, --toc]
 ```
 
 For a book, add `--top-level-division=chapter`: pandoc then starts a new chapter
@@ -349,10 +356,10 @@ changes made in Word.
 exports:
   - name: Manuscript for the editor
     select: [draft]
-    output: build/manuscript.md
+    output: exports/manuscript.md
     critic: word
     pandoc:
-      args: [-o, build/manuscript.docx]
+      args: [-o, exports/manuscript.docx]
 ```
 
 An insertion, a deletion and both sides of a substitution become tracked
@@ -427,11 +434,10 @@ presets in the project's own `scribbler.yaml`, and only in a workspace you trust
 (VS Code's
 [Workspace Trust](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)).
 What a preset can do without trust is limited to writing its markdown file, and
-only where an export belongs: a `.md` or `.markdown` file inside the project
-folder, not in a folder or file whose name starts with a dot (`.git`,
-`.vscode`), and never over a scribble or `scribbler.yaml`. The same rules hold
-for where the path leads once links are resolved: a link out of the project, or
-a `build` folder that links to `draft`, does not carry the export there. A link
+only where an export belongs: a `.md` or `.markdown` file in the `exports`
+folder, not in a folder or file whose name starts with a dot. The same rules
+hold for where the path leads once links are resolved: an `exports` folder that
+links out of the project, or to `draft`, does not carry the export there. A link
 at the output file itself is replaced by the export, not followed. Scribbler
 checks this for every preset, trusted or not. In restricted mode the export
 writes that file, says that the pandoc step did not run, and offers to manage

@@ -94,11 +94,11 @@ since. [Revising and commenting](docs/review.md)
 
 ### Export
 
-Export the Draft, a selection or chosen sections to one markdown file. Heading
-levels follow the outline, excluded scribbles stay out and the project's
-metadata becomes a pandoc header. Pandoc turns it into Word, EPUB or PDF in the
-same step, and a preset saves an export to run again in one click.
-[Export](docs/export-and-pandoc.md)
+Export the Draft, a selection or chosen sections to one markdown file in the
+project's `exports` folder. Heading levels follow the outline, excluded
+scribbles stay out and the project's metadata becomes a pandoc header. Pandoc
+turns it into Word, EPUB or PDF in the same step, and a preset saves an export
+to run again in one click. [Export](docs/export-and-pandoc.md)
 
 ![The Export… quick pick with three presets, beside the first page of the Word document the Manuscript (Word) preset made](docs/images/export.webp)
 

@@ -71,7 +71,7 @@ suite('Restricted Mode', () => {
 
   test('an export writes the markdown and runs no pandoc step', async function () {
     // A script that leaves a mark when it runs; Windows can't run one as a
-    // program, so there the real pandoc, which would write build/book.docx.
+    // program, so there the real pandoc, which would write exports/book.docx.
     const script = path.join(path.dirname(dir), 'pandoc');
     const ran = `${script}.ran`;
     fs.writeFileSync(script, '#!/bin/sh\ntouch "$0.ran"\n', { mode: 0o755 });
@@ -95,10 +95,10 @@ suite('Restricted Mode', () => {
       api.prompter.queue('preset:Book docx');
       await run('export');
       assert.equal(api.prompter.pending(), 0, 'unused answers');
-      assert.ok(fs.existsSync(file('build', 'book.md')));
+      assert.ok(fs.existsSync(file('exports', 'book.md')));
       assert.ok(!fs.existsSync(ran), 'pandoc ran in an untrusted workspace');
       assert.ok(
-        !fs.existsSync(file('build', 'book.docx')),
+        !fs.existsSync(file('exports', 'book.docx')),
         'pandoc ran in an untrusted workspace',
       );
       assert.equal(

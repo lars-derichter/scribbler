@@ -17,9 +17,9 @@ import {
   type Manifest,
 } from '../../core/manifest';
 import {
+  EXPORTS_FOLDER,
   normalizeOutput,
   outputProblem,
-  presetOutputProblem,
 } from '../../core/exportPaths';
 import {
   addPreset,
@@ -52,6 +52,8 @@ import { openFile } from '../editors';
 import {
   baseName,
   checkWrite,
+  exists,
+  readText,
   realPathOf,
   renameOver,
   writeTextAtomic,
@@ -80,8 +82,8 @@ export interface ExportRequest {
   select: string[];
   /** The file to write. */
   output: vscode.Uri;
-  /** `output` relative to the project folder; unset when outside it. */
-  relative?: string;
+  /** `output` relative to the project folder: in the exports folder. */
+  relative: string;
   options: CompileOptions;
   /** Pandoc arguments, from a preset's pandoc step. */
   pandoc?: { args: string[] };
@@ -154,10 +156,7 @@ async function checkAndPublish(
   });
   await exportHooks.afterSnapshot?.();
   const { manifest } = snapshot;
-  const problem =
-    request.relative === undefined
-      ? undefined
-      : outputProblem(request.relative, manifest);
+  const problem = outputProblem(request.relative, manifest);
   if (problem) {
     throw new UserError(problem);
   }
@@ -178,7 +177,7 @@ async function checkAndPublish(
     !writesDocx(request.pandoc?.args ?? [])
   ) {
     throw new UserError(
-      `The export '${request.label}' makes Word tracked changes (critic: word), but it has no pandoc step that writes a .docx file. Add one, such as pandoc: { args: [-o, build/book.docx] }, or choose another critic value.`,
+      `The export '${request.label}' makes Word tracked changes (critic: word), but it has no pandoc step that writes a .docx file. Add one, such as pandoc: { args: [-o, exports/book.docx] }, or choose another critic value.`,
       [{ title: 'Open scribbler.yaml', run: () => openManifest(project) }],
     );
   }
@@ -221,7 +220,7 @@ function publish(
         review,
       );
       result.warnings.unshift(...warnings);
-      const shownPath = request.relative ?? request.output.fsPath;
+      const shownPath = request.relative;
       const empty = emptyExportReason(
         manifest.sections,
         request.select,
@@ -234,13 +233,12 @@ function publish(
         vscode.Uri.joinPath(request.output, '..'),
       );
       await checkReallyInside(project, manifest, request);
-      // A preset's output must stay in the project; an ad hoc output goes
-      // where the user chose in the save dialog.
       await writeTextAtomic(
         request.output,
         result.markdown,
-        request.presetName === undefined ? null : project.folder.uri,
+        project.folder.uri,
       );
+      await ignoreExports(services, project);
       const outcome = { output: request.output.fsPath, result };
       exportOutcomes.last = outcome;
       const summary = exportSummary(
@@ -259,7 +257,7 @@ function publish(
         ? [{ title: 'Show Details', run: () => services.log.show(true) }]
         : [];
       const presetAction =
-        presetOutput(request) !== undefined
+        request.presetName === undefined
           ? [
               {
                 title: 'Save as Preset…',
@@ -268,7 +266,7 @@ function publish(
             ]
           : [];
 
-      if (step.kind === 'run' && request.relative !== undefined) {
+      if (step.kind === 'run') {
         if (token.isCancellationRequested) {
           showInfo(
             `Export cancelled before pandoc ran. The markdown is in ${shownPath}.`,
@@ -307,7 +305,7 @@ function publish(
               project,
               request,
               {
-                // One spelling per document: `./build/x.docx`, `build\x.docx`.
+                // One spelling per document: `./exports/x.docx`, `exports\x.docx`.
                 docx: normalizeOutput(target) ?? target,
                 result,
                 titles,
@@ -669,23 +667,19 @@ async function outputKey(output: vscode.Uri): Promise<string> {
 }
 
 /**
- * Refuses a preset's output that, links resolved, lands where the preset
- * may not write by name: outside the project, in a hidden folder, on the
- * manifest or a scribble, or in a section folder. A committed link (`build`
- * to `draft`, a folder to somewhere else) must not carry an untrusted
- * preset's text there. An atomic write replaces a link at the output
- * itself, so only the folders on the way are resolved. Ad hoc exports go
- * where the user chose.
+ * Refuses an output that, links resolved, lands where an export may not go
+ * by name: outside the project, in a hidden folder, on the manifest or a
+ * scribble, or in a section folder. A committed link (`exports` to `draft`,
+ * or to somewhere else) must not carry an untrusted project's text there.
+ * An atomic write replaces a link at the output itself, so only the folders
+ * on the way are resolved.
  */
 async function checkReallyInside(
   project: Project,
   manifest: Manifest,
   request: ExportRequest,
 ): Promise<void> {
-  if (request.presetName === undefined) {
-    return;
-  }
-  const declared = request.relative ?? request.output.fsPath;
+  const declared = request.relative;
   const problem = await landingProblem(
     project,
     manifest,
@@ -694,7 +688,9 @@ async function checkReallyInside(
   );
   if (problem) {
     throw new UserError(
-      `The output of the export preset '${request.presetName}' (${declared}) ${problem}`,
+      request.presetName === undefined
+        ? `The export ${declared} ${problem}`
+        : `The output of the export preset '${request.presetName}' (${declared}) ${problem}`,
     );
   }
 }
@@ -712,7 +708,7 @@ async function landingProblem(
 ): Promise<string | undefined> {
   const checked = await checkWrite(output, project.folder.uri, 'replace');
   if (!checked.ok) {
-    return `${checked.reason.replace(/^it /, '')}. Choose a folder inside the project, such as build/.`;
+    return `${checked.reason.replace(/^it /, '')}. Choose a folder inside the project, such as exports/.`;
   }
   const problem = outputProblem(checked.real, manifest);
   if (!problem) {
@@ -723,6 +719,40 @@ async function landingProblem(
     : `leads to ${checked.real} through a link. ${problem}`;
 }
 
+/** The `.gitignore` Scribbler wrote before exports went into `exports/`. */
+const OLD_GITIGNORE = 'build/\n.DS_Store\n';
+
+/**
+ * Adds the exports folder to the project's `.gitignore` when that is still
+ * the one an older Scribbler wrote, so exports stay out of save points as
+ * they did in `build/`. A file the writer changed is left alone. Never
+ * fails the export.
+ */
+async function ignoreExports(
+  services: Services,
+  project: Project,
+): Promise<void> {
+  const uri = vscode.Uri.joinPath(project.folder.uri, '.gitignore');
+  try {
+    if (!(await exists(uri))) {
+      return;
+    }
+    const text = await readText(uri);
+    if (text.replace(/\r\n/g, '\n') === OLD_GITIGNORE) {
+      await writeTextAtomic(
+        uri,
+        `${EXPORTS_FOLDER}/\n${OLD_GITIGNORE}`,
+        project.folder.uri,
+      );
+      services.log.info(`Added ${EXPORTS_FOLDER}/ to .gitignore`);
+    }
+  } catch (error) {
+    services.log.warn(
+      `Scribbler could not add ${EXPORTS_FOLDER}/ to .gitignore: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
 /** Refuses an output that is an existing folder. */
 async function checkNotAFolder(request: ExportRequest): Promise<void> {
   const stat = await vscode.workspace.fs.stat(request.output).then(
@@ -731,7 +761,7 @@ async function checkNotAFolder(request: ExportRequest): Promise<void> {
   );
   if (stat && stat.type & vscode.FileType.Directory) {
     throw new UserError(
-      `${request.relative ?? request.output.fsPath} is a folder. Choose a file name for the export, such as build/export.md.`,
+      `${request.relative} is a folder. Choose a file name for the export, such as exports/export.md.`,
     );
   }
 }
@@ -1019,22 +1049,6 @@ function criticOutcome(
 }
 
 /**
- * The output a preset made from an ad hoc export would have: its path in
- * the project, when a preset may write there (`presetOutputProblem`: a
- * markdown file, no folder or file whose name starts with a dot). Undefined
- * for a preset's own export, or an output a preset could not replay.
- */
-function presetOutput(request: ExportRequest): string | undefined {
-  if (request.presetName !== undefined || request.relative === undefined) {
-    return undefined;
-  }
-  const output = normalizeOutput(request.relative);
-  return output !== undefined && !presetOutputProblem('', output)
-    ? output
-    : undefined;
-}
-
-/**
  * Saves an ad hoc export as a preset in the manifest. Its output and the
  * pandoc step it gets pass the checks a preset's run makes, links resolved
  * as they are now, so the preset can run again.
@@ -1044,12 +1058,7 @@ export async function saveAsPreset(
   project: Project,
   request: ExportRequest,
 ): Promise<void> {
-  const output = presetOutput(request);
-  if (output === undefined) {
-    throw new UserError(
-      `A preset can't write to ${request.relative ?? request.output.fsPath}: its output must be a markdown file in the project folder, not in a folder or file whose name starts with a dot. Export to a path such as build/book.md, then save that as a preset.`,
-    );
-  }
+  const output = request.relative;
   const problem =
     project.manifest &&
     (await landingProblem(

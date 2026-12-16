@@ -12,7 +12,7 @@ Open the **Save Points** view in the Scribbler sidebar, below the Inspector
 Points**. Click it, and Scribbler:
 
 - starts a history (a git repository) in the project folder,
-- writes a `.gitignore` that leaves out `build/` (where exports go) and
+- writes a `.gitignore` that leaves out `exports/` (where exports go) and
   `.DS_Store`, unless the folder has a `.gitignore` already,
 - makes a first save point called 'Start' with the project as it is now.
 
@@ -63,9 +63,9 @@ workspace.
   settings in your home folder.
 
 In a repository Scribbler did not start, it writes no `.gitignore`: your exports
-in `build/` go into the save points too, unless that repository already ignores
-them. Add a line `build/` to a `.gitignore` in the project folder to leave them
-out.
+in `exports/` go into the save points too, unless that repository already
+ignores them. Add a line `exports/` to a `.gitignore` in the project folder to
+leave them out.
 
 **Moving or renaming the project folder** inside such a repository hides its
 earlier save points: Scribbler finds them by the folder they were made in, and
@@ -223,8 +223,8 @@ keeps your current text in the history as an autosave, and the restore itself
 becomes a new save point called `Restored '<name>'`. Changing your mind is one
 more restore away.
 
-Files that git ignores, such as your exports in `build/`, are in no save point,
-so a restore leaves them alone. The records of Word exports in
+Files that git ignores, such as your exports in `exports/`, are in no save
+point, so a restore leaves them alone. The records of Word exports in
 `.scribbler/exports` stay as they are too. If the save point you go back to has
 a file where you now have an ignored file, Scribbler stops before changing
 anything and names the file: move or rename it, then restore again.

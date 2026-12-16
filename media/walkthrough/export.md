@@ -1,6 +1,7 @@
 # Export your manuscript
 
-**Export…** writes the Draft, or the scribbles you pick, to one markdown file:
+**Export…** writes the Draft, or the scribbles you pick, to one markdown file in
+the `exports` folder of your project:
 
 - headings follow the outline, so chapters and scenes nest the way you arranged
   them;

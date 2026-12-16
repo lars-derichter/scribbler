@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { EXPORTS_FOLDER } from '../../core/exportPaths';
 import { exists, writeNewFile } from '../fsUtil';
 import {
   withGitErrors,
@@ -12,7 +13,7 @@ import type { Project } from '../project/project';
 import { pickProject, registerCommand, type Services } from '../services';
 
 /** What a new history ignores: exports and macOS folder settings. */
-export const GITIGNORE = 'build/\n.DS_Store\n';
+export const GITIGNORE = `${EXPORTS_FOLDER}/\n.DS_Store\n`;
 
 export function registerGitCommands(services: Services): void {
   registerCommand(services, 'scribbler.startTrackingHistory', (arg) =>

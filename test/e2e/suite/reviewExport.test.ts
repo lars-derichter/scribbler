@@ -42,7 +42,7 @@ suite('Export CriticMarkup', () => {
     );
   };
   const manifest = () => read(file('scribbler.yaml'));
-  const book = () => read(file('build', 'book.md'));
+  const book = () => read(file('exports', 'book.md'));
   /** The questions asked since the test began. */
   let askedBefore = 0;
   const asked = () => api.prompter.asked.slice(askedBefore);
@@ -105,19 +105,19 @@ suite('Export CriticMarkup', () => {
     assert.match(book(), /She saw the light at last\./);
     assert.match(
       manifest(),
-      / {2}- name: Book\n {4}select: \[draft\]\n {4}output: build\/book\.md\n {4}critic: accept\n/,
+      / {2}- name: Book\n {4}select: \[draft\]\n {4}output: exports\/book\.md\n {4}critic: accept\n/,
     );
     await api.idle();
-    fs.rmSync(file('build'), { recursive: true, force: true });
+    fs.rmSync(file('exports'), { recursive: true, force: true });
     await exportWith('preset:Book');
     assert.match(book(), /The night was very dark and cold\./);
   });
 
   test('cancelling either question cancels the export', async () => {
     await exportWith('preset:Book', undefined);
-    assert.equal(fs.existsSync(file('build', 'book.md')), false);
+    assert.equal(fs.existsSync(file('exports', 'book.md')), false);
     await exportWith('preset:Book', 'accept', undefined);
-    assert.equal(fs.existsSync(file('build', 'book.md')), false);
+    assert.equal(fs.existsSync(file('exports', 'book.md')), false);
     // Only 'Book accepted' sets it.
     assert.equal(manifest().match(/critic:/g)?.length, 1);
   });
@@ -125,7 +125,7 @@ suite('Export CriticMarkup', () => {
   test('a preset that sets critic asks nothing, and says what it did', async () => {
     await exportWith('preset:Book accepted');
     assert.match(
-      read(file('build', 'accepted.md')),
+      read(file('exports', 'accepted.md')),
       /The night was very dark and cold\./,
     );
     assert.ok(
@@ -137,19 +137,18 @@ suite('Export CriticMarkup', () => {
 
   test('an export without marks asks nothing', async () => {
     await exportWith('preset:Plain');
-    assert.match(read(file('build', 'plain.md')), /Nothing to review/);
+    assert.match(read(file('exports', 'plain.md')), /Nothing to review/);
     assert.equal(asked().length, 1);
   });
 
   test('an export without a preset asks, without offering to save', async () => {
-    const output = vscode.Uri.file(file('out', 'calm.md'));
-    api.prompter.queue('markdown', output, 'reject');
+    api.prompter.queue('markdown', 'calm', 'reject');
     await run('exportSelection', api.element(dir, 'calm'), [
       api.element(dir, 'calm'),
     ]);
     assert.equal(api.prompter.pending(), 0);
     assert.equal(api.prompter.picks.at(-1)?.title, 'Export Selection');
-    const text = read(output.fsPath);
+    const text = read(file('exports', 'calm.md'));
     assert.match(text, /The sea lay still\.\n/);
     assert.match(text, /A line to cut here and there\./);
     assert.doesNotMatch(manifest(), /Selection/);
@@ -159,15 +158,15 @@ suite('Export CriticMarkup', () => {
     fs.writeFileSync(
       file('scribbler.yaml'),
       manifest().replace(
-        'output: build/book.md\n',
-        'output: build/book.md\n    critic: word\n',
+        'output: exports/book.md\n',
+        'output: exports/book.md\n    critic: word\n',
       ),
     );
     await waitFor(() =>
       (api.projects().find((p) => p.folder === dir)?.errors ?? []).some(
         (error) =>
           error.message ===
-          "Export preset 'Book' has critic: word, which needs a pandoc step that writes a .docx file, such as pandoc: { args: [-o, build/book.docx] }",
+          "Export preset 'Book' has critic: word, which needs a pandoc step that writes a .docx file, such as pandoc: { args: [-o, exports/book.docx] }",
       ),
     );
     await vscode.window.showTextDocument(
@@ -179,7 +178,7 @@ suite('Export CriticMarkup', () => {
       api.messages.at(-1)?.text,
       'Fix the errors in scribbler.yaml first, then export again.',
     );
-    assert.equal(fs.existsSync(file('build', 'book.md')), false);
+    assert.equal(fs.existsSync(file('exports', 'book.md')), false);
   });
 
   test('Word tracked changes read back with pandoc', async function () {
@@ -211,7 +210,7 @@ suite('Export CriticMarkup', () => {
       const text = execFileSync(
         pandoc,
         [
-          file('build', 'book.docx'),
+          file('exports', 'book.docx'),
           '-t',
           'markdown',
           '--track-changes=all',
@@ -238,7 +237,7 @@ suite('Export CriticMarkup', () => {
 
       // What Word shows, exactly, whatever the pandoc version: the text of
       // each tracked change and comment, spaces included.
-      const docx = file('build', 'book.docx');
+      const docx = file('exports', 'book.docx');
       const xml = zipText(docx, 'word/document.xml');
       const changes = (tag: 'ins' | 'del', textTag: string) =>
         [
@@ -298,7 +297,7 @@ suite('Export CriticMarkup', () => {
       await setting('review.author', undefined);
       await exportWith('preset:Book docx', 'word', 'once');
       assert.match(
-        read(file('build', 'book-docx.md')),
+        read(file('exports', 'book-docx.md')),
         /\[very&#32;\]\{\.insertion author="Scribbler Test" date="/,
       );
 
