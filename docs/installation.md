@@ -38,10 +38,6 @@ Microsoft's
 [setup page for Windows](https://code.visualstudio.com/docs/setup/windows)
 covers the details.
 
-Scribbler has not been tested on Windows yet. It should work, but if something
-goes wrong, please
-[report it](https://github.com/lars-derichter/scribbler/issues).
-
 ### On Linux
 
 Download the `.deb` package (Debian, Ubuntu) or the `.rpm` package (Fedora,

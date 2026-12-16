@@ -154,7 +154,8 @@ Scribbler**, or read [Getting started](docs/getting-started.md).
 
 ## Requirements
 
-- VS Code 1.140 or newer.
+- VS Code 1.140 or newer, on macOS, Windows or Linux. Scribbler is tested on all
+  three.
 - [Git](https://git-scm.com/downloads), only for save points.
 - [Pandoc](https://pandoc.org/installing.html), only for Word, EPUB and PDF. PDF
   also needs LaTeX, such as TeX Live.
@@ -210,8 +211,6 @@ commits in an ordinary git repository.
 - **In an untrusted workspace** save points are off and pandoc doesn't run.
 - **No import from Scrivener's `.scriv` format.** Export from Scrivener to
   markdown files first, then import the folder.
-- **Tested on macOS and Linux.** The end-to-end tests run on both; Windows has
-  not been tested.
 - **Desktop only.** Scribbler does not run in vscode.dev or github.dev.
 
 ## Documentation
