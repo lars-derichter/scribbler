@@ -2,6 +2,7 @@
  * Merging scribbles: their texts into the first one's, and their places in
  * the outline. Pure: the extension reads and writes the files.
  */
+import { uniqueFootnotes } from './footnoteLabels';
 import { splitFrontMatter, withoutFrontMatterFence } from './frontmatter';
 import type { Section, TitleMode } from './manifest/types';
 import {
@@ -45,8 +46,8 @@ export interface MergeOptions {
  * title becomes a heading one level below the target's title (level 1 in
  * frontmatter mode or without a title heading) and its own headings shift
  * by the same amount, at most to level 6. Without, title headings are
- * dropped and the other headings stay as they are. Empty bodies add
- * nothing.
+ * dropped and the other headings stay as they are. A footnote name that is
+ * taken gets a suffix (`uniqueFootnotes`). Empty bodies add nothing.
  */
 export function mergeBodies(
   target: string,
@@ -58,8 +59,18 @@ export function mergeBodies(
     options.titleMode === 'heading' ? (getTitleHeading(target)?.level ?? 1) : 1;
   const level = Math.min(targetLevel + 1, 6);
   const pieces = [closeText(target, eol)];
-  for (const other of others) {
-    const body = other.body.replace(/\r\n|\r|\n/g, eol);
+  // Two notes `[^1]` in one file would be one note to pandoc.
+  const footnotes = uniqueFootnotes(
+    [target, ...others.map(({ body }) => body)].map((body, index) => ({
+      id: `${index}`,
+      body: body.replace(/\r\n?/g, '\n'),
+    })),
+  );
+  for (const [index, other] of others.entries()) {
+    const body = (footnotes.bodies.get(`${index + 1}`) ?? other.body).replace(
+      /\r\n|\r|\n/g,
+      eol,
+    );
     const heading =
       options.titleMode === 'heading' ? getTitleHeading(body) : undefined;
     let piece: string;

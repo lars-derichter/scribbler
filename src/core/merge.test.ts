@@ -26,6 +26,19 @@ describe('mergeTexts', () => {
     ).toEqual({ ok: true, text: fixture('keep.md') });
   });
 
+  it('keeps footnotes with the same name apart', () => {
+    const merge = (target: string, text: string) =>
+      mergeTexts(target, [{ text, title: 'B', name: 'b.md' }], {
+        ...heading,
+        keepTitles: false,
+      });
+    const a = '# A\n\nOne[^1]\n\n[^1]: first\n';
+    const b = '# B\n\nTwo[^1]\n\n[^1]: second\n';
+    const merged = `${a}\nTwo[^1-2]\n\n[^1-2]: second\n`;
+    expect(merge(a, b)).toEqual({ ok: true, text: merged });
+    expect(merge(crlf(a), crlf(b))).toEqual({ ok: true, text: crlf(merged) });
+  });
+
   it('drops title headings without keepTitles (golden)', () => {
     expect(
       mergeTexts(fixture('target.md'), others(), {

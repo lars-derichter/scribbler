@@ -14,6 +14,8 @@ and this project adheres to
   other in an export. When both had a `[^1]`, the document showed one note twice
   and the other was lost. Importing the reviewed document now also puts changes
   to such notes in the right scribble.
+- **Merging scribbles keeps their footnotes apart** in the same way: a second
+  `[^1]` becomes `[^1-2]` in the merged scribble.
 
 ## [1.0.0] - 2026-12-16
 
