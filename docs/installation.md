@@ -5,9 +5,7 @@ Microsoft for macOS, Windows and Linux. You install VS Code first and Scribbler
 inside it second. Two other free programs are optional: git for save points, and
 pandoc to turn your manuscript into a Word document, an EPUB or a PDF.
 
-Never used VS Code? Follow the steps in order. VS Code is built for programmers,
-but you won't need to write any code: Scribbler adds the outline, and the rest
-of the screen is a plain text editor.
+Never used VS Code? Follow the steps in order. You won't need to write any code.
 
 ## Install VS Code
 
@@ -61,16 +59,11 @@ every option.
 
 ### Or use VSCodium
 
-[VSCodium](https://vscodium.com/) is the same editor, built from the same source
-code, without Microsoft's branding and with telemetry switched off. It gets its
-extensions from
-[Open VSX](https://open-vsx.org/extension/lars-derichter/scribbler) instead of
-Microsoft's Marketplace, and Scribbler is there under the same name. Its website
-lists the installers for each system. The rest of this guide works the same in
-VSCodium.
-
-Other editors built on VS Code may also find Scribbler on Open VSX. They need to
-be based on VS Code 1.140 or newer, and Scribbler is tested in VS Code only.
+[VSCodium](https://vscodium.com/) is the same editor without Microsoft's
+branding and telemetry. It finds Scribbler on
+[Open VSX](https://open-vsx.org/extension/lars-derichter/scribbler), under the
+same name, and the rest of this guide works the same. Other editors based on VS
+Code 1.140 or newer may work too, but Scribbler is tested in VS Code only.
 
 ## Install Scribbler
 
@@ -81,19 +74,14 @@ be based on VS Code 1.140 or newer, and Scribbler is tested in VS Code only.
 3. Type **Scribbler** in the search box at the top.
 4. Click **Scribbler** by **Lars De Richter** in the results.
 5. Click **Install**.
-6. VS Code asks whether you trust the publisher, because this is your first
-   extension by Lars De Richter. Confirm to go on.
+6. Confirm that you trust the publisher.
 
-A Scribbler icon, a typewriter S, now appears in the activity bar. That is where
-your outline will live.
+A Scribbler icon, a typewriter S, now appears in the activity bar. VS Code
+updates its extensions by itself.
 
-You can also start from the
+You can also click **Install** on the
 [Marketplace page](https://marketplace.visualstudio.com/items?itemName=lars-derichter.scribbler)
-in your browser: its **Install** button opens VS Code and installs Scribbler
-there.
-
-VS Code updates its extensions by itself, so new versions of Scribbler arrive
-without you doing anything.
+in your browser.
 
 ### From a VSIX file
 
@@ -119,9 +107,9 @@ The rest of the documentation names a handful of parts of the VS Code window:
   in the sidebar next to it: the Explorer, Search, Extensions, Scribbler. Click
   an icon again to hide the sidebar.
 - **Sidebar**: the column next to the activity bar that shows the open view.
-  Scribbler's sidebar holds the outline, the Inspector, Review and Save Points.
-- **Explorer**: the view with the files and folders of the open folder. You
-  rarely need it with Scribbler, but it shows the files behind your scribbles.
+  Scribbler's sidebar holds the outline, the Inspector, Review, Exports and Save
+  Points.
+- **Explorer**: the view with the files and folders of the open folder.
 - **Editor**: the large area on the right, where you write. Each file opens in a
   tab, as in a browser.
 - **Panel**: an area that opens below the editor, with **Problems** (where
@@ -140,12 +128,10 @@ VS Code works on a folder: everything in it belongs to the project. Choose
 **File > Open Folder…**, pick the folder (or make a new one in the dialog) and
 click **Open**.
 
-The first time you open a folder, VS Code may ask whether you trust the authors
-of the files in it, or open it in Restricted Mode with a banner at the top of
-the window. Your own writing folder is safe to trust: answer that you trust the
-authors, or click **Manage** in the banner and then **Trust**. In Restricted
-Mode, Scribbler can't make save points, run pandoc or read a reviewed Word file
-back.
+VS Code may ask whether you trust the authors of the files in it. For your own
+writing, answer that you do. If VS Code shows a Restricted Mode banner instead,
+click **Manage** and then **Trust**. In Restricted Mode, Scribbler can't make
+save points, run pandoc or read a reviewed Word file back.
 
 ### Save your work
 
@@ -156,9 +142,8 @@ Save** once, and VS Code saves every change by itself from then on.
 ## Optional: git, for save points
 
 [Save points](git-save-points.md) keep every version of your project, so you can
-go back to an earlier one. Scribbler uses git for this, a free program that
-programmers use to track their code. You never have to type a git command, but
-git has to be on your computer.
+go back to an earlier one. Scribbler uses git for this, a free program that has
+to be on your computer. You never have to type a git command.
 
 The official [git installation page](https://git-scm.com/downloads) has
 step-by-step instructions for each system:

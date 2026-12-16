@@ -35,17 +35,15 @@ Scribbler is not affiliated with Scrivener or Literature & Latte.
 
 ### The outline
 
-Sections (Draft, Notes, Trash and your own) hold nested scribbles, with their
-titles and word counts. Add, rename and reorder with the keyboard or drag and
-drop; file names follow the titles. Changes made in the Explorer, by hand or by
-git show up right away. [The outliner](docs/outliner.md)
+Sections (Draft, Notes, Trash and your own) hold nested scribbles. Add, rename
+and reorder them with the keyboard or the mouse; file names follow the titles.
+[The outliner](docs/outliner.md)
 
 ### Metadata and targets
 
-Give each scribble a status, a label, a synopsis and a word target, and say
-whether it goes into the export. Set them in the Inspector below the outline,
-without typing YAML. A chapter passes its values on to its scenes. Word counts
-follow your typing, with targets for the project and for each day.
+Give each scribble a status, a label, a synopsis and a word target in the
+Inspector below the outline. A chapter passes its status and label on to its
+scenes. Set word targets for the project and for each day too.
 [Metadata](docs/metadata.md)
 
 ![Set Label… on a scene: Inherit (currently: POV Anna from Arrival), No label, the project's labels and New Label…](docs/images/set-label.webp)
@@ -53,11 +51,8 @@ follow your typing, with targets for the project and for each day.
 ### Links between scribbles
 
 Link scenes and notes by title with `[[The Storm]]`, as in Obsidian and Foam.
-Typing `[[` suggests titles, a click opens the scribble and a hover shows its
-synopsis. Rename a scribble or move its file, and links to it follow, relative
-markdown links included. The Inspector lists what links to a scribble, and an
-export turns wikilinks into links that work in Word, EPUB and PDF.
-[Links](docs/links.md)
+Rename or move a scribble, and the links to it follow. They also work in the
+Word document, EPUB or PDF you export. [Links](docs/links.md)
 
 ![Two opening brackets typed in a scene: Scribbler suggests the titles of the project's scribbles, with the section and chapter of each](docs/images/links.webp)
 
@@ -72,65 +67,51 @@ can be undone in one step. [Split and merge](docs/split-and-merge.md)
 ### The Scroll
 
 Open a chapter, a section or any selection as one continuous text. Edit across
-scenes, save, and every change goes back into its own file. Scribbler refuses a
-save that could put a word in the wrong place. [The Scroll](docs/scroll.md)
+scenes and save, and every change goes back into its own file.
+[The Scroll](docs/scroll.md)
 
 ![A chapter and its scenes in the Scroll as one text, each scene starting with a dimmed marker line that shows its title, status and label, while the outline selects the scene under the cursor](docs/images/scroll.webp)
 
 ### Revising and commenting
 
 Suggest changes and leave comments in the text itself with
-[CriticMarkup](https://criticmarkup.com): `{++add this++}`, `{--cut this--}`,
-`{~~old~>new~~}` and `{==text==}{>>a comment<<}`. Scribbler colours the marks,
-writes them for you from the editor's **Review** menu, and accepts or rejects
-them one by one, in a selection or in whole chapters, with Undo. The Review view
-lists what is still open. An export accepts or rejects them all, or turns them
-into tracked changes and comments in a Word document. When an editor sends a
-Word document you exported back, their tracked changes, comments and untracked
-edits come back into the scribbles as marks, even in scribbles you changed
-since. [Revising and commenting](docs/review.md)
+[CriticMarkup](https://criticmarkup.com), then accept or reject them one by one
+or all at once. Working with an editor who uses Word? Export the marks as
+tracked changes and comments, and read the reviewed document back into your
+scribbles. [Revising and commenting](docs/review.md)
 
 ![A scene with a suggested replacement, insertion and deletion and a comment, coloured in the editor, and the Review view listing them](docs/images/review.webp)
 
 ### Export
 
-Export the Draft, a selection or chosen sections to one markdown file in the
-project's `exports` folder. Heading levels follow the outline, excluded
-scribbles stay out and the project's metadata becomes a pandoc header. Pandoc
-turns it into Word, EPUB or PDF in the same step, and a preset saves an export
-to run again in one click. The **Exports** view lists the results and opens
-them, in Word if you like. [Export](docs/export-and-pandoc.md)
+Export the Draft, a selection or chosen sections to markdown, Word, EPUB or PDF
+with pandoc. Heading levels follow the outline and excluded scribbles stay out.
+A preset repeats an export in one click. [Export](docs/export-and-pandoc.md)
 
 ![The Export… quick pick with three presets and the Exports view with the exported files, beside the first page of the Word document the Manuscript (Word) preset made](docs/images/export.webp)
 
 ### Save points
 
-Keep a history of the whole project without learning git. Autosave every few
-minutes, name a save point before a big change, see what changed since, bring
-back an earlier version of one scribble or the whole project. To work on two
-computers, connect the project to GitHub (sign in with your GitHub account in VS
-Code, no git setup) or any other server, and open it on the other computer from
-there. [Save points](docs/git-save-points.md)
+Keep a history of the whole project without learning git. See what changed, and
+bring back an earlier version of one scribble or of everything. Connect the
+project to GitHub or another server to work on two computers.
+[Save points](docs/git-save-points.md)
 
 ![The Save Points view with named save points, how long ago each was and its word change, beside an earlier version of a scene in a diff with Restore This Version in the editor title](docs/images/save-points.webp)
 
 ### Set up for writing
 
-Create Project offers to set VS Code up for prose in that project only: a
-typewriter, duospace or serif typeface (downloaded and installed when you lack
-it), a quieter editor and window, a theme, the spelling language and the
-extensions to recommend, installed for you when you lack them. Zen mode and
-typewriter scrolling are a keystroke away, and the project keeps its wrap width
-for Prettier. [Setting up for writing](docs/writing-setup.md)
+Give the project a typeface, a quieter editor, a theme and a spelling language,
+without touching your other folders. Zen mode and typewriter scrolling are a
+keystroke away. [Setting up for writing](docs/writing-setup.md)
 
 ![A scene in Zen mode: the page centred in Courier Prime, with nothing beside it](docs/images/zen.webp)
 
 ### Import
 
-Turn a folder of markdown notes or a draft spread over files into scribbles in
-one step. Folders become chapters and titles come from headings or file names.
-Files from outside the project are copied, never changed.
-[Import](docs/import.md)
+Turn a folder of markdown notes into scribbles in one step. Folders become
+chapters, and the original files stay as they are unless you choose to move
+them. [Import](docs/import.md)
 
 ![A folder of notes imported into Notes: its files nested as scribbles in the outline, and a notification with Undo](docs/images/import.webp)
 
@@ -154,12 +135,9 @@ you want them.
 
 ### A theme to go with it
 
-[Scribbler Theme](https://theme.scribbler.md) is the companion theme: the look
-of scribbler.md in VS Code, with bond paper, black ink and a red ribbon, in a
-light, a softer and a dark variant. It colours Scribbler's CriticMarkup and
-gives the Markdown preview the typewriter fonts of scribbler.md. Search for
-**Scribbler Theme** in the Extensions view. It is optional: Scribbler works with
-any theme.
+[Scribbler Theme](https://theme.scribbler.md) is the optional companion theme:
+bond paper, black ink and a red ribbon, in a light, a softer and a dark variant.
+Search for **Scribbler Theme** in the Extensions view.
 
 ## Quick start
 
@@ -171,17 +149,15 @@ any theme.
    theme, or **Skip**.
 4. Start writing in the first scribble that opens.
 
-The walkthrough on VS Code's Welcome page, **Get Started with Scribbler**, takes
-you through the rest step by step: run **Welcome: Open Walkthrough…** and pick
-it. Or read [Getting started](docs/getting-started.md).
+For the rest, run **Welcome: Open Walkthrough…** and pick **Get Started with
+Scribbler**, or read [Getting started](docs/getting-started.md).
 
 ## Requirements
 
 - VS Code 1.140 or newer.
-- [Git](https://git-scm.com/downloads), only for save points. When git does not
-  know your name and email yet, Scribbler asks for them.
-- [Pandoc](https://pandoc.org/installing.html), only for export presets that
-  make a Word document, EPUB or PDF. PDF also needs LaTeX, such as TeX Live.
+- [Git](https://git-scm.com/downloads), only for save points.
+- [Pandoc](https://pandoc.org/installing.html), only for Word, EPUB and PDF. PDF
+  also needs LaTeX, such as TeX Live.
 
 [Installation](docs/installation.md) explains how to install each of them.
 
@@ -211,51 +187,29 @@ The outline keys work while the Scribbler view has focus. Change any of them in
 
 ## Settings
 
-| Setting                                | Default  | What it does                                                                                                                   |
-| -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbler view.                                                                     |
-| `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                              |
-| `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar, with the project total and today's session in its tooltip.            |
-| `scribbler.pandoc.path`                | `pandoc` | The pandoc program that export presets with a `pandoc` step run. Ignored in a workspace you have not trusted.                  |
-| `scribbler.git.enabled`                | `true`   | Turn on save points. When off, Scribbler runs no git command.                                                                  |
-| `scribbler.wikilinks.enabled`          | `true`   | Complete, open, preview and check wikilinks in the editor. Turn it off when another extension (Foam, Markdown Memo) does this. |
-| `scribbler.zen.onOpen`                 | `false`  | Enter Zen mode when the project opens.                                                                                         |
-| `scribbler.typewriter.default`         | `off`    | How typewriter scrolling starts when the project opens: `off`, `on`, or `withZen`.                                             |
-| `scribbler.review.author`              | empty    | Your name on the tracked changes and comments of an export to Word. Empty: the name on your save points.                       |
-
-Project-wide options, such as statuses, labels, targets and export presets, live
-in `scribbler.yaml`: see the
-[project file and settings reference](docs/manifest-reference.md).
+The [project file and settings reference](docs/manifest-reference.md) lists the
+VS Code settings and what you can set per project: statuses, labels, targets and
+export presets.
 
 ## How your files are stored
 
-A project is a folder with `scribbler.yaml` at its root and one folder per
-section: `draft/`, `notes/` and `trash/` to start with. Each scribble is one
-markdown file in its section's folder, named after its title. A scribble's
-status, label, synopsis and target sit in front matter at the top of its file.
-The folders stay flat: nesting exists only in `scribbler.yaml`. Save points are
-commits in an ordinary git repository: a new one in the project folder, or the
-repository the project is already in.
+A project is a folder with `scribbler.yaml`, which holds the order and nesting,
+and one folder per section. Each scribble is one markdown file in its section's
+folder, with its status, label, synopsis and target at the top. Save points are
+commits in an ordinary git repository.
+[Technical details](docs/technical-details.md) says more.
 
 ## Known limitations
 
 - **One project per workspace folder.** A multi-root workspace can hold several.
-- **The Scroll does not change the outline**, and it refuses a save it cannot
-  map to the files with certainty: after a damaged marker line, a change on disk
-  to a scribble you changed, or a VS Code restart with unsaved text. Nothing is
-  written then, and the message says how to go on.
-- **Split, merge, reviewing scribbles from the Scribbler view and reading a
-  reviewed Word file back write to disk.** The editor's own Undo (Cmd+Z) does
-  not take them back; use the Undo button or **Undo Last Split, Merge, Import or
-  Review**.
-- **Only UTF-8 files** are rewritten or imported. Scribbler leaves files in
-  other encodings alone rather than garble them.
-- **A moved project loses sight of its save points** when it lives inside a
-  larger git repository. They are still there; move the folder back or use git.
-- **In an untrusted workspace** save points are off, pandoc steps do not run and
-  a reviewed Word file can't be read back.
-- **No import from Scrivener's `.scriv` format.** Compile or export from
-  Scrivener to markdown files first, then import the folder.
+- **The Scroll does not change the outline.** Move scribbles in the outline.
+- **VS Code's own Undo (Cmd+Z) doesn't undo a split, a merge or an import**,
+  because they change several files. Use the Undo button in the message, or
+  **Undo Last Split, Merge, Import or Review**.
+- **Only UTF-8 files** can be changed or imported.
+- **In an untrusted workspace** save points are off and pandoc doesn't run.
+- **No import from Scrivener's `.scriv` format.** Export from Scrivener to
+  markdown files first, then import the folder.
 - **Tested on macOS and Linux.** The end-to-end tests run on both; Windows has
   not been tested.
 - **Desktop only.** Scribbler does not run in vscode.dev or github.dev.

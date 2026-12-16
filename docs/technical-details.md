@@ -329,7 +329,8 @@ unless you have a Prettier config already.
 **Typewriter scrolling** is an existing VS Code setting pushed to its limit:
 `editor.cursorSurroundingLines` at 999 keeps the line you type on in the middle.
 A top padding of 400 pixels makes that work from the first line. The number is
-fixed because an extension can't ask how tall the editor is.
+fixed because an extension can't ask how tall the editor is. It takes the place
+of a top padding of your own.
 
 **Zen mode** has one command in VS Code, which toggles it, and extensions can't
 see whether it is on. Scribbler first leaves Zen, then toggles, so the result is
