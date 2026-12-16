@@ -431,7 +431,8 @@ const shots = {
     await withVSCode('hero', {}, async (ui) => {
       await ui.setPane('Review', false);
       await ui.expandOutline();
-      await ui.dragPaneTop('Inspector', 150);
+      // Down to Places: the Inspector needs the rest, up to the label.
+      await ui.dragPaneTop('Inspector', 144);
       await ui.outlineRow('The Keeper').click();
       await wait(2500);
       webp(await ui.shot('hero'), 'hero-outline');
@@ -442,6 +443,7 @@ const shots = {
   async 'set-label'() {
     await withVSCode('set-label', {}, async (ui) => {
       await ui.expandOutline();
+      await ui.dragPaneTop('Inspector', 12);
       await ui.outlineRow('The Keeper').click();
       await wait(1500);
       await ui.outlineRow('The Keeper').click();
@@ -519,11 +521,15 @@ const shots = {
     });
   },
 
-  // The Export… quick pick with the presets, beside the Word document that
-  // the Manuscript (Word) preset made, as Quick Look shows it.
+  // The Export… quick pick with the presets and the Exports view with what
+  // the Manuscript (Word) preset made, beside its Word document as Quick Look
+  // shows it.
   async export() {
     await withVSCode('export', { open: ['draft/arrival.md'] }, async (ui) => {
+      await ui.setPane('Inspector', false);
       await ui.setPane('Review', false);
+      await ui.setPane('Exports', true);
+      await ui.expandOutline();
       await ui.palette('Scribbler: Export…');
       await ui.quickPickVisible();
       await ui.page.keyboard.type('Manuscript (Word)');
@@ -589,6 +595,8 @@ const shots = {
   async review() {
     await withVSCode('review', { open: ['draft/the-storm.md'] }, async (ui) => {
       await ui.setPane('Inspector', false);
+      await ui.expandOutline();
+      await ui.dragPaneTop('Inspector', 170);
       await ui.page.locator('.monaco-editor .view-lines').first().click();
       await ui.goToLine(ui.lineOf('draft/the-storm.md', '# The Storm'));
       await wait(1500);
@@ -600,6 +608,8 @@ const shots = {
   async links() {
     await withVSCode('links', { open: ['draft/the-letter.md'] }, async (ui) => {
       await ui.setPane('Inspector', false);
+      await ui.expandOutline();
+      await ui.dragPaneTop('Inspector', 170);
       await ui.page.locator('.monaco-editor .view-lines').first().click();
       await ui.page.keyboard.press('Meta+End');
       await ui.page.keyboard.type('\n\nShe wrote nothing about [[');

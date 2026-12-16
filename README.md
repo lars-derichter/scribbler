@@ -101,7 +101,7 @@ turns it into Word, EPUB or PDF in the same step, and a preset saves an export
 to run again in one click. The **Exports** view lists the results and opens
 them, in Word if you like. [Export](docs/export-and-pandoc.md)
 
-![The Export… quick pick with three presets, beside the first page of the Word document the Manuscript (Word) preset made](docs/images/export.webp)
+![The Export… quick pick with three presets and the Exports view with the exported files, beside the first page of the Word document the Manuscript (Word) preset made](docs/images/export.webp)
 
 ### Save points
 
