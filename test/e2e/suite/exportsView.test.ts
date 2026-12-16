@@ -10,6 +10,7 @@ import {
   getApi,
   type OutlineNode,
   removeFolder,
+  removeTree,
   type TestApi,
   waitFor,
 } from '../helpers';
@@ -69,7 +70,8 @@ suite('Exports view', () => {
 
   teardown(async () => {
     api.exports.openers(undefined);
-    fs.rmSync(file('exports'), { recursive: true, force: true });
+    await closeAllEditors();
+    await removeTree(file('exports'));
     await listed();
   });
 
