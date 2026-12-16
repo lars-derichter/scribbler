@@ -38,6 +38,7 @@ import {
   type StoredRecord,
 } from '../export/exportRecords';
 import { readDocx } from '../export/docxRead';
+import { exportElementUri } from '../export/exportsView';
 import { fileKey, readTextToRewrite } from '../fsUtil';
 import { saveAction, showInfo, UserError } from '../notify';
 import type { Project, ScribbleFile } from '../project/project';
@@ -94,8 +95,13 @@ export function registerWordReviewCommands(services: Services): void {
     documents,
     vscode.workspace.registerTextDocumentContentProvider(SCHEME, documents),
   );
-  registerCommand(services, 'scribbler.importReviewedWord', () =>
-    importReviewedWord(services, documents),
+  registerCommand(services, 'scribbler.importReviewedWord', (arg) =>
+    importReviewedWord(
+      services,
+      documents,
+      // An item of the Exports view, or a file in the Explorer.
+      exportElementUri(arg) ?? (arg instanceof vscode.Uri ? arg : undefined),
+    ),
   );
 }
 
@@ -109,13 +115,17 @@ interface PlannedScribble {
 
 /**
  * Import Reviewed Word File…: reads a Word document an editor reviewed
- * back into the scribbles it was exported from, as CriticMarkup.
+ * back into the scribbles it was exported from, as CriticMarkup. Reads
+ * `file` when it is given, else the one the writer picks.
  */
 async function importReviewedWord(
   services: Services,
   documents: ReviewDocuments,
+  file?: vscode.Uri,
 ): Promise<void> {
-  const project = await pickProject(services);
+  const project =
+    (file && services.manager.projectFor(file)) ??
+    (await pickProject(services));
   const manifest = project?.manifest;
   if (!project || !manifest) {
     throw new UserError(
@@ -140,15 +150,17 @@ async function importReviewedWord(
     );
   }
   const docxFolder = newest.record.docx.split('/').slice(0, -1);
-  const picked = await services.prompter.pickFile({
-    title: 'Import Reviewed Word File',
-    openLabel: 'Read Back',
-    canSelectFiles: true,
-    canSelectFolders: false,
-    canSelectMany: false,
-    filters: { 'Word documents': ['docx'] },
-    defaultUri: vscode.Uri.joinPath(project.folder.uri, ...docxFolder),
-  });
+  const picked =
+    file ??
+    (await services.prompter.pickFile({
+      title: 'Import Reviewed Word File',
+      openLabel: 'Read Back',
+      canSelectFiles: true,
+      canSelectFolders: false,
+      canSelectMany: false,
+      filters: { 'Word documents': ['docx'] },
+      defaultUri: vscode.Uri.joinPath(project.folder.uri, ...docxFolder),
+    }));
   if (!picked) {
     return;
   }
@@ -171,7 +183,17 @@ async function importReviewedWord(
   if (!doc) {
     return;
   }
-  const stored = await pickRecord(services, records, doc, name);
+  // Only a file the command was run on is taken to be its own export: one
+  // picked in the dialog may be anything.
+  const own =
+    file &&
+    records.find(
+      ({ record }) =>
+        fileKey(
+          vscode.Uri.joinPath(project.folder.uri, ...record.docx.split('/')),
+        ) === fileKey(file),
+    );
+  const stored = await pickRecord(services, records, doc, name, own);
   if (!stored) {
     return;
   }
@@ -438,13 +460,16 @@ async function readDocument(
 /**
  * The record to read the document against: a quick pick of every record,
  * newest first, the best match marked and picked. Asks again when less
- * than half the document's words match it.
+ * than half the document's words match it. Doesn't ask when `own`, the
+ * newest record of the very file being read, is the best match and a good
+ * one.
  */
 async function pickRecord(
   services: Services,
   records: readonly StoredRecord[],
   doc: ReadDocument,
   name: string,
+  own?: StoredRecord,
 ): Promise<StoredRecord | undefined> {
   let best = records[0] as StoredRecord;
   for (const stored of records) {
@@ -452,27 +477,10 @@ async function pickRecord(
       best = stored;
     }
   }
-  const choices: Choice[] = records.map((stored) => {
-    const { record } = stored;
-    const percent = `${doc.full.has(record) ? '' : 'about '}${Math.round(scoreOf(doc, record) * 100)}%`;
-    const docx = record.docx.split('/').pop() ?? record.docx;
-    const choice: Choice = {
-      id: stored.name,
-      label: shownTime(record.time),
-      description: `${record.preset === null ? 'no preset' : `'${record.preset}'`}, ${docx}`,
-      detail: `${percent} of the words match${stored === best ? ' (best match)' : ''}`,
-    };
-    if (stored === best) {
-      choice.current = true;
-      choice.icon = 'star-full';
-    }
-    return choice;
-  });
-  const picked = await services.prompter.pick(choices, {
-    title: 'Import Reviewed Word File',
-    placeHolder: `Pick the export ${name} was made from`,
-  });
-  const stored = picked && records.find((r) => r.name === picked.id);
+  const stored =
+    best === own && scoreOf(doc, best.record) >= LOW_MATCH
+      ? best
+      : await askRecord(services, records, doc, name, best);
   if (!stored) {
     return undefined;
   }
@@ -500,6 +508,37 @@ async function pickRecord(
     }
   }
   return stored;
+}
+
+/** Asks which export the document was made from; `best` is marked. */
+async function askRecord(
+  services: Services,
+  records: readonly StoredRecord[],
+  doc: ReadDocument,
+  name: string,
+  best: StoredRecord,
+): Promise<StoredRecord | undefined> {
+  const choices: Choice[] = records.map((stored) => {
+    const { record } = stored;
+    const percent = `${doc.full.has(record) ? '' : 'about '}${Math.round(scoreOf(doc, record) * 100)}%`;
+    const docx = record.docx.split('/').pop() ?? record.docx;
+    const choice: Choice = {
+      id: stored.name,
+      label: shownTime(record.time),
+      description: `${record.preset === null ? 'no preset' : `'${record.preset}'`}, ${docx}`,
+      detail: `${percent} of the words match${stored === best ? ' (best match)' : ''}`,
+    };
+    if (stored === best) {
+      choice.current = true;
+      choice.icon = 'star-full';
+    }
+    return choice;
+  });
+  const picked = await services.prompter.pick(choices, {
+    title: 'Import Reviewed Word File',
+    placeHolder: `Pick the export ${name} was made from`,
+  });
+  return picked && records.find((r) => r.name === picked.id);
 }
 
 /**

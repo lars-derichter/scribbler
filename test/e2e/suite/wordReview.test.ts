@@ -9,6 +9,7 @@ import {
   copyFixture,
   findPandoc,
   getApi,
+  type OutlineNode,
   read,
   removeFolder,
   type TestApi,
@@ -171,6 +172,56 @@ suite('Import Reviewed Word File', () => {
     await api.pressMessageButton('Undo');
     await waitFor(() => draft('opening.md') === before['opening.md']);
     assert.deepEqual(snapshot(), before);
+  });
+
+  test('run on the exported file itself, it asks for no file and no export', async () => {
+    await exportWith('Editor');
+    // An editor who reviews the document where the export put it.
+    const uri = vscode.Uri.file(file('exports', 'editor.docx'));
+    fs.copyFileSync(reviewed().fsPath, uri.fsPath);
+    const listed = (): OutlineNode | undefined =>
+      api.exports
+        .tree()
+        .flatMap((node) => [node, ...node.children])
+        .find(
+          ({ id, label }) =>
+            label === 'editor.docx' &&
+            id.includes(vscode.Uri.file(dir).toString()),
+        );
+    await waitFor(() => listed() !== undefined);
+    const element = api.exports.element(listed()?.id ?? '');
+    const picks = api.prompter.picks.length;
+    // From the Exports view, then from the Explorer.
+    for (const arg of [element, uri]) {
+      api.prompter.queue('Apply');
+      await vscode.commands.executeCommand('scribbler.importReviewedWord', arg);
+      assert.equal(api.prompter.pending(), 0);
+      assert.match(draft('opening.md'), /The night was \{\+\+very \+\+\}dark/);
+      await api.pressMessageButton('Undo');
+      await waitFor(() => !draft('opening.md').includes('{++'));
+    }
+    assert.equal(api.prompter.picks.length, picks);
+  });
+
+  test('run on another copy, it still asks which export it was', async () => {
+    await exportWith('Editor');
+    api.prompter.queue(recordName(), 'Apply');
+    await vscode.commands.executeCommand(
+      'scribbler.importReviewedWord',
+      reviewed(),
+    );
+    assert.equal(api.prompter.pending(), 0);
+    assert.equal(api.prompter.picks.at(-1)?.title, 'Import Reviewed Word File');
+    assert.match(draft('opening.md'), /\{\+\+very \+\+\}/);
+
+    // The exported file with other text in it: no export is taken for it.
+    const uri = vscode.Uri.file(file('exports', 'editor.docx'));
+    const other = docx('other', '# Other\n\nNothing of this was exported.\n');
+    fs.copyFileSync(other.fsPath, uri.fsPath);
+    const picks = api.prompter.picks.length;
+    api.prompter.queue(undefined);
+    await vscode.commands.executeCommand('scribbler.importReviewedWord', uri);
+    assert.equal(api.prompter.picks.length, picks + 1);
   });
 
   test('the same file read back again is noticed, and adds nothing twice', async () => {

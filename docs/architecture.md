@@ -441,7 +441,8 @@ a program.
 Import Reviewed Word File (`src/extension/commands/wordReviewCommands.ts`) runs
 pandoc through the same `runPandoc` (with `capture`, for the JSON on standard
 output; refused in an untrusted workspace), scores the project's records with
-`matchScore` for the quick pick, then aligns (`alignReview`) and places
+`matchScore` for the quick pick (skipped when the command runs on an exported
+file whose newest record matches best), then aligns (`alignReview`) and places
 (`placeReview`) per scribble, read from disk after refusing unsaved scribbles.
 `reviewReport.ts` writes the plan and the report, shown as markdown previews of
 a read-only `scribbler-word-review` document. Apply is one `applyEdit`

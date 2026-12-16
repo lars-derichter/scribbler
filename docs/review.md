@@ -184,6 +184,9 @@ the Command Palette or the `...` menu of the Scribbler view. It reads the
 document with pandoc, so pandoc must be installed and the workspace trusted, as
 for a pandoc step.
 
+Or right-click the document, in the Exports view or in VS Code's Explorer, and
+choose the same command there: it then skips step 1.
+
 1. Pick the `.docx` file the editor sent.
 2. Pick the export it came from. Scribbler lists the records of the project,
    newest first, and marks the one whose words match the document best. It
@@ -191,7 +194,9 @@ for a pandoc step.
    the two best ("about" marks an estimate). When less than half of the
    document's words match the export you pick, it asks before going on: it may
    be another document. Reading, comparing and planning show their progress and
-   can be cancelled.
+   can be cancelled. When you right-clicked the exported document itself,
+   reviewed where it was, and its last export is the best match, this step is
+   skipped too.
 3. Read the plan. It opens as a markdown preview and says, per scribble, how
    many insertions, deletions, substitutions and comments go in and who made
    them, and lists what can't be placed and why. Choose **Apply** or **Cancel**.
@@ -199,6 +204,10 @@ for a pandoc step.
    out again. **Open Report** lists what it could not place, with the editor's
    text and the words around it in the document, so you can make those changes
    by hand.
+
+Save the document in Word first: Scribbler reads the file, not what is on the
+screen in Word. It reads the review, not the layout: fonts, styles and other
+formatting the editor changed stay in the Word document.
 
 Nothing is applied silently: every change becomes a mark to accept or reject in
 the scribble, as if you had suggested it yourself.

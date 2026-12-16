@@ -61,6 +61,10 @@ Word once, when it starts: after installing Word, reload the window. On Linux
 there is no Word; **Open Export** opens the document in LibreOffice or whatever
 you use.
 
+When someone has reviewed a Word document, right-click it and choose **Import
+Reviewed Word File…** to bring the changes and comments into your scribbles: see
+[Reading a reviewed Word file back](review.md#reading-a-reviewed-word-file-back).
+
 On Windows, Word keeps a document locked while it is open. Close it there before
 you export to it again: the export otherwise says that it could not replace the
 document, and leaves the previous one as it was.

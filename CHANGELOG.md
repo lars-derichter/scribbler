@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Import Reviewed Word File…** is in the context menu of a Word document, in
+  the Exports view and in VS Code's Explorer. It reads that document, and asks
+  which export it came from only when that isn't clear.
+
 ## [1.0.0-beta.7] - 2026-12-16
 
 The seventh beta of 1.0.0, on GitHub only, like the others. Install the VSIX

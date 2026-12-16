@@ -1513,9 +1513,14 @@
           "group": "1_open@2"
         },
         {
+          "command": "scribbler.importReviewedWord",
+          "when": "view == scribbler.exports && viewItem == 'export docx'",
+          "group": "2_review@1"
+        },
+        {
           "command": "scribbler.showExportInFolder",
           "when": "view == scribbler.exports && viewItem =~ /^export / && !remoteName",
-          "group": "2_show@1"
+          "group": "3_show@1"
         }
       ],
       "editor/context": [
@@ -1695,6 +1700,11 @@
           "command": "scribbler.openInWord",
           "when": "scribbler.hasProject && scribbler.word.available && resourceScheme == file && resourceExtname =~ /^\\.docx$/i",
           "group": "navigation@25"
+        },
+        {
+          "command": "scribbler.importReviewedWord",
+          "when": "scribbler.hasProject && resourceScheme == file && resourceExtname =~ /^\\.docx$/i && !listMultiSelection",
+          "group": "navigation@26"
         }
       ]
     },
