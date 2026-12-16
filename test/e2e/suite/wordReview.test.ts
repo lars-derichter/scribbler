@@ -224,6 +224,58 @@ suite('Import Reviewed Word File', () => {
     assert.equal(api.prompter.picks.length, picks + 1);
   });
 
+  test('an export asks before it replaces a document someone changed', async () => {
+    const target = file('exports', 'editor.docx');
+    const bytes = () => fs.readFileSync(target);
+    const recordCount = () =>
+      fs.readdirSync(file('.scribbler', 'exports')).length;
+    const asked = () =>
+      api.prompter.asked.filter((text) =>
+        text.startsWith('exports/editor.docx was changed since'),
+      ).length;
+    const before = asked();
+    await exportWith('Editor');
+    // As the export wrote it: no question.
+    await exportWith('Editor');
+    assert.equal(asked(), before);
+    assert.equal(recordCount(), 2);
+
+    fs.copyFileSync(reviewed().fsPath, target);
+    const edited = bytes();
+    const exportOver = async (...answers: unknown[]) => {
+      await vscode.window.showTextDocument(
+        vscode.Uri.file(file('draft', 'calm.md')),
+      );
+      api.prompter.queue('preset:Editor', ...answers);
+      await vscode.commands.executeCommand('scribbler.export');
+      assert.equal(api.prompter.pending(), 0);
+    };
+    // Cancelled: nothing is written, the markdown neither.
+    fs.writeFileSync(file('exports', 'editor.md'), 'before');
+    await exportOver(undefined);
+    assert.equal(asked(), before + 1);
+    assert.ok(bytes().equals(edited));
+    assert.equal(read(file('exports', 'editor.md')), 'before');
+    assert.equal(recordCount(), 2);
+
+    // Its review first: it goes into the scribbles, the document stays.
+    await exportOver('Import Review First', 'Apply');
+    assert.match(draft('opening.md'), /The night was \{\+\+very \+\+\}dark/);
+    assert.ok(bytes().equals(edited));
+
+    // Imported, it still asks, without offering the import again.
+    await exportOver('Replace');
+    assert.equal(asked(), before + 3);
+    assert.match(
+      api.prompter.details.at(-1) ?? '',
+      /^Its review was imported already\./,
+    );
+    assert.ok(!bytes().equals(edited));
+    assert.equal(recordCount(), 3);
+    await exportWith('Editor');
+    assert.equal(asked(), before + 3);
+  });
+
   test('the same file read back again is noticed, and adds nothing twice', async () => {
     await exportWith('Editor');
     const uri = reviewed();

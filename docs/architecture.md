@@ -426,7 +426,10 @@ the record's `baseline`, the document's own words, then writes the record into
 Scribbler writes in a folder whose name starts with a dot, checked by
 `assertRecordWritable` (`recordWriteProblem` in `src/core/writePolicy.ts`: a
 JSON file right in that folder, no link on the way). A record that can't be
-written is a line in the output channel, never a failed export.
+written is a line in the output channel, never a failed export. The record also
+keeps the SHA-256 of the document as written (`written`): before the next export
+to that file, `askReplace` in `exporter.ts` compares the file with it
+(`documentState`) and asks when someone changed the document since.
 
 The Exports view (`src/extension/export/exportsView.ts`, `scribbler.exports`)
 lists what is on disk in `exports/`, whoever put it there: a file watcher,

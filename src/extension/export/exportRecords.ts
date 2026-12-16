@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -12,7 +13,12 @@ import {
   recordStem,
   recordsToRemove,
 } from '../../core/exportRecord';
-import { assertRecordWritable, listFiles, renameOver } from '../fsUtil';
+import {
+  assertRecordWritable,
+  fileKey,
+  listFiles,
+  renameOver,
+} from '../fsUtil';
 import type { Project } from '../project/project';
 
 const encoder = new TextEncoder();
@@ -21,6 +27,28 @@ const decoder = new TextDecoder('utf-8');
 /** The records folder of a project. */
 export function recordsFolder(project: Project): vscode.Uri {
   return vscode.Uri.joinPath(project.folder.uri, ...RECORDS_FOLDER.split('/'));
+}
+
+/** The SHA-256 of a file, hex, as records keep it. */
+export async function hashFile(uri: vscode.Uri): Promise<string> {
+  return createHash('sha256')
+    .update(await vscode.workspace.fs.readFile(uri))
+    .digest('hex');
+}
+
+/** Those of `records` whose Word document is the file `uri`. */
+export function recordsOf(
+  project: Project,
+  records: readonly StoredRecord[],
+  uri: vscode.Uri,
+): StoredRecord[] {
+  const key = fileKey(uri);
+  return records.filter(
+    ({ record }) =>
+      fileKey(
+        vscode.Uri.joinPath(project.folder.uri, ...record.docx.split('/')),
+      ) === key,
+  );
 }
 
 /**

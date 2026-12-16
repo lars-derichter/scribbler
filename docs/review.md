@@ -205,6 +205,10 @@ choose the same command there: it then skips step 1.
    text and the words around it in the document, so you can make those changes
    by hand.
 
+Exporting to the same file again doesn't throw a review away: Scribbler asks
+before it
+[replaces a Word document that was changed](export-and-pandoc.md#the-exports-view).
+
 Save the document in Word first: Scribbler reads the file, not what is on the
 screen in Word. It reads the review, not the layout: fonts, styles and other
 formatting the editor changed stay in the Word document.

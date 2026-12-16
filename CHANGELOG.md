@@ -14,6 +14,13 @@ and this project adheres to
   the Exports view and in VS Code's Explorer. It reads that document, and asks
   which export it came from only when that isn't clear.
 
+### Changed
+
+- **An export asks before it replaces a Word document that was changed** since
+  Scribbler exported it, so a review made in that file is not lost. Choose
+  **Import Review First**, **Replace** or **Cancel**. This works for documents
+  exported from this version on.
+
 ## [1.0.0-beta.7] - 2026-12-16
 
 The seventh beta of 1.0.0, on GitHub only, like the others. Install the VSIX

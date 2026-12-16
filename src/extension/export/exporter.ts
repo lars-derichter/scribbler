@@ -44,9 +44,11 @@ import {
   type Baseline,
   baselineOf,
   buildRecord,
+  documentState,
 } from '../../core/exportRecord';
 import { readDocx } from './docxRead';
 import { walk } from '../../core/tree';
+import { displaySafe } from '../../core/util';
 import type { LinkCandidate } from '../../core/wikilinks';
 import { openFile } from '../editors';
 import {
@@ -71,7 +73,7 @@ import { applyEdit } from '../project/transaction';
 import type { Services } from '../services';
 import { hasWord, openExport, openInWord } from './openers';
 import { pandocExecutable, runPandoc } from './pandoc';
-import { writeRecord } from './exportRecords';
+import { hashFile, readRecords, recordsOf, writeRecord } from './exportRecords';
 import { checkPandocWrites } from './pandocPaths';
 
 /** One export to run: what, where and how. */
@@ -109,7 +111,9 @@ export const exportHooks: { afterSnapshot?: () => Promise<void> } = {};
  * editor's unsaved changes count), writes the output atomically, logs
  * warnings and skipped scribbles to the output channel and shows the
  * result. Refuses an output that would overwrite the manifest or a
- * scribble, or land in a section folder.
+ * scribble, or land in a section folder. Before it replaces a Word
+ * document someone changed since its export, it asks; the writer can
+ * import the review in it instead.
  */
 export async function runExport(
   services: Services,
@@ -119,11 +123,26 @@ export async function runExport(
   // Its place among exports to the same file, taken before anything else:
   // the export started last is published last, whichever checks first.
   const queued = queueFor(request.output);
+  let done: ExportOutcome | ReviewFirst | undefined;
   try {
-    return await checkAndPublish(services, project, request, queued.turn);
+    done = await checkAndPublish(services, project, request, queued.turn);
   } finally {
     queued.done();
   }
+  if (done && 'reviewFirst' in done) {
+    // Out of the queue: the import can stay open as long as it likes.
+    await vscode.commands.executeCommand(
+      'scribbler.importReviewedWord',
+      done.reviewFirst,
+    );
+    return undefined;
+  }
+  return done;
+}
+
+/** The writer wants the review in this document imported, not replaced. */
+interface ReviewFirst {
+  reviewFirst: vscode.Uri;
 }
 
 async function checkAndPublish(
@@ -131,7 +150,7 @@ async function checkAndPublish(
   project: Project,
   request: ExportRequest,
   turn: Promise<{ ahead: Promise<void> }>,
-): Promise<ExportOutcome | undefined> {
+): Promise<ExportOutcome | ReviewFirst | undefined> {
   // One version of the project: the manifest, the files it names and the
   // editors' unsaved text, read together in the project queue, so an
   // outline edit can't land between reading the outline and the files.
@@ -191,7 +210,66 @@ async function checkAndPublish(
   await (
     await turn
   ).ahead;
+  if (step.kind === 'run') {
+    // In its turn: an export ahead may just have written the document.
+    const { output: target } = await checkPandocOutputs(project, request);
+    if (target !== undefined && /\.docx$/i.test(target)) {
+      const answer = await askReplace(services, project, target);
+      if (answer !== 'replace') {
+        return answer === 'cancel' ? undefined : answer;
+      }
+    }
+  }
   return publish(services, project, request, snapshot, step, review);
+}
+
+const IMPORT_FIRST = 'Import Review First';
+const REPLACE = 'Replace';
+
+/**
+ * Whether the export may replace the Word document at `target`, relative
+ * to the project folder. Asks when the file there is not what an export
+ * wrote: someone worked in it, and only that file holds what they did.
+ */
+async function askReplace(
+  services: Services,
+  project: Project,
+  target: string,
+): Promise<'replace' | 'cancel' | ReviewFirst> {
+  const uri = vscode.Uri.file(path.resolve(project.folder.uri.fsPath, target));
+  if (!(await exists(uri))) {
+    return 'replace';
+  }
+  const records = recordsOf(
+    project,
+    (await readRecords(project)).records,
+    uri,
+  ).map(({ record }) => record);
+  if (records.length === 0) {
+    return 'replace';
+  }
+  const hash = await hashFile(uri).catch(() => undefined);
+  if (hash === undefined) {
+    // Locked by another program: replacing it fails then, and says why.
+    return 'replace';
+  }
+  const state = documentState(records, hash);
+  if (state === 'unknown' || state === 'asWritten') {
+    return 'replace';
+  }
+  const answer = await services.prompter.choose({
+    message: `${displaySafe(target)} was changed since it was exported. Replace it?`,
+    detail:
+      state === 'readBack'
+        ? 'Its review was imported already. Formatting changes, and anything the report listed as not placed, are only in this document.'
+        : 'Changes and comments made in Word are only in this document. Import them into your scribbles first, or they are lost.',
+    actions: state === 'readBack' ? [REPLACE] : [IMPORT_FIRST, REPLACE],
+  });
+  return answer === IMPORT_FIRST
+    ? { reviewFirst: uri }
+    : answer === REPLACE
+      ? 'replace'
+      : 'cancel';
 }
 
 /**
@@ -379,9 +457,15 @@ async function keepRecord(
   token: vscode.CancellationToken,
 ): Promise<boolean> {
   try {
+    // First: reading it back takes a while, and the writer may have opened
+    // the document by then.
+    const written = await hashFile(
+      vscode.Uri.joinPath(project.folder.uri, ...input.docx.split('/')),
+    );
     const baseline = await readBaseline(services, project, input.docx, token);
     const record = buildRecord({
       baseline,
+      written,
       time: new Date(),
       preset: request.presetName,
       docx: input.docx,

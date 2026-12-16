@@ -85,6 +85,12 @@ export interface ExportRecord {
    * record and applied, so the same file coming back again is noticed.
    */
   readBack?: string[];
+  /**
+   * The SHA-256 (hex) of the Word document as the export wrote it, so an
+   * export over a document someone worked in since can ask first. Unset
+   * in a record of before this was kept.
+   */
+  written?: string;
 }
 
 /** What a record is made from. */
@@ -97,6 +103,7 @@ export interface RecordInput {
   /** The title of each scribble, by id. */
   titles: ReadonlyMap<string, string>;
   baseline?: Baseline;
+  written?: string;
 }
 
 export function buildRecord(input: RecordInput): ExportRecord {
@@ -118,6 +125,7 @@ export function buildRecord(input: RecordInput): ExportRecord {
     })),
     marks: input.critic === 'word' ? result.spans : [],
     ...(input.baseline ? { baseline: input.baseline } : {}),
+    ...(input.written ? { written: input.written } : {}),
   };
 }
 
@@ -201,6 +209,7 @@ export function parseRecord(text: string):
     marks,
     baseline,
     readBack,
+    written,
   } = data;
   if (
     typeof time !== 'string' ||
@@ -231,12 +240,10 @@ export function parseRecord(text: string):
       ...(baseline !== undefined ? { baseline: baseline as Baseline } : {}),
       ...(Array.isArray(readBack)
         ? {
-            readBack: readBack.filter(
-              (hash): hash is string =>
-                typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash),
-            ),
+            readBack: readBack.filter(isHash),
           }
         : {}),
+      ...(isHash(written) ? { written } : {}),
     },
   };
 }
@@ -257,6 +264,31 @@ export function withReadBack(record: ExportRecord, hash: string): ExportRecord {
   return readBack.includes(hash)
     ? record
     : { ...record, readBack: [...readBack, hash] };
+}
+
+function isHash(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+}
+
+/**
+ * What the records of a Word document say about the file there now, of
+ * SHA-256 `hash`: `asWritten` by one of the exports, `unknown` when no
+ * record says what an export wrote, else changed since: `readBack` when a
+ * review was imported from it as it is, `changed` when not.
+ */
+export function documentState(
+  records: readonly ExportRecord[],
+  hash: string,
+): 'unknown' | 'asWritten' | 'readBack' | 'changed' {
+  if (records.every(({ written }) => written === undefined)) {
+    return 'unknown';
+  }
+  if (records.some(({ written }) => written === hash)) {
+    return 'asWritten';
+  }
+  return records.some(({ readBack }) => readBack?.includes(hash))
+    ? 'readBack'
+    : 'changed';
 }
 
 function isBaseline(value: unknown): boolean {

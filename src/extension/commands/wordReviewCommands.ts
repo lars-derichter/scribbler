@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import * as vscode from 'vscode';
 import type { Choice } from '../../core/choices';
 import type { ReviewedDocument } from '../../core/docxReview';
@@ -33,7 +32,9 @@ import {
 import { findNode } from '../../core/tree';
 import { displaySafe } from '../../core/util';
 import {
+  hashFile,
   readRecords,
+  recordsOf,
   rewriteRecord,
   type StoredRecord,
 } from '../export/exportRecords';
@@ -185,14 +186,7 @@ async function importReviewedWord(
   }
   // Only a file the command was run on is taken to be its own export: one
   // picked in the dialog may be anything.
-  const own =
-    file &&
-    records.find(
-      ({ record }) =>
-        fileKey(
-          vscode.Uri.joinPath(project.folder.uri, ...record.docx.split('/')),
-        ) === fileKey(file),
-    );
+  const own = file && recordsOf(project, records, file)[0];
   const stored = await pickRecord(services, records, doc, name, own);
   if (!stored) {
     return;
@@ -451,9 +445,7 @@ async function readDocument(
     throw new UserError(read.message, read.actions);
   }
   const { document } = read;
-  const hash = createHash('sha256')
-    .update(await vscode.workspace.fs.readFile(file))
-    .digest('hex');
+  const hash = await hashFile(file);
   return { document, hash, quick: new Map(), full: new Map() };
 }
 

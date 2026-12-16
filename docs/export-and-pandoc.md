@@ -65,6 +65,14 @@ When someone has reviewed a Word document, right-click it and choose **Import
 Reviewed Word File…** to bring the changes and comments into your scribbles: see
 [Reading a reviewed Word file back](review.md#reading-a-reviewed-word-file-back).
 
+An export replaces the previous one of the same name. When a Word document was
+changed since Scribbler exported it, because someone reviewed or edited it
+there, the export asks first: **Import Review First** brings the review into
+your scribbles and leaves the document as it is, **Replace** overwrites it, and
+**Cancel** stops the export. Saving the document in Word counts as a change,
+even when nothing in the text is different. Scribbler can't tell for documents
+exported before version 1.0.0-beta.8, and replaces those without asking.
+
 On Windows, Word keeps a document locked while it is open. Close it there before
 you export to it again: the export otherwise says that it could not replace the
 document, and leaves the previous one as it was.
@@ -433,14 +441,16 @@ handed to pandoc and, for each scribble in it, its file, title and text as they
 were. Right after pandoc writes the document, Scribbler reads it back with
 pandoc and keeps its words too: what pandoc renders, such as citations with
 `--citeproc`, section numbers or captions, is then in the record as the editor
-will see it. When reading it back fails, the export still succeeds and the
-record says why. Each reviewed copy read back against the record adds a
-fingerprint of the file (its SHA-256), so the same file coming back is noticed.
-Scribbler keeps the ten newest records of each Word document and deletes older
-ones when it writes a new one. An export without a Word document, or whose
-pandoc step does not run, keeps no record. When a record can't be written (a
-full disk, a file in the way), the export still succeeds and the output channel
-says so; that document can't be read back then.
+will see it. It also keeps a fingerprint of the document (its SHA-256), to
+notice when someone changed it before the next export replaces it. When reading
+it back fails, the export still succeeds and the record says why. Each reviewed
+copy read back against the record adds a fingerprint of the file (its SHA-256),
+so the same file coming back is noticed. Scribbler keeps the ten newest records
+of each Word document and deletes older ones when it writes a new one. An export
+without a Word document, or whose pandoc step does not run, keeps no record.
+When a record can't be written (a full disk, a file in the way), the export
+still succeeds and the output channel says so; that document can't be read back
+then.
 
 The folder is outside the section folders, so its files never show up as
 unlisted scribbles. Save points include it: a review can take weeks, and the

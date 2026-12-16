@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   baselineOf,
   buildRecord,
+  documentState,
   isRecordName,
   parseRecord,
   RECORD_VERSION,
@@ -214,6 +215,14 @@ describe('parseRecord', () => {
     ).toEqual([hash]);
   });
 
+  it('keeps the fingerprint of the document as written', () => {
+    const written = 'ab'.repeat(32);
+    const parsed = parseRecord(JSON.stringify({ ...good, written }));
+    expect(parsed.ok && parsed.record.written).toBe(written);
+    const bad = parseRecord(JSON.stringify({ ...good, written: 'x' }));
+    expect(bad.ok && 'written' in bad.record).toBe(false);
+  });
+
   it('refuses what is not a record', () => {
     expect(parseRecord('{')).toEqual({
       ok: false,
@@ -271,6 +280,40 @@ describe('parseRecord', () => {
       'insertion',
       'comment',
     ]);
+  });
+});
+
+describe('documentState', () => {
+  const [first, second, edited] = ['ab', 'cd', 'ef'].map((s) => s.repeat(32));
+  const record = (more: { written?: string; readBack?: string[] }) => ({
+    ...buildRecord({
+      time: new Date(0),
+      preset: undefined,
+      docx: 'exports/book.docx',
+      critic: 'keep',
+      result,
+      titles: new Map(),
+      written: more.written,
+    }),
+    ...(more.readBack ? { readBack: more.readBack } : {}),
+  });
+
+  it('knows the document of any export, and one changed since', () => {
+    const records = [record({ written: second }), record({ written: first })];
+    expect(documentState(records, second ?? '')).toBe('asWritten');
+    expect(documentState(records, first ?? '')).toBe('asWritten');
+    expect(documentState(records, edited ?? '')).toBe('changed');
+  });
+
+  it('knows a changed document that was read back', () => {
+    const records = [record({ written: first, readBack: [edited ?? ''] })];
+    expect(documentState(records, edited ?? '')).toBe('readBack');
+    expect(documentState(records, second ?? '')).toBe('changed');
+  });
+
+  it('says nothing when no record kept a fingerprint', () => {
+    expect(documentState([], edited ?? '')).toBe('unknown');
+    expect(documentState([record({})], edited ?? '')).toBe('unknown');
   });
 });
 
