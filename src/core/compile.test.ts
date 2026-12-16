@@ -63,6 +63,26 @@ function run(name: string, selection: string[], options?: CompileOptions) {
 }
 
 describe('compile in heading mode', () => {
+  it('keeps the footnotes of scribbles with the same names apart', () => {
+    const { manifest, files } = project('novel');
+    const note = (id: string, text: string) =>
+      files.set(id, {
+        text: `# ${id}\n\nText.[^1]\n\n[^1]: ${text}\n`,
+        exists: true,
+      });
+    note('s1', 'The first note.');
+    note('s2', 'The second note.');
+    const { markdown, warnings } = compile({
+      manifest,
+      files,
+      selection: ['s1', 's2'],
+    });
+    expect(markdown).toBe(
+      '# s1\n\nText.[^1]\n\n[^1]: The first note.\n\n# s2\n\nText.[^1-2]\n\n[^1-2]: The second note.\n',
+    );
+    expect(warnings).toEqual([]);
+  });
+
   it('compiles a section with titles at their depth', () => {
     const result = run('novel', ['draft']);
     expectGolden('novel-draft', result.markdown);

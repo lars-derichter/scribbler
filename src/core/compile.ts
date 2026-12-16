@@ -14,6 +14,7 @@ import {
   type WordReview,
   type WordSpan,
 } from './critic';
+import { uniqueFootnotes } from './footnoteLabels';
 import { readScribbleMeta, splitFrontMatter } from './frontmatter';
 import type {
   CascadingMeta,
@@ -284,6 +285,11 @@ export function compile(input: CompileInput): CompileResult {
   const review = input.review ?? { date: '' };
   const commentIds = { next: 0 };
   const links = planLinks(input, items, parts);
+  const footnotes = uniqueFootnotes(
+    items.flatMap((item) =>
+      item.kind === 'node' ? [{ id: item.node.id, body: item.part.body }] : [],
+    ),
+  );
   const blocks: string[] = [];
   /** The scribble each block of `blocks` holds, with its spans. */
   const owners = new Map<
@@ -307,7 +313,8 @@ export function compile(input: CompileInput): CompileResult {
     }
     const { node, folder, depth, offset, part } = item;
     const paths = input.paths;
-    const rendered = render(part, node.file, {
+    const body = footnotes.bodies.get(node.id) ?? part.body;
+    const rendered = render({ ...part, body }, node.file, {
       rebase:
         paths &&
         ((path) =>
@@ -350,6 +357,11 @@ export function compile(input: CompileInput): CompileResult {
       result.warnings.push(`${folder}/${node.file}: ${part.problem}`);
     }
     result.warnings.push(...rendered.warnings);
+    for (const label of footnotes.kept.get(node.id) ?? []) {
+      result.warnings.push(
+        `${folder}/${node.file}: another scribble has a footnote [^${label}] too, and this one could not be renamed: give it another name`,
+      );
+    }
     result.stats.scribbles++;
     result.stats.words += countWords(part.text);
   }

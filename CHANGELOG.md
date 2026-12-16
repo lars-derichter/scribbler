@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **Footnotes with the same name in two scribbles** no longer overwrite each
+  other in an export. When both had a `[^1]`, the document showed one note twice
+  and the other was lost. Importing the reviewed document now also puts changes
+  to such notes in the right scribble.
+
 ## [1.0.0] - 2026-12-16
 
 Everything that changed since 0.3.1, the seven betas included.

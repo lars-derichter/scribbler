@@ -186,6 +186,13 @@ title, such as `{#the-storm}`. Only headings that a link points to get one, and
 ids that pandoc would give to other headings are avoided. A heading with an id
 of its own keeps it. A link to something outside the export becomes plain text.
 
+**Footnotes get unique names.** Pandoc knows one list of notes per document, and
+of two notes with the same name it keeps one. When a second scribble has a
+`[^1]` too, its note becomes `[^1-2]` in the export. Your scribbles keep the
+names you gave. A reference without a note in its own scribble takes the nearest
+one after it, because a split leaves the notes at the end of a file behind in
+the next scribble.
+
 **Every export goes to `exports`.** Scribbler refuses another folder, a folder
 starting with a dot, and a path that a link (symlink) carries elsewhere. A
 preset is part of a project you may have received from someone, and a preset

@@ -70,7 +70,9 @@ every title and body heading to the level its depth in the outline asks for. It
 first lists what goes in (`Item`s), so `planLinks` knows which scribbles the
 export holds before any text is written: wikilinks become links to their
 target's title heading, which gets a unique `{#id}` (`links: crossref`), or
-plain text, counted per reason in the warnings. Before that, `criticPass` counts
+plain text, counted per reason in the warnings. `uniqueFootnotes`
+(`footnoteLabels.ts`) gives a footnote name that an earlier scribble uses a
+suffix, since pandoc keeps one note per name. Before that, `criticPass` counts
 the CriticMarkup of each exported body (`stats.critic`) and, for
 `critic: accept` or `reject`, replaces the body with the text the marks leave,
 so links and headings are read from what is exported. For `critic: word` the

@@ -73,8 +73,8 @@ The lamp was lit in 1861.[^lamp]
 
 `[[The Storm]]` links to another scribble by its title: see [Links](links.md).
 
-Give every footnote in the project a name of its own, such as `[^lamp]`. When
-two scribbles in one export both have a `[^1]`, one of the two notes is lost.
+The name of a footnote, here `lamp`, can be a number too, and every scribble can
+start again at `[^1]`: an export keeps their notes apart.
 
 ## When a character disappears
 

@@ -158,6 +158,29 @@ describe('alignReview', () => {
     expect(b?.body.blocks[b.body.words[8]?.block ?? -1]?.note).toBe(true);
   });
 
+  it('tells the footnotes of two scribbles with one name apart', () => {
+    const record = exported(
+      '# A\n\nThe storm came.[^1]\n\n[^1]: The log says so.\n',
+      '# B\n\nThe lamp was lit.[^1]\n\n[^1]: The keeper wrote it.\n',
+    );
+    const aligned = alignReview(
+      doc(
+        [
+          'A',
+          'The storm came.',
+          '^ The -log +book says so.',
+          'B',
+          'The lamp was lit.',
+          '^ The keeper -wrote +noted it.',
+        ].join('\n'),
+      ),
+      record,
+    );
+    expect(aligned.unplaced).toEqual([]);
+    expect(edits(scribble(aligned, 'a'))).toEqual(['[5,6) "book" Ed']);
+    expect(edits(scribble(aligned, 'b'))).toEqual(['[7,8) "noted" Ed']);
+  });
+
   it('keeps a citation as the export wrote it', () => {
     const record = exported(A, '# B\n\nAs [@doe2020, p. 3] says.\n');
     const aligned = alignReview(
