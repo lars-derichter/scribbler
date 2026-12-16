@@ -164,27 +164,8 @@ Scribbler**, or read [Getting started](docs/getting-started.md).
 
 ## Keyboard shortcuts
 
-| Action                            | macOS                       | Windows and Linux             |
-| --------------------------------- | --------------------------- | ----------------------------- |
-| New Scribble (outline)            | Cmd+N                       | Ctrl+N                        |
-| New Child Scribble (outline)      | Cmd+Alt+N                   | Ctrl+Alt+N                    |
-| Rename Scribble (outline)         | F2                          | F2                            |
-| Move Up, Move Down                | Cmd+Alt+Up, Cmd+Alt+Down    | Ctrl+Alt+Up, Ctrl+Alt+Down    |
-| Indent, Outdent                   | Cmd+Alt+Right, Cmd+Alt+Left | Ctrl+Alt+Right, Ctrl+Alt+Left |
-| Move to Trash (outline)           | Delete or Cmd+Backspace     | Delete or Ctrl+Backspace      |
-| Delete Permanently (in the Trash) | Delete or Cmd+Backspace     | Delete or Ctrl+Backspace      |
-| Split at Cursor (editor)          | Cmd+Alt+K                   | Ctrl+Alt+K                    |
-| Add Comment… (editor)             | Cmd+Alt+M                   | Ctrl+Alt+M                    |
-| Suggest Insertion… (editor)       | Cmd+Alt+A                   | Ctrl+Alt+A                    |
-| Suggest Deletion (editor)         | Cmd+Alt+Backspace           | Ctrl+Alt+Backspace            |
-| Suggest Replacement… (editor)     | Cmd+Alt+X                   | Ctrl+Alt+X                    |
-| Accept Change (editor)            | Cmd+Alt+Y                   | Ctrl+Alt+Y                    |
-| Reject Change (editor)            | Cmd+Alt+J                   | Ctrl+Alt+J                    |
-| Toggle Zen Mode                   | Cmd+K Z                     | Ctrl+K Z                      |
-| Toggle Typewriter Scrolling       | Cmd+K T                     | Ctrl+K T                      |
-
-The outline keys work while the Scribbler view has focus. Change any of them in
-**Preferences: Open Keyboard Shortcuts**.
+[Keyboard shortcuts](docs/keyboard-shortcuts.md) lists Scribbler's own and the
+VS Code ones that writers use most, for macOS, Windows and Linux.
 
 ## Settings
 
@@ -228,6 +209,7 @@ commits in an ordinary git repository.
 - [Import](docs/import.md)
 - [Export](docs/export-and-pandoc.md)
 - [Save points](docs/git-save-points.md)
+- [Keyboard shortcuts](docs/keyboard-shortcuts.md)
 - [Project file and settings reference](docs/manifest-reference.md)
 - [Technical details](docs/technical-details.md): how Scribbler works, and why
 - [Changelog](CHANGELOG.md)

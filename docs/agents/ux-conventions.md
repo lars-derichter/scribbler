@@ -23,7 +23,8 @@ Follow the
 - New commands that a writer should find early belong in the walkthrough
   (`contributes.walkthroughs`, `media/walkthrough/`).
 - Keybindings only for frequent actions, scoped with `when` (e.g.
-  `focusedView == scribbler.outline`). Check for conflicts with defaults.
+  `focusedView == scribbler.outline`). Check for conflicts with defaults, and
+  add the key to [../keyboard-shortcuts.md](../keyboard-shortcuts.md).
 
 ## Messages and dialogs
 

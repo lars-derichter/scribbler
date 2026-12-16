@@ -64,3 +64,5 @@ Next:
 - [Export](export-and-pandoc.md): one markdown file for pandoc, or a Word
   document, EPUB or PDF.
 - [Save points](git-save-points.md): keep every version of the project.
+- [Keyboard shortcuts](keyboard-shortcuts.md): Scribbler's and the handiest of
+  VS Code.
