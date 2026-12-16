@@ -69,6 +69,7 @@ import { MANIFEST_FILE, type Project, unsavedText } from '../project/project';
 import { openManifest } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
 import type { Services } from '../services';
+import { openExport } from './openers';
 import { pandocExecutable, runPandoc } from './pandoc';
 import { writeRecord } from './exportRecords';
 import { checkPandocWrites } from './pandocPaths';
@@ -256,6 +257,10 @@ function publish(
       const detailsAction: { title: string; run: () => unknown }[] = details
         ? [{ title: 'Show Details', run: () => services.log.show(true) }]
         : [];
+      const showInView = (uri: vscode.Uri) => ({
+        title: 'Show in Exports View',
+        run: () => services.exports.show(project, uri),
+      });
       const presetAction =
         request.presetName === undefined
           ? [
@@ -320,12 +325,8 @@ function publish(
             }
           }
           showInfo(`${summary}; pandoc wrote ${target}`, [
-            { title: 'Open', run: () => vscode.env.openExternal(targetUri) },
-            {
-              title: 'Reveal in Explorer View',
-              run: () =>
-                vscode.commands.executeCommand('revealInExplorer', targetUri),
-            },
+            { title: 'Open', run: () => openExport(targetUri) },
+            showInView(targetUri),
             ...detailsAction,
             ...presetAction,
           ]);
@@ -341,11 +342,7 @@ function publish(
 
       showInfo(summary, [
         { title: 'Open', run: () => openFile(request.output) },
-        {
-          title: 'Reveal in Explorer View',
-          run: () =>
-            vscode.commands.executeCommand('revealInExplorer', request.output),
-        },
+        showInView(request.output),
         ...detailsAction,
         ...presetAction,
       ]);

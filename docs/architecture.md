@@ -428,6 +428,13 @@ Scribbler writes in a folder whose name starts with a dot, checked by
 JSON file right in that folder, no link on the way). A record that can't be
 written is a line in the output channel, never a failed export.
 
+The Exports view (`src/extension/export/exportsView.ts`, `scribbler.exports`)
+lists what is on disk in `exports/`, whoever put it there: a file watcher,
+debounced, reads the folder again. `ExportsView.show` reads it at once, so the
+message after an export can select a file the watcher has not reported yet.
+`src/extension/export/openers.ts` opens a file; tests replace `openerHooks`, so
+they never start a program.
+
 Import Reviewed Word File (`src/extension/commands/wordReviewCommands.ts`) runs
 pandoc through the same `runPandoc` (with `capture`, for the JSON on standard
 output; refused in an untrusted workspace), scores the project's records with

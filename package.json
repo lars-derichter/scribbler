@@ -340,6 +340,17 @@
         "category": "Scribbler"
       },
       {
+        "command": "scribbler.openExport",
+        "title": "Open Export",
+        "category": "Scribbler",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "scribbler.showExportInFolder",
+        "title": "Show Export in Folder",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.outline.newScribble",
         "title": "New Scribble…",
         "category": "Scribbler",
@@ -590,6 +601,13 @@
           "when": "scribbler.hasProject"
         },
         {
+          "id": "scribbler.exports",
+          "name": "Exports",
+          "contextualTitle": "Scribbler",
+          "when": "scribbler.hasProject",
+          "visibility": "collapsed"
+        },
+        {
           "id": "scribbler.savePoints",
           "name": "Save Points",
           "contextualTitle": "Scribbler",
@@ -648,6 +666,11 @@
         "view": "scribbler.review",
         "when": "scribbler.hasProject",
         "contents": "There are no suggested changes or comments in this project. Select text in a scribble, then add a comment or suggest a change from the Review submenu of the editor's context menu.\n[Add Comment…](command:scribbler.addComment)\n[Read about revising and commenting](https://github.com/lars-derichter/scribbler/blob/main/docs/review.md)"
+      },
+      {
+        "view": "scribbler.exports",
+        "when": "scribbler.hasProject",
+        "contents": "No exports yet. An export turns the outline into one markdown file, and with pandoc into a Word document, an e-book or a PDF.\n[Export…](command:scribbler.export)\n[Read about exporting](https://github.com/lars-derichter/scribbler/blob/main/docs/export-and-pandoc.md)"
       }
     ],
     "walkthroughs": [
@@ -983,6 +1006,14 @@
           "when": "scribbler.hasProject"
         },
         {
+          "command": "scribbler.openExport",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.showExportInFolder",
+          "when": "scribbler.hasProject && !remoteName"
+        },
+        {
           "command": "scribbler.openScroll",
           "when": "scribbler.hasProject"
         },
@@ -1214,6 +1245,11 @@
           "command": "scribbler.connectToServer",
           "when": "view == scribbler.savePoints && scribbler.git.ready && !scribbler.git.connected",
           "group": "3_remote@4"
+        },
+        {
+          "command": "scribbler.export",
+          "when": "view == scribbler.exports && scribbler.hasProject",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
@@ -1456,6 +1492,16 @@
           "command": "scribbler.resolveAllComments",
           "when": "view == scribbler.review && viewItem =~ /^review(Scribble|Project)\\b.*\\bcomments\\b/",
           "group": "1_decide@3"
+        },
+        {
+          "command": "scribbler.openExport",
+          "when": "view == scribbler.exports && viewItem =~ /^export /",
+          "group": "1_open@1"
+        },
+        {
+          "command": "scribbler.showExportInFolder",
+          "when": "view == scribbler.exports && viewItem =~ /^export / && !remoteName",
+          "group": "2_show@1"
         }
       ],
       "editor/context": [

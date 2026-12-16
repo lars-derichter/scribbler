@@ -14,6 +14,8 @@ import { readLimits } from './import/reader';
 import * as vscode from 'vscode';
 import type { ScribbleNode } from '../core/manifest';
 import { exportHooks, exportOutcomes } from './export/exporter';
+import type { ExportElement, ExportsView } from './export/exportsView';
+import { openerHooks } from './export/openers';
 import { linkChecks } from './links/linkDiagnostics';
 import { linkHooks } from './links/linkUpkeep';
 import { fontHooks, fontInstalled, installFont } from './fonts/fontInstaller';
@@ -296,6 +298,19 @@ export interface TestApi {
     /** The element of a Review view node, by key, to pass to commands. */
     element(key: string): ReviewElement | undefined;
   };
+  readonly exports: {
+    /** The Exports view; each node's id is its element's key. */
+    tree(): OutlineNode[];
+    /** The element of an Exports view node, by key, to pass to commands. */
+    element(key: string): ExportElement | undefined;
+    /** The keys of the view's selected items. */
+    selection(): string[];
+    /**
+     * Replaces what opens a file outside VS Code; undefined restores it.
+     * Tests never start a program.
+     */
+    openers(hooks: typeof openerHooks | undefined): void;
+  };
   readonly inspector: {
     /** The state last pushed to the Inspector webview. */
     state(): InspectorState;
@@ -347,6 +362,7 @@ export function createTestApi(
     inspector: InspectorView;
     statusBar: WordCountStatusBar;
     git: GitFeature;
+    exports: ExportsView;
     savePoints: SavePointsProvider;
     gitStatusBar: GitStatusBar;
     composites: Composites;
@@ -363,6 +379,7 @@ export function createTestApi(
     inspector,
     statusBar,
     git,
+    exports,
     savePoints,
     gitStatusBar,
     composites,
@@ -617,9 +634,22 @@ export function createTestApi(
       hook: (hook) => {
         reviewHooks.beforeApply = hook;
       },
-      tree: () => plainReview(review),
+      tree: () => plainTreeOf(review),
       refreshes: () => review.refreshes,
       element: (key) => review.byKey(key),
+    },
+    exports: {
+      tree: () => plainTreeOf(exports.provider),
+      element: (key) =>
+        manager
+          .list()
+          .flatMap((project) => exports.provider.filesOf(project))
+          .find((element) => element.key === key),
+      selection: () => exports.treeView.selection.map(({ key }) => key),
+      openers: (hooks) => {
+        delete openerHooks.external;
+        Object.assign(openerHooks, hooks);
+      },
     },
     inspector: {
       state: () => structuredClone(inspector.state),
@@ -733,9 +763,12 @@ async function plainSavePoints(
 }
 
 /** The Review view as plain data. */
-function plainReview(
-  provider: ReviewProvider,
-  element?: ReviewElement,
+function plainTreeOf<T extends { key: string; kind: string }>(
+  provider: {
+    getChildren(element?: T): T[];
+    getTreeItem(element: T): vscode.TreeItem;
+  },
+  element?: T,
 ): OutlineNode[] {
   return provider.getChildren(element).map((child) => {
     const item = provider.getTreeItem(child);
@@ -744,7 +777,7 @@ function plainReview(
       kind: child.kind,
       label: labelText(item.label),
       collapsible: collapsible(item.collapsibleState),
-      children: plainReview(provider, child),
+      children: plainTreeOf(provider, child),
     };
     if (typeof item.description === 'string') {
       node.description = item.description;

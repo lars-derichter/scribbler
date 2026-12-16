@@ -17,6 +17,8 @@ import {
   presetNameProblem,
   presetOptions,
 } from '../../core/exportPresets';
+import { exportKind } from '../../core/exportFiles';
+import { formatDate } from '../../core/git/history';
 import { slugify, uniqueFileName } from '../../core/slug';
 import type { ExportPreset } from '../../core/manifest';
 import { defaultSection } from '../../core/project';
@@ -29,6 +31,8 @@ import {
   savePreset,
   runExport,
 } from '../export/exporter';
+import { exportElementUri, OPEN_EXPORT_COMMAND } from '../export/exportsView';
+import { openExport, showInFolder } from '../export/openers';
 import { exists } from '../fsUtil';
 import { showStatus, UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
@@ -44,6 +48,18 @@ const PRESET = 'preset:';
 const NEW_PRESET = '$newPreset';
 
 export function registerExportCommands(services: Services): void {
+  registerCommand(services, OPEN_EXPORT_COMMAND, async (arg) => {
+    const uri = await exportFile(services, arg, 'Open Export');
+    if (uri) {
+      await openExport(uri);
+    }
+  });
+  registerCommand(services, 'scribbler.showExportInFolder', async (arg) => {
+    const uri = await exportFile(services, arg, 'Show Export in Folder');
+    if (uri) {
+      await showInFolder(uri);
+    }
+  });
   registerCommand(services, 'scribbler.export', () => exportPick(services));
   registerCommand(services, 'scribbler.exportSelection', (arg, args) => {
     const elements =
@@ -59,6 +75,48 @@ export function registerExportCommands(services: Services): void {
       await openManifest(project, await exportsLine(project));
     }
   });
+}
+
+/**
+ * The export a command acts on: the item of the Exports view it was run
+ * on, else the writer's pick among the project's exports.
+ */
+async function exportFile(
+  services: Services,
+  arg: unknown,
+  title: string,
+): Promise<vscode.Uri | undefined> {
+  const uri = exportElementUri(arg);
+  if (uri) {
+    return uri;
+  }
+  const project = await pickProject(services);
+  if (!project) {
+    return undefined;
+  }
+  const { provider } = services.exports;
+  await provider.refresh(project);
+  const files = provider
+    .filesOf(project)
+    .flatMap((element) => (element.kind === 'file' ? [element] : []));
+  if (files.length === 0) {
+    throw new UserError(`There are no exports in ${project.title} yet.`, [
+      {
+        title: 'Export…',
+        run: () => vscode.commands.executeCommand('scribbler.export'),
+      },
+    ]);
+  }
+  const picked = await services.prompter.pick(
+    files.map(({ path, time }) => ({
+      id: path,
+      label: path,
+      description: formatDate(time, vscode.env.language),
+      icon: exportKind(path).icon,
+    })),
+    { title, placeHolder: 'Pick an export, newest first' },
+  );
+  return files.find(({ path }) => path === picked?.id)?.uri;
 }
 
 /** Export…: a quick pick of the presets and the ad hoc exports. */

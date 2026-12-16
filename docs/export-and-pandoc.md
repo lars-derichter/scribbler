@@ -35,7 +35,7 @@ folder: every export goes into the `exports` folder of the project, which
 Scribbler makes when it is not there. When a file of that name is there already,
 the box says that this export replaces it. When the export is done, a
 notification says how many scribbles and words went in, with buttons to open the
-file or reveal it in the Explorer view.
+file or show it in the Exports view.
 
 **Save as Preset…** in that notification saves what you just did as a preset, so
 that next time it is one click. The preset keeps the format you chose; after a
@@ -43,6 +43,20 @@ Markdown only export, it asks again whether pandoc should also make a format. A
 format adds a [pandoc step](#run-pandoc-after-the-export) to the preset. When
 you press the button, Scribbler checks the file as a run of the preset would,
 and saves nothing if a link now leads the file somewhere an export may not go.
+
+### The Exports view
+
+The **Exports** view in the Scribbler sidebar lists the files in the `exports`
+folder, newest first, with the time they were written. Click its title to expand
+it. A click on a markdown file opens it in VS Code; a Word document, an e-book
+or a PDF opens in the program your system uses for such files. Right-click a
+file to show it in its folder. The export icon in the view's title bar starts a
+new export.
+
+The same actions are in the Command Palette as **Scribbler: Open Export** and
+**Scribbler: Show Export in Folder**, which ask which file. In a window
+connected to another computer (SSH, WSL) the files are on that computer: VS Code
+opens them as well as it can, and can't show them in a folder.
 
 ### Presets from before version 1.0
 

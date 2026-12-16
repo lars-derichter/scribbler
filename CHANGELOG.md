@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **An Exports view** in the Scribbler sidebar lists the files in `exports`,
+  newest first. A click opens markdown in VS Code and a Word document, e-book or
+  PDF in its own program; right-click to show a file in its folder. The message
+  after an export has **Show in Exports View**.
+
 ### Changed
 
 - **Every export goes into the `exports` folder** of the project, instead of

@@ -73,7 +73,7 @@ suite('Export', () => {
     );
     assert.deepEqual(message?.actions, [
       'Open',
-      'Reveal in Explorer View',
+      'Show in Exports View',
       'Show Details',
     ]);
     assert.deepEqual(api.lastExport()?.result.stats.skipped, [
@@ -346,7 +346,7 @@ suite('Export', () => {
     );
     assert.deepEqual(lastMessage()?.actions, [
       'Open',
-      'Reveal in Explorer View',
+      'Show in Exports View',
       'Save as Preset…',
     ]);
 
@@ -631,7 +631,7 @@ suite('Export', () => {
       assert.ok(docx.includes('word/media/'), 'the image is missing');
       assert.deepEqual(lastMessage()?.actions, [
         'Open',
-        'Reveal in Explorer View',
+        'Show in Exports View',
         'Show Details',
       ]);
     });

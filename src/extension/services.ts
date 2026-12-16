@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import type { ExportsView } from './export/exportsView';
 import type { GitFeature } from './git/gitFeature';
 import type { GitHubClient } from './git/github';
 import type { LinkUpkeep } from './links/linkUpkeep';
@@ -16,6 +17,8 @@ export interface Services {
   readonly manager: ProjectManager;
   readonly prompter: Prompter;
   readonly outline: OutlineView;
+  /** The files exports made, in the Scribbler sidebar. */
+  readonly exports: ExportsView;
   /** Undo for split, merge and import. */
   readonly undo: UndoStore;
   /** The Scribbler output channel. */

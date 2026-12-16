@@ -293,6 +293,18 @@ export interface TestApi {
     /** The element of a Review view node, by key, to pass to commands. */
     element(key: string): unknown;
   };
+  exports: {
+    /** The Exports view; each node's id is its element's key. */
+    tree(): OutlineNode[];
+    /** The element of an Exports view node, by key, to pass to commands. */
+    element(key: string): unknown;
+    /** The keys of the view's selected items. */
+    selection(): string[];
+    /** Replaces what opens a file outside VS Code; undefined restores it. */
+    openers(
+      hooks: { external?: (uri: vscode.Uri) => Promise<boolean> } | undefined,
+    ): void;
+  };
   inspector: {
     state(): InspectorState;
     post(message: Record<string, unknown>): Promise<void>;

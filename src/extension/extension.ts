@@ -39,6 +39,7 @@ import { GitStatusBar } from './git/gitStatusBar';
 import { gitHost } from './git/runner';
 import { TEST_GIT_ENV } from '../core/git/env';
 import { outerRepositories } from './git/outerRepository';
+import { ExportsView } from './export/exportsView';
 import { SAVE_POINTS_VIEW, SavePointsProvider } from './git/savePointsView';
 import {
   VERSION_SCHEME,
@@ -87,6 +88,7 @@ export async function activate(
     log,
     outerRepositories(context.workspaceState, prompter),
   );
+  const exports = new ExportsView(manager);
   const savePoints = new SavePointsProvider(manager, git);
   const savePointsView = vscode.window.createTreeView(SAVE_POINTS_VIEW, {
     treeDataProvider: savePoints,
@@ -96,6 +98,7 @@ export async function activate(
     outline,
     log,
     git,
+    exports,
     savePoints,
     savePointsView,
     vscode.workspace.registerTextDocumentContentProvider(
@@ -109,6 +112,7 @@ export async function activate(
     manager,
     prompter,
     outline,
+    exports,
     undo: new UndoStore(),
     log,
     git,
@@ -203,6 +207,7 @@ export async function activate(
           inspector,
           statusBar,
           git,
+          exports,
           savePoints,
           gitStatusBar,
           composites,
