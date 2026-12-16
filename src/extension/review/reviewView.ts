@@ -206,6 +206,21 @@ export class ReviewProvider
     );
   }
 
+  /** The group of a scribble, when it has marks. */
+  groupOf(project: Project, nodeId: string): ReviewElement | undefined {
+    // From the roots, as the view asks: `getParent` knows them then.
+    return this.getChildren()
+      .flatMap((root) =>
+        root.kind === 'project' ? this.getChildren(root) : [root],
+      )
+      .find(
+        (group) =>
+          group.kind === 'scribble' &&
+          group.projectKey === project.key &&
+          group.nodeId === nodeId,
+      );
+  }
+
   /** The scribbles with marks, in outline order, the Trash left out. */
   private scribbleIds(project: Project): string[] {
     const sections = (project.manifest?.sections ?? []).filter(
@@ -309,6 +324,33 @@ export class ReviewProvider
     }
     item.tooltip = tooltip;
     return item;
+  }
+}
+
+/** The Review view, for the commands that fill it. */
+export class ReviewView implements vscode.Disposable {
+  readonly provider: ReviewProvider;
+  readonly treeView: vscode.TreeView<ReviewElement>;
+
+  constructor(manager: ProjectManager) {
+    this.provider = new ReviewProvider(manager);
+    this.treeView = vscode.window.createTreeView(REVIEW_VIEW, {
+      treeDataProvider: this.provider,
+      showCollapseAll: true,
+    });
+  }
+
+  dispose(): void {
+    this.treeView.dispose();
+    this.provider.dispose();
+  }
+
+  /** Opens the view at a scribble's marks; the focus stays where it is. */
+  async show(project: Project, nodeId: string): Promise<void> {
+    const group = this.provider.groupOf(project, nodeId);
+    if (group) {
+      await this.treeView.reveal(group, { select: true, expand: true });
+    }
   }
 }
 

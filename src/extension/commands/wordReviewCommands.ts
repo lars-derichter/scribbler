@@ -21,10 +21,9 @@ import {
 } from '../../core/reviewPlace';
 import {
   alreadyText,
-  changesAndComments,
   doneMessage,
+  goneText,
   type ReviewSummary,
-  reviewPlan,
   reviewReport,
   reviewTotals,
   type ScribbleOutcome,
@@ -45,11 +44,10 @@ import { saveAction, showInfo, UserError } from '../notify';
 import type { Project, ScribbleFile } from '../project/project';
 import { applyEdit, type FileRewrite } from '../project/transaction';
 import { pickProject, registerCommand, type Services } from '../services';
-import { isDirty, refuseHeld } from './reviewCommands';
-import { plural, UNDO_COMMAND } from './structure';
+import { isDirty, refuseHeld, reviewHooks } from './reviewCommands';
+import { UNDO_COMMAND } from './structure';
 
 const SCHEME = 'scribbler-word-review';
-const PLAN_URI = vscode.Uri.from({ scheme: SCHEME, path: '/Review Plan.md' });
 const REPORT_URI = vscode.Uri.from({
   scheme: SCHEME,
   path: '/Review Report.md',
@@ -58,10 +56,10 @@ const REPORT_URI = vscode.Uri.from({
 /** The share of matching words below which reading back asks first. */
 const LOW_MATCH = 0.5;
 
-/** For tests: the plan and the report last shown. */
-export const wordReviewShown: { plan?: string; report?: string } = {};
+/** For tests: the report last shown. */
+export const wordReviewShown: { report?: string } = {};
 
-/** The plan and the report: read-only markdown, one of each at a time. */
+/** The report: read-only markdown, one at a time. */
 class ReviewDocuments
   implements vscode.TextDocumentContentProvider, vscode.Disposable
 {
@@ -117,7 +115,9 @@ interface PlannedScribble {
 /**
  * Import Reviewed Word File…: reads a Word document an editor reviewed
  * back into the scribbles it was exported from, as CriticMarkup. Reads
- * `file` when it is given, else the one the writer picks.
+ * `file` when it is given, else the one the writer picks. It doesn't ask
+ * before it writes: a mark changes nothing until it is accepted, and the
+ * message offers Undo.
  */
 async function importReviewedWord(
   services: Services,
@@ -210,7 +210,7 @@ async function importReviewedWord(
   const planning = await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: `Planning what goes where from ${displaySafe(name)}`,
+      title: `Placing the review of ${displaySafe(name)}`,
       cancellable: true,
     },
     (_progress, token) => planReview(project, manifest, doc, record, token),
@@ -240,24 +240,22 @@ async function importReviewedWord(
       await documents.show(REPORT_URI, report);
     },
   };
+  wordReviewShown.report = undefined;
+  // What went in is in the Review view; what didn't, or may be wrong, is
+  // only in the report.
+  const needsReport = totals.unplaced > 0 || summary.fallback !== undefined;
+  const gone = totals.gone > 0 ? ` ${goneText(totals.gone)}` : '';
   if (planned.length === 0) {
     showInfo(
-      `There is nothing to add from ${displaySafe(name)}: Scribbler found no change or comment it can place.${totals.already > 0 ? ` ${alreadyText(totals.already)}` : ''}`,
+      `There is nothing to add from ${displaySafe(name)}: Scribbler found no change or comment it can place.${totals.already > 0 ? ` ${alreadyText(totals.already)}` : ''}${gone}`,
       totals.unplaced + totals.gone > 0 ? [openReport] : [],
     );
+    if (totals.unplaced > 0) {
+      await openReport.run();
+    }
     return;
   }
-  const plan = reviewPlan(summary);
-  wordReviewShown.plan = plan;
-  wordReviewShown.report = undefined;
-  await documents.show(PLAN_URI, plan);
-  const answer = await services.prompter.offer({
-    message: `Add ${changesAndComments(totals)} from ${displaySafe(name)} to ${plural(totals.scribbles)}? The plan shows what goes where.`,
-    actions: ['Apply', 'Cancel'],
-  });
-  if (answer !== 'Apply') {
-    return;
-  }
+  await reviewHooks.beforeApply?.();
   /** Notes in the record that this file was read back, or no longer. */
   const note = async (read: boolean): Promise<void> => {
     try {
@@ -274,14 +272,25 @@ async function importReviewedWord(
     note(false),
   );
   await note(true);
-  showInfo(doneMessage(totals), [
+  const notPlaced =
+    totals.unplaced > 0
+      ? ` ${totals.unplaced} could not be placed: the report lists ${totals.unplaced === 1 ? 'it' : 'them'}.`
+      : '';
+  showInfo(`${doneMessage(totals)}${notPlaced}${gone}`, [
     {
       title: 'Undo',
       run: () =>
         vscode.commands.executeCommand(UNDO_COMMAND, project.key, snapshotId),
     },
-    ...(totals.unplaced + totals.gone > 0 ? [openReport] : []),
+    openReport,
   ]);
+  const [first] = planned;
+  if (first) {
+    await services.review.show(project, first.scribble.id);
+  }
+  if (needsReport) {
+    await openReport.run();
+  }
 }
 
 /** Lets the extension host take a breath: a click on Cancel, say. */
@@ -586,7 +595,7 @@ async function apply(
           fileKey(now.uri) !== fileKey(scribble.uri)
         ) {
           throw new UserError(
-            `'${displaySafe(scribble.title)}' changed since the plan was made, so Scribbler changed nothing. Import the Word file again to plan with its new text.`,
+            `'${displaySafe(scribble.title)}' changed while Scribbler was reading the Word file, so Scribbler changed nothing. Import the Word file again.`,
           );
         }
         rewrites.push({

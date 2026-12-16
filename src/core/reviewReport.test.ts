@@ -5,7 +5,6 @@ import {
   doneMessage,
   reasonText,
   type ReviewSummary,
-  reviewPlan,
   reviewReport,
   reviewTotals,
   type ScribbleOutcome,
@@ -79,37 +78,39 @@ describe('reviewTotals', () => {
   });
 });
 
-describe('reviewPlan', () => {
-  const plan = reviewPlan(summary);
+describe('reviewReport', () => {
+  const report = reviewReport(summary);
 
   it('says what goes where, per scribble', () => {
-    expect(plan).toContain('# Reading back book \\[final\\].docx');
-    expect(plan).toContain(
+    expect(report).toContain('# The review of book \\[final\\].docx');
+    expect(report).toContain(
       "Read against the export of 9 Dec 2026, 14:03 (the preset 'Editor'): 97% of the document's words match it.",
     );
-    expect(plan).toContain('Apply adds 3 changes and 1 comment to 1 scribble');
-    expect(plan).toContain(
+    expect(report).toContain(
+      'Added 3 changes and 1 comment to 1 scribble. Accept, reject or resolve them there',
+    );
+    expect(report).toContain(
       '### Opening (draft/opening.md)\n\n- 2 insertions, 1 deletion, 1 comment\n- By Ed, Anna\n- 1 change made without tracking, found by comparing with the export\n- 1 item not placed',
     );
-    expect(plan).toContain(
+    expect(report).toContain(
       '### Harbour (draft/harbour.md)\n\n- 2 of your changes were accepted or rejected in Word; they are still open here.',
     );
-    expect(plan).toContain(
-      "2 items can't be placed: they are listed below, and in the report after applying.",
+    expect(report).toContain(
+      "2 items of the editor's changes and comments are not in the scribbles. Make them by hand",
     );
-    expect(reviewPlan({ ...summary, outside: [] })).toContain(
-      "1 item can't be placed: it is listed below",
+    expect(reviewReport({ ...summary, outside: [] })).toContain(
+      "1 item of the editor's changes and comments is not in the scribbles. Make it by hand",
     );
     // A scribble with nothing to say is left out.
-    expect(plan).not.toContain('### Calm');
+    expect(report).not.toContain('### Calm');
   });
 
   it('lists what can not be placed, with why and where', () => {
-    expect(plan).toContain(
+    expect(report).toContain(
       '- **Substitution** by Ed: "climbed → walked"\n  The text around it changed since the export.\n  In the document: "…The keeper climbed → walked the stairs.…"',
     );
     // Nor emphasis, in names and titles.
-    const named = reviewPlan({
+    const named = reviewReport({
       ...summary,
       scribbles: [
         {
@@ -122,24 +123,24 @@ describe('reviewPlan', () => {
     expect(named).toContain('### \\*Draft\\* one');
     expect(named).toContain('by ed\\_smith');
     // Text from the document can't make HTML or links.
-    expect(plan).toContain('"\\<b>New\\</b>"');
-    expect(plan).toContain('### Outside the scribbles');
+    expect(report).toContain('"\\<b>New\\</b>"');
+    expect(report).toContain('### Outside the scribbles');
   });
 
   it('warns when it compared with the exported markdown', () => {
-    expect(plan).not.toContain('Compared with the exported markdown');
+    expect(report).not.toContain('Compared with the exported markdown');
     for (const fallback of ['old', 'problem'] as const) {
-      expect(reviewPlan({ ...summary, fallback })).toContain(
+      expect(reviewReport({ ...summary, fallback })).toContain(
         '**Compared with the exported markdown.**',
       );
     }
-    expect(reviewPlan({ ...summary, fallback: 'old' })).toContain(
+    expect(reviewReport({ ...summary, fallback: 'old' })).toContain(
       'written by an older version of Scribbler',
     );
   });
 
   it('says what is in the scribbles already', () => {
-    const again = reviewPlan({
+    const again = reviewReport({
       ...summary,
       scribbles: [
         {
@@ -163,38 +164,19 @@ describe('reviewPlan', () => {
       '3 insertions or comments are in the scribbles already, from reading this document before, and are left out.',
     );
     expect(again).toContain('- 3 insertions or comments already there');
-    expect(plan).not.toContain('already');
+    expect(report).not.toContain('already');
   });
 
   it('says when there is nothing to add', () => {
-    const empty = reviewPlan({
+    const empty = reviewReport({
       ...summary,
       preset: null,
       scribbles: [],
       outside: [],
     });
-    expect(empty).toContain('There is nothing to add');
+    expect(empty).toContain('so it changed nothing.');
     expect(empty).toContain('(an export without a preset)');
-  });
-});
-
-describe('reviewReport', () => {
-  it('lists every item not placed, and what Word decided', () => {
-    const report = reviewReport(summary);
-    expect(report).toContain(
-      "2 items of the editor's changes and comments are not in the scribbles.",
-    );
-    expect(report).toContain('**Substitution** by Ed');
-    expect(report).toContain(
-      '## Decided in Word\n\n### Harbour (draft/harbour.md)\n\n2 of your changes',
-    );
-    const one = reviewReport({
-      ...summary,
-      scribbles: [{ ...summary.scribbles[1]!, gone: 1 }],
-      outside: [changed],
-    });
-    expect(one).toContain('1 item of the editor');
-    expect(one).toContain('1 of your changes was accepted or rejected');
+    expect(empty).not.toContain('## ');
   });
 
   it('has a reason for every case', () => {

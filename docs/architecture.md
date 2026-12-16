@@ -105,16 +105,16 @@ uses both: the document as it was before the reviewer's tracked changes against
 the record's `baseline`, the same document's words as read back at the export
 (where they differ, the reviewer changed text without tracking; `diffBlocks`
 drops the stray matches that tie a paragraph to the wrong one). Old records and
-failed read-backs have no baseline; the exported markdown stands in and the plan
-says so. `lineUpBaseline` maps the baseline onto the exported markdown's words:
-exact matches, then gaps of equal size whose words agree once punctuation is set
-aside (math, super- and subscript), never into a citation or link. Baseline
-words left unmapped are text pandoc made (rendered citations, the bibliography,
-captions, section numbers); a change in or next to them is listed as
-`generated`. Then each scribble's part goes against the scribble's text as the
-export read it. What comes out are edits and comments in words of that recorded
-text, plus what fits no scribble (a paragraph split or joined, a change to a
-title the export or pandoc made). For a `critic: word` export it skips the
+failed read-backs have no baseline; the exported markdown stands in and the
+report says so. `lineUpBaseline` maps the baseline onto the exported markdown's
+words: exact matches, then gaps of equal size whose words agree once punctuation
+is set aside (math, super- and subscript), never into a citation or link.
+Baseline words left unmapped are text pandoc made (rendered citations, the
+bibliography, captions, section numbers); a change in or next to them is listed
+as `generated`. Then each scribble's part goes against the scribble's text as
+the export read it. What comes out are edits and comments in words of that
+recorded text, plus what fits no scribble (a paragraph split or joined, a change
+to a title the export or pandoc made). For a `critic: word` export it skips the
 export's own marks coming back and counts those accepted or rejected in Word.
 **`reviewPlace.ts`** lines those words up with the scribble as it is now (a
 third alignment) and writes CriticMarkup: insertions next to words still side by
@@ -125,14 +125,13 @@ that takes in no other words, or listed with a reason (`Unplaced`). Before
 anything is given back, rejecting the new marks as `findMarks` reads them must
 give the scribble's text byte for byte, with no mark broken that wasn't;
 otherwise nothing in the scribble is placed. **`reviewReport.ts`** turns the
-outcome into the plan, the report and the message after applying.
-**`exportPaths.ts`** decides where an export may write: in the `exports` folder
-(`EXPORTS_FOLDER`) and, links resolved, not over the manifest or a scribble and
-not into a section folder. **`exportPresets.ts`** turns a preset from the
-manifest into compile options and back, describes what a preset selects, adds a
-preset to the manifest and points older presets at `exports/`
-(`movePresetsToExports`); `PANDOC_FORMATS` and `formatStep` are the Word, EPUB
-and PDF steps that Save as Preset offers.
+outcome into the report and the message. **`exportPaths.ts`** decides where an
+export may write: in the `exports` folder (`EXPORTS_FOLDER`) and, links
+resolved, not over the manifest or a scribble and not into a section folder.
+**`exportPresets.ts`** turns a preset from the manifest into compile options and
+back, describes what a preset selects, adds a preset to the manifest and points
+older presets at `exports/` (`movePresetsToExports`); `PANDOC_FORMATS` and
+`formatStep` are the Word, EPUB and PDF steps that Save as Preset offers.
 
 **`composite.ts`** is the Scroll: `serializeComposite` turns scribble bodies
 into one text with a marker line (`<!-- scribble:<id> -->`) per scribble (the
@@ -447,10 +446,13 @@ output; refused in an untrusted workspace), scores the project's records with
 `matchScore` for the quick pick (skipped when the command runs on an exported
 file whose newest record matches best), then aligns (`alignReview`) and places
 (`placeReview`) per scribble, read from disk after refusing unsaved scribbles.
-`reviewReport.ts` writes the plan and the report, shown as markdown previews of
-a read-only `scribbler-word-review` document. Apply is one `applyEdit`
-transaction recorded for Undo (kind `review`); inside it each file is read
-again, and one that differs from what was planned stops the whole apply.
+It writes without asking, since a mark changes nothing until it is accepted, and
+then shows the first scribble that got any in the Review view
+(`ReviewView.show`). `reviewReport.ts` writes the report, a markdown preview of
+a read-only `scribbler-word-review` document, which opens by itself when
+something could not be placed. The write is one `applyEdit` transaction recorded
+for Undo (kind `review`); inside it each file is read again, and one that
+differs from what was planned stops the whole write.
 
 The Scroll (`src/extension/composite/`) is a `FileSystemProvider` for the
 `scribbler-scroll` scheme, so VS Code handles the view as a file: dirty state,

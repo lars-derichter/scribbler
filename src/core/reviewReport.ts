@@ -1,7 +1,7 @@
 /**
- * What Import Reviewed Word File shows: the plan before it writes, the
- * message after, and the report of what it could not place. Text from
- * the document goes through `markdownSafe`.
+ * What Import Reviewed Word File shows after it wrote: the message, and
+ * the report with what it could not place. Text from the document goes
+ * through `markdownSafe`.
  */
 import type { Unplaced, UnplacedReason } from './reviewAlign';
 import type { PlacedReview } from './reviewPlace';
@@ -140,7 +140,7 @@ export function alreadyText(already: number): string {
 }
 
 /** "2 of your changes were accepted or rejected in Word; …". */
-function goneText(gone: number): string {
+export function goneText(gone: number): string {
   return gone === 1
     ? '1 of your changes was accepted or rejected in Word; it is still open here.'
     : `${gone} of your changes were accepted or rejected in Word; they are still open here.`;
@@ -154,40 +154,48 @@ function where(summary: ReviewSummary): string {
   return `Read against the export of ${markdownSafe(summary.exported)} (${preset}): ${Math.round(summary.score * 100)}% of the document's words match it.`;
 }
 
-/** Why the plan may hold changes the editor did not make. */
+/** Why the review may hold changes the editor did not make. */
 function fallbackText(fallback: 'old' | 'problem'): string {
   return `**Compared with the exported markdown.** ${
     fallback === 'old'
       ? "The record of this export was written by an older version of Scribbler and has no copy of the Word document's own words."
       : 'Scribbler could not read the Word document back when it exported it, so the record has no copy of its own words.'
-  } Text pandoc renders differently from the markdown, such as citations, section numbers or captions, may show up below as changes the editor did not make: check them before you apply.`;
+  } Text pandoc renders differently from the markdown, such as citations, section numbers or captions, may show up as changes the editor did not make: check them before you accept them.`;
 }
 
 function scribbleHeading(scribble: ScribbleOutcome): string {
   return `### ${markdownSafe(scribble.title)} (${markdownSafe(scribble.path)})`;
 }
 
-/** The plan, before anything is written. */
-export function reviewPlan(summary: ReviewSummary): string {
+/**
+ * What reading the document back did: what was not placed, for the writer
+ * to make by hand, then what went into each scribble.
+ */
+export function reviewReport(summary: ReviewSummary): string {
   const totals = reviewTotals(summary);
+  const { unplaced } = totals;
   const lines = [
-    `# Reading back ${markdownSafe(summary.docx)}`,
+    `# The review of ${markdownSafe(summary.docx)}`,
     '',
     where(summary),
     ...(summary.fallback ? ['', fallbackText(summary.fallback)] : []),
     '',
     totals.changes + totals.comments > 0
-      ? `Apply adds ${changesAndComments(totals)} to ${count(totals.scribbles, 'scribble')}, as CriticMarkup to review in the scribbles. Undo takes them all out again.`
-      : 'There is nothing to add: no change or comment can be placed.',
+      ? `${doneMessage(totals)} Accept, reject or resolve them there, or from the Review view.`
+      : 'Scribbler found no change or comment it can place, so it changed nothing.',
     ...(totals.already > 0 ? ['', alreadyText(totals.already)] : []),
   ];
-  if (totals.unplaced > 0) {
+  if (unplaced > 0) {
     lines.push(
       '',
-      `${count(totals.unplaced, 'item')} can't be placed: ${totals.unplaced === 1 ? 'it is' : 'they are'} listed below, and in the report after applying.`,
+      '## Not placed',
+      '',
+      `${count(unplaced, 'item')} of the editor's changes and comments ${unplaced === 1 ? 'is' : 'are'} not in the scribbles. Make ${unplaced === 1 ? 'it' : 'them'} by hand where ${unplaced === 1 ? 'it applies' : 'they apply'}.`,
+      '',
+      ...unplacedLines(summary),
     );
   }
-  lines.push('', '## Per scribble');
+  const perScribble: string[] = [];
   for (const scribble of summary.scribbles) {
     const placed = scribble.placed;
     const items: string[] = [];
@@ -225,40 +233,17 @@ export function reviewPlan(summary: ReviewSummary): string {
     if (scribble.gone > 0) {
       items.push(goneText(scribble.gone));
     }
-    if (items.length === 0) {
-      continue;
+    if (items.length > 0) {
+      perScribble.push(
+        '',
+        scribbleHeading(scribble),
+        '',
+        ...items.map((item) => `- ${item}`),
+      );
     }
-    lines.push(
-      '',
-      scribbleHeading(scribble),
-      '',
-      ...items.map((i) => `- ${i}`),
-    );
   }
-  if (totals.unplaced > 0) {
-    lines.push('', '## Not placed', '', ...unplacedLines(summary));
-  }
-  return `${lines.join('\n')}\n`;
-}
-
-/** The report of what was not placed, after applying. */
-export function reviewReport(summary: ReviewSummary): string {
-  const totals = reviewTotals(summary);
-  const lines = [
-    `# What couldn't be placed from ${markdownSafe(summary.docx)}`,
-    '',
-    where(summary),
-    '',
-    `${count(totals.unplaced, 'item')} of the editor's changes and comments ${totals.unplaced === 1 ? 'is' : 'are'} not in the scribbles. Make ${totals.unplaced === 1 ? 'it' : 'them'} by hand where ${totals.unplaced === 1 ? 'it applies' : 'they apply'}.`,
-    '',
-    ...unplacedLines(summary),
-  ];
-  const gone = summary.scribbles.filter((scribble) => scribble.gone > 0);
-  if (gone.length > 0) {
-    lines.push('', '## Decided in Word');
-    for (const scribble of gone) {
-      lines.push('', scribbleHeading(scribble), '', goneText(scribble.gone));
-    }
+  if (perScribble.length > 0) {
+    lines.push('', '## Per scribble', ...perScribble);
   }
   return `${lines.join('\n')}\n`;
 }

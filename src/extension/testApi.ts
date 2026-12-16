@@ -7,7 +7,7 @@ import type {
   CriticLookRange,
 } from './review/criticDecorations';
 import { markCache } from './review/documentMarks';
-import type { ReviewElement, ReviewProvider } from './review/reviewView';
+import type { ReviewElement, ReviewView } from './review/reviewView';
 import { fileKey, writeFaults } from './fsUtil';
 import { IMPORT_LIMITS } from '../core/import';
 import { readLimits } from './import/reader';
@@ -122,7 +122,7 @@ export interface TestApi {
    * The plan and the report Import Reviewed Word File showed last; the
    * report is unset until Open Report shows it.
    */
-  wordReview(): { plan?: string; report?: string };
+  wordReview(): { report?: string };
   /** Every line written to the Scribbler output channel, as `level: text`. */
   log(): string[];
   /**
@@ -297,6 +297,8 @@ export interface TestApi {
     tree(): OutlineNode[];
     /** The element of a Review view node, by key, to pass to commands. */
     element(key: string): ReviewElement | undefined;
+    /** The keys of the nodes selected in the Review view. */
+    selection(): string[];
   };
   readonly exports: {
     /** The Exports view; each node's id is its element's key. */
@@ -367,7 +369,7 @@ export function createTestApi(
     gitStatusBar: GitStatusBar;
     composites: Composites;
     critic: CriticDecorations;
-    review: ReviewProvider;
+    review: ReviewView;
     github: FakeGitHub;
   },
   setClock: (now: (() => number) | undefined) => void,
@@ -634,9 +636,10 @@ export function createTestApi(
       hook: (hook) => {
         reviewHooks.beforeApply = hook;
       },
-      tree: () => plainTreeOf(review),
-      refreshes: () => review.refreshes,
-      element: (key) => review.byKey(key),
+      tree: () => plainTreeOf(review.provider),
+      refreshes: () => review.provider.refreshes,
+      element: (key) => review.provider.byKey(key),
+      selection: () => review.treeView.selection.map(({ key }) => key),
     },
     exports: {
       tree: () => plainTreeOf(exports.provider),

@@ -120,6 +120,7 @@ suite('Import Reviewed Word File', () => {
   });
 
   teardown(async () => {
+    api.review.hook(undefined);
     await closeAllEditors();
     await removeFolder(dir);
   });
@@ -128,7 +129,7 @@ suite('Import Reviewed Word File', () => {
     await exportWith('Editor');
     const before = snapshot();
     const uri = reviewed();
-    api.prompter.queue(uri, recordName(), 'Apply');
+    api.prompter.queue(uri, recordName());
     await run();
     assert.equal(api.prompter.pending(), 0);
     // The record it was made from is picked and marked as the best match.
@@ -157,15 +158,20 @@ suite('Import Reviewed Word File', () => {
     );
     // The deletion overlaps the insertion harbour.md has: listed only.
     assert.equal(draft('harbour.md'), before['harbour.md']);
-    const plan = api.wordReview().plan ?? '';
-    assert.match(plan, /# Reading back reviewed\.docx/);
-    assert.match(plan, /1 change made without tracking/);
-    assert.match(plan, /By Ed, Anna/);
     const done = api.messages.at(-1);
-    assert.equal(done?.text, 'Added 3 changes and 2 comments to 3 scribbles.');
+    assert.equal(
+      done?.text,
+      'Added 3 changes and 2 comments to 3 scribbles. 1 could not be placed: the report lists it.',
+    );
     assert.deepEqual(done?.actions, ['Undo', 'Open Report']);
-    await api.pressMessageButton('Open Report');
+    // The Review view shows them, the first scribble that got any selected.
+    const [selected] = api.review.selection();
+    assert.equal(selected?.split('|').at(-1), 'open');
+    // Something was not placed, so the report opened by itself.
     const report = api.wordReview().report ?? '';
+    assert.match(report, /# The review of reviewed\.docx/);
+    assert.match(report, /1 change made without tracking/);
+    assert.match(report, /By Ed, Anna/);
     assert.match(report, /### Harbour \(draft\/harbour\.md\)/);
     assert.match(report, /\*\*Deletion\*\* by Ed: "slowly"/);
     assert.match(report, /overlaps a suggested change or comment/);
@@ -193,7 +199,6 @@ suite('Import Reviewed Word File', () => {
     const picks = api.prompter.picks.length;
     // From the Exports view, then from the Explorer.
     for (const arg of [element, uri]) {
-      api.prompter.queue('Apply');
       await vscode.commands.executeCommand('scribbler.importReviewedWord', arg);
       assert.equal(api.prompter.pending(), 0);
       assert.match(draft('opening.md'), /The night was \{\+\+very \+\+\}dark/);
@@ -205,7 +210,7 @@ suite('Import Reviewed Word File', () => {
 
   test('run on another copy, it still asks which export it was', async () => {
     await exportWith('Editor');
-    api.prompter.queue(recordName(), 'Apply');
+    api.prompter.queue(recordName());
     await vscode.commands.executeCommand(
       'scribbler.importReviewedWord',
       reviewed(),
@@ -259,7 +264,7 @@ suite('Import Reviewed Word File', () => {
     assert.equal(recordCount(), 2);
 
     // Its review first: it goes into the scribbles, the document stays.
-    await exportOver('Import Review First', 'Apply');
+    await exportOver('Import Review First');
     assert.match(draft('opening.md'), /The night was \{\+\+very \+\+\}dark/);
     assert.ok(bytes().equals(edited));
 
@@ -279,7 +284,7 @@ suite('Import Reviewed Word File', () => {
   test('the same file read back again is noticed, and adds nothing twice', async () => {
     await exportWith('Editor');
     const uri = reviewed();
-    api.prompter.queue(uri, recordName(), 'Apply');
+    api.prompter.queue(uri, recordName());
     await run();
     const once = snapshot();
     const record = JSON.parse(
@@ -300,13 +305,14 @@ suite('Import Reviewed Word File', () => {
     assert.deepEqual(snapshot(), once);
   });
 
-  test('a record pruned while the plan is open is not written again', async () => {
+  test('a record pruned while its document is read is not written again', async () => {
     await exportWith('Editor');
     const name = recordName();
-    api.prompter.queue(reviewed(), name, () => {
+    api.review.hook(() => {
       fs.rmSync(file('.scribbler', 'exports', name));
-      return 'Apply';
+      return Promise.resolve();
     });
+    api.prompter.queue(reviewed(), name);
     await run();
     assert.match(draft('opening.md'), /\{\+\+very \+\+\}/);
     assert.deepEqual(fs.readdirSync(file('.scribbler', 'exports')), []);
@@ -322,14 +328,14 @@ suite('Import Reviewed Word File', () => {
           readBack?: string[];
         }
       ).readBack ?? [];
-    api.prompter.queue(uri, name, 'Apply');
+    api.prompter.queue(uri, name);
     await run();
     assert.equal(readBack().length, 1);
     await api.pressMessageButton('Undo');
     await waitFor(() => readBack().length === 0);
     // Read again: no question about reading it before.
     const asked = api.prompter.asked.length;
-    api.prompter.queue(uri, name, 'Apply');
+    api.prompter.queue(uri, name);
     await run();
     assert.equal(api.prompter.pending(), 0);
     assert.ok(
@@ -386,7 +392,7 @@ suite('Import Reviewed Word File', () => {
           ),
         );
     });
-    api.prompter.queue(uri, recordName(), 'Apply');
+    api.prompter.queue(uri, recordName());
     await run();
     assert.equal(
       draft('opening.md'),
@@ -408,7 +414,7 @@ suite('Import Reviewed Word File', () => {
     );
     await api.idle();
     const trashed = read(file('trash', 'calm.md'));
-    api.prompter.queue(uri, recordName(), 'Apply');
+    api.prompter.queue(uri, recordName());
     await run();
     assert.equal(read(file('trash', 'calm.md')), trashed);
     assert.match(draft('opening.md'), /\{\+\+very \+\+\}dark/);
@@ -434,13 +440,13 @@ suite('Import Reviewed Word File', () => {
     assert.deepEqual(snapshot(), before);
   });
 
-  test('unsaved edits are saved first, and text typed after the plan is safe', async () => {
+  test('unsaved edits are saved first, and text typed while it reads is safe', async () => {
     await exportWith('Editor');
     const uri = reviewed();
     const before = snapshot();
     const opening = vscode.Uri.file(file('draft', 'opening.md'));
     const editor = await vscode.window.showTextDocument(opening);
-    // As typing does, also while the plan's preview hides the editor.
+    // As typing does, whatever has the focus.
     const typeAtEnd = async (text: string) => {
       const { document } = editor;
       const edit = new vscode.WorkspaceEdit();
@@ -461,11 +467,9 @@ suite('Import Reviewed Word File', () => {
     await api.pressMessageButton('Save');
     await waitFor(() => !editor.document.isDirty);
     const saved = draft('opening.md');
-    // Typed while the plan is open: Apply then writes nothing.
-    api.prompter.queue(uri, recordName(), async () => {
-      await typeAtEnd('Typed after.\n');
-      return 'Apply';
-    });
+    // Typed before it writes: it then writes nothing.
+    api.review.hook(() => typeAtEnd('Typed after.\n'));
+    api.prompter.queue(uri, recordName());
     await run();
     assert.match(api.messages.at(-1)?.text ?? '', /unsaved changes/);
     assert.equal(draft('opening.md'), saved);
@@ -473,15 +477,16 @@ suite('Import Reviewed Word File', () => {
     await vscode.window.showTextDocument(editor.document);
     await vscode.commands.executeCommand('workbench.action.files.revert');
     await waitFor(() => !editor.document.isDirty);
-    // Changed on disk while the plan is open: the same.
-    api.prompter.queue(uri, recordName(), () => {
+    // Changed on disk before it writes: the same.
+    api.review.hook(() => {
       fs.writeFileSync(file('draft', 'opening.md'), `${saved}On disk.\n`);
-      return 'Apply';
+      return Promise.resolve();
     });
+    api.prompter.queue(uri, recordName());
     await run();
     assert.match(
       api.messages.at(-1)?.text ?? '',
-      /'Opening' changed since the plan was made, so Scribbler changed nothing/,
+      /'Opening' changed while Scribbler was reading the Word file, so Scribbler changed nothing/,
     );
     assert.equal(draft('opening.md'), `${saved}On disk.\n`);
     assert.equal(draft('calm.md'), before['calm.md']);
@@ -515,14 +520,10 @@ suite('Import Reviewed Word File', () => {
     const uri = reviewed();
     const before = snapshot();
     const count = api.messages.length;
-    // The file dialog, the record, the plan.
+    // The file dialog, the record.
     api.prompter.queue(undefined);
     await run();
     api.prompter.queue(uri, undefined);
-    await run();
-    api.prompter.queue(uri, recordName(), 'Cancel');
-    await run();
-    api.prompter.queue(uri, recordName(), undefined);
     await run();
     // Another document: it asks before reading it back.
     const other = docx(

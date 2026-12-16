@@ -194,17 +194,19 @@ choose the same command there: it then skips step 1.
    estimates the match of every record quickly and works it out word by word for
    the two best ("about" marks an estimate). When less than half of the
    document's words match the export you pick, it asks before going on: it may
-   be another document. Reading, comparing and planning show their progress and
-   can be cancelled. When you right-clicked the exported document itself,
-   reviewed where it was, and its last export is the best match, this step is
-   skipped too.
-3. Read the plan. It opens as a markdown preview and says, per scribble, how
-   many insertions, deletions, substitutions and comments go in and who made
-   them, and lists what can't be placed and why. Choose **Apply** or **Cancel**.
-4. Scribbler adds everything in one go and offers **Undo**, which takes it all
-   out again. **Open Report** lists what it could not place, with the editor's
-   text and the words around it in the document, so you can make those changes
-   by hand.
+   be another document. Reading and comparing show their progress and can be
+   cancelled. When you right-clicked the exported document itself, reviewed
+   where it was, and its last export is the best match, this step is skipped
+   too.
+3. The changes and comments are in your scribbles, as marks, and the Review view
+   shows them. Accept, reject or resolve them there or in the text, like your
+   own. **Undo** in the message takes them all out again.
+
+What Scribbler could not place is not in the scribbles. The report then opens by
+itself and lists it, with the editor's text and the words around it in the
+document, so you can make those changes by hand. The report also says, per
+scribble, how many insertions, deletions, substitutions and comments went in and
+who made them; **Open Report** in the message opens it when everything fitted.
 
 Exporting to the same file again doesn't throw a review away: Scribbler asks
 before it
@@ -214,24 +216,24 @@ Save the document in Word first: Scribbler reads the file, not what is on the
 screen in Word. It reads the review, not the layout: fonts, styles and other
 formatting the editor changed stay in the Word document.
 
-Nothing is applied silently: every change becomes a mark to accept or reject in
-the scribble, as if you had suggested it yourself.
+Your own text stays as it is until you decide: every change becomes a mark to
+accept or reject in the scribble, as if you had suggested it yourself.
 
 - A tracked insertion becomes `{++…++}`, a deletion `{--…--}`, and a deletion
   right before an insertion a substitution, `{~~old~>new~~}`. The names of the
-  people who made tracked changes are in the plan, not in the marks.
+  people who made tracked changes are in the report, not in the marks.
 - A comment on some words becomes `{==words==}{>>@Author: note<<}`, a comment at
   a point `{>>@Author: note<<}`. A reply comes right after the comment it
   answers, as a comment of its own.
 - Edits the editor made with tracking off are found by comparing the document
   with the copy of its words that Scribbler kept when it exported it, and become
-  marks the same way. The plan counts them. Text pandoc made that no scribble
+  marks the same way. The report counts them. Text pandoc made that no scribble
   holds, such as rendered citations, the bibliography, captions and section
   numbers, is matched as it is; an edit to it goes in the report.
 - A record written by an older Scribbler, or one whose Word document could not
   be read back at the export, has no such copy. Scribbler then compares with the
-  exported markdown, and the plan warns that text pandoc renders differently may
-  show up as changes the editor did not make.
+  exported markdown, and opens the report to warn that text pandoc renders
+  differently may show up as changes the editor did not make.
 - A whole new paragraph becomes a paragraph of its own in `{++…++}`; a whole
   deleted paragraph is marked `{--…--}`, its blank lines kept.
 - What the editor types goes into the scribble as it is, and is read as markdown
@@ -254,19 +256,19 @@ paragraphs are placed on the first.
 
 Scribbler notes in the record which files were read back against it (Undo takes
 the note out again), and asks before reading the same file again. Read again,
-the insertions and comments it already added are left out: the plan says how
+the insertions and comments it already added are left out: the report says how
 many are there already.
 
 A scribble with unsaved changes has to be saved first; the command says so and
-offers **Save**. If a scribble changes between the plan and **Apply**, in an
-editor or on disk, Scribbler writes nothing and asks you to read the document
-back again.
+offers **Save**. If a scribble changes while Scribbler reads the document, in an
+editor or on disk, it writes nothing and asks you to read the document back
+again.
 
 Exported with `critic: word`, the document holds your own marks as tracked
 changes and comments. Those that come back unchanged are left alone. Those the
-editor accepted or rejected in Word are not applied here: the plan and the
-report say how many there are per scribble, and they stay open in the scribble
-for you to decide.
+editor accepted or rejected in Word are not applied here: the message says how
+many there are and the report in which scribbles, and they stay open in the
+scribble for you to decide.
 
 ## Colours
 

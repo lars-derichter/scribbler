@@ -199,7 +199,7 @@ export interface TestApi {
     value: unknown;
   }[];
   /** The plan and report Import Reviewed Word File showed last. */
-  wordReview(): { plan?: string; report?: string };
+  wordReview(): { report?: string };
   lastExport():
     | {
         output: string;
@@ -292,6 +292,8 @@ export interface TestApi {
     tree(): OutlineNode[];
     /** The element of a Review view node, by key, to pass to commands. */
     element(key: string): unknown;
+    /** The keys of the nodes selected in the Review view. */
+    selection(): string[];
   };
   exports: {
     /** The Exports view; each node's id is its element's key. */

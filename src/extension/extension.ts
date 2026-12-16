@@ -54,7 +54,7 @@ import { OutlineView } from './outline/outlineView';
 import { ProjectManager } from './project/projectManager';
 import { CriticDecorations } from './review/criticDecorations';
 import { ReviewCodeActions } from './review/reviewCodeActions';
-import { REVIEW_VIEW, ReviewProvider } from './review/reviewView';
+import { ReviewView } from './review/reviewView';
 import { FakeGitHub } from './git/fakeGitHub';
 import { type GitHubClient, signInSource, vscodeGitHub } from './git/github';
 import { UndoStore } from './project/undo';
@@ -90,6 +90,7 @@ export async function activate(
     outerRepositories(context.workspaceState, prompter),
   );
   const exports = new ExportsView(manager);
+  const review = new ReviewView(manager);
   const savePoints = new SavePointsProvider(manager, git);
   const savePointsView = vscode.window.createTreeView(SAVE_POINTS_VIEW, {
     treeDataProvider: savePoints,
@@ -100,6 +101,7 @@ export async function activate(
     log,
     git,
     exports,
+    review,
     savePoints,
     savePointsView,
     vscode.workspace.registerTextDocumentContentProvider(
@@ -114,6 +116,7 @@ export async function activate(
     prompter,
     outline,
     exports,
+    review,
     undo: new UndoStore(),
     log,
     git,
@@ -178,13 +181,7 @@ export async function activate(
   );
   const gitStatusBar = new GitStatusBar(manager, git);
   const critic = new CriticDecorations(manager);
-  const review = new ReviewProvider(manager);
   context.subscriptions.push(
-    review,
-    vscode.window.createTreeView(REVIEW_VIEW, {
-      treeDataProvider: review,
-      showCollapseAll: true,
-    }),
     inspector,
     statusBar,
     gitStatusBar,
