@@ -212,9 +212,10 @@ Exporting to the same file again doesn't throw a review away: Scribbler asks
 before it
 [replaces a Word document that was changed](export-and-pandoc.md#the-exports-view).
 
-Save the document in Word first: Scribbler reads the file, not what is on the
-screen in Word. It reads the review, not the layout: fonts, styles and other
-formatting the editor changed stay in the Word document.
+Save the document in Word first, and post your comments there: Scribbler reads
+the file, not what is on the screen in Word. When the document seems to be open
+in Word, the message says so. Scribbler reads the review, not the layout: fonts,
+styles and other formatting the editor changed stay in the Word document.
 
 Your own text stays as it is until you decide: every change becomes a mark to
 accept or reject in the scribble, as if you had suggested it yourself.

@@ -19,7 +19,8 @@ and this project adheres to
 - **A reviewed Word file goes straight into your scribbles** as suggested
   changes and comments, shown in the Review view. There is no plan to read and
   apply first; **Undo** takes them all out again. A report opens only when
-  something could not be placed.
+  something could not be placed. When the document is still open in Word, the
+  message says that only what was saved there was read.
 - **An export asks before it replaces a Word document that was changed** since
   Scribbler exported it, so a review made in that file is not lost. Choose
   **Import Review First**, **Replace** or **Cancel**. This works for documents

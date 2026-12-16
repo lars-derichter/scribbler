@@ -17,6 +17,15 @@ export function isHiddenExport(name: string): boolean {
   return name.startsWith('.') || name.startsWith('~$');
 }
 
+/**
+ * The names the file Word keeps next to an open document can have: `~$`
+ * before the document's name, or for a longer name instead of its first
+ * one or two characters (`~$nuscript.docx`).
+ */
+export function wordLockNames(name: string): string[] {
+  return [0, 1, 2].map((cut) => `~$${name.slice(cut)}`);
+}
+
 /** Newest first; files written at the same moment by name. */
 export function sortExports(files: readonly ExportFile[]): ExportFile[] {
   return [...files].sort(

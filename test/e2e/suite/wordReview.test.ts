@@ -424,6 +424,23 @@ suite('Import Reviewed Word File', () => {
     assert.match(report, /The scribble is in the Trash\./);
   });
 
+  test('says when the document is still open in Word', async () => {
+    await exportWith('Editor');
+    const uri = reviewed();
+    api.prompter.queue(uri, recordName());
+    await run();
+    assert.doesNotMatch(api.messages.at(-1)?.text ?? '', /open in Word/);
+    // What Word keeps next to an open document with a long name.
+    fs.writeFileSync(file('exports', '~$viewed.docx'), '');
+    const open =
+      / reviewed\.docx seems to be open in Word: only saved changes and posted comments were read\.$/;
+    api.prompter.queue(uri, recordName(), 'Read Back Again');
+    await run();
+    assert.equal(api.prompter.pending(), 0);
+    assert.match(api.prompter.details.at(-1) ?? '', open);
+    assert.match(api.messages.at(-1)?.text ?? '', open);
+  });
+
   test('a Word export coming back unchanged adds nothing', async () => {
     await exportWith('Editor word');
     const before = snapshot();

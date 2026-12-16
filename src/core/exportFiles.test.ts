@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { exportKind, isHiddenExport, sortExports } from './exportFiles';
+import {
+  exportKind,
+  isHiddenExport,
+  sortExports,
+  wordLockNames,
+} from './exportFiles';
 
 describe('sortExports', () => {
   it('puts the newest first, then goes by name', () => {
@@ -24,6 +29,14 @@ describe('isHiddenExport', () => {
     expect(isHiddenExport('.novel.x1.scribbler-tmp.docx')).toBe(true);
     expect(isHiddenExport('~$vel.docx')).toBe(true);
     expect(isHiddenExport('novel.docx')).toBe(false);
+  });
+});
+
+describe('wordLockNames', () => {
+  it('knows the lock file of a short and of a long name', () => {
+    expect(wordLockNames('novel.docx')).toContain('~$novel.docx');
+    expect(wordLockNames('manuscript.docx')).toContain('~$nuscript.docx');
+    expect(wordLockNames('novel.docx').every(isHiddenExport)).toBe(true);
   });
 });
 

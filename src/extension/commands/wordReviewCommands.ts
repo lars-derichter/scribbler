@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import type { Choice } from '../../core/choices';
 import type { ReviewedDocument } from '../../core/docxReview';
+import { wordLockNames } from '../../core/exportFiles';
 import {
   type ExportRecord,
   withoutReadBack,
@@ -39,7 +40,7 @@ import {
 } from '../export/exportRecords';
 import { readDocx } from '../export/docxRead';
 import { exportElementUri } from '../export/exportsView';
-import { fileKey, readTextToRewrite } from '../fsUtil';
+import { exists, fileKey, readTextToRewrite } from '../fsUtil';
 import { saveAction, showInfo, UserError } from '../notify';
 import type { Project, ScribbleFile } from '../project/project';
 import { applyEdit, type FileRewrite } from '../project/transaction';
@@ -184,6 +185,9 @@ async function importReviewedWord(
   if (!doc) {
     return;
   }
+  const open = (await isOpenInWord(picked))
+    ? ` ${displaySafe(name)} seems to be open in Word: only saved changes and posted comments were read.`
+    : '';
   // Only a file the command was run on is taken to be its own export: one
   // picked in the dialog may be anything.
   const own = file && recordsOf(project, records, file)[0];
@@ -195,8 +199,7 @@ async function importReviewedWord(
   if (record.readBack?.includes(doc.hash)) {
     const answer = await services.prompter.choose({
       message: `${displaySafe(name)} was read back against this export before.`,
-      detail:
-        'Read again, it adds only what is not in the scribbles yet: insertions and comments already there are left out.',
+      detail: `Read again, it adds only what is not in the scribbles yet: insertions and comments already there are left out.${open}`,
       actions: ['Read Back Again'],
     });
     if (answer !== 'Read Back Again') {
@@ -247,7 +250,7 @@ async function importReviewedWord(
   const gone = totals.gone > 0 ? ` ${goneText(totals.gone)}` : '';
   if (planned.length === 0) {
     showInfo(
-      `There is nothing to add from ${displaySafe(name)}: Scribbler found no change or comment it can place.${totals.already > 0 ? ` ${alreadyText(totals.already)}` : ''}${gone}`,
+      `There is nothing to add from ${displaySafe(name)}: Scribbler found no change or comment it can place.${totals.already > 0 ? ` ${alreadyText(totals.already)}` : ''}${gone}${open}`,
       totals.unplaced + totals.gone > 0 ? [openReport] : [],
     );
     if (totals.unplaced > 0) {
@@ -276,7 +279,7 @@ async function importReviewedWord(
     totals.unplaced > 0
       ? ` ${totals.unplaced} could not be placed: the report lists ${totals.unplaced === 1 ? 'it' : 'them'}.`
       : '';
-  showInfo(`${doneMessage(totals)}${notPlaced}${gone}`, [
+  showInfo(`${doneMessage(totals)}${notPlaced}${gone}${open}`, [
     {
       title: 'Undo',
       run: () =>
@@ -291,6 +294,17 @@ async function importReviewedWord(
   if (needsReport) {
     await openReport.run();
   }
+}
+
+/** Whether Word's lock file says that it has the document open. */
+async function isOpenInWord(document: vscode.Uri): Promise<boolean> {
+  const name = document.path.split('/').pop() ?? '';
+  for (const lock of wordLockNames(name)) {
+    if (await exists(vscode.Uri.joinPath(document, '..', lock))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Lets the extension host take a breath: a click on Cancel, say. */
