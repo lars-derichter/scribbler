@@ -613,6 +613,18 @@ const CRITIC_CHOICES: Record<CriticExport, { label: string; detail: string }> =
   };
 
 /**
+ * What the question offers for a Word document: not `keep`, which would
+ * show the marks' braces as text. A preset can still say `critic: keep`,
+ * for a pandoc filter that reads them.
+ */
+const WORD_CHOICES: readonly CriticExport[] = ['word', 'accept', 'reject'];
+
+/** What it offers for any other export, which has no tracked changes. */
+const OTHER_CHOICES: readonly CriticExport[] = CRITIC_EXPORTS.filter(
+  (id) => id !== 'word',
+);
+
+/**
  * For an export that does not say what to make of CriticMarkup: when the
  * exported text holds marks, asks, and for a preset offers to save the
  * answer in it (`critic`). Undefined when there are no marks, so nothing
@@ -631,7 +643,7 @@ async function askCritic(
   const title = `Export ${request.presetName === undefined ? request.label : `'${request.presetName}'`}`;
   const docx = writesDocx(request.pandoc?.args ?? []);
   const choice = await services.prompter.pick(
-    CRITIC_EXPORTS.filter((id) => id !== 'word' || docx).map((id) => ({
+    (docx ? WORD_CHOICES : OTHER_CHOICES).map((id) => ({
       id,
       ...CRITIC_CHOICES[id],
     })),
@@ -1203,6 +1215,10 @@ export async function saveAsPreset(
   });
   if (format !== MARKDOWN_ONLY) {
     preset.pandoc = formatStep(output, format);
+  }
+  if (preset.critic === 'keep' && writesDocx(preset.pandoc?.args ?? [])) {
+    // Chosen for the markdown: the Word document asks for itself.
+    delete preset.critic;
   }
   if (await savePreset(services, project, preset)) {
     rememberLast(project, {

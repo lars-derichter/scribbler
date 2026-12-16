@@ -166,13 +166,15 @@ with **Edit Export Presets** for a preset and **Show Details** for the warnings.
   [Word tracked changes](#word-tracked-changes)). When a preset does not say and
   the exported text holds marks, the export asks, then offers to save your
   answer in the preset (**Save in the preset**) or to ask again next time
-  (**Only this time**). Pressing Escape at either question cancels the export.
-  An export without a preset asks too, and keeps the answer for **Run Last
-  Export Again** and **Save as Preset…**. An export without marks never asks.
-  When the exported text holds marks, the details say how many changes and
-  comments it held and what became of them; they say nothing of marks when there
-  are none. They also warn about marks that are not closed, which are exported
-  as written. Wikilinks in a mark the export keeps stay links.
+  (**Only this time**). For a Word document the question offers tracked changes,
+  accepting or rejecting, not keeping the marks. Pressing Escape at either
+  question cancels the export. An export without a preset asks too, and keeps
+  the answer for **Run Last Export Again** and **Save as Preset…**. An export
+  without marks never asks. When the exported text holds marks, the details say
+  how many changes and comments it held and what became of them; they say
+  nothing of marks when there are none. They also warn about marks that are not
+  closed, which are exported as written. Wikilinks in a mark the export keeps
+  stay links.
 - Front matter and Scroll markers are removed. Other HTML comments stay (pandoc
   leaves them out of most formats).
 - Each scribble is separated from the next by one blank line, and every heading
@@ -420,9 +422,12 @@ them as literal asterisks. Keep a change inside the emphasis
 (`*dark {++and++}* cold`) or around all of it (`{++*dark and*++}`).
 
 `critic: word` needs a pandoc step that writes a `.docx` file: a preset without
-one is an error in `scribbler.yaml`, and the export question offers **Word
-tracked changes** only for such a preset. In a workspace you have not trusted
-the pandoc step does not run, and the markdown keeps the spans.
+one is an error in `scribbler.yaml`. The export question offers **Word tracked
+changes** for any export that makes a Word document, with or without a preset,
+and leaves out **Keep the marks**, which would show them as `{++…++}` in Word.
+Write `critic: keep` in the preset yourself when a pandoc filter reads them. In
+a workspace you have not trusted the pandoc step does not run, and the markdown
+keeps the spans.
 
 ### A record of each Word export
 

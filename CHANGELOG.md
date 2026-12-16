@@ -20,6 +20,9 @@ and this project adheres to
   Scribbler exported it, so a review made in that file is not lost. Choose
   **Import Review First**, **Replace** or **Cancel**. This works for documents
   exported from this version on.
+- **An export to Word offers Word tracked changes first** when the text holds
+  suggested changes or comments, and no longer offers to keep the marks, which
+  Word showed as `{++…++}`.
 
 ## [1.0.0-beta.7] - 2026-12-16
 

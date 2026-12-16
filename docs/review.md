@@ -158,9 +158,10 @@ from the Scribbler view, with an **Undo** button in the message.
 
 ## Export
 
-An export can accept or reject every change, leaving out the comments, or keep
-the marks as written. Each export preset says which with `critic`; when it does
-not, the export asks. See [Export](export-and-pandoc.md#what-goes-in).
+An export can accept or reject every change, leaving out the comments, keep the
+marks as written, or turn them into tracked changes in Word. Each export preset
+says which with `critic`; when it does not, the export asks. See
+[Export](export-and-pandoc.md#what-goes-in).
 
 A preset that makes a Word document can also turn the marks into Word's tracked
 changes and comments (`critic: word`), so an editor who works in Word can

@@ -154,6 +154,18 @@ suite('Export CriticMarkup', () => {
     assert.doesNotMatch(manifest(), /Selection/);
   });
 
+  test('marks kept in markdown are asked about again for a Word preset', async () => {
+    api.prompter.queue('markdown', 'calm', 'keep');
+    await run('exportSelection', api.element(dir, 'calm'), [
+      api.element(dir, 'calm'),
+    ]);
+    api.prompter.queue('Calm in Word', 'docx');
+    await api.pressMessageButton('Save as Preset…');
+    await waitFor(() => manifest().includes('Calm in Word'));
+    assert.equal(api.prompter.pending(), 0);
+    assert.doesNotMatch(manifest(), /critic: keep/);
+  });
+
   test('critic: word needs a pandoc step that writes a .docx', async () => {
     fs.writeFileSync(
       file('scribbler.yaml'),
@@ -199,7 +211,8 @@ suite('Export CriticMarkup', () => {
     try {
       await exportWith('preset:Book docx', 'word', 'once');
       const choices = api.prompter.picks.at(-2)?.choices.map((c) => c.id);
-      assert.deepEqual(choices, ['accept', 'reject', 'keep', 'word']);
+      // Not 'keep': Word would show the marks' braces as text.
+      assert.deepEqual(choices, ['word', 'accept', 'reject']);
       assert.ok(
         api
           .log()
