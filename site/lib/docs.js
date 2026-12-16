@@ -10,6 +10,7 @@ export const DOCS = [
   { slug: 'installation', nav: 'Installation' },
   { slug: 'getting-started', nav: 'Getting started' },
   { slug: 'writing-setup', nav: 'Setting up for writing' },
+  { slug: 'markdown', nav: 'Markdown basics' },
   { slug: 'outliner', nav: 'The outliner' },
   { slug: 'metadata', nav: 'Metadata' },
   { slug: 'scroll', nav: 'The Scroll' },

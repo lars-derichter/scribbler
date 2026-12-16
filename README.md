@@ -199,6 +199,7 @@ commits in an ordinary git repository.
 - [Installation](docs/installation.md)
 - [Getting started](docs/getting-started.md)
 - [Setting up VS Code for writing](docs/writing-setup.md)
+- [Markdown basics](docs/markdown.md)
 - [The outliner](docs/outliner.md)
 - [Metadata](docs/metadata.md)
 - [The Scroll](docs/scroll.md)

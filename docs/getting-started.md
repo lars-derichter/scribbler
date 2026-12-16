@@ -5,7 +5,8 @@ scribble is one `.md` file; the order and nesting of the scribbles live in a
 small project file, `scribbler.yaml`, at the root of the folder.
 
 Scribbler not installed yet, or new to VS Code? Start with
-[Installation](installation.md).
+[Installation](installation.md). Never used markdown?
+[Markdown basics](markdown.md) takes a few minutes.
 
 Prefer to learn by doing? Run **Welcome: Open Walkthrough…** from the Command
 Palette and pick **Get Started with Scribbler**.
@@ -57,6 +58,7 @@ Next:
 
 - [Setting up for writing](writing-setup.md): typeface, Zen mode, typewriter
   scrolling and the wrap width.
+- [Markdown basics](markdown.md): headings, emphasis, lists and footnotes.
 - [The outliner](outliner.md): add, reorder, rename and recover scribbles.
 - [Metadata](metadata.md): statuses, labels, synopses and word targets.
 - [The Scroll](scroll.md): read and edit a chapter as one text.
