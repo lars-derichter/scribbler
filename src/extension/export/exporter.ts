@@ -811,11 +811,34 @@ async function pandocToTemp(
   try {
     const ran = await pandoc(services, project, input, ['-o', temp], token);
     if (ran) {
-      await renameOver(tempUri, targetUri);
+      await replaceDocument(tempUri, targetUri, target);
     }
     return ran;
   } finally {
     await vscode.workspace.fs.delete(tempUri).then(undefined, () => undefined);
+  }
+}
+
+/**
+ * Moves the new document over the previous one. Windows refuses that while
+ * Word has the previous one open, which is what a writer who looks at an
+ * export and then exports again runs into.
+ */
+async function replaceDocument(
+  from: vscode.Uri,
+  to: vscode.Uri,
+  shown: string,
+): Promise<void> {
+  try {
+    await renameOver(from, to);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code ?? '';
+    if (!['EBUSY', 'EPERM', 'EACCES'].includes(code)) {
+      throw error;
+    }
+    throw new UserError(
+      `Scribbler could not replace ${shown}: it is open in another program, such as Word, or it is read-only. Close it there, then export again. The previous document is still there as it was.`,
+    );
   }
 }
 

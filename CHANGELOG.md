@@ -27,6 +27,11 @@ and this project adheres to
   all presets in `scribbler.yaml` to `exports/`. Files you exported earlier stay
   where they are. A `.gitignore` that Scribbler wrote gets `exports/` added.
 
+### Fixed
+
+- **An export over a document that is open in Word** on Windows says so, instead
+  of showing a system error. The previous document stays as it was.
+
 ## [1.0.0-beta.6] - 2026-12-14
 
 The sixth beta of 1.0.0, on GitHub only, like the others. Install the VSIX from

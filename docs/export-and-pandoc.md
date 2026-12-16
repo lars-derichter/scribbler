@@ -61,6 +61,10 @@ Word once, when it starts: after installing Word, reload the window. On Linux
 there is no Word; **Open Export** opens the document in LibreOffice or whatever
 you use.
 
+On Windows, Word keeps a document locked while it is open. Close it there before
+you export to it again: the export otherwise says that it could not replace the
+document, and leaves the previous one as it was.
+
 The same actions are in the Command Palette: **Scribbler: Open Export**,
 **Scribbler: Open in Word** and **Scribbler: Show Export in Folder** ask which
 file. In a window connected to another computer (SSH, WSL) the files are on that

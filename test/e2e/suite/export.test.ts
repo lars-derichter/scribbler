@@ -782,6 +782,37 @@ suite('Export', () => {
       fs.rmSync(path.dirname(fake), { recursive: true, force: true });
     });
 
+    test('a document that is open elsewhere is left, with a message', async function () {
+      if (process.platform !== 'win32') {
+        this.skip(); // Elsewhere a file can be replaced while it is open.
+      }
+      const pandoc = findPandoc();
+      if (!pandoc) {
+        this.skip();
+      }
+      await setPandoc(pandoc);
+      clearExports();
+      fs.mkdirSync(file('exports'));
+      const docx = file('exports', 'book.docx');
+      fs.writeFileSync(docx, 'previous');
+      // Read-only, Windows refuses it as it does for a file Word has open.
+      fs.chmodSync(docx, 0o444);
+      try {
+        await exportWith('preset:Book docx');
+        assert.match(
+          lastMessage()?.text ?? '',
+          /^Scribbler could not replace exports\/book\.docx: it is open in another program/,
+        );
+        assert.equal(read(docx), 'previous');
+        assert.deepEqual(fs.readdirSync(file('exports')).sort(), [
+          'book.docx',
+          'book.md',
+        ]);
+      } finally {
+        fs.chmodSync(docx, 0o666);
+      }
+    });
+
     test('a built-in format step moves the document into place', async function () {
       const pandoc = findPandoc();
       if (!pandoc) {
