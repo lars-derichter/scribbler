@@ -8,9 +8,9 @@ describes it module by module.
 
 Scribbler is a VS Code extension in TypeScript, in two layers. The core reads
 and changes text: the outline, splitting, links, export, the Word round trip. It
-knows nothing of VS Code, so more than a thousand tests run in seconds. The
-layer around it connects that core to VS Code's views, commands and files, and
-is tested in a real VS Code on Linux and Windows.
+knows nothing of VS Code, so it can be tested without starting it. The layer
+around it connects that core to VS Code's views, commands and files, and is
+tested in a real VS Code on Linux and Windows.
 
 ## Plain files
 
