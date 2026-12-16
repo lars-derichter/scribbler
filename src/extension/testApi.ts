@@ -648,6 +648,7 @@ export function createTestApi(
       selection: () => exports.treeView.selection.map(({ key }) => key),
       openers: (hooks) => {
         delete openerHooks.external;
+        delete openerHooks.word;
         Object.assign(openerHooks, hooks);
       },
     },

@@ -40,6 +40,7 @@ import { gitHost } from './git/runner';
 import { TEST_GIT_ENV } from '../core/git/env';
 import { outerRepositories } from './git/outerRepository';
 import { ExportsView } from './export/exportsView';
+import { lookForWord } from './export/openers';
 import { SAVE_POINTS_VIEW, SavePointsProvider } from './git/savePointsView';
 import {
   VERSION_SCHEME,
@@ -149,6 +150,7 @@ export async function activate(
   registerUndoCommands(services);
   registerImportCommands(services);
   registerExportCommands(services);
+  lookForWord(testMode);
   registerGitCommands(services);
   registerSavePointCommands(services);
   registerRemoteCommands(services);

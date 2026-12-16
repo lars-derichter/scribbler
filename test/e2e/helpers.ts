@@ -302,7 +302,13 @@ export interface TestApi {
     selection(): string[];
     /** Replaces what opens a file outside VS Code; undefined restores it. */
     openers(
-      hooks: { external?: (uri: vscode.Uri) => Promise<boolean> } | undefined,
+      hooks:
+        | {
+            external?: (uri: vscode.Uri) => Promise<boolean>;
+            /** Word counts as installed while this is set. */
+            word?: (uri: vscode.Uri) => Promise<void>;
+          }
+        | undefined,
     ): void;
   };
   inspector: {

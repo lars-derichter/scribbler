@@ -17,7 +17,7 @@ import {
   presetNameProblem,
   presetOptions,
 } from '../../core/exportPresets';
-import { exportKind } from '../../core/exportFiles';
+import { type ExportKind, exportKind } from '../../core/exportFiles';
 import { formatDate } from '../../core/git/history';
 import { slugify, uniqueFileName } from '../../core/slug';
 import type { ExportPreset } from '../../core/manifest';
@@ -32,7 +32,7 @@ import {
   runExport,
 } from '../export/exporter';
 import { exportElementUri, OPEN_EXPORT_COMMAND } from '../export/exportsView';
-import { openExport, showInFolder } from '../export/openers';
+import { openExport, openInWord, showInFolder } from '../export/openers';
 import { exists } from '../fsUtil';
 import { showStatus, UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
@@ -52,6 +52,28 @@ export function registerExportCommands(services: Services): void {
     const uri = await exportFile(services, arg, 'Open Export');
     if (uri) {
       await openExport(uri);
+    }
+  });
+  registerCommand(services, 'scribbler.openInWord', async (arg, args) => {
+    // The Explorer passes the file clicked and every file selected.
+    const selected: unknown[] = Array.isArray(args) ? args : [];
+    const clicked = [arg, ...selected].filter(
+      (candidate) => candidate instanceof vscode.Uri,
+    );
+    if (clicked.length > 0) {
+      const documents = new Map(
+        clicked
+          .filter((uri) => exportKind(uri.path).id === 'docx')
+          .map((uri) => [uri.toString(), uri]),
+      );
+      for (const uri of documents.values()) {
+        await openInWord(uri);
+      }
+      return;
+    }
+    const uri = await exportFile(services, arg, 'Open in Word', 'docx');
+    if (uri) {
+      await openInWord(uri);
     }
   });
   registerCommand(services, 'scribbler.showExportInFolder', async (arg) => {
@@ -85,6 +107,7 @@ async function exportFile(
   services: Services,
   arg: unknown,
   title: string,
+  kind?: ExportKind['id'],
 ): Promise<vscode.Uri | undefined> {
   const uri = exportElementUri(arg);
   if (uri) {
@@ -98,9 +121,11 @@ async function exportFile(
   await provider.refresh(project);
   const files = provider
     .filesOf(project)
-    .flatMap((element) => (element.kind === 'file' ? [element] : []));
+    .flatMap((element) => (element.kind === 'file' ? [element] : []))
+    .filter(({ path }) => !kind || exportKind(path).id === kind);
   if (files.length === 0) {
-    throw new UserError(`There are no exports in ${project.title} yet.`, [
+    const what = kind === 'docx' ? 'Word exports' : 'exports';
+    throw new UserError(`There are no ${what} in ${project.title} yet.`, [
       {
         title: 'Export…',
         run: () => vscode.commands.executeCommand('scribbler.export'),

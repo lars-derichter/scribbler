@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import {
   type ExportFile,
   exportKind,
+  isHiddenExport,
   sortExports,
 } from '../../core/exportFiles';
 import { EXPORTS_FOLDER } from '../../core/exportPaths';
@@ -232,8 +233,8 @@ function exportsFolder(project: Project): vscode.Uri {
 
 /**
  * Adds the files below `folder` to `found`. Hidden files and folders are
- * left out (pandoc's and Scribbler's temporary files among them), and so is
- * a linked folder, which could lead anywhere, or in a circle.
+ * left out (see `isHiddenExport`), and so is a linked folder, which could
+ * lead anywhere, or in a circle.
  */
 async function collect(
   folder: vscode.Uri,
@@ -246,7 +247,7 @@ async function collect(
     () => [],
   );
   for (const [name, type] of entries) {
-    if (name.startsWith('.') || found.length >= MAX_FILES) {
+    if (isHiddenExport(name) || found.length >= MAX_FILES) {
       continue;
     }
     const uri = vscode.Uri.joinPath(folder, name);

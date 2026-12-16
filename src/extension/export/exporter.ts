@@ -69,7 +69,7 @@ import { MANIFEST_FILE, type Project, unsavedText } from '../project/project';
 import { openManifest } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
 import type { Services } from '../services';
-import { openExport } from './openers';
+import { hasWord, openExport, openInWord } from './openers';
 import { pandocExecutable, runPandoc } from './pandoc';
 import { writeRecord } from './exportRecords';
 import { checkPandocWrites } from './pandocPaths';
@@ -325,7 +325,9 @@ function publish(
             }
           }
           showInfo(`${summary}; pandoc wrote ${target}`, [
-            { title: 'Open', run: () => openExport(targetUri) },
+            /\.docx$/i.test(target) && (await hasWord())
+              ? { title: 'Open in Word', run: () => openInWord(targetUri) }
+              : { title: 'Open', run: () => openExport(targetUri) },
             showInView(targetUri),
             ...detailsAction,
             ...presetAction,

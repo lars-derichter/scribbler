@@ -14,6 +14,9 @@ and this project adheres to
   newest first. A click opens markdown in VS Code and a Word document, e-book or
   PDF in its own program; right-click to show a file in its folder. The message
   after an export has **Show in Exports View**.
+- **Open in Word**, for a Word document in the Exports view or VS Code's
+  Explorer, and in the message after an export. It is there when Word is
+  installed, on macOS and Windows.
 
 ### Changed
 

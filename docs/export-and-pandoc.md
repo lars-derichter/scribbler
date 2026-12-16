@@ -53,10 +53,18 @@ or a PDF opens in the program your system uses for such files. Right-click a
 file to show it in its folder. The export icon in the view's title bar starts a
 new export.
 
-The same actions are in the Command Palette as **Scribbler: Open Export** and
-**Scribbler: Show Export in Folder**, which ask which file. In a window
-connected to another computer (SSH, WSL) the files are on that computer: VS Code
-opens them as well as it can, and can't show them in a folder.
+When Microsoft Word is installed (on macOS or Windows), right-clicking a Word
+document also offers **Open in Word**, which opens it in Word whatever program
+your system uses for such files. The same is in the Explorer's context menu, and
+on the first button of the message after an export to Word. Scribbler looks for
+Word once, when it starts: after installing Word, reload the window. On Linux
+there is no Word; **Open Export** opens the document in LibreOffice or whatever
+you use.
+
+The same actions are in the Command Palette: **Scribbler: Open Export**,
+**Scribbler: Open in Word** and **Scribbler: Show Export in Folder** ask which
+file. In a window connected to another computer (SSH, WSL) the files are on that
+computer: VS Code opens them as well as it can, and the other two are not there.
 
 ### Presets from before version 1.0
 

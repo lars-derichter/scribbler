@@ -8,6 +8,15 @@ export interface ExportFile {
   time: number;
 }
 
+/**
+ * Whether the view leaves a file or folder out: hidden ones, pandoc's and
+ * Scribbler's temporary files among them, and the `~$novel.docx` Word keeps
+ * next to a document while it is open.
+ */
+export function isHiddenExport(name: string): boolean {
+  return name.startsWith('.') || name.startsWith('~$');
+}
+
 /** Newest first; files written at the same moment by name. */
 export function sortExports(files: readonly ExportFile[]): ExportFile[] {
   return [...files].sort(

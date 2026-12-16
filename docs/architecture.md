@@ -432,8 +432,11 @@ The Exports view (`src/extension/export/exportsView.ts`, `scribbler.exports`)
 lists what is on disk in `exports/`, whoever put it there: a file watcher,
 debounced, reads the folder again. `ExportsView.show` reads it at once, so the
 message after an export can select a file the watcher has not reported yet.
-`src/extension/export/openers.ts` opens a file; tests replace `openerHooks`, so
-they never start a program.
+`src/extension/export/openers.ts` opens a file in its own program or in Word,
+which `src/core/wordApp.ts` finds (the Applications folders or Spotlight on
+macOS, App Paths in the registry on Windows) once per session, for the context
+key `scribbler.word.available`; tests replace `openerHooks`, so they never start
+a program.
 
 Import Reviewed Word File (`src/extension/commands/wordReviewCommands.ts`) runs
 pandoc through the same `runPandoc` (with `capture`, for the JSON on standard

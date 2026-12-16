@@ -78,6 +78,7 @@ suite('Exports view', () => {
     write('novel.docx', 10);
     write('drafts/novel.pdf', 100);
     write('.novel.x1.scribbler-tmp.docx', 0);
+    write('~$vel.docx', 0);
     await listed('novel.docx', 'novel.pdf', 'old.md');
     const [docx, pdf, markdown] = files();
     assert.equal(docx?.icon, 'file-text');
@@ -122,6 +123,46 @@ suite('Exports view', () => {
     const message = api.messages.at(-1);
     assert.match(message?.text ?? '', /^No program opened novel\.docx\./);
     assert.deepEqual(message?.actions, ['Show in Folder']);
+  });
+
+  test('Open in Word opens documents in Word', async () => {
+    const inWord: string[] = [];
+    api.exports.openers({
+      word: (uri) => {
+        inWord.push(uri.fsPath);
+        return Promise.resolve();
+      },
+    });
+    write('novel.md', 10);
+    write('novel.docx', 0);
+    await listed('novel.docx', 'novel.md');
+    const novel = fsPathOf(file('exports', 'novel.docx'));
+    // From the view, from the Explorer (with a selection), from the palette.
+    await run('openInWord', element('novel.docx'));
+    assert.deepEqual(inWord.splice(0), [novel]);
+    const uris = ['novel.docx', 'novel.md'].map((name) =>
+      vscode.Uri.file(file('exports', name)),
+    );
+    await run('openInWord', uris[0], uris);
+    assert.deepEqual(inWord.splice(0), [novel]);
+    await vscode.window.showTextDocument(uris[1] as vscode.Uri);
+    api.prompter.queue('novel.docx');
+    await run('openInWord');
+    assert.deepEqual(
+      api.prompter.picks.at(-1)?.choices.map(({ id }) => id),
+      ['novel.docx'],
+    );
+    assert.deepEqual(inWord.splice(0), [novel]);
+
+    // Without Word it says so, and offers what there is.
+    api.exports.openers(undefined);
+    await run('openInWord', element('novel.docx'));
+    const message = api.messages.at(-1);
+    assert.equal(
+      message?.text,
+      'Scribbler did not find Microsoft Word on this computer.',
+    );
+    assert.deepEqual(message?.actions, ['Open']);
   });
 
   test('from the palette it asks which export', async () => {

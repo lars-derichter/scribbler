@@ -346,6 +346,11 @@
         "icon": "$(go-to-file)"
       },
       {
+        "command": "scribbler.openInWord",
+        "title": "Open in Word",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.showExportInFolder",
         "title": "Show Export in Folder",
         "category": "Scribbler"
@@ -1010,6 +1015,10 @@
           "when": "scribbler.hasProject"
         },
         {
+          "command": "scribbler.openInWord",
+          "when": "scribbler.hasProject && scribbler.word.available"
+        },
+        {
           "command": "scribbler.showExportInFolder",
           "when": "scribbler.hasProject && !remoteName"
         },
@@ -1499,6 +1508,11 @@
           "group": "1_open@1"
         },
         {
+          "command": "scribbler.openInWord",
+          "when": "view == scribbler.exports && viewItem == 'export docx' && scribbler.word.available",
+          "group": "1_open@2"
+        },
+        {
           "command": "scribbler.showExportInFolder",
           "when": "view == scribbler.exports && viewItem =~ /^export / && !remoteName",
           "group": "2_show@1"
@@ -1674,6 +1688,13 @@
         {
           "command": "scribbler.resolveAllComments",
           "group": "1_all@3"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "scribbler.openInWord",
+          "when": "scribbler.hasProject && scribbler.word.available && resourceScheme == file && resourceExtname =~ /^\\.docx$/i",
+          "group": "navigation@25"
         }
       ]
     },

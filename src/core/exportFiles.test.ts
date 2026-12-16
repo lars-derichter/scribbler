@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exportKind, sortExports } from './exportFiles';
+import { exportKind, isHiddenExport, sortExports } from './exportFiles';
 
 describe('sortExports', () => {
   it('puts the newest first, then goes by name', () => {
@@ -16,6 +16,14 @@ describe('sortExports', () => {
       'old.md',
     ]);
     expect(files[0]?.path).toBe('b.md');
+  });
+});
+
+describe('isHiddenExport', () => {
+  it('leaves out hidden files and the lock file of Word', () => {
+    expect(isHiddenExport('.novel.x1.scribbler-tmp.docx')).toBe(true);
+    expect(isHiddenExport('~$vel.docx')).toBe(true);
+    expect(isHiddenExport('novel.docx')).toBe(false);
   });
 });
 

@@ -634,6 +634,23 @@ suite('Export', () => {
         'Show in Exports View',
         'Show Details',
       ]);
+
+      // On a computer with Word, the first button opens it there.
+      const inWord: string[] = [];
+      api.exports.openers({
+        word: (uri) => {
+          inWord.push(path.basename(uri.fsPath));
+          return Promise.resolve();
+        },
+      });
+      try {
+        await exportWith('preset:Manuscript docx');
+        assert.equal(lastMessage()?.actions?.[0], 'Open in Word');
+        await api.pressMessageButton('Open in Word');
+        assert.deepEqual(inWord, ['manuscript.docx']);
+      } finally {
+        api.exports.openers(undefined);
+      }
     });
 
     test("pandoc's -o may not overwrite the manifest", async () => {
