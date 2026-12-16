@@ -20,6 +20,7 @@ export const DOCS = [
   { slug: 'export-and-pandoc', nav: 'Export and pandoc' },
   { slug: 'git-save-points', nav: 'Save points' },
   { slug: 'manifest-reference', nav: 'Project file reference' },
+  { slug: 'technical-details', nav: 'Technical details' },
 ];
 
 const SLUGS = new Set(DOCS.map((d) => d.slug));

@@ -276,6 +276,7 @@ repository the project is already in.
 - [Export](docs/export-and-pandoc.md)
 - [Save points](docs/git-save-points.md)
 - [Project file and settings reference](docs/manifest-reference.md)
+- [Technical details](docs/technical-details.md): how Scribbler works, and why
 - [Changelog](CHANGELOG.md)
 
 ## Development
