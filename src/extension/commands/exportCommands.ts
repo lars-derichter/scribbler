@@ -202,7 +202,7 @@ async function exportPick(services: Services): Promise<void> {
     {
       id: NEW_PRESET,
       label: 'New Export Preset…',
-      description: 'Save what to export, where, and in which format',
+      description: 'Save what to export and in which format',
       icon: 'add',
     },
   );
