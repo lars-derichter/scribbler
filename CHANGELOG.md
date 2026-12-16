@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.0-beta.7] - 2026-12-16
+
+The seventh beta of 1.0.0, on GitHub only, like the others. Install the VSIX
+from the release.
+
 ### Added
 
 - **An Exports view** in the Scribbler sidebar lists the files in `exports`,
