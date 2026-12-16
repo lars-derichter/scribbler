@@ -8,26 +8,73 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
+Everything that changed since 0.3.1, the seven betas included.
+
+**Coming from 0.3?** Exports now go into the `exports` folder. The first time
+you run a preset that writes elsewhere, Scribbler offers to change all presets
+in `scribbler.yaml`. Files you exported earlier stay where they are.
+
 ### Added
 
+- **Writing setup.** Create Project offers to set VS Code up for prose, in the
+  project's own files only: a typeface and its size, a quieter editor and
+  window, Zen mode, format on save with Prettier, a theme, the spelling language
+  and the extensions that go with it, which it can install for you. **Set Up
+  Writing Environment…** does the same in a project that exists, and **Remove
+  Writing Setup** takes it out again.
+- **Fonts on demand.** A typeface that isn't installed can be downloaded and
+  installed for your user account, after you agree. **Change Font…** switches
+  between them.
+- **Zen mode and typewriter scrolling.** Cmd+K Z shows nothing but the page, and
+  Cmd+K T keeps the line you type on in the middle of the editor (Ctrl+K on
+  Windows and Linux). Both can start with the project.
+- **Wrap width.** A project has its own width, 76 columns to start with, which
+  Prettier wraps at. **Set Wrap Width…** changes it.
+- **Export to Word, EPUB or PDF straight away.** An export asks for the format,
+  and pandoc makes the document next to the markdown. **New Export Preset…**
+  saves an export before you run it.
+- **An Exports view** in the Scribbler sidebar lists the files in `exports`. A
+  click opens them, in Word if you like: **Open in Word** is there when Word is
+  installed, on macOS and Windows.
 - **Import Reviewed Word File…** is in the context menu of a Word document, in
-  the Exports view and in VS Code's Explorer. It reads that document, and asks
-  which export it came from only when that isn't clear.
+  the Exports view and in VS Code's Explorer. It asks which export the document
+  came from only when that isn't clear.
+- **Shortcuts for every review command**: Cmd+Alt (Ctrl+Alt on Windows and
+  Linux) with A, Backspace and X to suggest, and with Y and J to accept and
+  reject.
+- **New documentation pages**: the basics of markdown, all the keyboard
+  shortcuts per system, and the technical details of how Scribbler works. The
+  other pages are shorter and have screenshots.
 
 ### Changed
 
+- **Every export goes into the `exports` folder** of the project, instead of
+  `build` or wherever you saved it. A `.gitignore` that Scribbler wrote gets
+  `exports/` added.
 - **A reviewed Word file goes straight into your scribbles** as suggested
   changes and comments, shown in the Review view. There is no plan to read and
   apply first; **Undo** takes them all out again. A report opens only when
   something could not be placed. When the document is still open in Word, the
   message says that only what was saved there was read.
 - **An export asks before it replaces a Word document that was changed** since
-  Scribbler exported it, so a review made in that file is not lost. Choose
-  **Import Review First**, **Replace** or **Cancel**. This works for documents
-  exported from this version on.
+  Scribbler exported it, so a review made in that file is not lost. This works
+  for documents exported from this version on.
 - **An export to Word offers Word tracked changes first** when the text holds
   suggested changes or comments, and no longer offers to keep the marks, which
   Word showed as `{++…++}`.
+- **Cmd+Alt+arrows (Ctrl+Alt+arrows) move and indent scribbles**, in the outline
+  and while you type in a scribble. Alt+arrows still work in the outline.
+- **The Scribbler view opens** the first time a project opens in a window.
+
+### Fixed
+
+- **A click in the outline leaves the focus there**, so the outline's keys act
+  on the scribble you clicked. A double click, or Enter, puts the cursor in the
+  scribble.
+- **An export over a document that is open in Word** on Windows says so, instead
+  of showing a system error. The previous document stays as it was.
 
 ## [1.0.0-beta.7] - 2026-12-16
 
