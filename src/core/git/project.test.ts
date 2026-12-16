@@ -2024,6 +2024,8 @@ describe('the GitHub sign-in stays where it belongs', () => {
     return { run, marked };
   }
 
+  // Seven rounds of save, send and get: about 5 s on a slow Mac, the default
+  // limit.
   it('is marked only for GitHub https addresses Scribbler connected', async () => {
     await tracked();
     const github = 'https://github.com/writer/novel.git';
@@ -2059,7 +2061,7 @@ describe('the GitHub sign-in stays where it belongs', () => {
       await sendAndGet();
       expect(marked.splice(0), url).toEqual(['push:-', 'fetch:-']);
     }
-  });
+  }, 20_000);
 
   it('is marked for a clone or a first send only to GitHub over https', async () => {
     const { run, marked } = spy();
