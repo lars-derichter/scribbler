@@ -35,14 +35,16 @@ have.
 
 ## What is in a project
 
-| Path             | What it is                                                    |
-| ---------------- | ------------------------------------------------------------- |
-| `scribbler.yaml` | The project file: project title, sections, order and nesting  |
-| `draft/`         | The Draft section: the text you are writing                   |
-| `notes/`         | The Notes section: research, characters, ideas                |
-| `trash/`         | The Trash: scribbles you deleted, ready to be restored        |
-| `.editorconfig`  | The wrap width, for Prettier and other editors                |
-| `.prettierrc`    | Only when Prettier has no config yet: wrap prose at the width |
+| Path             | What it is                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| `scribbler.yaml` | The project file: project title, sections, order and nesting                           |
+| `draft/`         | The Draft section: the text you are writing                                            |
+| `notes/`         | The Notes section: research, characters, ideas                                         |
+| `trash/`         | The Trash: scribbles you deleted, ready to be restored                                 |
+| `exports/`       | What you export: markdown, Word documents, e-books and PDFs. The first export makes it |
+| `.scribbler/`    | Records of your Word exports, to read a reviewed document back                         |
+| `.editorconfig`  | The wrap width, for Prettier and other editors                                         |
+| `.prettierrc`    | Only when Prettier has no config yet: wrap prose at the width                          |
 
 The writing setup adds `.vscode/settings.json` and `.vscode/extensions.json`,
 `cspell.json` and, with markdownlint, `.markdownlint.jsonc`.
