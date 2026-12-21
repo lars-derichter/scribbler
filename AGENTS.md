@@ -41,7 +41,8 @@ Run lint, typecheck, unit and e2e before every commit that touches code.
   and the settings: keep it in step with `docs/agents/manifest-schema.md`. User
   docs say what to do and what the writer sees, no more. How a feature works
   inside, and why, goes in `docs/technical-details.md`.
-- `docs/backlog.md`: ideas and bugs not scheduled yet, with decisions taken.
+- Ideas and bugs not scheduled yet are GitHub issues, with the decisions taken
+  in the issue.
 - `docs/agents/`: task guides, read the one that matches your task.
 
 ## Rules
