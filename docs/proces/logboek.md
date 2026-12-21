@@ -316,3 +316,14 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   Scribbler Paper op een demoproject met echte proza, naar het voorbeeld van de
   themarepo; ze staan in de README en op de docs-pagina's. Zie
   [mijlpalen/M22-docs-en-screenshots.md](mijlpalen/M22-docs-en-screenshots.md).
+
+## 22 december 2026
+
+- **Backlog naar GitHub issues.** Lars vroeg drie nieuwe ideeën als issue (front
+  matter alleen in de Inspector, de view Scribbler hernoemen naar Outline, een
+  bibliografie) en wat nog bruikbaar was uit de backlog. Een Explore-agent
+  toetste elk open punt aan de code: twee waren al opgelost. Zeventien issues
+  (#15 tot #31), kleine punten gebundeld als takenlijst; `docs/backlog.md` is
+  weg (B213). Claude wees erop dat Lars de view zelf "Scribbler" noemde in M11
+  (B104), om verwarring met de Outline van VS Code te vermijden, en raadde aan
+  "Inspector" te houden: de andere views heten met een zelfstandig naamwoord.
