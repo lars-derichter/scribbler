@@ -343,3 +343,13 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   de vorige commit faalde op dezelfde manier, dus lag het niet aan de wijziging.
   Daarna startte Claude elke run pas na een seintje van Lars, en alle runs waren
   groen.
+- **Release 1.0.2 en 1.0.3.** 1.0.2 bracht #16 en #32 en de vier PR's van
+  Dependabot. Daarna vroeg Lars: "Update all deps that can be updated without
+  breaking things and close the relevant PR's then release 1.0.2". Claude wees
+  erop dat 1.0.2 al gepubliceerd was en dat de registers een versie maar één
+  keer aannemen; Lars koos 1.0.3. Mee: markdown-it 15.2.0 (extensie en site),
+  globals, typescript-eslint en `@vscode/test-electron` 4, elk pas na een groene
+  e2e-run. Niet mee: TypeScript 7 (typescript-eslint ondersteunt het nog niet),
+  `@types/vscode` 1.150 (hoort bij `engines.vscode`) en `@types/node` 26 (volgt
+  de Node van VS Code). De tag volgde pas toen CI ook op Windows groen was.
+  Dependabot sloot zijn PR's zelf.
