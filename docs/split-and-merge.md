@@ -69,5 +69,6 @@ merge, the links it changed in other scribbles go back too, except a link you
 changed since.
 
 Only the last split, merge, import or review can be undone, and only while the
-files and the outline haven't changed since. VS Code's own Undo (Cmd+Z) doesn't
-undo these, because it works inside one editor.
+files and the outline haven't changed since. The command is in the Command
+Palette only while there is something to undo. VS Code's own Undo (Cmd+Z)
+doesn't undo these, because it works inside one editor.

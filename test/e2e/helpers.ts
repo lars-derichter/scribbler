@@ -231,6 +231,8 @@ export interface TestApi {
   selectQuietly(folder: string, id: string): Promise<boolean>;
   outlineVisible(): boolean;
   selectionFlags(): Record<string, boolean>;
+  /** What the `scribbler.canUndo` context key says. */
+  canUndo(): boolean;
   outlineSelectionFlags(): Record<string, boolean>;
   editorFlags(): { isScribble: boolean; inTrash: boolean };
   statusBar(): { visible: boolean; text: string; tooltip: string };

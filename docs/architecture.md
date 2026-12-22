@@ -232,10 +232,11 @@ editor's scribble. `scribbler.outlineSelection.*` always describe the visible
 selection, for the outline's keybindings and context menu.
 
 Context keys the extension sets, for `when` clauses in `package.json`:
-`scribbler.ready` (activated), `scribbler.hasProject`,
-`scribbler.activeEditorIsScribble`, `scribbler.activeEditorInTrash`,
-`scribbler.scribbleFiles` (every scribble's uri, for
-`resource in scribbler.scribbleFiles` in editor tab menus),
+`scribbler.ready` (activated), `scribbler.hasProject`, `scribbler.canUndo` (an
+open project has a split, merge, import or review to undo; set by
+`registerCanUndoContext`), `scribbler.activeEditorIsScribble`,
+`scribbler.activeEditorInTrash`, `scribbler.scribbleFiles` (every scribble's
+uri, for `resource in scribbler.scribbleFiles` in editor tab menus),
 `scribbler.selection.*` (what the palette's outline target holds;
 `scribbler.selection.any` when anything is selected),
 `scribbler.outlineSelection.*` (what the visible outline selection holds),

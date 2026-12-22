@@ -32,6 +32,7 @@ import type { InspectorView } from './inspector/inspectorView';
 import type { OutlineElement } from './outline/outlineProvider';
 import type { OutlineView } from './outline/outlineView';
 import type { Project } from './project/project';
+import { canUndo, type UndoStore } from './project/undo';
 import type { ProjectManager } from './project/projectManager';
 import type { QueuedPrompter } from './prompts';
 import type { WordCountStatusBar } from './statusBar';
@@ -191,6 +192,8 @@ export interface TestApi {
   outlineVisible(): boolean;
   /** The selection facts behind the `scribbler.selection.*` context keys. */
   selectionFlags(): Record<string, boolean>;
+  /** What the `scribbler.canUndo` context key says. */
+  canUndo(): boolean;
   /**
    * The selection facts behind the `scribbler.outlineSelection.*` context
    * keys, which the outline's own keys and context menu use.
@@ -371,6 +374,7 @@ export function createTestApi(
     critic: CriticDecorations;
     review: ReviewView;
     github: FakeGitHub;
+    undo: UndoStore;
   },
   setClock: (now: (() => number) | undefined) => void,
 ): TestApi {
@@ -388,6 +392,7 @@ export function createTestApi(
     critic,
     review,
     github,
+    undo,
   } = parts;
   const projectGit = (folder: string) => {
     const project = manager.get(vscode.Uri.file(folder).toString());
@@ -700,6 +705,7 @@ export function createTestApi(
     },
     outlineVisible: () => outline.treeView.visible,
     selectionFlags: () => ({ ...outline.selectionFlags() }),
+    canUndo: () => canUndo(manager, undo),
     outlineSelectionFlags: () => ({ ...outline.outlineSelectionFlags() }),
     editorFlags: () => activeEditorFlags(manager),
     drop: async (target, sources) => {

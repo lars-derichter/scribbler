@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **Undo Last Split, Merge, Import or Review is in the Command Palette only when
+  there is something to undo.** It used to be there all the time and then say
+  there was nothing to undo. (#20)
+
 ### Fixed
 
 - **Undo of a merge puts back the links that followed it.** Links in other

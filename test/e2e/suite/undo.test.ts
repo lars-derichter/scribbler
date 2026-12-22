@@ -102,6 +102,8 @@ suite('Undo split and merge', () => {
   });
 
   test('says when there is nothing to undo', async () => {
+    // The palette doesn't offer it.
+    assert.equal(api.canUndo(), false);
     await undo();
     assert.equal(
       lastMessage()?.text,
@@ -163,10 +165,12 @@ suite('Undo split and merge', () => {
     ]);
     assert.equal(shape(section('trash')), 'ideas.md');
     assert.ok(fs.existsSync(file('draft', 'more-ideas.md')));
+    assert.equal(api.canUndo(), true);
 
     await undo();
     assert.deepEqual(snapshot(), before);
     assert.equal(lastMessage()?.text, "Undid the merge into 'The Storm'");
+    assert.equal(api.canUndo(), false);
     assert.equal(
       shape(section('notes')),
       'ideas.md(more-ideas.md) characters.md',

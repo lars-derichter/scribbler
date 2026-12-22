@@ -986,7 +986,7 @@
         },
         {
           "command": "scribbler.undoSplitOrMerge",
-          "when": "scribbler.hasProject"
+          "when": "scribbler.canUndo"
         },
         {
           "command": "scribbler.importMarkdown",

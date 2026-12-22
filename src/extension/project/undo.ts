@@ -90,6 +90,13 @@ function list(names: readonly string[]): string {
 export class UndoStore {
   private readonly snapshots = new Map<string, UndoSnapshot>();
   private nextId = 1;
+  private readonly emitter = new vscode.EventEmitter<void>();
+  /** Fires when a snapshot is recorded or goes. */
+  readonly onDidChange = this.emitter.event;
+
+  dispose(): void {
+    this.emitter.dispose();
+  }
 
   /** Records what an operation changed; returns the snapshot's id. */
   record(
@@ -127,6 +134,7 @@ export class UndoStore {
       moves: input.moves.map((move) => ({ ...move })),
       ...(input.afterUndo ? { afterUndo: input.afterUndo } : {}),
     });
+    this.emitter.fire();
     return id;
   }
 
@@ -285,6 +293,7 @@ export class UndoStore {
       }),
     );
     this.snapshots.delete(project.key);
+    this.emitter.fire();
     await closeEditors(snapshot.creates.map((create) => create.uri));
     // The rewritten files have their old text back already; moved files
     // are back where they were.
@@ -299,6 +308,40 @@ export class UndoStore {
     await snapshot.afterUndo?.().catch(() => undefined);
     return snapshot;
   }
+}
+
+/**
+ * Keeps the context key `scribbler.canUndo` true while an open project has
+ * a split, merge, import or review to undo, so the palette shows **Undo
+ * Last Split, Merge, Import or Review** only then.
+ */
+export function registerCanUndoContext(
+  manager: ProjectManager,
+  store: UndoStore,
+): vscode.Disposable {
+  let published: boolean | undefined;
+  const update = () => {
+    const value = canUndo(manager, store);
+    if (value !== published) {
+      published = value;
+      void vscode.commands.executeCommand(
+        'setContext',
+        'scribbler.canUndo',
+        value,
+      );
+    }
+  };
+  update();
+  return vscode.Disposable.from(
+    store.onDidChange(update),
+    // A project that closes takes its undo along.
+    manager.onDidChange(update),
+  );
+}
+
+/** Whether an open project has a split, merge, import or review to undo. */
+export function canUndo(manager: ProjectManager, store: UndoStore): boolean {
+  return manager.list().some((project) => store.get(project) !== undefined);
 }
 
 /**

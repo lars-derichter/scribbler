@@ -57,7 +57,7 @@ import { ReviewCodeActions } from './review/reviewCodeActions';
 import { ReviewView } from './review/reviewView';
 import { FakeGitHub } from './git/fakeGitHub';
 import { type GitHubClient, signInSource, vscodeGitHub } from './git/github';
-import { UndoStore } from './project/undo';
+import { registerCanUndoContext, UndoStore } from './project/undo';
 import { QueuedPrompter, windowPrompter } from './prompts';
 import type { Services } from './services';
 import { SessionTracker, WordCountStatusBar } from './statusBar';
@@ -110,6 +110,8 @@ export async function activate(
     ),
     new VersionDiffContext(),
   );
+  const undo = new UndoStore();
+  context.subscriptions.push(undo, registerCanUndoContext(manager, undo));
   const services: Services = {
     context,
     manager,
@@ -117,7 +119,7 @@ export async function activate(
     outline,
     exports,
     review,
-    undo: new UndoStore(),
+    undo,
     log,
     git,
     github,
@@ -214,6 +216,7 @@ export async function activate(
           critic,
           review,
           github: github as FakeGitHub,
+          undo,
         },
         (now) => {
           clock = now ?? Date.now;
