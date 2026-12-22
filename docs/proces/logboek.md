@@ -327,3 +327,19 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   weg (B213). Claude wees erop dat Lars de view zelf "Scribbler" noemde in M11
   (B104), om verwarring met de Outline van VS Code te vermijden, en raadde aan
   "Inspector" te houden: de andere views heten met een zelfstandig naamwoord.
+- **Issue #16 en #32, met een bugfixrelease.** Lars vroeg: "check and fix issue
+  #32. Then check the dependabot pull requests and integrate them as wel. If you
+  have finished run all tests and prepare a bug fix release." Bij het plan
+  voegde hij #16 toe: "Add fix for #16 as well, the rename to Outlline view,
+  ignore the rest of that proposal. This will also mean retaking the
+  screenshots." De view heet nu Outline, Inspector blijft (B214). Voor #32
+  stelde Claude `kind: draft` op een sectie voor; Lars koos een lijst bovenaan
+  `scribbler.yaml`, `inWordCount`, en vroeg de argumenten voor en tegen (B215).
+  Een project zonder die sleutel telt de sectie `draft`; de eenmalige sprong in
+  de sessie van vandaag nam Lars erbij (B216). Twee nieuwe commando's staan in
+  het contextmenu van een sectie, met een nieuwe screenshot. De e2e-tests
+  faalden telkens op andere plaatsen terwijl Lars op dezelfde Mac werkte: het
+  testvenster van VS Code opende op zijn Space en verloor de focus. Een run op
+  de vorige commit faalde op dezelfde manier, dus lag het niet aan de wijziging.
+  Daarna startte Claude elke run pas na een seintje van Lars, en alle runs waren
+  groen.
