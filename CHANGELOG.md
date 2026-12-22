@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-22
+
 ### Changed
 
 - **Undo Last Split, Merge, Import or Review is in the Command Palette only when
