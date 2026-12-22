@@ -153,4 +153,31 @@ suite('Palette commands follow the surface used last', () => {
     assert.match(scene(3), /^status: todo$/m);
     assert.match(scene(2), /^status: final$/m);
   });
+
+  test('in a Scroll the scribble under the cursor is the target', async () => {
+    await api.select(dir, 'sc1');
+    const uri = await vscode.commands.executeCommand<vscode.Uri | undefined>(
+      'scribbler.openScroll',
+      api.element(dir, 'draft'),
+    );
+    assert.ok(uri, 'no Scroll opened');
+    const editor = vscode.window.activeTextEditor;
+    assert.equal(editor?.document.uri.toString(), uri.toString());
+    try {
+      // The cursor in scene 2, while the outline still sits on scene 1.
+      const marker = editor.document
+        .getText()
+        .split(/\r?\n/)
+        .findIndex((line) => line.includes('<!-- scribble:sc2 -->'));
+      assert.ok(marker >= 0, 'no marker of scene 2');
+      editor.selection = new vscode.Selection(marker + 1, 0, marker + 1, 0);
+      assert.equal(api.selection().length, 1);
+      assert.equal(api.selectionFlags().any, false);
+      await setStatus('revised');
+      assert.match(scene(2), /^status: revised$/m);
+      assert.doesNotMatch(scene(1), /status: revised/);
+    } finally {
+      await closeAllEditors();
+    }
+  });
 });

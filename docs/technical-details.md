@@ -88,8 +88,9 @@ would trap anyone who works with the keyboard alone.
 **Commands act where you worked last.** The outline can show one scribble while
 you type in another. A command from the Command Palette goes to the outline's
 selection if you last used the outline, and to the editor's scribble if you last
-used that. A hidden outline never counts, so you can't delete something you
-don't see. The outline's own keys, buttons and menus always act on the outline.
+used that. In a Scroll, that is the scribble the cursor is in. A hidden outline
+never counts, so you can't delete something you don't see. The outline's own
+keys, buttons and menus always act on the outline.
 
 ## The Scroll
 

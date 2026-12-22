@@ -862,15 +862,15 @@
         },
         {
           "command": "scribbler.newChildScribble",
-          "when": "scribbler.hasProject && (scribbler.selection.liveScribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble && !scribbler.activeEditorInTrash))"
+          "when": "scribbler.hasProject && (scribbler.selection.liveScribble || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !scribbler.activeEditorInTrash))"
         },
         {
           "command": "scribbler.renameScribble",
-          "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)))"
         },
         {
           "command": "scribbler.moveToTrash",
-          "when": "scribbler.hasProject && (scribbler.selection.liveScribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble && !scribbler.activeEditorInTrash))"
+          "when": "scribbler.hasProject && (scribbler.selection.liveScribble || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !scribbler.activeEditorInTrash))"
         },
         {
           "command": "scribbler.restoreFromTrash",
@@ -886,19 +886,19 @@
         },
         {
           "command": "scribbler.moveUp",
-          "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)))"
         },
         {
           "command": "scribbler.moveDown",
-          "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || scribbler.selection.section || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)))"
         },
         {
           "command": "scribbler.indent",
-          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)))"
         },
         {
           "command": "scribbler.outdent",
-          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)))"
         },
         {
           "command": "scribbler.addSection",
@@ -942,23 +942,23 @@
         },
         {
           "command": "scribbler.setStatus",
-          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)))"
         },
         {
           "command": "scribbler.setLabel",
-          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)))"
         },
         {
           "command": "scribbler.toggleInclude",
-          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)))"
         },
         {
           "command": "scribbler.editSynopsis",
-          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)))"
         },
         {
           "command": "scribbler.setTarget",
-          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && scribbler.activeEditorIsScribble))"
+          "when": "scribbler.hasProject && (scribbler.selection.scribble || (!scribbler.selection.any && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll)))"
         },
         {
           "command": "scribbler.newLabel",

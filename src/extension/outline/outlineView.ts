@@ -4,6 +4,7 @@ import {
   type SelectionFlags,
   selectionFlags,
 } from '../../core/selection';
+import { isComposite, parseCompositeUri } from '../composite/compositeUri';
 import type { LinkUpkeep } from '../links/linkUpkeep';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
@@ -33,6 +34,11 @@ export const OUTLINE_TOOLBAR = 'outlineToolbar';
  */
 export const EDITOR_KEY = 'editorKey';
 
+/** The scribble under the cursor of a Scroll. */
+export type ScrollSegment = (
+  editor: vscode.TextEditor,
+) => { project: Project; id: string } | undefined;
+
 export class OutlineView implements vscode.Disposable {
   readonly provider: OutlineProvider;
   readonly treeView: vscode.TreeView<OutlineElement>;
@@ -48,6 +54,8 @@ export class OutlineView implements vscode.Disposable {
    * new active editor, a cursor moved by hand). Palette commands act there.
    */
   private surface: 'outline' | 'editor' = 'outline';
+  /** Set once the Scroll is registered. */
+  private scrollSegment: ScrollSegment | undefined;
   private readonly selectionChanged = new vscode.EventEmitter<void>();
   /** Fires after the selection changed (`selection` is the new one). */
   readonly onDidChangeSelection = this.selectionChanged.event;
@@ -170,15 +178,43 @@ export class OutlineView implements vscode.Disposable {
 
   /**
    * True when palette commands act on the active editor's scribble: the
-   * writer used a text editor after the outline, and it shows a scribble.
+   * writer used a text editor after the outline, and it shows a scribble
+   * or a Scroll. In a Scroll the cursor may be in no scribble (above the
+   * first marker): then they act on nothing, never on the outline.
    */
   private paletteUsesEditor(): boolean {
-    return this.surface === 'editor' && this.activeScribble() !== undefined;
+    return (
+      this.surface === 'editor' &&
+      // The Scroll first: finding the scribble under its cursor reads it.
+      (this.activeIsScroll() || this.activeScribble() !== undefined)
+    );
   }
 
-  /** Whether the editor shows a file of a project. */
+  /** Whether the editor shows a file of a project, or one of its Scrolls. */
   private inProject(editor: vscode.TextEditor): boolean {
-    return this.manager.projectFor(editor.document.uri) !== undefined;
+    const { uri } = editor.document;
+    return isComposite(uri)
+      ? this.scrollProject(uri) !== undefined
+      : this.manager.projectFor(uri) !== undefined;
+  }
+
+  /** The project of a Scroll's URI, if it is open. */
+  private scrollProject(uri: vscode.Uri): Project | undefined {
+    const key = parseCompositeUri(uri);
+    return key && this.manager.get(key.projectKey);
+  }
+
+  /** Whether the active editor is a Scroll of an open project. */
+  private activeIsScroll(): boolean {
+    const editor = vscode.window.activeTextEditor;
+    return editor !== undefined && isComposite(editor.document.uri)
+      ? this.inProject(editor)
+      : false;
+  }
+
+  /** Tells the outline how to find the scribble under a Scroll's cursor. */
+  setScrollSegment(segment: ScrollSegment): void {
+    this.scrollSegment = segment;
   }
 
   private publishSelection(): void {
@@ -211,10 +247,11 @@ export class OutlineView implements vscode.Disposable {
    * scribble. All three count as using the outline. The editor's own keys
    * pass `EDITOR_KEY` and act on the active editor's scribble only, never
    * on the selection. The palette passes
-   * nothing: it acts where the writer
-   * worked last, the visible selection or the active editor's scribble,
-   * else on whichever of the two there is. A selection in a hidden outline
-   * is never a target: it may be a scribble the writer left long ago.
+   * nothing: it acts where the writer worked last, the visible selection
+   * or the active editor's scribble (in a Scroll, the one under the
+   * cursor), else on whichever of the two there is. A selection in a
+   * hidden outline is never a target: it may be a scribble the writer left
+   * long ago.
    */
   targets(arg?: unknown, args?: unknown): OutlineElement[] {
     if (isElement(arg) || arg === OUTLINE_KEY || arg === OUTLINE_TOOLBAR) {
@@ -237,8 +274,8 @@ export class OutlineView implements vscode.Disposable {
     if (arg === OUTLINE_TOOLBAR) {
       return visible.length > 0 ? [...visible] : active ? [active] : [];
     }
-    if (this.surface === 'editor' && active) {
-      return [active];
+    if (this.paletteUsesEditor()) {
+      return active ? [active] : [];
     }
     if (visible.length > 0) {
       return [...visible];
@@ -253,9 +290,19 @@ export class OutlineView implements vscode.Disposable {
     }
   }
 
-  /** The scribble in the active text editor, as an outline element. */
+  /**
+   * The scribble in the active text editor, as an outline element: in a
+   * Scroll, the one under the cursor.
+   */
   activeScribble(): ScribbleElement | undefined {
-    const uri = vscode.window.activeTextEditor?.document.uri;
+    const editor = vscode.window.activeTextEditor;
+    const uri = editor?.document.uri;
+    if (editor && uri && isComposite(uri)) {
+      const segment = this.scrollSegment?.(editor);
+      return segment
+        ? this.provider.scribbleElement(segment.project, segment.id)
+        : undefined;
+    }
     const project = uri && this.manager.projectFor(uri);
     const scribble = uri && project?.findByUri(uri);
     return project && scribble

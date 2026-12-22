@@ -163,9 +163,10 @@ export async function activate(
   registerReviewCommands(services);
   registerWordReviewCommands(services);
   const composites = registerCompositeCommands(services, scribbleActions);
-  registerScrollFollow(services, (editor) =>
-    segmentUnderCursor(services, composites.files, editor),
-  );
+  const segment = (editor: vscode.TextEditor) =>
+    segmentUnderCursor(services, composites.files, editor);
+  registerScrollFollow(services, segment);
+  outline.setScrollSegment(segment);
   const inspector = new InspectorView(
     context.extensionUri,
     manager,
