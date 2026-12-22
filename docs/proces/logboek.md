@@ -366,3 +366,16 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   blijft in de heading bij een rename, en oude links met het block erin werken
   nog. Lars was weg, dus liepen de e2e-runs zonder seintje; ze waren allemaal
   groen.
+- **#26, #23 en #20, release 1.0.5.** Op de vraag wat daarna kwam, stelde Claude
+  #26 voor (links na een merge, het enige open punt dat de tekst van de
+  schrijver stil beschadigt), #23, het goedkope deel van #30, en #20 en #21.
+  Lars: "fix #26, #23 and #20, then release 1.0.5". Een Undo van een merge neemt
+  nu ook de linkupdate terug, link per link, zodat een link die de schrijver
+  intussen aanpaste blijft staan. Tekst uit een andere map krijgt bij het mergen
+  relatieve links die vanuit de nieuwe map kloppen. Pandoc wordt gezocht in de
+  mappen van `PATH`, zoals git, en een `.cmd` of `.bat` krijgt de melding die om
+  `pandoc.exe` vraagt. De context key `scribbler.canUndo` verbergt Undo Last
+  Split, Merge, Import or Review als er niets ongedaan te maken is. Wat blijft:
+  wie eerst de Undo van de linkmelding gebruikt en dan de merge ongedaan maakt,
+  krijgt een weigering als het doelbestand of een verplaatst bestand links had;
+  dat was al zo. Lars was weg; de e2e-run was groen.
