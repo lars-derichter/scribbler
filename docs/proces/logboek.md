@@ -379,3 +379,22 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   wie eerst de Undo van de linkmelding gebruikt en dan de merge ongedaan maakt,
   krijgt een weigering als het doelbestand of een verplaatst bestand links had;
   dat was al zo. Lars was weg; de e2e-run was groen.
+
+## 23 december 2026
+
+- **Release 1.0.6: kleine punten uit #30, #31, #27 en #21.** Claude stelde een
+  kleine 1.0.6 voor en Lars antwoordde "Go". De e2e-tests voor meervoudige
+  selectie gaan nu via de test-API in plaats van `list.expandSelectionDown`, en
+  een time-out in `waitFor` zegt of het testvenster de focus verloor: zo valt
+  iemand die aan de machine werkt te onderscheiden van een echte fout (#30,
+  deels). Een merge blijft ongedaan te maken nadat de Undo van de linkmelding
+  liep, het punt uit 1.0.5 dat in #31 kwam. Opgeloste commentaren uit Word komen
+  niet meer terug als open commentaar (#27): pandoc 3.14 geeft die toestand niet
+  door, dus leest Scribbler `word/commentsExtended.xml` zelf uit de .docx.
+  Claude koos om ze weg te laten en het aantal te melden, zoals bij suggesties
+  die de editor in Word aanvaardde of verwierp. De vraag over de repository rond
+  een project krijgt Don't Ask Again; Turn On Save Points vraagt dan opnieuw,
+  zodat de keuze terug te draaien is zonder nieuw commando (#21). CI draait
+  actionlint, met shellcheck, vanuit een image vastgepind op digest (#31). Het
+  escapen van getypte tekst uit #27 wacht op een beslissing van Lars. Lars was
+  weg; de e2e-run was groen.
