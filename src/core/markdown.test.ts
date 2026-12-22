@@ -139,6 +139,20 @@ describe('setTitle', () => {
     expect(setTitle(body, 'New')).toBe(expected);
   });
 
+  it.each([
+    ['# Old {-}\n', '# New {-}\n'],
+    ['## Old {.unnumbered #old} ##\n', '## New {.unnumbered #old} ##\n'],
+    ['Old {-}\n===\n', 'New {-}\n===\n'],
+  ])("keeps the heading's attribute block in %j", (body, expected) => {
+    expect(setTitle(body, 'New')).toBe(expected);
+  });
+
+  it('takes the attribute block a new title brings', () => {
+    expect(setTitle('# Old {-}\n', 'New {.unnumbered}')).toBe(
+      '# New {.unnumbered}\n',
+    );
+  });
+
   it('replaces a title after a leading comment instead of adding one (QC repro)', () => {
     expect(setTitle('<!-- todo: rewrite -->\n# Old\n\nText\n', 'New')).toBe(
       '<!-- todo: rewrite -->\n# New\n\nText\n',
@@ -310,6 +324,17 @@ describe('titleText', () => {
     // Nothing that looks like a list or a quote is read as one.
     expect(titleText('1. Intro {++now++}')).toBe('1. Intro');
     expect(titleText('Plain [[Link]]')).toBe('Plain [[Link]]');
+  });
+
+  it('leaves out a pandoc attribute block at the end', () => {
+    expect(titleText('Appendix {.unnumbered}')).toBe('Appendix');
+    expect(titleText('Credits {-}')).toBe('Credits');
+    expect(titleText('Given {#mine .x key="a b"}')).toBe('Given');
+    expect(titleText('Old{-- part--} {-}')).toBe('Old part');
+    // Braces that are no attribute block, or not at the end, stay.
+    expect(titleText('Sets {a, b}')).toBe('Sets {a, b}');
+    expect(titleText('{-} first')).toBe('{-} first');
+    expect(titleText('{-}')).toBe('');
   });
 });
 

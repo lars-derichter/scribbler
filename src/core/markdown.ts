@@ -6,6 +6,7 @@
  * alone, unless a function takes `nested: true`. Lines are 0-based.
  */
 import MarkdownIt, { type Token } from 'markdown-it';
+import { splitAttributes, withoutAttributes } from './attributes';
 import { applyMarks, exportResult, findMarks, mayHoldMarks } from './critic';
 import { bodyOf, readScribbleMeta, replaceBody } from './frontmatter';
 import type { TitleMode } from './manifest/types';
@@ -85,12 +86,19 @@ function isComment(html: string): boolean {
 }
 
 /**
- * Sets the text of the title heading, keeping its level and style. Without a
- * title heading, inserts `# Title` and a blank line at the top.
+ * Sets the text of the title heading, keeping its level and style, and a
+ * pandoc attribute block at its end (`{-}`) unless `title` has one of its
+ * own. Without a title heading, inserts `# Title` and a blank line at the
+ * top.
  */
 export function setTitle(body: string, title: string): string {
-  const text = escapeHeadingText(title.replace(/\s+/g, ' ').trim());
   const heading = getTitleHeading(body);
+  const titled = escapeHeadingText(title.replace(/\s+/g, ' ').trim());
+  const kept = heading && splitAttributes(heading.text).block;
+  const text =
+    titled && kept && !splitAttributes(titled).block
+      ? `${titled} ${kept}`
+      : titled;
   const eol = detectEol(body);
   if (!heading) {
     return body === '' ? `# ${text}${eol}` : `# ${text}${eol}${eol}${body}`;
@@ -309,19 +317,22 @@ export function blankBeforeHeadings(body: string): string {
 /**
  * The title a heading's text gives: the text as it stands before any
  * suggestion, CriticMarkup changes rejected and comments dropped (the
- * highlighted text kept). A pending suggestion or a comment never changes
- * a scribble's title; accepting a change in the heading does.
+ * highlighted text kept), without a pandoc attribute block at its end
+ * (`{-}`, `{.unnumbered #id}`). A pending suggestion or a comment never
+ * changes a scribble's title; accepting a change in the heading does.
  */
 export function titleText(headingText: string): string {
   if (!mayHoldMarks(headingText)) {
-    return headingText;
+    return withoutAttributes(headingText);
   }
   // Read as a heading, so the text is never taken for a list or a quote.
   const source = `# ${headingText}`;
   const { marks } = findMarks(source, { frontMatter: false });
-  return applyMarks(source, marks, (mark) => exportResult(mark, 'reject'))
-    .slice(2)
-    .trim();
+  return withoutAttributes(
+    applyMarks(source, marks, (mark) => exportResult(mark, 'reject'))
+      .slice(2)
+      .trim(),
+  );
 }
 
 /**

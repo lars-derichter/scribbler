@@ -549,7 +549,7 @@ async function splitByHeadings(
       title: part.title,
       text: splitScribbleText({
         titleMode,
-        title: part.title,
+        title: part.heading,
         body: part.body,
         meta,
         eol,

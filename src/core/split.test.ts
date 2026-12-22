@@ -321,9 +321,13 @@ describe('splitByHeadings', () => {
     const { intro, parts } = splitByHeadings(rest, 2);
     expect(intro).toBe('\nIntro paragraph.\n\n');
     expect(parts).toEqual([
-      { title: 'Chapter One', body: fixture('book.chapter-one.md') },
-      { title: 'Chapter Two', body: 'Second.\n' },
-      { title: 'Chapter Three', body: '' },
+      {
+        title: 'Chapter One',
+        heading: 'Chapter One',
+        body: fixture('book.chapter-one.md'),
+      },
+      { title: 'Chapter Two', heading: 'Chapter Two', body: 'Second.\n' },
+      { title: 'Chapter Three', heading: 'Chapter Three', body: '' },
     ]);
   });
 
@@ -338,14 +342,20 @@ describe('splitByHeadings', () => {
     const { intro, parts } = splitByHeadings('# One\nA\n# Two\nB', 1);
     expect(intro).toBe('');
     expect(parts).toEqual([
-      { title: 'One', body: 'A\n' },
-      { title: 'Two', body: 'B\n' },
+      { title: 'One', heading: 'One', body: 'A\n' },
+      { title: 'Two', heading: 'Two', body: 'B\n' },
+    ]);
+  });
+
+  it('titles a part without the attribute block its heading keeps', () => {
+    expect(splitByHeadings('## Appendix {-}\nText\n', 2).parts).toEqual([
+      { title: 'Appendix', heading: 'Appendix {-}', body: 'Text\n' },
     ]);
   });
 
   it('names a part without heading text Untitled', () => {
     expect(splitByHeadings('##\nText\n', 2).parts).toEqual([
-      { title: 'Untitled', body: 'Text\n' },
+      { title: 'Untitled', heading: 'Untitled', body: 'Text\n' },
     ]);
   });
 });
@@ -380,9 +390,13 @@ describe('splitTextByHeadings', () => {
       ok: true,
       original: fixture('book.original.md'),
       parts: [
-        { title: 'Chapter One', body: fixture('book.chapter-one.md') },
-        { title: 'Chapter Two', body: 'Second.\n' },
-        { title: 'Chapter Three', body: '' },
+        {
+          title: 'Chapter One',
+          heading: 'Chapter One',
+          body: fixture('book.chapter-one.md'),
+        },
+        { title: 'Chapter Two', heading: 'Chapter Two', body: 'Second.\n' },
+        { title: 'Chapter Three', heading: 'Chapter Three', body: '' },
       ],
     });
   });
@@ -404,8 +418,8 @@ describe('splitTextByHeadings', () => {
       ok: true,
       original: '# T\r\rIntro\r',
       parts: [
-        { title: 'A', body: 'x\r' },
-        { title: 'B', body: 'y\r' },
+        { title: 'A', heading: 'A', body: 'x\r' },
+        { title: 'B', heading: 'B', body: 'y\r' },
       ],
     });
   });
@@ -414,14 +428,14 @@ describe('splitTextByHeadings', () => {
     expect(splitTextByHeadings('# T\n\n## A\nx\n', 2, 'heading')).toEqual({
       ok: true,
       original: '# T\n',
-      parts: [{ title: 'A', body: 'x\n' }],
+      parts: [{ title: 'A', heading: 'A', body: 'x\n' }],
     });
     expect(
       splitTextByHeadings('---\ntitle: T\n---\n# A\nx\n', 1, 'frontmatter'),
     ).toEqual({
       ok: true,
       original: '---\ntitle: T\n---\n',
-      parts: [{ title: 'A', body: 'x\n' }],
+      parts: [{ title: 'A', heading: 'A', body: 'x\n' }],
     });
   });
 

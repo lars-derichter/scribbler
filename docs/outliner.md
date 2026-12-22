@@ -10,7 +10,9 @@ open file: that one is not Scribbler's.
 ## What the outline shows
 
 - **The title** of each scribble: its first heading, or its file name when it
-  has none.
+  has none. A pandoc attribute block at the end of the heading, such as `{-}` in
+  `# Appendix {-}`, is not part of the title: links name the scribble
+  `[[Appendix]]`, and a rename keeps the block in the heading.
 - **The word count**: `1,234 words`, or `350 / 1,000 words` with a word target.
   A scribble with children adds the total: `1,234 words · 5,600 total`.
 - **The icon**: its shape is the status and its colour the label, both possibly

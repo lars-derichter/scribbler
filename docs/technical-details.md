@@ -77,6 +77,13 @@ Scribbler project themselves, so a move never empties another project.
 
 ## The outline
 
+**A heading's attribute block is no part of its title.** `# Appendix {-}` asks
+pandoc for an unnumbered heading, and the title is `Appendix`. A new title
+written into the heading (a rename) keeps the block; one that brings its own
+block replaces it. A link written while titles still held the block,
+`[[Appendix {-}]]`, still leads to the scribble, and its export shows
+`Appendix`.
+
 **A drop means "before this one".** VS Code's tree views show no insertion line
 and don't tell an extension whether you held a modifier key. A drop can mean
 only one thing, and "before" is the one that lets you reach every position.

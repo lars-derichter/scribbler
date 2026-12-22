@@ -940,7 +940,7 @@ describe('wikilinks in an export', () => {
       selection: ['d'],
     });
     expect(result.markdown).toBe(
-      '# Credits {- #credits}\n\nSee [B](#given).\n\n# B {.unnumbered #given}\n\nBack to [Credits {-}](#credits).\n',
+      '# Credits {- #credits}\n\nSee [B](#given).\n\n# B {.unnumbered #given}\n\nBack to [Credits](#credits).\n',
     );
   });
 
@@ -1083,7 +1083,7 @@ describe('wikilinks in an export', () => {
       selection: ['d'],
     });
     expect(heading.markdown).toContain('# Given {#mine} #\n');
-    expect(heading.markdown).toContain('Back to [Given {#mine}](#mine).');
+    expect(heading.markdown).toContain('Back to [Given](#mine).');
     expect(heading.markdown).toContain('# B {#b}\n');
 
     const front = new Map<string, CompileFile>([

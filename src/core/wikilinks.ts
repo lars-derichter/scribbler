@@ -13,6 +13,7 @@
  * `[see [[A]]](a.md)` holds a wikilink in its text.
  */
 import MarkdownIt, { type StateInline } from 'markdown-it';
+import { withoutAttributes } from './attributes';
 import { footnotePlugin } from './footnotes';
 import { splitFrontMatter } from './frontmatter';
 import { codeSpanEnd, escapePipes, inlineBlocks } from './inlineSource';
@@ -46,10 +47,9 @@ export interface LineEdit {
 
 const md = new MarkdownIt({ html: true });
 footnotePlugin(md);
-md.inline.ruler.before('link', 'wikilink', wikilinkRule);
 md.inline.ruler.after('escape', 'math', mathRule);
+md.inline.ruler.before('link', 'wikilink', wikilinkRule);
 
-export interface WikilinkMeta extends Record<string, unknown> {
 /**
  * TeX math as pandoc's `tex_math_dollars` reads it, made one token so the
  * rules after it never look inside. `$$…$$` is display math. Inline math
@@ -102,6 +102,7 @@ export function mathRule(state: StateInline, silent: boolean): boolean {
   return true;
 }
 
+export interface WikilinkMeta extends Record<string, unknown> {
   /** Offset of `[[` in the inline content. */
   offset: number;
   /** Everything between `[[` and `]]`. */
@@ -342,10 +343,12 @@ const DOUBLE_QUOTES = /[\u201C\u201D\u201E\u201F]/g;
 /**
  * A title as links match it: NFKC, Unicode lower case, runs of whitespace
  * as one space and trimmed, curly quotes and apostrophes as straight ones.
- * All other punctuation counts.
+ * A pandoc attribute block at the end is left out, so a link written while
+ * titles kept it (`[[Appendix {-}]]`) still leads to its scribble. All
+ * other punctuation counts.
  */
 export function normalizeTitle(title: string): string {
-  return title
+  return withoutAttributes(title)
     .normalize('NFKC')
     .replace(SINGLE_QUOTES, "'")
     .replace(DOUBLE_QUOTES, '"')

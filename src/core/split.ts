@@ -276,8 +276,10 @@ export function bodyLine(text: string, titleMode: TitleMode): number {
 
 /** A part of a scribble split by headings: a new scribble. */
 export interface HeadingPart {
-  /** The heading's text, inline markdown kept. */
+  /** The title the heading gives (see `titleText`). */
   title: string;
+  /** The heading's text, inline markdown and an attribute block kept. */
+  heading: string;
   /**
    * The text below the heading, without the heading itself; deeper
    * headings shifted so that the split level becomes level 1.
@@ -309,7 +311,8 @@ export function splitByHeadings(
   return {
     intro: slice(0, first.startLine),
     parts: headings.map((heading, i) => ({
-      title: heading.text || 'Untitled',
+      title: titleText(heading.text) || 'Untitled',
+      heading: heading.text || 'Untitled',
       body: shiftHeadings(
         openText(
           slice(

@@ -14,6 +14,7 @@ import {
   type WordReview,
   type WordSpan,
 } from './critic';
+import { ATTRIBUTE_BLOCK, withoutAttributes } from './attributes';
 import { uniqueFootnotes } from './footnoteLabels';
 import { readScribbleMeta, splitFrontMatter } from './frontmatter';
 import type {
@@ -699,7 +700,7 @@ function wikilinksAsText(body: string): string {
     const line = lines[link.line] ?? '';
     lines[link.line] =
       line.slice(0, link.start) +
-      escapeBrackets(link.shown ?? link.target) +
+      escapeBrackets(link.shown ?? withoutAttributes(link.target)) +
       line.slice(link.end);
   }
   return lines.join('\n');
@@ -707,7 +708,7 @@ function wikilinksAsText(body: string): string {
 
 /** What a wikilink becomes in the export. */
 function exportLink(link: Wikilink, plan: LinkPlan): string {
-  const shown = escapeBrackets(link.shown ?? link.target);
+  const shown = escapeBrackets(link.shown ?? withoutAttributes(link.target));
   // A link in a link's text is not a link in pandoc either.
   if (plan.mode === 'text' || link.inLink) {
     return shown;
@@ -1132,20 +1133,6 @@ function withAnchor(
     lines[at] = `${bare} {#${anchor}}`;
   }
   return lines.join('\n');
-}
-
-/** One attribute of a pandoc attribute block: `#id`, `.class`, `-`, `k=v`. */
-const ATTRIBUTE = String.raw`(?:#[^\s{}]+|\.[^\s{}]+|-|[A-Za-z_][\w.:-]*=(?:"[^"]*"|'[^']*'|[^\s"'{}]+))`;
-
-/** A pandoc attribute block at the end of a heading line: `{.unnumbered}`. */
-const ATTRIBUTE_BLOCK = new RegExp(
-  String.raw`\{([ \t]*${ATTRIBUTE}(?:[ \t]+${ATTRIBUTE})*[ \t]*)\}$`,
-);
-
-/** A heading's text without the attribute block at its end. */
-function withoutAttributes(text: string): string {
-  const block = ATTRIBUTE_BLOCK.exec(text);
-  return block ? text.slice(0, block.index).trimEnd() : text;
 }
 
 /** An ATX heading at `level` (clamped to 1..6) for plain-text `title`. */

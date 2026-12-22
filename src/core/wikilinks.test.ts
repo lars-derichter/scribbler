@@ -261,6 +261,14 @@ describe('normalizeTitle', () => {
     expect(normalizeTitle('ÉCOLE')).toBe('école');
   });
 
+  it('leaves out an attribute block at the end', () => {
+    expect(normalizeTitle('Appendix {.unnumbered}')).toBe('appendix');
+    const index = new TitleIndex([
+      { id: 'a', title: 'Appendix', trash: false },
+    ]);
+    expect(index.target('Appendix {-}')).toBe('a');
+  });
+
   it('applies NFKC', () => {
     expect(normalizeTitle('ﬁle Ｔｅｓｔ')).toBe('file test');
     expect(normalizeTitle('é')).toBe('é');
