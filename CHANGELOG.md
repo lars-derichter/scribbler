@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-23
+
 ### Added
 
 - **Don't Ask Again for the repository around a project.** When a project sits
