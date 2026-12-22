@@ -33,7 +33,7 @@ Below the fields are the word count, the progress toward the target, and
 
 Select several scribbles to change them all at once; **Mixed** marks a value
 they don't share. With a section selected, the Inspector shows the project with
-its word count and targets.
+its word count, the sections it counts, and its targets.
 
 The same commands are under **Metadata** when you right-click scribbles in the
 outline, and in the Command Palette.
@@ -112,9 +112,9 @@ section with id `draft`, or, without one, every section but the Trash.
 ## The status bar and today's session
 
 The status bar shows the words of the scribble you are in. Hover over it for the
-project's total and **today's session**: the words you added today. Deleting
-counts down, so the session can be negative. Words that arrive from another
-computer count too.
+project's total, with the sections it counts, and **today's session**: the words
+you added today. Deleting counts down, so the session can be negative. Words
+that arrive from another computer count too.
 
 Turn the item off with the setting `scribbler.statusBar.enabled`.
 

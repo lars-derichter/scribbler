@@ -245,6 +245,7 @@ suite('Inspector', () => {
     assert.equal(state().title, 'Metadata');
     // The draft only: the 4 words of notes/ideas.md don't count.
     assert.equal(state().words, '26');
+    assert.deepEqual(state().counted, ['Draft']);
     assert.equal(state().projectTarget, undefined);
 
     await api.inspector.post({

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Section } from './manifest/types';
 import {
   countedSections,
+  countedSuffix,
   formatNumber,
   formatPercent,
   progress,
@@ -247,5 +248,13 @@ describe('withSectionCounted', () => {
     expect(withSectionCounted({ sections }, 'notes', false)).toBeUndefined();
     expect(withSectionCounted({ sections }, 'trash', true)).toBeUndefined();
     expect(withSectionCounted({ sections }, 'gone', true)).toBeUndefined();
+  });
+});
+
+describe('countedSuffix', () => {
+  it('names the counted sections, or says none counts', () => {
+    expect(countedSuffix(['Draft'])).toBe(' in Draft');
+    expect(countedSuffix(['Draft', 'Part Two'])).toBe(' in Draft, Part Two');
+    expect(countedSuffix([])).toBe(', no section counts');
   });
 });

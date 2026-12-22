@@ -96,6 +96,8 @@ export interface ProjectState {
   title: string;
   /** "12,345": the project's word count (`countedSections`). */
   words: string;
+  /** The titles of the sections in the word count, in outline order. */
+  counted: string[];
   projectTarget: number | undefined;
   projectProgress?: ProgressInfo;
   sessionTarget: number | undefined;

@@ -7,7 +7,13 @@ import {
   statusBarText,
 } from '../core/session';
 import { ScrollWordCount } from '../core/composite';
-import { formatPercent, formatWords, progress } from '../core/words';
+import {
+  countedSections,
+  countedSuffix,
+  formatPercent,
+  formatWords,
+  progress,
+} from '../core/words';
 import {
   compositeLabel,
   isComposite,
@@ -241,7 +247,11 @@ export class WordCountStatusBar implements vscode.Disposable {
         ),
         line(
           escapeMarkdown(project.title),
-          formatWords(total, locale),
+          escapeMarkdown(
+            `${formatWords(total, locale)}${countedSuffix(
+              countedSections(project.manifest).map(({ title }) => title),
+            )}`,
+          ),
           total,
           targets.project,
         ),

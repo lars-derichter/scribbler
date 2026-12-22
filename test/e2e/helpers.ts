@@ -356,6 +356,8 @@ export interface InspectorState {
   target?: number | null;
   words?: string;
   totalWords?: string;
+  /** The titles of the sections in the project's word count. */
+  counted?: string[];
   progress?: { text: string; fraction: number };
   linkedFrom?: { id: string; title: string; place: string }[];
   warnings?: string[];

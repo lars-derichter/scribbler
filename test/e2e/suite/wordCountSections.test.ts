@@ -62,6 +62,7 @@ suite('Sections in the word count', () => {
     assert.match(manifest(), /^inWordCount: \[draft, notes\]$/m);
     assert.equal(lastMessage(), "Added 'Notes' to the word count");
     await totalIs('30');
+    assert.deepEqual(api.inspector.state().counted, ['Draft', 'Notes']);
     await waitFor(
       async () => (await contextValue('notes')) === 'section counted',
     );

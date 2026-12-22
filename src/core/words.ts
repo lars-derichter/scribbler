@@ -110,6 +110,16 @@ export function progress(
   return Math.max(words, 0) / target;
 }
 
+/**
+ * What the project's word count covers, to follow its number: ` in Draft`,
+ * ` in Draft, Part Two`, or `, no section counts` for none.
+ */
+export function countedSuffix(titles: readonly string[]): string {
+  return titles.length === 0
+    ? ', no section counts'
+    : ` in ${titles.join(', ')}`;
+}
+
 /** A number with the locale's digit grouping: `1,234`. */
 export function formatNumber(count: number, locale: string): string {
   try {

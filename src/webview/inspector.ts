@@ -15,6 +15,7 @@ import {
   type WebviewMessage,
 } from '../core/inspectorProtocol';
 import { parseTarget } from '../core/wordTarget';
+import { countedSuffix } from '../core/words';
 
 declare function acquireVsCodeApi(): {
   postMessage(message: WebviewMessage): void;
@@ -372,7 +373,7 @@ function renderSelect(
 
 function renderProject(next: ProjectState, sameSelection: boolean): void {
   fields.projectTitle.textContent = next.title;
-  fields.projectWords.textContent = next.words;
+  fields.projectWords.textContent = `${next.words}${countedSuffix(next.counted)}`;
   fields.sessionWords.textContent = next.sessionWords ?? '';
   fields.sessionWords.hidden = next.sessionWords === undefined;
   fields.sessionLabel.hidden = next.sessionWords === undefined;

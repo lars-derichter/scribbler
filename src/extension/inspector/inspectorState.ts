@@ -7,7 +7,12 @@ import {
   sourcePhrase,
   unknownIds,
 } from '../../core/metadata';
-import { formatNumber, formatPercent, progress } from '../../core/words';
+import {
+  countedSections,
+  formatNumber,
+  formatPercent,
+  progress,
+} from '../../core/words';
 import { placeOf } from '../links/linkDocuments';
 import { MANIFEST_FILE, type Project } from '../project/project';
 import {
@@ -300,6 +305,7 @@ export function projectState(
     projectKey: project.key,
     title: project.title,
     words: formatNumber(words, locale),
+    counted: countedSections(manifest).map((section) => section.title),
     projectTarget: manifest.targets.project,
     sessionTarget: manifest.targets.session,
   };

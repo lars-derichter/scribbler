@@ -37,7 +37,7 @@ suite('Status bar word count', () => {
     await waitFor(() => bar().visible && bar().text === '$(pencil) 6 words');
     assert.match(bar().tooltip, /\*\*Scene 1\*\*: 6 words/);
     // The draft only: the 4 words in Notes don't count.
-    assert.match(bar().tooltip, /Metadata: 26 words/);
+    assert.match(bar().tooltip, /Metadata: 26 words in Draft/);
     assert.match(bar().tooltip, /Today: 0 words/);
   });
 
