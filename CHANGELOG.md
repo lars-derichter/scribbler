@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-22
+
 ### Added
 
 - **Add Section to Word Count** and **Remove Section from Word Count**, in a
