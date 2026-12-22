@@ -3,13 +3,14 @@
  * scribble of the project by its title. See docs/links.md.
  *
  * A link is `[[` … `]]` on one line with a target that is not empty. Code
- * spans, fenced and indented code, HTML and front matter hold none, and
- * neither does an image's alt text. `![[…]]` (an Obsidian embed) and an
- * escaped `\[[` are not links. Links are found through markdown-it, as
- * headings and link destinations are elsewhere, with an inline rule of
- * their own, so they bind before markdown links do, except where
- * CommonMark reads a markdown link: `[[A]](a.md)` is a link with the text
- * `[A]`, and `[see [[A]]](a.md)` holds a wikilink in its text.
+ * spans, TeX math (`$…$`, `$$…$$`, as pandoc reads it), fenced and indented
+ * code, HTML and front matter hold none, and neither does an image's alt
+ * text. `![[…]]` (an Obsidian embed) and an escaped `\[[` are not links.
+ * Links are found through markdown-it, as headings and link destinations
+ * are elsewhere, with an inline rule of their own, so they bind before
+ * markdown links do, except where CommonMark reads a markdown link:
+ * `[[A]](a.md)` and `[[A]][ref]` are links with the text `[A]`, and
+ * `[see [[A]]](a.md)` holds a wikilink in its text.
  */
 import MarkdownIt, { type StateInline } from 'markdown-it';
 import { footnotePlugin } from './footnotes';
@@ -46,8 +47,61 @@ export interface LineEdit {
 const md = new MarkdownIt({ html: true });
 footnotePlugin(md);
 md.inline.ruler.before('link', 'wikilink', wikilinkRule);
+md.inline.ruler.after('escape', 'math', mathRule);
 
 export interface WikilinkMeta extends Record<string, unknown> {
+/**
+ * TeX math as pandoc's `tex_math_dollars` reads it, made one token so the
+ * rules after it never look inside. `$$…$$` is display math. Inline math
+ * opens with a `$` that has no space after it and closes with a `$` that
+ * has no space before it and no digit after it, so `$5 and $10` is text.
+ * A backslash escapes the next character.
+ */
+export function mathRule(state: StateInline, silent: boolean): boolean {
+  const { src, pos, posMax } = state;
+  if (src.charCodeAt(pos) !== 0x24) {
+    return false;
+  }
+  const display = src.charCodeAt(pos + 1) === 0x24;
+  const from = pos + (display ? 2 : 1);
+  if (!display && (from >= posMax || /\s/.test(src.charAt(from)))) {
+    return false;
+  }
+  let i = from;
+  let end = -1;
+  while (i < posMax) {
+    const c = src.charCodeAt(i);
+    if (c === 0x5c) {
+      i += 2;
+      continue;
+    }
+    if (c === 0x24) {
+      if (display) {
+        if (src.charCodeAt(i + 1) === 0x24) {
+          end = i + 2;
+          break;
+        }
+      } else if (
+        !/\s/.test(src.charAt(i - 1)) &&
+        !/[0-9]/.test(src.charAt(i + 1))
+      ) {
+        end = i + 1;
+        break;
+      }
+    }
+    i++;
+  }
+  if (end < 0 || end - pos === (display ? 4 : 2)) {
+    return false;
+  }
+  if (!silent) {
+    const token = state.push('math', '', 0);
+    token.content = src.slice(pos, end);
+  }
+  state.pos = end;
+  return true;
+}
+
   /** Offset of `[[` in the inline content. */
   offset: number;
   /** Everything between `[[` and `]]`. */
@@ -103,9 +157,10 @@ export function wikilinkRule(state: StateInline, silent: boolean): boolean {
   if (close < 0) {
     return false;
   }
-  // `[[A]](a.md)` is a markdown link with the text `[A]`, as CommonMark
-  // reads it.
-  if (src.charCodeAt(close + 2) === 0x28 && markdownLinkAt(state)) {
+  // `[[A]](a.md)` and `[[A]][ref]` are markdown links with the text `[A]`,
+  // as CommonMark reads them (the second only when `ref` is defined).
+  const next = src.charCodeAt(close + 2);
+  if ((next === 0x28 || next === 0x5b) && markdownLinkAt(state)) {
     return false;
   }
   const inner = src.slice(pos + 2, close);

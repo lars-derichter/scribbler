@@ -131,8 +131,9 @@ them at once and offers Undo, rather than asking each time.
   straight quotes. Other punctuation counts.
 - **Two scribbles with one title** make a link ambiguous, and it then leads to
   neither. A scribble outside the Trash wins from those in it.
-- **What is not a link**: text in code, HTML and front matter, `![[…]]` (an
-  embed in Obsidian), `\[[…]]` and `[[…]](file.md)`.
+- **What is not a link**: text in code, TeX math (`$…$`, `$$…$$`), HTML and
+  front matter, `![[…]]` (an embed in Obsidian), `\[[…]]`, `[[…]](file.md)` and
+  `[[…]][label]` when `label` is defined.
 - **Relative markdown links** are rewritten when a file moves, in the file and
   in the scribbles that point to it. A link that can't be located with certainty
   in the source, such as one in a table cell or split over two lines, stays as

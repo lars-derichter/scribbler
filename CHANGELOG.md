@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **Wikilinks in TeX math no longer break the export.** `$[[B]]$` became a link
+  on export, which broke the math in pandoc; math now stays as written.
+  `[[A]][ref]` is a reference link when `ref` is defined, as markdown reads it.
+  (#25)
+
 ## [1.0.3] - 2026-12-22
 
 ### Changed

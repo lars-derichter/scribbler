@@ -197,6 +197,33 @@ describe('findWikilinks', () => {
     expect(show(findWikilinks('[[A]](b c.md)'))).toEqual(['0:0-5 A']);
   });
 
+  it('gives way to a reference link with a defined label', () => {
+    const defined = '[[A]][ref] and [[B]][]\n\n[ref]: b.md\n';
+    expect(show(findWikilinks(defined))).toEqual(['0:15-20 B']);
+    // Not defined: no markdown link, so the wikilink stays.
+    expect(show(findWikilinks('[[A]][nope]'))).toEqual(['0:0-5 A']);
+    expect(show(findWikilinks('[[A]][[B]]'))).toEqual(['0:0-5 A', '0:5-10 B']);
+  });
+
+  it('skips TeX math as pandoc reads it', () => {
+    expect(show(findWikilinks('Inline $[[B]]$ here.'))).toEqual([]);
+    expect(show(findWikilinks('Display $$x [[B]] y$$ here.'))).toEqual([]);
+    expect(show(findWikilinks('$$\n[[B]]\n$$'))).toEqual([]);
+    expect(show(findWikilinks('$a$ then [[B]] and $c$'))).toEqual(['0:9-14 B']);
+    expect(show(findWikilinks('Escaped $\\$ [[B]]$'))).toEqual([]);
+  });
+
+  it('reads dollars that are no math as text', () => {
+    // A space after the opening `$`, before the closing one, or a digit
+    // after it: no math.
+    expect(show(findWikilinks('$5 and [[B]] cost $10'))).toEqual(['0:7-12 B']);
+    expect(show(findWikilinks('$ [[B]]$'))).toEqual(['0:2-7 B']);
+    expect(show(findWikilinks('$[[B]] $'))).toEqual(['0:1-6 B']);
+    expect(show(findWikilinks('\\$[[B]]$'))).toEqual(['0:2-7 B']);
+    expect(show(findWikilinks('$$ and [[B]]'))).toEqual(['0:7-12 B']);
+    expect(show(findWikilinks('`$`[[B]]`$`'))).toEqual(['0:3-8 B']);
+  });
+
   it('finds the same link twice on one line', () => {
     expect(show(findWikilinks('[[A]] and [[A]]'))).toEqual([
       '0:0-5 A',

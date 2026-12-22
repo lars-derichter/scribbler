@@ -1026,6 +1026,40 @@ describe('wikilinks in an export', () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it('leaves brackets in TeX math alone', () => {
+    const files = new Map<string, CompileFile>([
+      [
+        'a',
+        {
+          text: '# A\n\nSo $[[B]]$ and $$[[B]]$$, and [[B]].\n',
+          exists: true,
+        },
+      ],
+      ['b', { text: '# B\n\nBack.\n', exists: true }],
+    ]);
+    const sections: Manifest['sections'] = [
+      {
+        id: 'd',
+        title: 'Draft',
+        folder: 'draft',
+        children: [
+          { id: 'a', file: 'a.md' },
+          { id: 'b', file: 'b.md' },
+        ],
+      },
+    ];
+    const { manifest } = project('links');
+    const result = compile({
+      manifest: { ...manifest, sections },
+      files,
+      selection: ['d'],
+    });
+    expect(result.markdown).toBe(
+      '# A\n\nSo $[[B]]$ and $$[[B]]$$, and [B](#b).\n\n# B {#b}\n\nBack.\n',
+    );
+    expect(result.warnings).toEqual([]);
+  });
+
   it('keeps an id the title heading has, and adds one in frontmatter mode', () => {
     const files = new Map<string, CompileFile>([
       ['a', { text: '# Given {#mine} #\n\nSee [[B]].\n', exists: true }],
