@@ -51,6 +51,7 @@ export const KNOWN_KEYS = [
   'sections',
   'exports',
   'targets',
+  'inWordCount',
   'git',
   'wrap',
 ] as const;
@@ -181,6 +182,7 @@ class Reader {
     }
 
     const wrap = this.wrap(root.wrap);
+    const inWordCount = this.inWordCount(root.inWordCount);
     return {
       version: this.version(root.version),
       title: this.title(root.title),
@@ -192,6 +194,7 @@ class Reader {
       sections: this.sections(root.sections, known),
       exports: this.exports(root.exports),
       targets: this.targets(root.targets),
+      ...(inWordCount === undefined ? {} : { inWordCount }),
       git: this.git(root.git),
       ...(wrap === undefined ? {} : { wrap }),
       extra,
@@ -912,6 +915,21 @@ class Reader {
       }
     }
     return targets;
+  }
+
+  /** The counted section ids; unknown ids are kept and ignored when counting. */
+  private inWordCount(value: unknown): string[] | undefined {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+    const ids = this.stringList(value);
+    if (ids === undefined) {
+      this.fail(
+        ['inWordCount'],
+        'inWordCount must be a list of section ids, such as [draft]',
+      );
+    }
+    return ids;
   }
 
   private wrap(value: unknown): number | undefined {

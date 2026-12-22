@@ -5,20 +5,21 @@ shapes, `parse.ts` for validation and defaults); keep this page in sync with it.
 
 ## `scribbler.yaml` (project root = workspace folder)
 
-| Key         | Type                         | Default                     | Notes                                                                           |
-| ----------- | ---------------------------- | --------------------------- | ------------------------------------------------------------------------------- |
-| `version`   | number                       | `1`                         | Schema version; a higher version is an error                                    |
-| `title`     | string                       | `Untitled`                  | Project title; a number such as `1984` is read as text                          |
-| `titleMode` | `heading` \| `frontmatter`   | `heading`                   |                                                                                 |
-| `metadata`  | map                          | `{}`                        | Written verbatim as pandoc YAML header on export                                |
-| `defaults`  | map                          | `{}`                        | Project-level cascading defaults (`status`, `label`, `include`)                 |
-| `statuses`  | list of `{id, label, icon}`  | todo, draft, revised, final | `icon` is a codicon id; at least one status                                     |
-| `labels`    | list of `{id, label, color}` | `[]`                        | `color` is a ThemeColor id                                                      |
-| `sections`  | list                         | required                    | `{id, title, folder, kind?, defaults?, children}`                               |
-| `exports`   | list                         | `[]`                        | Presets: `{name, select, output, headings?, yamlHeader?, links?, critic?, ...}` |
-| `targets`   | map                          | `{}`                        | `project` and `session` word targets, whole numbers above 0                     |
-| `git`       | map                          | see below                   | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`                  |
-| `wrap`      | whole number, 20 to 200      | unset                       | Hard-wrap width in columns (`WRAP_COLUMNS`); `createManifest` writes `76`       |
+| Key           | Type                         | Default                     | Notes                                                                           |
+| ------------- | ---------------------------- | --------------------------- | ------------------------------------------------------------------------------- |
+| `version`     | number                       | `1`                         | Schema version; a higher version is an error                                    |
+| `title`       | string                       | `Untitled`                  | Project title; a number such as `1984` is read as text                          |
+| `titleMode`   | `heading` \| `frontmatter`   | `heading`                   |                                                                                 |
+| `metadata`    | map                          | `{}`                        | Written verbatim as pandoc YAML header on export                                |
+| `defaults`    | map                          | `{}`                        | Project-level cascading defaults (`status`, `label`, `include`)                 |
+| `statuses`    | list of `{id, label, icon}`  | todo, draft, revised, final | `icon` is a codicon id; at least one status                                     |
+| `labels`      | list of `{id, label, color}` | `[]`                        | `color` is a ThemeColor id                                                      |
+| `sections`    | list                         | required                    | `{id, title, folder, kind?, defaults?, children}`                               |
+| `exports`     | list                         | `[]`                        | Presets: `{name, select, output, headings?, yamlHeader?, links?, critic?, ...}` |
+| `targets`     | map                          | `{}`                        | `project` and `session` word targets, whole numbers above 0                     |
+| `inWordCount` | list of section ids          | unset (the `draft` section) | Sections in the project's word count; `createManifest` writes `[draft]`         |
+| `git`         | map                          | see below                   | `autosave`, `intervalMinutes`, `pushOnSavePoint`, `pullOnOpen`                  |
+| `wrap`        | whole number, 20 to 200      | unset                       | Hard-wrap width in columns (`WRAP_COLUMNS`); `createManifest` writes `76`       |
 
 Default statuses: `todo` (To do, `circle-outline`), `draft` (Draft, `edit`),
 `revised` (Revised, `check`), `final` (Final, `pass-filled`). A status without
@@ -31,8 +32,16 @@ with id `none` is an error. Status and label ids that start with `$` are errors
 too (`RESERVED_ID_PREFIX`): the pickers use `$inherit` and `$new` for their own
 entries.
 
-`targets.project` is the word target for all sections except the trash;
+`targets.project` is the word target for the project's word count;
 `targets.session` is the number of words to add per day. Both are optional.
+
+`inWordCount` lists the ids of the sections whose words make the project's word
+count (the total, `targets.project`, the session and save point word changes).
+Optional; not a list of strings is an error. With it, exactly those sections
+count (`[]` counts none; unknown ids and the trash are ignored). Without it, the
+section with id `draft`, or every section but the trash when there is none
+(`countedSections` in `src/core/words.ts`). `createManifest` writes
+`inWordCount: [draft]`; Delete Section takes the deleted id out.
 
 `git` holds the save point settings (`src/core/git/`, docs/git-save-points.md):
 `autosave` (default `true`; the timer commits only after the project's first

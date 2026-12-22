@@ -69,7 +69,7 @@ suite('Save points: restore and undo', function () {
     start = sha('Start');
     fs.writeFileSync(
       file('draft', 'calm.md'),
-      '# Calm\n\nThe sea was rough.\n',
+      '# Calm\n\nThe sea was rough and grey.\n',
     );
     fs.writeFileSync(file('draft', 'extra.md'), '# Extra\n');
     fs.rmSync(file('notes', 'characters.md'));
@@ -150,7 +150,7 @@ suite('Save points: restore and undo', function () {
     assert.match(git(dir, 'show', 'HEAD^:draft/calm.md'), /Typed, not saved\./);
     assert.equal(
       read(file('draft', 'calm.md')),
-      '# Calm\n\nThe sea was rough.\n',
+      '# Calm\n\nThe sea was rough and grey.\n',
     );
     await waitFor(
       () => editor.document.getText() === read(file('draft', 'calm.md')),
@@ -164,7 +164,7 @@ suite('Save points: restore and undo', function () {
     assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
     assert.equal(
       read(file('draft', 'calm.md')),
-      '# Calm\n\nThe sea was rough.\n',
+      '# Calm\n\nThe sea was rough and grey.\n',
     );
   });
 
@@ -197,7 +197,7 @@ suite('Save points: restore and undo', function () {
     );
     assert.equal(
       api.prompter.details.at(-1),
-      "This takes out everything written since 'Restored 'Restored 'Start''' (+4 words), including the save point 'Restored 'Second''. It all stays in the history: you can restore it.",
+      "This takes out everything written since 'Restored 'Restored 'Start''' (−2 words), including the save point 'Restored 'Second''. It all stays in the history: you can restore it.",
     );
     assert.equal(subjects()[0], "Back to 'Restored 'Restored 'Start'''");
     assert.equal(read(file('draft', 'calm.md')), CALM);

@@ -723,6 +723,31 @@ describe('createManifest', () => {
     ).toMatch(/^wrap: 80$/m);
   });
 
+  it('counts the draft section in the word count', () => {
+    const text = createManifest({ title: 'X' });
+    const result = parseManifest(text);
+    expect(result.ok && result.manifest.inWordCount).toEqual(['draft']);
+    expect(text).toMatch(/today's session.*\ninWordCount: \[draft\]$/m);
+  });
+
+  it('changes, adds and removes the sections in the word count', () => {
+    const text = createManifest({ title: 'X' });
+    const both = edit(text, (m) => {
+      m.inWordCount = ['draft', 'notes'];
+    });
+    // The comment above the key stays.
+    expect(both).toMatch(/today's session.*\ninWordCount: \[draft, notes\]$/m);
+    const without = edit(text, (m) => {
+      delete m.inWordCount;
+    });
+    expect(without).not.toMatch(/^inWordCount:/m);
+    expect(
+      edit(without, (m) => {
+        m.inWordCount = ['notes'];
+      }),
+    ).toMatch(/^inWordCount:/m);
+  });
+
   it('round-trips without changes', () => {
     const text = createManifest({ title: 'X' });
     expect(edit(text, () => {})).toBe(text);

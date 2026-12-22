@@ -243,7 +243,8 @@ suite('Inspector', () => {
     await api.select(dir, 'draft');
     await waitFor(() => state().kind === 'project');
     assert.equal(state().title, 'Metadata');
-    assert.equal(state().words, '30');
+    // The draft only: the 4 words of notes/ideas.md don't count.
+    assert.equal(state().words, '26');
     assert.equal(state().projectTarget, undefined);
 
     await api.inspector.post({
@@ -257,7 +258,7 @@ suite('Inspector', () => {
       /^targets: \{ project: 1000 \}$/m,
     );
     assert.equal(state().projectTarget, 1000);
-    assert.equal(state().projectProgress?.text, '30 / 1,000 words (3%)');
+    assert.equal(state().projectProgress?.text, '26 / 1,000 words (2%)');
   });
 
   test('changes made elsewhere show up right away', async () => {

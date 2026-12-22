@@ -89,6 +89,21 @@ Set a target for one scribble in the Inspector or with **Set Word Target…**. F
 the whole project, select a section: the Inspector then offers a **project
 target** and a **session target**, the words you want to add per day.
 
+### What the project's word count counts
+
+The project's word count is your manuscript: in a new project, the Draft
+section. Notes and the Trash don't count toward it, toward the project target or
+toward today's session. The outline still shows the words of every section.
+
+`inWordCount` in `scribbler.yaml` lists the sections that count, by id:
+
+```yaml
+inWordCount: [draft, part-two]
+```
+
+A project from before Scribbler 1.0.2 has no `inWordCount`: it counts its
+section with id `draft`, or, without one, every section but the Trash.
+
 ## The status bar and today's session
 
 The status bar shows the words of the scribble you are in. Hover over it for the

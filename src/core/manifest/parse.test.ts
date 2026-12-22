@@ -172,6 +172,31 @@ describe('parseManifest', () => {
     },
   );
 
+  it('reads the sections in the word count', () => {
+    expect(
+      ok(parseManifest(`inWordCount: [draft, notes]\n${MINIMAL}`)).inWordCount,
+    ).toEqual(['draft', 'notes']);
+    expect(
+      ok(parseManifest(`inWordCount: []\n${MINIMAL}`)).inWordCount,
+    ).toEqual([]);
+    expect(ok(parseManifest(MINIMAL))).not.toHaveProperty('inWordCount');
+    expect(ok(parseManifest(`inWordCount:\n${MINIMAL}`))).not.toHaveProperty(
+      'inWordCount',
+    );
+  });
+
+  it.each(['draft', '{ draft: true }', '[[draft]]'])(
+    'refuses inWordCount %s',
+    (value) => {
+      expect(errors(`inWordCount: ${value}\n${MINIMAL}`)).toEqual([
+        {
+          message: 'inWordCount must be a list of section ids, such as [draft]',
+          line: 1,
+        },
+      ]);
+    },
+  );
+
   it('accepts label none in defaults', () => {
     const manifest = ok(
       parseManifest(`sections:

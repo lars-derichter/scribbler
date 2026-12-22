@@ -148,10 +148,10 @@ export class Project implements vscode.Disposable {
     return this.totals;
   }
 
-  /** The words of all sections except the trash. */
+  /** The project's word count: its counted sections (`countedSections`). */
   projectWords(): number {
     return projectWords(
-      this.manifest?.sections ?? [],
+      this.manifest ?? { sections: [] },
       this.wordTotals().sections,
     );
   }

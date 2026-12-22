@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Section } from './manifest/types';
 import {
+  countedSections,
   formatNumber,
   formatPercent,
   progress,
@@ -63,8 +64,56 @@ describe('wordTotals', () => {
     expect(totals.sections.get('trash')).toBe(7);
   });
 
-  it('leaves the trash out of the project total', () => {
-    expect(projectWords(sections, totals.sections)).toBe(1116);
+  it('counts the draft section without inWordCount', () => {
+    expect(projectWords({ sections }, totals.sections)).toBe(1116);
+  });
+});
+
+describe('countedSections', () => {
+  const ids = (scope: Parameters<typeof countedSections>[0]) =>
+    countedSections(scope).map((section) => section.id);
+  const part2: Section = {
+    id: 'part2',
+    title: 'Part Two',
+    folder: 'part2',
+    children: [],
+  };
+
+  it('falls back to the section with id draft', () => {
+    expect(ids({ sections })).toEqual(['draft']);
+  });
+
+  it('falls back to every section but the trash without a draft', () => {
+    const others = sections.filter((section) => section.id !== 'draft');
+    expect(ids({ sections: [part2, ...others] })).toEqual(['part2', 'notes']);
+  });
+
+  it('counts exactly the listed sections, in outline order', () => {
+    expect(
+      ids({ sections: [...sections, part2], inWordCount: ['part2', 'draft'] }),
+    ).toEqual(['draft', 'part2']);
+  });
+
+  it('counts nothing for an empty list', () => {
+    expect(ids({ sections, inWordCount: [] })).toEqual([]);
+  });
+
+  it('ignores unknown ids and the trash', () => {
+    expect(
+      ids({ sections, inWordCount: ['notes', 'missing', 'trash'] }),
+    ).toEqual(['notes']);
+  });
+
+  it('adds up the listed sections only', () => {
+    const totals = new Map([
+      ['draft', 100],
+      ['notes', 20],
+      ['trash', 3],
+    ]);
+    expect(projectWords({ sections }, totals)).toBe(100);
+    expect(
+      projectWords({ sections, inWordCount: ['draft', 'notes'] }, totals),
+    ).toBe(120);
   });
 });
 

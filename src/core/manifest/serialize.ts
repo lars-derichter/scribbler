@@ -89,6 +89,7 @@ export function manifestToValue(manifest: Manifest): Record<string, unknown> {
       pandoc: preset.pandoc,
     })),
     targets: { ...manifest.targets },
+    inWordCount: manifest.inWordCount && [...manifest.inWordCount],
     git: { ...manifest.git },
     wrap: manifest.wrap,
   };
@@ -528,6 +529,10 @@ sections:
   - { id: draft, title: Draft, folder: draft, children: [] }
   - { id: notes, title: Notes, folder: notes, children: [] }
   - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }
+
+# The sections whose words make the project's word count, its target and
+# today's session, by id. The outline still shows every section's own words.
+inWordCount: [draft]
 
 # Export presets, for example:
 #   - name: Full manuscript

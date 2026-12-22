@@ -173,7 +173,17 @@ async function deleteSectionCommand(
             );
           }
         }
-        return { manifest: { ...state.manifest, sections: result.sections } };
+        const { inWordCount } = state.manifest;
+        return {
+          manifest: {
+            ...state.manifest,
+            sections: result.sections,
+            // A deleted section leaves no stale id in the word count.
+            ...(inWordCount && {
+              inWordCount: inWordCount.filter((id) => id !== section.id),
+            }),
+          },
+        };
       },
     );
     if (!removed || !empty) {

@@ -94,7 +94,7 @@ export interface ProjectState {
   kind: 'project';
   projectKey: string;
   title: string;
-  /** "12,345" words in all sections except the trash. */
+  /** "12,345": the project's word count (`countedSections`). */
   words: string;
   projectTarget: number | undefined;
   projectProgress?: ProgressInfo;

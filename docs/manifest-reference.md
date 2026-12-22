@@ -58,20 +58,21 @@ mistake, the Outline shows it as its first item, above the last valid outline.
 
 ## The keys
 
-| Key         | What it holds                                                                                                                                                        |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`   | The format version, `1`.                                                                                                                                             |
-| `title`     | The project's title. Export uses it as the document title unless `metadata` sets one.                                                                                |
-| `titleMode` | Where a scribble's title comes from: `heading` (the first heading in the file, the default) or `frontmatter` (`title` in the front matter).                          |
-| `wrap`      | The width scribbles are wrapped at, in columns, from 20 to 200. See [Wrap width](writing-setup.md#wrap-width).                                                       |
-| `metadata`  | Anything pandoc understands as [metadata](https://pandoc.org/MANUAL.html#metadata-variables), such as `author`, `lang` or `date`. Export writes it as a YAML header. |
-| `defaults`  | The status, label and include in export every scribble gets unless a section, a parent or the scribble itself says otherwise.                                        |
-| `statuses`  | The statuses you can pick, each with an `id`, a `label` and a codicon `icon`. At least one.                                                                          |
-| `labels`    | The labels you can pick, each with an `id`, a `label` and a `color` (a theme colour such as `charts.red`).                                                           |
-| `targets`   | `project`: words for the whole project (all sections except the Trash); `session`: words to add per day.                                                             |
-| `sections`  | The outline: the sections and the scribbles in them, in order and nested.                                                                                            |
-| `exports`   | Export presets. See [Export](export-and-pandoc.md#presets).                                                                                                          |
-| `git`       | Save point options. See [Save points](git-save-points.md#autosave).                                                                                                  |
+| Key           | What it holds                                                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`     | The format version, `1`.                                                                                                                                                                                      |
+| `title`       | The project's title. Export uses it as the document title unless `metadata` sets one.                                                                                                                         |
+| `titleMode`   | Where a scribble's title comes from: `heading` (the first heading in the file, the default) or `frontmatter` (`title` in the front matter).                                                                   |
+| `wrap`        | The width scribbles are wrapped at, in columns, from 20 to 200. See [Wrap width](writing-setup.md#wrap-width).                                                                                                |
+| `metadata`    | Anything pandoc understands as [metadata](https://pandoc.org/MANUAL.html#metadata-variables), such as `author`, `lang` or `date`. Export writes it as a YAML header.                                          |
+| `defaults`    | The status, label and include in export every scribble gets unless a section, a parent or the scribble itself says otherwise.                                                                                 |
+| `statuses`    | The statuses you can pick, each with an `id`, a `label` and a codicon `icon`. At least one.                                                                                                                   |
+| `labels`      | The labels you can pick, each with an `id`, a `label` and a `color` (a theme colour such as `charts.red`).                                                                                                    |
+| `targets`     | `project`: words for the project's word count; `session`: words to add per day.                                                                                                                               |
+| `inWordCount` | The ids of the sections in the project's word count, such as `[draft]`. Without it, the section with id `draft`. See [What the project's word count counts](metadata.md#what-the-projects-word-count-counts). |
+| `sections`    | The outline: the sections and the scribbles in them, in order and nested.                                                                                                                                     |
+| `exports`     | Export presets. See [Export](export-and-pandoc.md#presets).                                                                                                                                                   |
+| `git`         | Save point options. See [Save points](git-save-points.md#autosave).                                                                                                                                           |
 
 [Metadata](metadata.md) explains statuses, labels, include in export, inherited
 values and targets.

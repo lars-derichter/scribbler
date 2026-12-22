@@ -1253,6 +1253,28 @@ describe('versions and words', () => {
     expect(await project.commitWords(git(root, 'rev-parse', 'HEAD'))).toBe(0);
   });
 
+  it('counts only the sections in the word count in a commit', async () => {
+    const withNotes = (extra: string) => `version: 1
+title: Test
+${extra}sections:
+  - { id: draft, title: Draft, folder: draft, children: [{ id: aaaa, file: one.md }] }
+  - { id: notes, title: Notes, folder: notes, children: [{ id: nnnn, file: idea.md }] }
+  - { id: trash, title: Trash, folder: trash, kind: trash, children: [] }
+`;
+    const project = await repoWith(root, {
+      'scribbler.yaml': withNotes(''),
+      'draft/one.md': 'one two\n',
+      'notes/idea.md': 'three four five\n',
+    });
+    expect(await project.commitWords(git(root, 'rev-parse', 'HEAD'))).toBe(2);
+    writeFileSync(
+      join(root, 'scribbler.yaml'),
+      withNotes('inWordCount: [draft, notes]\n'),
+    );
+    git(root, 'commit', '-q', '-am', 'Count notes');
+    expect(await project.commitWords(git(root, 'rev-parse', 'HEAD'))).toBe(5);
+  });
+
   it('lists the files that changed between commits and on disk', async () => {
     const project = await novelInCode();
     const first = git(root, 'rev-parse', 'HEAD');

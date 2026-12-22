@@ -115,7 +115,7 @@ export interface ExportPreset {
 
 /** Word count targets for the whole project. */
 export interface ProjectTargets {
-  /** Words for all sections except the trash. */
+  /** Words for the project's word count (`countedSections`). */
   project?: number;
   /** Words to add in one day (a session). */
   session?: number;
@@ -140,6 +140,11 @@ export interface Manifest {
   sections: Section[];
   exports: ExportPreset[];
   targets: ProjectTargets;
+  /**
+   * The ids of the sections whose words make the project's word count.
+   * Unset: the section with id `draft` (see `countedSections`).
+   */
+  inWordCount?: string[];
   git: GitSettings;
   /**
    * The width scribbles are hard-wrapped at, in columns. Scribbler writes it

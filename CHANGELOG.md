@@ -8,6 +8,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **The project's word count is the manuscript.** Words in Notes no longer count
+  toward the project's total, its target, today's session or the word changes of
+  save points. A new project counts its Draft section; `inWordCount` in
+  `scribbler.yaml` lists the sections that count. A project without it counts
+  the section with id `draft`. On the day you update, today's session changes
+  once by the words that no longer count.
+
 ### Changed
 
 - **The Scribbler view is now called Outline**, so the sidebar no longer reads

@@ -10,6 +10,7 @@ import { isGitHubHttps } from './env';
 import { type Manifest, parseManifest, type Section } from '../manifest';
 import { walk } from '../tree';
 import { countWords } from '../wordcount';
+import { countedSections } from '../words';
 import {
   buildHistory,
   type EntryKind,
@@ -1455,8 +1456,9 @@ export class GitProject {
   }
 
   /**
-   * Total words of the project in `commit`: every scribble outside the
-   * trash, as its manifest there lists them. 0 without a valid manifest.
+   * The project's word count in `commit`: the scribbles of the sections
+   * counted by its manifest there (`countedSections`). 0 without a valid
+   * manifest.
    */
   async commitWords(commit: string): Promise<number> {
     const location = await this.requireRepo();
@@ -1465,10 +1467,14 @@ export class GitProject {
       return 0;
     }
     const names: string[] = [];
-    const sections = new Map(manifest.sections.map((s) => [s.id, s]));
+    // The same sections as the project's word count, by that commit's
+    // scribbler.yaml.
+    const counted = new Map(
+      countedSections(manifest).map((section) => [section.id, section]),
+    );
     walk(manifest.sections, ({ node, sectionId }) => {
-      const section = sections.get(sectionId) as Section;
-      if (section.kind !== 'trash') {
+      const section = counted.get(sectionId);
+      if (section) {
         names.push(
           `${commit}:${location.prefix}${section.folder}/${node.file}`,
         );

@@ -42,7 +42,8 @@ suite('Save points: the Save Points view', function () {
     await api.idle();
     api.prompter.queue('More calm', 'Three words more.');
     await vscode.commands.executeCommand('scribbler.createSavePoint', key());
-    // A change made with git itself: two words in the notes.
+    // A change made with git itself: two words in the notes, which are not
+    // in the project's word count.
     append('notes/characters.md', 'Delta epsilon.\n');
     git(dir, 'commit', '-q', '-am', 'Tidy notes');
     // An autosave of one more word, and two words on disk only.
@@ -67,8 +68,8 @@ suite('Save points: the Save Points view', function () {
     assert.deepEqual(
       items.map((item) => [item.label, item.description]),
       [
-        ["Changes since 'More calm'", '1 autosave · +5 words'],
-        ['Tidy notes', 'changed outside Scribbler · just now · +2 words'],
+        ["Changes since 'More calm'", '1 autosave · +3 words'],
+        ['Tidy notes', 'changed outside Scribbler · just now'],
         ['More calm', 'just now · +3 words'],
         ['Start', items[3]?.description],
       ],

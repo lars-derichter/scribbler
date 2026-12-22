@@ -31,14 +31,41 @@ export function wordTotals(
   return { nodes, sections: totals };
 }
 
-/** The words of all sections except the trash. */
+/** What decides which sections the project's word count covers. */
+export interface WordCountScope {
+  sections: readonly Section[];
+  /** `inWordCount` in scribbler.yaml: the ids of the counted sections. */
+  inWordCount?: readonly string[];
+}
+
+/** The id of the section a project without `inWordCount` counts. */
+export const DEFAULT_COUNTED_SECTION = 'draft';
+
+/**
+ * The sections whose words make the project's word count, in outline
+ * order. With `inWordCount` exactly those (unknown ids and the trash left
+ * out); without it the section with id `draft`, or, when there is none,
+ * every section except the trash.
+ */
+export function countedSections(scope: WordCountScope): Section[] {
+  const live = scope.sections.filter((section) => section.kind !== 'trash');
+  if (scope.inWordCount) {
+    const ids = new Set(scope.inWordCount);
+    return live.filter((section) => ids.has(section.id));
+  }
+  const draft = live.find((section) => section.id === DEFAULT_COUNTED_SECTION);
+  return draft ? [draft] : live;
+}
+
+/** The project's word count: the words of its counted sections. */
 export function projectWords(
-  sections: readonly Section[],
+  scope: WordCountScope,
   sectionTotals: ReadonlyMap<string, number>,
 ): number {
-  return sections
-    .filter((section) => section.kind !== 'trash')
-    .reduce((sum, section) => sum + (sectionTotals.get(section.id) ?? 0), 0);
+  return countedSections(scope).reduce(
+    (sum, section) => sum + (sectionTotals.get(section.id) ?? 0),
+    0,
+  );
 }
 
 /**
