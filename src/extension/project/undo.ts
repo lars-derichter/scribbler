@@ -142,18 +142,40 @@ export class UndoStore {
    * Adds the link update made right after operation `id` on its behalf
    * (links that followed a merge): the files it changed count as what the
    * operation left in them, so its undo still works, and that undo takes
-   * the update back too.
+   * the update back too. When the update's own Undo button takes it back
+   * first, the files it wrote count as the operation's result again.
    */
   async refresh(
     project: Project,
     id: number | undefined,
     links: LinkUpdate | undefined,
   ): Promise<void> {
-    const snapshot = this.snapshots.get(project.key);
-    if (!snapshot || snapshot.id !== id || !links) {
+    if (!links || !(await this.rehash(project, id, links.uris))) {
       return;
     }
-    const touched = new Set(links.uris.map(fileKey));
+    const snapshot = this.snapshots.get(project.key);
+    if (snapshot) {
+      this.snapshots.set(project.key, { ...snapshot, links });
+    }
+    links.onDidUndo(async (uris) => {
+      await this.rehash(project, id, uris);
+    });
+  }
+
+  /**
+   * Takes the files in `uris` as they are now as what operation `id` left
+   * in them. False when `id` is not the snapshot kept for the project.
+   */
+  private async rehash(
+    project: Project,
+    id: number | undefined,
+    uris: readonly vscode.Uri[],
+  ): Promise<boolean> {
+    const snapshot = this.snapshots.get(project.key);
+    if (!snapshot || snapshot.id !== id) {
+      return false;
+    }
+    const touched = new Set(uris.map(fileKey));
     const hashOf = async (uri: vscode.Uri, hash: string) =>
       touched.has(fileKey(uri)) ? ((await hashFile(uri)) ?? hash) : hash;
     const rewrites = await Promise.all(
@@ -177,13 +199,17 @@ export class UndoStore {
             : await hashOf(move.to, move.hash),
       })),
     );
+    // A later operation may have taken its place while hashing.
+    if (this.snapshots.get(project.key)?.id !== id) {
+      return false;
+    }
     this.snapshots.set(project.key, {
-      ...snapshot,
+      ...(this.snapshots.get(project.key) ?? snapshot),
       rewrites,
       creates,
       moves,
-      links,
     });
+    return true;
   }
 
   get(project: Project): UndoSnapshot | undefined {

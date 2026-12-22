@@ -84,6 +84,12 @@ export interface LinkUpdate {
     skip: readonly vscode.Uri[];
     moved: readonly FileMove[];
   }): Promise<void>;
+  /**
+   * Calls `listener` with the files written when the message's own Undo
+   * button took the update back, so the operation's undo can take them as
+   * they are now.
+   */
+  onDidUndo(listener: (uris: readonly vscode.Uri[]) => Promise<void>): void;
 }
 
 /** What a link update did, to report it and undo it. */
@@ -408,6 +414,7 @@ export class LinkUpkeep {
     ].join(' ');
     // Its Undo button and the undo of the operation take it back once.
     let undone = false;
+    const listeners: ((uris: readonly vscode.Uri[]) => Promise<void>)[] = [];
     const undoOnce = async (files: readonly Applied[], quiet: boolean) => {
       if (undone) {
         if (!quiet) {
@@ -416,7 +423,12 @@ export class LinkUpkeep {
         return;
       }
       undone = true;
-      await this.undo(project, files);
+      const written = await this.undo(project, files);
+      if (!quiet && written.length > 0) {
+        for (const listener of listeners) {
+          await listener(written).catch(() => undefined);
+        }
+      }
     };
     showInfo(text, [
       {
@@ -441,11 +453,20 @@ export class LinkUpkeep {
             true,
           ),
         ),
+      onDidUndo: (listener) => {
+        listeners.push(listener);
+      },
     };
   }
 
-  /** Takes back a link update where its text is still as it left it. */
-  private async undo(project: Project, all: readonly Applied[]): Promise<void> {
+  /**
+   * Takes back a link update where its text is still as it left it;
+   * returns the files it wrote.
+   */
+  private async undo(
+    project: Project,
+    all: readonly Applied[],
+  ): Promise<vscode.Uri[]> {
     // As the update itself: a dirty Scroll's scribbles are left alone.
     const held = this.heldByScrolls(project, undefined);
     const skipped = all
@@ -491,12 +512,12 @@ export class LinkUpkeep {
     });
     if (undone === 0) {
       showWarning(report.text);
-      return;
+      return [];
     }
     const problems = await applyAndSave(edit, uris);
     if (problems === 'refused') {
       showWarning('Scribbler could not put the links back.');
-      return;
+      return [];
     }
     // Where each file is now: a file the update changed may have moved.
     const unsaved = applied
@@ -506,6 +527,7 @@ export class LinkUpkeep {
       [report.text, ...unsavedNote(unsaved)].join(' '),
       openActions(unsaved),
     );
+    return uris;
   }
 }
 

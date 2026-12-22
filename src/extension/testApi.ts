@@ -116,7 +116,7 @@ export interface TestApi {
   readonly openedFolders: { folder: string; newWindow: boolean }[];
   readonly messages: { level: string; text: string; actions?: string[] }[];
   /** Presses a button of the newest message that has it; waits for it. */
-  pressMessageButton(title: string): Promise<void>;
+  pressMessageButton(title: string, startsWith?: string): Promise<void>;
   /** The output path and compile result of the last export. */
   lastExport(): { output: string; result: unknown } | undefined;
   /**

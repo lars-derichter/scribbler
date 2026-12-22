@@ -785,6 +785,34 @@ suite('Links after a merge', () => {
     );
   });
 
+  test("the links message's Undo first, then the merge's", async () => {
+    const names = [
+      'notes/characters.md',
+      'draft/the-storm.md',
+      'draft/opening.md',
+      'draft/calm.md',
+    ];
+    const before = names.map((name) => read(file(name)));
+
+    await merge(['open', 'calm']);
+    assert.match(read(file('notes', 'characters.md')), /\[\[Opening\]\]/);
+    // The links go back on their own; the merge still undoes.
+    await api.pressMessageButton('Undo', 'Updated ');
+    await api.idle();
+    assert.match(read(file('notes', 'characters.md')), /\[\[Calm\]\]/);
+    const shown = api.messages.length;
+    await api.pressMessageButton('Undo', 'Merged ');
+    await api.idle();
+    assert.ok(
+      shownSince(shown).includes("Undid the merge into 'Opening'"),
+      shownSince(shown).join('\n'),
+    );
+    assert.deepEqual(
+      names.map((name) => read(file(name))),
+      before,
+    );
+  });
+
   test('merged text from another folder keeps its relative links working', async () => {
     const twin = '# Twin\n\nOne of two.\n';
     const other =

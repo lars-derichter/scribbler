@@ -187,7 +187,7 @@ export interface TestApi {
   /** Folders Open Project from Server would have opened. */
   openedFolders: { folder: string; newWindow: boolean }[];
   messages: { level: string; text: string; actions?: string[] }[];
-  pressMessageButton(title: string): Promise<void>;
+  pressMessageButton(title: string, startsWith?: string): Promise<void>;
   /** Every line written to the Scribbler output channel, as `level: text`. */
   log(): string[];
   exportHook(hook: (() => Promise<void>) | undefined): void;

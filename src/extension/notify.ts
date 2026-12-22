@@ -30,11 +30,18 @@ const messageActions = new WeakMap<
 
 /**
  * Presses the button `title` of the newest message that has one, as the
- * user would (test hook). Resolves when its action is done.
+ * user would (test hook); with `startsWith`, of the newest such message
+ * whose text starts with it. Resolves when its action is done.
  */
-export async function pressMessageButton(title: string): Promise<void> {
+export async function pressMessageButton(
+  title: string,
+  startsWith = '',
+): Promise<void> {
   for (let i = shownMessages.length - 1; i >= 0; i--) {
     const message = shownMessages[i] as ShownMessage;
+    if (!message.text.startsWith(startsWith)) {
+      continue;
+    }
     const action = messageActions
       .get(message)
       ?.find((candidate) => candidate.title === title);
@@ -43,7 +50,9 @@ export async function pressMessageButton(title: string): Promise<void> {
       return;
     }
   }
-  throw new Error(`No message has a button '${title}'`);
+  throw new Error(
+    `No message${startsWith ? ` starting '${startsWith}'` : ''} has a button '${title}'`,
+  );
 }
 
 /** Runs a message button's action; problems are shown, not lost. */

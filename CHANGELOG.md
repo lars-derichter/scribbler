@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **Undo of a merge works after the links message's own Undo.** Once that Undo
+  had put the links back, the merge could no longer be undone. (#31)
+
 ## [1.0.5] - 2026-12-22
 
 ### Changed
