@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **Undo of a merge puts back the links that followed it.** Links in other
+  scribbles kept pointing at the Trash and the merged scribble until you also
+  clicked the Undo of the links message. Text merged from another section keeps
+  its relative links and images working. (#26)
+
 ## [1.0.4] - 2026-12-22
 
 ### Fixed

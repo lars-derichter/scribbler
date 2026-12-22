@@ -3,6 +3,7 @@ import {
   isRelativeDestination,
   linkEdits,
   normalizePath,
+  rebaseFileText,
   rebaseLinks,
   relinkEdits,
   relativeDestinations,
@@ -155,6 +156,45 @@ function applied(text: string, edits: ReturnType<typeof linkEdits>['edits']) {
   }
   return lines.join('\n');
 }
+
+describe('rebaseFileText', () => {
+  it('writes links from the new folder, front matter and endings kept', () => {
+    const text =
+      '---\nstatus: draft\n---\r\n# Ideas\r\n\r\n![Map](img/map.png) [storm](../draft/storm.md#top) [web](https://x.org)\r\n';
+    expect(
+      rebaseFileText(text, '/p/notes/ideas.md', '/p/draft/storm.md'),
+    ).toEqual({
+      // A link that still works stays as written.
+      text: '---\nstatus: draft\n---\r\n# Ideas\r\n\r\n![Map](../notes/img/map.png) [storm](../draft/storm.md#top) [web](https://x.org)\r\n',
+      unlocated: 0,
+    });
+  });
+
+  it('keeps the text in the same folder', () => {
+    const text = '[a](a.md)\n';
+    expect(rebaseFileText(text, '/p/draft/b.md', '/p/draft/c.md').text).toBe(
+      text,
+    );
+  });
+
+  it('counts a link it cannot tell apart, and leaves it', () => {
+    const text = '[a](a.md) and `[a](a.md)`\n';
+    expect(rebaseFileText(text, '/p/notes/b.md', '/p/draft/c.md')).toEqual({
+      text,
+      unlocated: 1,
+    });
+  });
+
+  it('leaves the text alone across Windows drives', () => {
+    const text = '[a](a.md)\n';
+    expect(rebaseFileText(text, '/d:/notes/b.md', '/c:/p/c.md').text).toBe(
+      text,
+    );
+    expect(rebaseFileText(text, '/c:/notes/b.md', '/c:/p/c.md').text).toBe(
+      '[a](../notes/a.md)\n',
+    );
+  });
+});
 
 describe('relinkEdits', () => {
   const stay = (path: string) => ({ from: path, to: path });

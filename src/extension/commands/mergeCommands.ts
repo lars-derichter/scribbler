@@ -1,11 +1,13 @@
 import * as vscode from 'vscode';
 import { splitFrontMatter } from '../../core/frontmatter';
 import type { Manifest } from '../../core/manifest';
+import { quotedNames } from '../../core/linkReport';
+import { rebaseFileText } from '../../core/links';
 import { deriveTitle } from '../../core/markdown';
 import { mergeNodes, mergeTexts } from '../../core/merge';
 import { findNode, findSection, flatten, trashSection } from '../../core/tree';
 import { readTextToRewrite } from '../fsUtil';
-import { saveAction, UserError } from '../notify';
+import { saveAction, showWarning, UserError } from '../notify';
 import type { ScribbleElement } from '../outline/outlineProvider';
 import type { Project } from '../project/project';
 import { applyEdit, type FileMove, movesFor } from '../project/transaction';
@@ -134,6 +136,8 @@ async function mergeScribbles(
 
   let snapshotId: number | undefined;
   let appliedMoves: FileMove[] = [];
+  /** Links in merged text from another folder that stayed as written. */
+  let unlocated: { title: string; count: number }[] = [];
   await project.run(() =>
     applyEdit(services.manager, project, async (state) => {
       const { sections, titleMode } = state.manifest;
@@ -153,6 +157,7 @@ async function mergeScribbles(
       const target = locate(targetId);
       const { text, bom } = await readTextToRewrite(target.uri);
       const others = [];
+      const lost: typeof unlocated = [];
       for (const id of otherIds) {
         const other = locate(id);
         const dirty = vscode.workspace.textDocuments.some(
@@ -168,12 +173,27 @@ async function mergeScribbles(
           );
         }
         const read = await readTextToRewrite(other.uri);
-        const { body, data } = splitFrontMatter(read.text);
-        others.push({
-          text: read.text,
-          name: other.file,
-          title: deriveTitle({ titleMode, body, data, fileName: other.file }),
+        // Text from another folder keeps its relative links working.
+        const rebased = rebaseFileText(
+          read.text,
+          other.uri.path,
+          target.uri.path,
+          {
+            foldCase:
+              process.platform === 'win32' || process.platform === 'darwin',
+          },
+        );
+        const { body, data } = splitFrontMatter(rebased.text);
+        const title = deriveTitle({
+          titleMode,
+          body,
+          data,
+          fileName: other.file,
         });
+        others.push({ text: rebased.text, name: other.file, title });
+        if (rebased.unlocated > 0) {
+          lost.push({ title, count: rebased.unlocated });
+        }
       }
       const merged = mergeTexts(text, others, { keepTitles, titleMode });
       if (!merged.ok) {
@@ -206,6 +226,7 @@ async function mergeScribbles(
         moves,
         onApplied: (manifest) => {
           appliedMoves = moves;
+          unlocated = lost;
           snapshotId = services.undo.record(project, {
             kind: 'merge',
             title: savedTitle,
@@ -223,20 +244,26 @@ async function mergeScribbles(
     // Links to the merged scribbles lead to the one they were merged into;
     // relative links follow the files the merge moved.
     await project.run(async () => {
-      const touched = await services.links.update(project, {
+      const links = await services.links.update(project, {
         titles: mergedTitles.map((from) => ({
           from,
           to: { id: targetId, title: savedTitle },
         })),
         moves: appliedMoves,
       });
-      await services.undo.refresh(project, snapshotId, touched);
+      await services.undo.refresh(project, snapshotId, links);
     });
     offerUndo(
       project,
       snapshotId,
       `Merged ${plural(otherIds.length)} into '${savedTitle}'`,
     );
+    const count = unlocated.reduce((sum, item) => sum + item.count, 0);
+    if (count > 0) {
+      showWarning(
+        `${count === 1 ? '1 link' : `${count} links`} in the text merged from ${quotedNames(unlocated.map((item) => item.title))} could not be told apart (in a table, split over lines, or the same link also in code), so ${count === 1 ? 'it was' : 'they were'} left as written: check ${count === 1 ? 'it' : 'them'}.`,
+      );
+    }
     await selectQuietly(services, project, targetId);
   }
 }

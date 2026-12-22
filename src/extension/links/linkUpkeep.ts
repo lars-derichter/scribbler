@@ -66,6 +66,26 @@ interface ReadText {
  */
 export const linkHooks: { beforeApply?: () => Promise<void> } = {};
 
+/**
+ * A link update that changed files, to take it back later as part of
+ * undoing the operation that caused it (a merge).
+ */
+export interface LinkUpdate {
+  /** The files whose text changed. */
+  readonly uris: readonly vscode.Uri[];
+  /**
+   * Takes the update back where its text is still as it left it, as its
+   * own Undo button does; nothing when that was pressed already. Files in
+   * `skip` are left alone (the operation's undo put their text back);
+   * `moved` says where a file the update changed has gone since. Queues
+   * itself with `project.run`.
+   */
+  undo(options: {
+    skip: readonly vscode.Uri[];
+    moved: readonly FileMove[];
+  }): Promise<void>;
+}
+
 /** What a link update did, to report it and undo it. */
 interface Applied {
   scribble: ScribbleFile;
@@ -86,29 +106,32 @@ export class LinkUpkeep {
   /**
    * Updates the links `change` affects and reports it. Never throws: a
    * problem is reported, and the operation that caused the change stands.
-   * Returns the files whose text changed.
+   * Returns what changed, or undefined when no file did.
    */
-  async update(project: Project, change: LinkChange): Promise<vscode.Uri[]> {
+  async update(
+    project: Project,
+    change: LinkChange,
+  ): Promise<LinkUpdate | undefined> {
     try {
       return await this.updateLinks(project, change);
     } catch (error) {
       showWarning(
         `Scribbler could not update the links: ${(error instanceof Error ? error.message : String(error)).replace(/\.$/, '')}.`,
       );
-      return [];
+      return undefined;
     }
   }
 
   private async updateLinks(
     project: Project,
     change: LinkChange,
-  ): Promise<vscode.Uri[]> {
+  ): Promise<LinkUpdate | undefined> {
     const titles = (change.titles ?? []).filter(
       (title) => title.from.title !== title.to.title,
     );
     const moves = pathMoves(project, change.moves ?? []);
     if ((titles.length === 0 && moves.length === 0) || !project.manifest) {
-      return [];
+      return undefined;
     }
     const before = this.titlesBefore(project, titles);
     const retitles: Retitle[] = titles.map((title) => ({
@@ -333,7 +356,7 @@ export class LinkUpkeep {
     project: Project,
     planned: readonly FileEdits[],
     notes: readonly string[],
-  ): Promise<vscode.Uri[]> {
+  ): Promise<LinkUpdate | undefined> {
     await linkHooks.beforeApply?.();
     // No await from here to applyEdit: an editor typed into since its text
     // was read gets its edits planned again on its text now, so no range
@@ -353,7 +376,7 @@ export class LinkUpkeep {
       if (notes.length > 0) {
         showWarning(notes.join(' '));
       }
-      return [];
+      return undefined;
     }
     const edit = new vscode.WorkspaceEdit();
     const applied: Applied[] = [];
@@ -373,7 +396,7 @@ export class LinkUpkeep {
       showWarning(
         `Scribbler could not update the links, so some may lead nowhere now. ${notes.join(' ')}`.trim(),
       );
-      return [];
+      return undefined;
     }
     const unsaved = files
       .filter((file) => problems.some((uri) => sameUri(uri, file.scribble.uri)))
@@ -383,14 +406,42 @@ export class LinkUpkeep {
       ...notes,
       ...unsavedNote(unsaved),
     ].join(' ');
+    // Its Undo button and the undo of the operation take it back once.
+    let undone = false;
+    const undoOnce = async (files: readonly Applied[], quiet: boolean) => {
+      if (undone) {
+        if (!quiet) {
+          showWarning('Nothing to undo: the links were put back already.');
+        }
+        return;
+      }
+      undone = true;
+      await this.undo(project, files);
+    };
     showInfo(text, [
       {
         title: 'Undo',
-        run: () => project.run(() => this.undo(project, applied)),
+        run: () => project.run(() => undoOnce(applied, false)),
       },
       ...openActions(unsaved),
     ]);
-    return uris;
+    return {
+      uris,
+      undo: ({ skip, moved }) =>
+        project.run(() =>
+          undoOnce(
+            applied
+              .filter((file) => !skip.some((uri) => sameUri(uri, file.uri)))
+              .map((file) => ({
+                ...file,
+                uri:
+                  moved.find((move) => sameUri(move.from, file.uri))?.to ??
+                  file.uri,
+              })),
+            true,
+          ),
+        ),
+    };
   }
 
   /** Takes back a link update where its text is still as it left it. */
@@ -447,9 +498,10 @@ export class LinkUpkeep {
       showWarning('Scribbler could not put the links back.');
       return;
     }
+    // Where each file is now: a file the update changed may have moved.
     const unsaved = applied
       .filter((file) => problems.some((uri) => sameUri(uri, file.uri)))
-      .map((file) => file.scribble);
+      .map((file) => ({ title: file.scribble.title, uri: file.uri }));
     showInfo(
       [report.text, ...unsavedNote(unsaved)].join(' '),
       openActions(unsaved),
@@ -503,8 +555,11 @@ async function applyAndSave(
   return problems;
 }
 
+/** A scribble's title and its file, for messages and their buttons. */
+type Named = Pick<ScribbleFile, 'title' | 'uri'>;
+
 /** Why some changes are in an editor only: they could not be saved. */
-function unsavedNote(scribbles: readonly ScribbleFile[]): string[] {
+function unsavedNote(scribbles: readonly Named[]): string[] {
   if (scribbles.length === 0) {
     return [];
   }
@@ -516,7 +571,7 @@ function unsavedNote(scribbles: readonly ScribbleFile[]): string[] {
 }
 
 /** Buttons that open the scribbles (their editors are often hidden). */
-function openActions(scribbles: readonly ScribbleFile[]) {
+function openActions(scribbles: readonly Named[]) {
   return scribbles.slice(0, 2).map((scribble) => ({
     title: `Open '${scribble.title}'`,
     run: () => openFile(scribble.uri, { preview: false }),
@@ -582,6 +637,6 @@ function rangeOf(edit: LineEdit): vscode.Range {
 }
 
 /** The scribbles' titles, quoted: `'A' and 'B'`. */
-function names(scribbles: readonly ScribbleFile[]): string {
+function names(scribbles: readonly Pick<ScribbleFile, 'title'>[]): string {
   return quotedNames(scribbles.map((scribble) => scribble.title));
 }

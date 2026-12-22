@@ -56,7 +56,9 @@ leaves the new files in place and names every file to check.
 **An Undo of its own.** VS Code's Undo works inside one editor, and these
 operations change several files. Scribbler keeps the old versions of the last
 one, and a fingerprint of each file it touched. Undo first checks that nothing
-changed since, so it never throws away newer work.
+changed since, so it never throws away newer work. The links a merge changed in
+other scribbles go back one by one, after the files: a link that changed since
+stays, and the rest of those scribbles doesn't block the Undo.
 
 **UTF-8 only.** Rewriting a file in another encoding would garble its special
 characters, and guessing the encoding goes wrong now and then. Scribbler reads

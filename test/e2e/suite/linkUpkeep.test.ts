@@ -697,3 +697,109 @@ suite('Links after a delayed auto-save', () => {
     assert.ok(fs.existsSync(file('draft', 'calm.md')));
   });
 });
+
+suite('Links after a merge', () => {
+  let api: TestApi;
+  let dir: string;
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const shownSince = (from: number) =>
+    api.messages.slice(from).map((message) => message.text);
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('links');
+    await addFolder(dir);
+    await vscode.commands.executeCommand('scribbler.outline.focus');
+  });
+
+  suiteTeardown(async () => {
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  setup(() => {
+    assert.equal(api.prompter.pending(), 0, 'answers left from a test');
+  });
+
+  async function merge(ids: string[]): Promise<void> {
+    api.selectMany(ids.map((id) => [dir, id]));
+    api.prompter.queue('keep');
+    await vscode.commands.executeCommand('scribbler.mergeScribbles');
+    await api.idle();
+  }
+
+  /** Writes the files, and waits until VS Code holds no older copy. */
+  async function write(files: Record<string, string>): Promise<void> {
+    const paths = Object.keys(files).map((name) => file(name));
+    for (const [name, text] of Object.entries(files)) {
+      fs.writeFileSync(file(name), text);
+    }
+    await waitFor(
+      () =>
+        Object.entries(files).every(
+          ([name, text]) => read(file(name)) === text,
+        ) && paths.every(inStepWithDisk),
+      { explain: () => paths.map(documentState) },
+    );
+    await api.idle();
+  }
+
+  test('Undo of the merge puts back the links that followed it', async () => {
+    await write({
+      'notes/characters.md':
+        '# Characters\n\nSee [[Calm]] and [the calm](../draft/calm.md#after).\n',
+      'draft/calm.md': '# Calm\n\nAfter [the storm](the-storm.md).\n',
+    });
+    await waitFor(() => api.links.targets(dir, 'char').includes('calm'));
+    const names = [
+      'notes/characters.md',
+      'draft/the-storm.md',
+      'draft/opening.md',
+      'draft/calm.md',
+    ];
+    const before = names.map((name) => read(file(name)));
+
+    await merge(['open', 'calm']);
+    assert.ok(fs.existsSync(file('trash', 'calm.md')));
+    assert.equal(
+      read(file('notes', 'characters.md')),
+      '# Characters\n\nSee [[Opening]] and [the calm](../trash/calm.md#after).\n',
+    );
+    assert.match(
+      read(file('trash', 'calm.md')),
+      /\[the storm\]\(\.\.\/draft\/the-storm\.md\)/,
+    );
+
+    const shown = api.messages.length;
+    await api.pressMessageButton('Undo');
+    await api.idle();
+    // The merged file is back, and so are the links in it, in the files
+    // that link to it, and in the scribble it went into.
+    assert.deepEqual(
+      names.map((name) => read(file(name))),
+      before,
+    );
+    assert.ok(
+      shownSince(shown).includes('Put back 4 links in 3 scribbles.'),
+      shownSince(shown).join('\n'),
+    );
+  });
+
+  test('merged text from another folder keeps its relative links working', async () => {
+    const twin = '# Twin\n\nOne of two.\n';
+    const other =
+      '# Twin\n\nThe other one, by the [map](img/map.png) and [Anna](characters.md#anna).\n';
+    await write({ 'draft/twin.md': twin, 'notes/twin.md': other });
+
+    await merge(['twd', 'twn']);
+    assert.equal(
+      read(file('draft', 'twin.md')),
+      '# Twin\n\nOne of two.\n\n## Twin\n\nThe other one, by the [map](../notes/img/map.png) and [Anna](../notes/characters.md#anna).\n',
+    );
+
+    await api.pressMessageButton('Undo');
+    await api.idle();
+    assert.equal(read(file('draft', 'twin.md')), twin);
+    assert.equal(read(file('notes', 'twin.md')), other);
+  });
+});

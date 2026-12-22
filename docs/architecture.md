@@ -279,9 +279,14 @@ Scroll with unsaved changes are left alone and named in the report. The report
 carries an Undo that applies `inverseEdits` only where the text is still what
 the update wrote. It never throws. The rename and move paths call it:
 `renameScribbleTo` (also the Inspector's), `TitleTracker.renameAfterSave`, the
-Scroll's save, Move to Trash and Restore, drag and drop, Locate File, and merge,
-which then refreshes its undo snapshot (`UndoStore.refresh`) so the merge can
-still be undone.
+Scroll's save, Move to Trash and Restore, drag and drop, Locate File, and merge.
+`update` returns a `LinkUpdate` whose `undo` is the report's Undo (each runs
+once); merge hands it to its undo snapshot (`UndoStore.refresh`), which takes
+the files it changed as the merge's result and, after undoing the merge, calls
+`undo` for the files the snapshot did not rewrite, at the place each moved back
+to. Before merging, text from a scribble in another folder gets its relative
+links rebased onto the target's folder (`rebaseFileText`, `relinkEdits` with no
+moves).
 
 ## CriticMarkup in editors
 

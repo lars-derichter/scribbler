@@ -57,10 +57,16 @@ The first scribble keeps its own status, synopsis and other metadata; those of
 the others are not copied. The others go to the Trash with their text unchanged,
 and their children move to the merged scribble.
 
+[Links](links.md) to the others now lead to the merged scribble. Text that comes
+from a scribble in another section keeps its links and images working: Scribbler
+rewrites `![Map](img/map.png)` as seen from the merged scribble's folder.
+
 ## Undo a split or merge
 
 Click **Undo** in the message, or run **Scribbler: Undo Last Split, Merge,
-Import or Review**. Every file and the outline go back to how they were.
+Import or Review**. Every file and the outline go back to how they were. After a
+merge, the links it changed in other scribbles go back too, except a link you
+changed since.
 
 Only the last split, merge, import or review can be undone, and only while the
 files and the outline haven't changed since. VS Code's own Undo (Cmd+Z) doesn't

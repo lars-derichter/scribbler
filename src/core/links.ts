@@ -6,6 +6,7 @@
  */
 import MarkdownIt, { type Env, type Token } from 'markdown-it';
 import { splitFrontMatter } from './frontmatter';
+import { applyLineEdits } from './wikilinks';
 
 const md = new MarkdownIt({ html: true });
 
@@ -355,6 +356,28 @@ export function relinkEdits(
     unlocated: unlocated.filter((href) => rewrite(href, rebase) !== href)
       .length,
   };
+}
+
+/**
+ * `text`, a whole file at `from`, with its relative links and images
+ * written as seen from `to`, so they still lead where they did once the
+ * text is there (a merge into a scribble in another folder). Paths are
+ * absolute, with `/`; on paths with different Windows drives the text
+ * stays as it is. `unlocated` as in `relinkEdits`.
+ */
+export function rebaseFileText(
+  text: string,
+  from: string,
+  to: string,
+  options: { foldCase?: boolean } = {},
+): { text: string; unlocated: number } {
+  const drive = (path: string) =>
+    /^\/?([a-zA-Z]):\//.exec(path)?.[1]?.toLowerCase() ?? '';
+  if (drive(from) !== drive(to)) {
+    return { text, unlocated: 0 };
+  }
+  const { edits, unlocated } = relinkEdits(text, { from, to }, [], options);
+  return { text: applyLineEdits(text, edits), unlocated };
 }
 
 /** Whether `text` may hold a link to one of the moved files. */

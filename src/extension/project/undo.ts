@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import * as vscode from 'vscode';
 import { exists, fileKey, readTextToRewrite } from '../fsUtil';
+import type { LinkUpdate } from '../links/linkUpkeep';
 import { saveAction, UserError } from '../notify';
 import { MANIFEST_FILE, type Project } from './project';
 import type { ProjectManager } from './projectManager';
@@ -43,6 +44,8 @@ export interface UndoSnapshot {
   readonly moves: (FileMove & { hash: string | undefined })[];
   /** What else to set back once the undo is done; its failure is its own. */
   readonly afterUndo?: () => Promise<void>;
+  /** The link update that followed the operation, taken back with it. */
+  readonly links?: LinkUpdate;
 }
 
 export function hashText(text: string): string {
@@ -128,20 +131,21 @@ export class UndoStore {
   }
 
   /**
-   * Takes the files in `uris` as they are now as what operation `id` left
-   * in them: for changes made right after it on its behalf (links that
-   * followed a merge), so its undo still works.
+   * Adds the link update made right after operation `id` on its behalf
+   * (links that followed a merge): the files it changed count as what the
+   * operation left in them, so its undo still works, and that undo takes
+   * the update back too.
    */
   async refresh(
     project: Project,
     id: number | undefined,
-    uris: readonly vscode.Uri[],
+    links: LinkUpdate | undefined,
   ): Promise<void> {
     const snapshot = this.snapshots.get(project.key);
-    if (!snapshot || snapshot.id !== id || uris.length === 0) {
+    if (!snapshot || snapshot.id !== id || !links) {
       return;
     }
-    const touched = new Set(uris.map(fileKey));
+    const touched = new Set(links.uris.map(fileKey));
     const hashOf = async (uri: vscode.Uri, hash: string) =>
       touched.has(fileKey(uri)) ? ((await hashFile(uri)) ?? hash) : hash;
     const rewrites = await Promise.all(
@@ -165,7 +169,13 @@ export class UndoStore {
             : await hashOf(move.to, move.hash),
       })),
     );
-    this.snapshots.set(project.key, { ...snapshot, rewrites, creates, moves });
+    this.snapshots.set(project.key, {
+      ...snapshot,
+      rewrites,
+      creates,
+      moves,
+      links,
+    });
   }
 
   get(project: Project): UndoSnapshot | undefined {
@@ -176,7 +186,8 @@ export class UndoStore {
    * Puts the files and the manifest back as they were before the last
    * split, merge, import or review: rewritten files get their old text (before
    * they move back), moved files go back,
-   * created files are deleted. Refused, changing nothing, when any of them
+   * created files are deleted, and links the operation updated in other
+   * files are put back. Refused, changing nothing, when any of them
    * or the manifest changed since, or has unsaved changes. With `id`, only
    * that operation is undone. Queues itself with `project.run`.
    */
@@ -275,6 +286,16 @@ export class UndoStore {
     );
     this.snapshots.delete(project.key);
     await closeEditors(snapshot.creates.map((create) => create.uri));
+    // The rewritten files have their old text back already; moved files
+    // are back where they were.
+    await snapshot.links
+      ?.undo({
+        skip: snapshot.rewrites.map((rewrite) => rewrite.uri),
+        moved: snapshot.moves
+          .filter((move) => move.hash !== undefined)
+          .map((move) => ({ from: move.to, to: move.from })),
+      })
+      .catch(() => undefined);
     await snapshot.afterUndo?.().catch(() => undefined);
     return snapshot;
   }
