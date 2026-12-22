@@ -95,7 +95,12 @@ The project's word count is your manuscript: in a new project, the Draft
 section. Notes and the Trash don't count toward it, toward the project target or
 toward today's session. The outline still shows the words of every section.
 
-`inWordCount` in `scribbler.yaml` lists the sections that count, by id:
+To change which sections count, right-click a section in the Outline and choose
+**Add Section to Word Count** or **Remove Section from Word Count**. Both are in
+the Command Palette too. Hover over a section to see whether it counts.
+
+The commands change `inWordCount` in `scribbler.yaml`, the list of the sections
+that count, by id. You can edit it there as well:
 
 ```yaml
 inWordCount: [draft, part-two]

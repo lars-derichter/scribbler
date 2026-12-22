@@ -9,6 +9,7 @@ import {
   scribbleAccessibleLabel,
   scribbleDescription,
   sectionDescription,
+  withSectionCounted,
   wordTotals,
 } from './words';
 
@@ -213,5 +214,38 @@ describe('scribbleAccessibleLabel', () => {
         'en',
       ),
     ).toBe('Gone, file missing');
+  });
+});
+
+describe('withSectionCounted', () => {
+  it('adds a section to the sections counted by default', () => {
+    expect(withSectionCounted({ sections }, 'notes', true)).toEqual([
+      'draft',
+      'notes',
+    ]);
+  });
+
+  it('keeps outline order', () => {
+    expect(
+      withSectionCounted({ sections, inWordCount: ['notes'] }, 'draft', true),
+    ).toEqual(['draft', 'notes']);
+  });
+
+  it('takes a section out, down to none', () => {
+    expect(withSectionCounted({ sections }, 'draft', false)).toEqual([]);
+    expect(
+      withSectionCounted(
+        { sections, inWordCount: ['draft', 'notes', 'gone'] },
+        'notes',
+        false,
+      ),
+    ).toEqual(['draft']);
+  });
+
+  it('changes nothing for a section already so, the trash or an unknown id', () => {
+    expect(withSectionCounted({ sections }, 'draft', true)).toBeUndefined();
+    expect(withSectionCounted({ sections }, 'notes', false)).toBeUndefined();
+    expect(withSectionCounted({ sections }, 'trash', true)).toBeUndefined();
+    expect(withSectionCounted({ sections }, 'gone', true)).toBeUndefined();
   });
 });

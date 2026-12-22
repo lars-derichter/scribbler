@@ -57,6 +57,34 @@ export function countedSections(scope: WordCountScope): Section[] {
   return draft ? [draft] : live;
 }
 
+/**
+ * `inWordCount` with section `id` added (`counted`) or taken out, in
+ * outline order, starting from the sections counted now. Undefined when
+ * that changes nothing, and for the trash or an unknown section.
+ */
+export function withSectionCounted(
+  scope: WordCountScope,
+  id: string,
+  counted: boolean,
+): string[] | undefined {
+  const section = scope.sections.find((candidate) => candidate.id === id);
+  if (!section || section.kind === 'trash') {
+    return undefined;
+  }
+  const ids = new Set(countedSections(scope).map((candidate) => candidate.id));
+  if (ids.has(id) === counted) {
+    return undefined;
+  }
+  if (counted) {
+    ids.add(id);
+  } else {
+    ids.delete(id);
+  }
+  return scope.sections
+    .filter((candidate) => ids.has(candidate.id))
+    .map((candidate) => candidate.id);
+}
+
 /** The project's word count: the words of its counted sections. */
 export function projectWords(
   scope: WordCountScope,

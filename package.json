@@ -212,6 +212,16 @@
         "icon": "$(arrow-down)"
       },
       {
+        "command": "scribbler.addSectionToWordCount",
+        "title": "Add Section to Word Count",
+        "category": "Scribbler"
+      },
+      {
+        "command": "scribbler.removeSectionFromWordCount",
+        "title": "Remove Section from Word Count",
+        "category": "Scribbler"
+      },
+      {
         "command": "scribbler.addToOutline",
         "title": "Add to Project",
         "category": "Scribbler",
@@ -911,6 +921,14 @@
           "when": "scribbler.hasProject && scribbler.selection.section"
         },
         {
+          "command": "scribbler.addSectionToWordCount",
+          "when": "scribbler.hasProject"
+        },
+        {
+          "command": "scribbler.removeSectionFromWordCount",
+          "when": "scribbler.hasProject"
+        },
+        {
           "command": "scribbler.addToOutline",
           "when": "scribbler.hasProject && scribbler.selection.unlisted"
         },
@@ -1274,7 +1292,7 @@
         },
         {
           "command": "scribbler.newScribble",
-          "when": "view == scribbler.outline && viewItem == section",
+          "when": "view == scribbler.outline && viewItem =~ /^section( counted)?$/",
           "group": "inline@1"
         },
         {
@@ -1299,7 +1317,7 @@
         },
         {
           "command": "scribbler.newScribble",
-          "when": "view == scribbler.outline && viewItem == section",
+          "when": "view == scribbler.outline && viewItem =~ /^section( counted)?$/",
           "group": "2_new@1"
         },
         {
@@ -1359,7 +1377,7 @@
         },
         {
           "command": "scribbler.importMarkdownHere",
-          "when": "view == scribbler.outline && viewItem == section",
+          "when": "view == scribbler.outline && viewItem =~ /^section( counted)?$/",
           "group": "4_structure@3"
         },
         {
@@ -1374,17 +1392,27 @@
         },
         {
           "command": "scribbler.renameSection",
-          "when": "view == scribbler.outline && viewItem == section",
+          "when": "view == scribbler.outline && viewItem =~ /^section( counted)?$/",
           "group": "3_edit@1"
         },
         {
-          "submenu": "scribbler.moveSection",
+          "command": "scribbler.addSectionToWordCount",
           "when": "view == scribbler.outline && viewItem == section",
+          "group": "3_edit@5"
+        },
+        {
+          "command": "scribbler.removeSectionFromWordCount",
+          "when": "view == scribbler.outline && viewItem == 'section counted'",
+          "group": "3_edit@5"
+        },
+        {
+          "submenu": "scribbler.moveSection",
+          "when": "view == scribbler.outline && viewItem =~ /^section( counted)?$/",
           "group": "3_edit@2"
         },
         {
           "command": "scribbler.deleteSection",
-          "when": "view == scribbler.outline && viewItem == section",
+          "when": "view == scribbler.outline && viewItem =~ /^section( counted)?$/",
           "group": "9_delete@1"
         },
         {
@@ -1419,7 +1447,7 @@
         },
         {
           "command": "scribbler.openScroll",
-          "when": "view == scribbler.outline && viewItem == section",
+          "when": "view == scribbler.outline && viewItem =~ /^section( counted)?$/",
           "group": "1_open@1"
         },
         {
@@ -1429,7 +1457,7 @@
         },
         {
           "command": "scribbler.exportSelection",
-          "when": "view == scribbler.outline && viewItem == section",
+          "when": "view == scribbler.outline && viewItem =~ /^section( counted)?$/",
           "group": "5_output@1"
         },
         {

@@ -6,6 +6,7 @@ import {
 } from '../../core/manifest';
 import { exclusionPhrase, sourcePhrase, unknownIds } from '../../core/metadata';
 import {
+  countedSections,
   type DescriptionInput,
   formatPercent,
   formatWords,
@@ -361,15 +362,23 @@ export class OutlineProvider
     item.iconPath = new vscode.ThemeIcon(trash ? 'trash' : 'folder');
     const count = countNodes(section.children);
     const total = project.wordTotals().sections.get(section.id) ?? 0;
+    const counted =
+      !trash &&
+      project.manifest !== undefined &&
+      countedSections(project.manifest).includes(section);
     item.description = sectionDescription(total, vscode.env.language);
     item.tooltip = new vscode.MarkdownString()
       .appendMarkdown(`**${escapeMarkdown(section.title)}**\n\n`)
       .appendMarkdown(
         escapeMarkdown(
-          `${section.folder}/ · ${count} scribble${count === 1 ? '' : 's'} · ${formatWords(total, vscode.env.language)}`,
+          `${section.folder}/ · ${count} scribble${count === 1 ? '' : 's'} · ${formatWords(total, vscode.env.language)}${counted ? ' · in the word count' : ''}`,
         ),
       );
-    item.contextValue = trash ? 'section trash' : 'section';
+    item.contextValue = trash
+      ? 'section trash'
+      : counted
+        ? 'section counted'
+        : 'section';
     return item;
   }
 

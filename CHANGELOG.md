@@ -8,6 +8,18 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Add Section to Word Count** and **Remove Section from Word Count**, in a
+  section's context menu and the Command Palette, choose the sections in the
+  project's word count.
+
+### Changed
+
+- **The Scribbler view is now called Outline**, so the sidebar no longer reads
+  "Scribbler" twice. Its commands follow: **Reveal in Outline** and **Refresh
+  Outline**.
+
 ### Fixed
 
 - **The project's word count is the manuscript.** Words in Notes no longer count
@@ -16,12 +28,6 @@ and this project adheres to
   `scribbler.yaml` lists the sections that count. A project without it counts
   the section with id `draft`. On the day you update, today's session changes
   once by the words that no longer count.
-
-### Changed
-
-- **The Scribbler view is now called Outline**, so the sidebar no longer reads
-  "Scribbler" twice. Its commands follow: **Reveal in Outline** and **Refresh
-  Outline**.
 
 ## [1.0.1] - 2026-12-16
 

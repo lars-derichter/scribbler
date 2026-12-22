@@ -7,8 +7,9 @@ import {
   renameSection,
 } from '../../core/sections';
 import { isMarkdownName } from '../../core/util';
+import { countedSections, withSectionCounted } from '../../core/words';
 import { checkWrite, listFiles } from '../fsUtil';
-import { UserError } from '../notify';
+import { showStatus, UserError } from '../notify';
 import type { SectionElement } from '../outline/outlineProvider';
 import type { Project } from '../project/project';
 import { applyEdit } from '../project/transaction';
@@ -29,6 +30,12 @@ export function registerSectionCommands(services: Services): void {
   );
   registerCommand(services, 'scribbler.moveSectionDown', (arg) =>
     moveSectionCommand(services, arg, 1),
+  );
+  registerCommand(services, 'scribbler.addSectionToWordCount', (arg) =>
+    wordCountCommand(services, arg, true),
+  );
+  registerCommand(services, 'scribbler.removeSectionFromWordCount', (arg) =>
+    wordCountCommand(services, arg, false),
   );
 }
 
@@ -215,4 +222,77 @@ async function isEmptyFolder(folder: vscode.Uri): Promise<boolean> {
     .readDirectory(folder)
     .then(undefined, () => undefined);
   return entries?.length === 0;
+}
+
+/**
+ * Add Section to Word Count (`counted`) and Remove Section from Word
+ * Count: changes `inWordCount` for the targeted section. Without one, from
+ * the palette, it asks which section.
+ */
+async function wordCountCommand(
+  services: Services,
+  arg: unknown,
+  counted: boolean,
+): Promise<void> {
+  const title = counted
+    ? 'Add Section to Word Count'
+    : 'Remove Section from Word Count';
+  const [element] = services.outline.targets(arg);
+  let project: Project | undefined;
+  let section: Section | undefined;
+  if (element?.kind === 'section') {
+    ({ project, section } = targetSection(services, element));
+  } else {
+    project = await pickProject(services, element);
+    const manifest = project?.manifest;
+    if (!project || !manifest) {
+      throw new UserError('There is no Scribbler project in this workspace.');
+    }
+    const ids = new Set(countedSections(manifest).map(({ id }) => id));
+    const candidates = manifest.sections.filter(
+      (candidate) =>
+        candidate.kind !== 'trash' && ids.has(candidate.id) !== counted,
+    );
+    if (candidates.length === 0) {
+      throw new UserError(
+        counted
+          ? 'Every section is in the word count already.'
+          : 'No section is in the word count.',
+      );
+    }
+    const choice = await services.prompter.pick(
+      candidates.map((candidate) => ({
+        id: candidate.id,
+        label: candidate.title,
+        description: `${candidate.folder}/`,
+      })),
+      {
+        title,
+        placeHolder: counted
+          ? 'Section whose words count toward the project'
+          : 'Section whose words no longer count toward the project',
+      },
+    );
+    section = choice && project.section(choice.id);
+    if (!section) {
+      return;
+    }
+  }
+  if (section.kind === 'trash') {
+    throw new UserError('The words in the Trash never count.');
+  }
+  const { id } = section;
+  const changed = await project.run(() =>
+    applyEdit(services.manager, project, (state) => {
+      const inWordCount = withSectionCounted(state.manifest, id, counted);
+      return inWordCount && { manifest: { ...state.manifest, inWordCount } };
+    }),
+  );
+  if (changed) {
+    showStatus(
+      counted
+        ? `Added '${section.title}' to the word count`
+        : `Removed '${section.title}' from the word count`,
+    );
+  }
 }
