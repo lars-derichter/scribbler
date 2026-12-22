@@ -444,7 +444,7 @@ suite(
       git(repo, 'init', '-q', '--bare', '-b', 'main', remote);
       git(repo, 'remote', 'add', 'origin', remote);
       git(repo, 'push', '-q', '-u', 'origin', 'main');
-      api.prompter.queue(true);
+      api.prompter.queue('Use That Repository');
       await addFolder(dir);
     });
 

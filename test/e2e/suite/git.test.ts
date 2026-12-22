@@ -180,7 +180,7 @@ suite('Save points: a project inside a larger repository', function () {
     git(repo, 'init', '-q', '-b', 'main');
     git(repo, 'add', '-A');
     git(repo, 'commit', '-q', '-m', 'Code and book');
-    api.prompter.queue(true);
+    api.prompter.queue('Use That Repository');
     await addFolder(dir);
     await api.idle();
   });
@@ -257,7 +257,8 @@ suite('Save points: declining the repository around the project', function () {
     git(repo, 'init', '-q', '-b', 'main');
     git(repo, 'add', '-A');
     git(repo, 'commit', '-q', '-m', 'Dotfiles');
-    api.prompter.queue(false);
+    // Cancel: no for this session.
+    api.prompter.queue(undefined);
     await addFolder(dir);
     await api.idle();
   });
@@ -281,6 +282,71 @@ suite('Save points: declining the repository around the project', function () {
   });
 });
 
+suite(
+  "Save points: Don't Ask Again for the repository around the project",
+  function () {
+    this.timeout(GIT_TIMEOUT);
+    let api: TestApi;
+    let repo: string;
+    let dir: string;
+    const key = () => vscode.Uri.file(dir).toString();
+
+    suiteSetup(async () => {
+      api = await getApi();
+      dir = copyFixture('basic');
+      repo = path.dirname(dir);
+      fs.writeFileSync(
+        path.join(repo, 'code.txt'),
+        'not part of the project\n',
+      );
+      git(repo, 'init', '-q', '-b', 'main');
+      git(repo, 'add', '-A');
+      git(repo, 'commit', '-q', '-m', 'Code and book');
+      api.prompter.queue("Don't Ask Again");
+      await addFolder(dir);
+      await api.idle();
+    });
+
+    suiteTeardown(async () => {
+      await removeFolder(dir);
+    });
+
+    test('Turn On Save Points offers the repository around it again', async () => {
+      assert.equal(api.prompter.pending(), 0);
+      assert.equal(api.git.state(dir)?.kind, 'noRepo');
+
+      // Cancelled: nothing starts.
+      api.prompter.queue(undefined);
+      await vscode.commands.executeCommand(
+        'scribbler.startTrackingHistory',
+        key(),
+      );
+      await api.idle();
+      assert.equal(api.prompter.pending(), 0);
+      assert.match(
+        api.prompter.details.at(-1) ?? '',
+        /Or it can start a separate history in the project folder\.$/,
+      );
+      assert.equal(fs.existsSync(path.join(dir, '.git')), false);
+      assert.equal(api.git.state(dir)?.kind, 'noRepo');
+
+      api.prompter.queue('Use That Repository');
+      await vscode.commands.executeCommand(
+        'scribbler.startTrackingHistory',
+        key(),
+      );
+      await api.idle();
+      assert.equal(
+        api.messages.at(-1)?.text,
+        'Basic now keeps its history in the repository around it.',
+      );
+      await waitFor(() => api.git.state(dir)?.kind === 'ready');
+      assert.equal(fs.existsSync(path.join(dir, '.git')), false);
+      assert.equal(git(repo, 'log', '--format=%s'), 'Code and book');
+    });
+  },
+);
+
 suite('Save points: project files that git ignores', function () {
   this.timeout(GIT_TIMEOUT);
   let api: TestApi;
@@ -295,7 +361,7 @@ suite('Save points: project files that git ignores', function () {
     git(repo, 'init', '-q', '-b', 'main');
     git(repo, 'add', '-A');
     git(repo, 'commit', '-q', '-m', 'Dotfiles');
-    api.prompter.queue(true);
+    api.prompter.queue('Use That Repository');
     await addFolder(dir);
     await api.idle();
   });

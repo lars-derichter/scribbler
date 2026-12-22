@@ -124,6 +124,24 @@ export class GitFeature implements vscode.Disposable {
     }
   }
 
+  /**
+   * After a Don't Ask Again for the repository around `git`'s project,
+   * asks again (Turn On Save Points): true when the writer now uses it,
+   * false for a separate history, undefined when cancelled. False without
+   * such a repository or such an answer.
+   */
+  async askOuterAgain(git: ProjectGit): Promise<boolean | undefined> {
+    const top = git.state.kind === 'noRepo' ? git.state.outer : undefined;
+    if (!top || !this.outer.declined(git.project, top)) {
+      return false;
+    }
+    const yes = await this.outer.ask(git.project, top, true);
+    if (yes) {
+      await this.refresh(git);
+    }
+    return yes;
+  }
+
   /** Reads one project's state again, now. */
   refresh(git: ProjectGit): Promise<void> {
     return this.track(git.refresh());
@@ -131,11 +149,16 @@ export class GitFeature implements vscode.Disposable {
 
   /**
    * Asks once per session whether a project may use the repository found
-   * above its folder; a yes is kept and the state read again.
+   * above its folder, unless the writer chose Don't Ask Again; a yes is
+   * kept and the state read again.
    */
   private askOuter(git: ProjectGit): void {
     const top = git.state.kind === 'noRepo' ? git.state.outer : undefined;
-    if (!top || this.askedOuter.has(git.project.key)) {
+    if (
+      !top ||
+      this.askedOuter.has(git.project.key) ||
+      this.outer.declined(git.project, top)
+    ) {
       return;
     }
     this.askedOuter.add(git.project.key);

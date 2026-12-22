@@ -266,7 +266,7 @@ suite('Save points: a project that moved inside its repository', function () {
       'Chapter one\n\nScribbler-Save-Point: book',
     );
     fs.rmSync(path.join(repo, 'book'), { recursive: true });
-    api.prompter.queue(true);
+    api.prompter.queue('Use That Repository');
     await addFolder(dir);
     await api.idle();
   });

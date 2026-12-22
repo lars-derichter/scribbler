@@ -135,7 +135,7 @@ suite(
       git(repo, 'add', '-A');
       git(repo, 'commit', '-q', '-m', 'Code and book');
       git(repo, 'init', '-q', '--bare', '-b', 'main', remote);
-      api.prompter.queue(true);
+      api.prompter.queue('Use That Repository');
       await addFolder(dir);
       await api.idle();
     });

@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Don't Ask Again for the repository around a project.** When a project sits
+  inside another git repository, Scribbler asked in every new session whether to
+  use it. **Turn On Save Points** offers that repository again. (#21)
+
 ### Fixed
 
 - **Undo of a merge works after the links message's own Undo.** Once that Undo

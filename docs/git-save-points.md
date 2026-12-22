@@ -27,8 +27,12 @@ the code of a website, Scribbler asks whether to use that one:
   and saves only files in the project folder. Exports do go into the save
   points, unless you add a line `exports/` to a `.gitignore` in the project
   folder.
-- **Cancel** leaves the project without a history. **Turn On Save Points** then
-  starts a separate one in the project folder.
+- **Don't Ask Again** leaves the project without a history, and Scribbler
+  doesn't ask again in this workspace. **Turn On Save Points** then asks once
+  more: that repository, or a separate history in the project folder.
+- **Cancel** leaves the project without a history for now: Scribbler asks again
+  the next time you open the workspace. **Turn On Save Points** starts a
+  separate one in the project folder.
 
 Moving or renaming the project folder inside such a repository hides its earlier
 save points. Move the folder back to see them again.

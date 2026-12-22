@@ -145,6 +145,17 @@ async function startTracking(
   if (git.state.kind !== 'noRepo') {
     throw notReady(services, git);
   }
+  // After a Don't Ask Again: the repository around it is a choice again.
+  const outer = identity ? false : await services.git.askOuterAgain(git);
+  if (outer === undefined) {
+    return;
+  }
+  if (outer) {
+    showInfo(
+      `${project.title} now keeps its history in the repository around it.`,
+    );
+    return;
+  }
   if (!identity && !(await git.core.hasIdentity().catch(() => true))) {
     throw noIdentityError(services, async (chosen) => {
       if (chosen.scope === 'global') {
