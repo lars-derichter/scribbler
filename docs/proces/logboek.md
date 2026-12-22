@@ -353,3 +353,16 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   `@types/vscode` 1.150 (hoort bij `engines.vscode`) en `@types/node` 26 (volgt
   de Node van VS Code). De tag volgde pas toen CI ook op Windows groen was.
   Dependabot sloot zijn PR's zelf.
+- **#22, #25 en #24, release 1.0.4.** Lars vroeg welke issues Claude eerst zou
+  aanpakken en waarom. Claude koos #22 (een commando uit het Command Palette
+  werkte in de Scroll op de selectie in de Outline, dus mogelijk op een andere
+  scribble), #25 (een wikilink in TeX-wiskunde brak de export) en #24 (een
+  attribute block zoals `{-}` hoorde bij de titel). Lars: "fix #22, #25 and #24,
+  then release 1.0.4 (or 1.2.0 if you feel like that would be more correct)".
+  Claude hield het op 1.0.4: alle drie zijn bugfixes. In de Scroll is de
+  scribble onder de cursor nu het doel; boven de eerste marker werkt een
+  commando op niets in plaats van op de Outline. Wiskunde (`$…$`, `$$…$$`) wordt
+  gelezen zoals pandoc het leest en bevat geen links meer. Een attribute block
+  blijft in de heading bij een rename, en oude links met het block erin werken
+  nog. Lars was weg, dus liepen de e2e-runs zonder seintje; ze waren allemaal
+  groen.
