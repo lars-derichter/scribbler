@@ -144,18 +144,11 @@ suite('Inspector', () => {
   test('with several scribbles: shared values, Mixed, edits apply to all', async () => {
     await api.select(dir, 'sc1');
     await showing('sc1');
-    // The list command acts only once the list has the keyboard focus; it
-    // does nothing before that, so trying again cannot extend twice.
-    for (let attempt = 0; api.selection().length < 2; attempt++) {
-      await vscode.commands.executeCommand('list.expandSelectionDown');
-      try {
-        await waitFor(() => api.selection().length === 2, 1000);
-      } catch (error) {
-        if (attempt >= 4) {
-          throw error;
-        }
-      }
-    }
+    // Through the test API: a list command would need the keyboard focus.
+    api.selectMany([
+      [dir, 'sc1'],
+      [dir, 'sc2'],
+    ]);
     const shown = await showing('sc1', 'sc2');
     assert.equal(shown.title, '2 scribbles');
     assert.equal(shown.titleEditable, false);

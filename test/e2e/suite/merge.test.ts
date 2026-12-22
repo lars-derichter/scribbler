@@ -157,21 +157,18 @@ suite('Merge', () => {
       editor.document.getText().endsWith('Third Part\n----------\n\nThree.\n'),
     );
   });
-  /** Selects "the-storm.md" and the scribble after it, as the user would. */
+  /**
+   * Selects "the-storm.md" and "calm.md", through the test API: a list
+   * command would need the keyboard focus.
+   */
   async function selectTwo(): Promise<void> {
     await api.select(dir, 'stor');
     await waitFor(() => api.selection().length === 1);
-    // The list command acts only once the list has the keyboard focus.
-    for (let attempt = 0; api.selection().length < 2; attempt++) {
-      await vscode.commands.executeCommand('list.expandSelectionDown');
-      try {
-        await waitFor(() => api.selection().length === 2, 1000);
-      } catch (error) {
-        if (attempt >= 4) {
-          throw error;
-        }
-      }
-    }
+    api.selectMany([
+      [dir, 'stor'],
+      [dir, 'calm'],
+    ]);
+    await waitFor(() => api.selection().length === 2);
   }
 
   test('the selection flags and palette Merge count a visible selection only', async () => {
