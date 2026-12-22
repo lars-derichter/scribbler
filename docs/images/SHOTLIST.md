@@ -23,6 +23,7 @@ run in CI.
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | `hero-outline.webp` | The whole outline with statuses, label colours and a word target, the Inspector on _The Keeper_ (inherited values), status bar              | README top, `outliner.md`                     |
 | `set-label.webp`    | Set Label… on _The Keeper_: Inherit (currently: POV Anna from Arrival), No label, the labels, New Label…                                    | README Metadata, `metadata.md`                |
+| `word-count.webp`   | The context menu of Notes with Add Section to Word Count (a custom menu), the Inspector's project overview: the words in Draft              | README Metadata, `metadata.md`                |
 | `split.webp`        | Animated: the cursor before `## Morning` in _The Return_, Split at Cursor, _Morning_ in the outline, the Undo notification                  | README Split and merge, `split-and-merge.md`  |
 | `scroll.webp`       | _Arrival_ and its scenes in the Scroll, marker lines with title, status and label, the outline following the cursor                         | README The Scroll, `scroll.md`                |
 | `export.webp`       | The Export… quick pick with presets and the Exports view, beside a Quick Look render of the Word document the Manuscript (Word) preset made | README Export, `export-and-pandoc.md`         |

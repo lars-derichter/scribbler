@@ -455,6 +455,34 @@ const shots = {
     });
   },
 
+  // The context menu of Notes with Add Section to Word Count, and the
+  // Inspector's project overview saying which sections the total counts.
+  // A custom menu, since a native one is not part of the page.
+  async 'word-count'() {
+    const extra = { 'window.menuStyle': 'custom' };
+    await withVSCode('word-count', { extra }, async (ui) => {
+      await ui.setPane('Review', false);
+      // Draft folded, so Notes is in view.
+      await ui.outlineRow('Draft').locator('.monaco-tl-twistie').click();
+      await wait(600);
+      await ui.outlineRow('Notes').click();
+      await wait(2000);
+      await ui.outlineRow('Notes').click({ button: 'right' });
+      const item = ui.page
+        .locator('.monaco-menu .action-label', {
+          hasText: 'Add Section to Word Count',
+        })
+        .first();
+      await item.waitFor();
+      await ui.parkMouse();
+      await item.hover();
+      await wait(1200);
+      const menu = await ui.box(ui.page.locator('.monaco-menu'));
+      const clip = { ...leftOf(menu), height: 560 };
+      webp(await ui.shot('word-count', clip, { park: false }), 'word-count');
+    });
+  },
+
   // Chapter One in the Scroll, the outline following the cursor.
   async scroll() {
     await withVSCode('scroll', {}, async (ui) => {

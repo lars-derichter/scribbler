@@ -99,6 +99,8 @@ To change which sections count, right-click a section in the Outline and choose
 **Add Section to Word Count** or **Remove Section from Word Count**. Both are in
 the Command Palette too. Hover over a section to see whether it counts.
 
+![The context menu of the Notes section in the Outline with Add Section to Word Count, and the Inspector showing the project's words in Draft](images/word-count.webp)
+
 The commands change `inWordCount` in `scribbler.yaml`, the list of the sections
 that count, by id. You can edit it there as well:
 

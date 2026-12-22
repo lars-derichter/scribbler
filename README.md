@@ -43,10 +43,13 @@ and reorder them with the keyboard or the mouse; file names follow the titles.
 
 Give each scribble a status, a label, a synopsis and a word target in the
 Inspector below the outline. A chapter passes its status and label on to its
-scenes. Set word targets for the project and for each day too.
+scenes. Set word targets for the project and for each day too. The project's
+word count is the manuscript: you choose which sections count.
 [Metadata](docs/metadata.md)
 
 ![Set Label… on a scene: Inherit (currently: POV Anna from Arrival), No label, the project's labels and New Label…](docs/images/set-label.webp)
+
+![The context menu of the Notes section in the Outline with Add Section to Word Count, and the Inspector showing the project's words in Draft](docs/images/word-count.webp)
 
 ### Links between scribbles
 
