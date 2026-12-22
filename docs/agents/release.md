@@ -27,6 +27,11 @@ workflow does all three when a version tag is pushed.
   tag can't change what runs. Look a SHA up with
   `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (an annotated tag points at a
   tag object: follow it to the commit).
+- CI runs actionlint (with shellcheck) on the workflows, from its Docker image
+  pinned by digest, so a broken workflow fails on push rather than on the first
+  tag. Run `actionlint` (MacPorts) before committing a workflow change. To move
+  to a newer actionlint, take the digest of its tag from
+  `https://hub.docker.com/v2/repositories/rhysd/actionlint/tags/`.
 - Dependabot (`.github/dependabot.yml`) opens weekly pull requests for the
   actions and for npm, minor and patch updates grouped. It leaves
   `@types/vscode` at the minor of `engines.vscode`: raise both together.

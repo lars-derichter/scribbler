@@ -64,6 +64,22 @@ jobs:
           path: scribbler-*.vsix
           if-no-files-found: error
 
+  # A broken workflow fails here, on push, not when a tag starts release.yml.
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # actionlint 1.7.12 by digest, as actions are pinned by commit; the
+      # image brings shellcheck for the run: scripts.
+      - name: Check the workflows
+        run: >-
+          docker run --rm -v "$PWD:/repo" --workdir /repo
+          rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          -color
+
   unit-macos:
     runs-on: macos-latest
     steps:
