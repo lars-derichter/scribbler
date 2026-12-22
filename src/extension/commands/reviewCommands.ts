@@ -317,7 +317,7 @@ async function decideAll(
   }
   if (targets.length === 0) {
     throw new UserError(
-      'Open a scribble or a Scroll, or select scribbles in the Scribbler view, to review them.',
+      'Open a scribble or a Scroll, or select scribbles in the Outline, to review them.',
     );
   }
   await decideInFiles(services, action, targets);
@@ -374,7 +374,7 @@ async function decideInFiles(
   const manifest = project?.manifest;
   if (!project || !manifest) {
     throw new UserError(
-      'Select scribbles or sections in the Scribbler view to review them.',
+      'Select scribbles or sections in the Outline to review them.',
     );
   }
   const wanted = new Set(

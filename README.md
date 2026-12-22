@@ -8,7 +8,7 @@ that you can turn into a Word document, an EPUB or a PDF.
 
 The documentation and news live at [scribbler.md](https://scribbler.md).
 
-![The Scribbler view with a nested outline, status icons in the colours of POV labels and a word target of 1,000 words, the Inspector showing a status and label inherited from the chapter, and the word count and last save point in the status bar](docs/images/hero-outline.webp)
+![The Outline in the Scribbler sidebar with nested scribbles, status icons in the colours of POV labels and a word target of 1,000 words, the Inspector showing a status and label inherited from the chapter, and the word count and last save point in the status bar](docs/images/hero-outline.webp)
 
 ## Why Scribbler
 

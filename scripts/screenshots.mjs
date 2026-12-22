@@ -282,7 +282,7 @@ class UI {
   }
 
   outline() {
-    return this.pane('Scribbler').locator('.monaco-list').first();
+    return this.pane('Outline').locator('.monaco-list').first();
   }
 
   outlineRow(title) {

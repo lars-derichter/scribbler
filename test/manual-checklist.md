@@ -38,15 +38,15 @@ git and an empty project use a new folder, e.g. `~/scribbler-try/novel`.
 - [ ] Icon in the Extensions view and on the details page, in a light, a dark
       and a high-contrast theme.
 
-## 2. The Scribbler view
+## 2. The Outline
 
 - [ ] Drag and drop, one and several scribbles: dropping on a scribble places
       before it; dropping on a section appends. VS Code shows no before/after
       line: does the rule feel right?
 - [ ] Alt+Up/Down moves, Alt+Right/Left indents and outdents; focus stays on the
       moved item.
-- [ ] Cmd+N with the Scribbler view focused → new scribble; Cmd+N in an editor →
-      VS Code's own new file. Cmd+Alt+N in the outline → new child scribble.
+- [ ] Cmd+N with the Outline focused → new scribble; Cmd+N in an editor → VS
+      Code's own new file. Cmd+Alt+N in the outline → new child scribble.
 - [ ] Delete (fn+Delete) or Cmd+Delete moves to the Trash. In the Trash, Delete
       Permanently, then press Delete again with nothing selected: nothing
       happens to the scribble in your editor (it says "Select …").
@@ -56,9 +56,9 @@ git and an empty project use a new folder, e.g. `~/scribbler-try/novel`.
       works.
 - [ ] The context menu reads well and is grouped sensibly; Move is not offered
       in the Trash.
-- [ ] With the Scribbler view hidden, palette Move to Trash acts on the scribble
-      in the editor. With a section selected in the outline, the palette doesn't
-      offer Move to Trash, Indent or New Child Scribble.
+- [ ] With the Outline hidden, palette Move to Trash acts on the scribble in the
+      editor. With a section selected in the outline, the palette doesn't offer
+      Move to Trash, Indent or New Child Scribble.
 
 ## 3. Metadata, Inspector, word counts (`metadata`)
 
@@ -123,8 +123,8 @@ git and an empty project use a new folder, e.g. `~/scribbler-try/novel`.
 
 ## 6. Export (`export`)
 
-- [ ] Export… from the Scribbler view's title bar: presets with their output
-      path, Export Selection…, sections, Run Last Export Again.
+- [ ] Export… from the Outline's title bar: presets with their output path,
+      Export Selection…, sections, Run Last Export Again.
 - [ ] Open the generated file: headings follow the outline depth; no front
       matter, no markers; one blank line between scribbles.
 - [ ] Save as Preset… offers Markdown only, Word, EPUB, PDF; the preset appears
@@ -204,10 +204,10 @@ git and an empty project use a new folder, e.g. `~/scribbler-try/novel`.
 
 ## 8. Import (`import-notes`)
 
-- [ ] Import Markdown… (the Scribbler view's … menu): pick a folder with
-      subfolders, an image and a hidden folder. The preview counts make sense;
-      Show Plan opens a readable plan, then a non-modal "Import N files into
-      Draft?"; closing it writes nothing.
+- [ ] Import Markdown… (the Outline's … menu): pick a folder with subfolders, an
+      image and a hidden folder. The preview counts make sense; Show Plan opens
+      a readable plan, then a non-modal "Import N files into Draft?"; closing it
+      writes nothing.
 - [ ] Import → scribbles in Draft, first one selected; Undo and Show Details in
       the notification. The originals are untouched (Finder dates).
 - [ ] Import Markdown Here… on a scribble → they become its children.

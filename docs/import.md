@@ -21,9 +21,9 @@ the imported files or the outline.
 
 ### Start a project from your notes
 
-In a folder without a project, the Scribbler view offers **Import Markdown
-Folder…**. It asks for a title, makes the project and imports the folder into
-Draft.
+In a folder without a project, the Outline in the Scribbler sidebar offers
+**Import Markdown Folder…**. It asks for a title, makes the project and imports
+the folder into Draft.
 
 ## What becomes a scribble
 

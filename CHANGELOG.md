@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **The Scribbler view is now called Outline**, so the sidebar no longer reads
+  "Scribbler" twice. Its commands follow: **Reveal in Outline** and **Refresh
+  Outline**.
+
 ## [1.0.1] - 2026-12-16
 
 ### Fixed

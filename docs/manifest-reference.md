@@ -54,8 +54,7 @@ git:
 ```
 
 Scribbler keeps your comments and the order of your keys. When the file has a
-mistake, the Scribbler view shows it as its first item, above the last valid
-outline.
+mistake, the Outline shows it as its first item, above the last valid outline.
 
 ## The keys
 
@@ -134,7 +133,7 @@ Change these in **Settings** (search for "Scribbler") or in `settings.json`.
 
 | Setting                                | Default  | What it does                                                                                                                                                                |
 | -------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Scribbler view.                                                                                                                  |
+| `scribbler.outline.followActiveEditor` | `true`   | Select the active editor's scribble in the Outline.                                                                                                                         |
 | `scribbler.autoRenameFiles`            | `true`   | Rename a scribble's file to match its new title when you save it.                                                                                                           |
 | `scribbler.statusBar.enabled`          | `true`   | Show the active scribble's word count in the status bar.                                                                                                                    |
 | `scribbler.pandoc.path`                | `pandoc` | The pandoc program to run; on Windows `pandoc.exe`, not a `.cmd` or `.bat` file.                                                                                            |

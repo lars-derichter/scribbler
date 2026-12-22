@@ -6,7 +6,7 @@ import type { Services } from '../services';
 const SHOWN = 'scribbler.outline.shownOnFirstOpen';
 
 /**
- * Shows the Scribbler view the first time a project opens in this window's
+ * Shows the Outline the first time a project opens in this window's
  * folder or workspace. After that VS Code reopens whatever side bar view
  * the writer left open, so it is shown once and never forced. A project
  * that starts in Zen mode is left alone: showing the view would bring
@@ -41,9 +41,7 @@ export function showOutlineOnFirstOpen(services: Services): void {
     queue = queue
       .then(check)
       .catch((error: unknown) =>
-        services.log.error(
-          `Could not show the Scribbler view: ${String(error)}`,
-        ),
+        services.log.error(`Could not show the Outline: ${String(error)}`),
       );
   };
   services.context.subscriptions.push(services.manager.onDidChange(run));

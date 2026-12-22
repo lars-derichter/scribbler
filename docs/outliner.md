@@ -1,10 +1,11 @@
 # The outliner
 
-The **Scribbler** view in the sidebar shows your project: its sections (Draft,
-Notes, Trash and any you add) and the scribbles in them, in order and nested.
-These pages call that tree the outline.
+The **Outline** in the Scribbler sidebar shows your project: its sections
+(Draft, Notes, Trash and any you add) and the scribbles in them, in order and
+nested. VS Code's Explorer has an Outline of its own, with the headings of the
+open file: that one is not Scribbler's.
 
-![The Scribbler view with a nested outline, status icons in the colours of POV labels and a word target of 1,000 words, the Inspector showing a status and label inherited from the chapter, and the word count and last save point in the status bar](images/hero-outline.webp)
+![The Outline in the Scribbler sidebar with nested scribbles, status icons in the colours of POV labels and a word target of 1,000 words, the Inspector showing a status and label inherited from the chapter, and the word count and last save point in the status bar](images/hero-outline.webp)
 
 ## What the outline shows
 
@@ -27,7 +28,7 @@ As in the Explorer, the next click replaces a scribble you only clicked.
 
 The outline follows the editor: it selects the scribble you are in. Turn this
 off with the setting `scribbler.outline.followActiveEditor`. **Reveal in
-Scribbler View**, in the editor's context menu, selects it when you ask.
+Outline**, in the editor's context menu, selects it when you ask.
 
 ## Add scribbles
 

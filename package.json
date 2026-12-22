@@ -69,7 +69,7 @@
       },
       {
         "command": "scribbler.refreshOutline",
-        "title": "Refresh Scribbler View",
+        "title": "Refresh Outline",
         "category": "Scribbler",
         "icon": "$(refresh)"
       },
@@ -116,7 +116,7 @@
       },
       {
         "command": "scribbler.revealInOutline",
-        "title": "Reveal in Scribbler View",
+        "title": "Reveal in Outline",
         "category": "Scribbler"
       },
       {
@@ -589,7 +589,7 @@
       "scribbler": [
         {
           "id": "scribbler.outline",
-          "name": "Scribbler",
+          "name": "Outline",
           "contextualTitle": "Scribbler"
         },
         {
@@ -682,7 +682,7 @@
       {
         "id": "gettingStarted",
         "title": "Get Started with Scribbler",
-        "description": "Set up a writing project and find your way around the Scribbler view, the Inspector, the Scroll, review, save points and export.",
+        "description": "Set up a writing project and find your way around the Outline, the Inspector, the Scroll, review, save points and export.",
         "steps": [
           {
             "id": "createProject",
@@ -1714,7 +1714,7 @@
         "scribbler.outline.followActiveEditor": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Select the active editor's scribble in the Scribbler view."
+          "markdownDescription": "Select the active editor's scribble in the Outline."
         },
         "scribbler.autoRenameFiles": {
           "type": "boolean",

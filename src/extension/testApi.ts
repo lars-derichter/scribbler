@@ -69,7 +69,7 @@ export interface PlainProject {
   sections: PlainSection[];
 }
 
-/** A tree item as the Scribbler view shows it, with its children. */
+/** A tree item as the Outline shows it, with its children. */
 export interface OutlineNode {
   id: string;
   kind: string;
@@ -162,7 +162,7 @@ export interface TestApi {
   /** How often the model fired a whole change and a words-only change. */
   changes(): { all: number; words: number };
   projects(): PlainProject[];
-  /** The whole Scribbler view, as `getChildren` and `getTreeItem` return it. */
+  /** The whole Outline, as `getChildren` and `getTreeItem` return it. */
   outline(): Promise<OutlineNode[]>;
   /** The element of a section or scribble, to pass to commands. */
   element(folder: string, id: string): OutlineElement | undefined;
@@ -172,9 +172,9 @@ export interface TestApi {
     sectionId: string,
     fileName: string,
   ): OutlineElement | undefined;
-  /** The Scribbler view's current selection, as element keys. */
+  /** The Outline's current selection, as element keys. */
   selection(): string[];
-  /** Selects a scribble or section in the Scribbler view, as a click would. */
+  /** Selects a scribble or section in the Outline, as a click would. */
   select(folder: string, id: string): Promise<void>;
   /**
    * Makes these scribbles and sections (`[folder, id]`) the outline's
@@ -187,7 +187,7 @@ export interface TestApi {
    * while the view is visible. Resolves to whether the selection held.
    */
   selectQuietly(folder: string, id: string): Promise<boolean>;
-  /** Whether the Scribbler view is visible. */
+  /** Whether the Outline is visible. */
   outlineVisible(): boolean;
   /** The selection facts behind the `scribbler.selection.*` context keys. */
   selectionFlags(): Record<string, boolean>;

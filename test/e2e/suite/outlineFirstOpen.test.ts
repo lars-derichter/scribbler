@@ -12,7 +12,7 @@ import {
   waitFor,
 } from '../helpers';
 
-suite('The Scribbler view on a first open', () => {
+suite('The Outline on a first open', () => {
   let api: TestApi;
   let dir: string;
 
