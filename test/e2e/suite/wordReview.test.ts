@@ -12,8 +12,10 @@ import {
   type OutlineNode,
   read,
   removeFolder,
+  rewriteZip,
   type TestApi,
   waitFor,
+  zipText,
 } from '../helpers';
 
 const ED = 'author="Ed" date="2026-12-09T10:00:00Z"';
@@ -178,6 +180,37 @@ suite('Import Reviewed Word File', () => {
     await api.pressMessageButton('Undo');
     await waitFor(() => draft('opening.md') === before['opening.md']);
     assert.deepEqual(snapshot(), before);
+  });
+
+  test('a comment resolved in Word is left out', async () => {
+    await exportWith('Editor');
+    const before = snapshot();
+    const uri = reviewed();
+    // Word marks a resolved comment in commentsExtended.xml, by the paraId
+    // of its last paragraph; pandoc reads it as an open one.
+    let paras = 0;
+    const comments = zipText(uri.fsPath, 'word/comments.xml')
+      .replace(/<w:comments /, '<w:comments xmlns:w14="w14" ')
+      .replace(/<w:p>/g, () => `<w:p w14:paraId="0000000${++paras}">`);
+    assert.equal(paras, 2);
+    rewriteZip(uri.fsPath, {
+      'word/comments.xml': comments,
+      'word/commentsExtended.xml':
+        '<?xml version="1.0" encoding="UTF-8"?><w15:commentsEx xmlns:w15="w15"><w15:commentEx w15:paraId="00000001" w15:done="1"/><w15:commentEx w15:paraId="00000002" w15:done="0"/></w15:commentsEx>',
+    });
+    api.prompter.queue(uri, recordName());
+    await run();
+    assert.equal(
+      draft('the-storm.md'),
+      before['the-storm.md']?.replace(
+        'She saw the light[^1]',
+        'She saw {==the light==}{>>@Anna: The lighthouse.<<}[^1]',
+      ),
+    );
+    assert.equal(
+      api.messages.at(-1)?.text,
+      'Added 3 changes and 1 comment to 3 scribbles. 1 could not be placed: the report lists it. 1 comment resolved in Word was left out.',
+    );
   });
 
   test('run on the exported file itself, it asks for no file and no export', async () => {

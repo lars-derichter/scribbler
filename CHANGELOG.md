@@ -12,6 +12,8 @@ and this project adheres to
 
 - **Undo of a merge works after the links message's own Undo.** Once that Undo
   had put the links back, the merge could no longer be undone. (#31)
+- **Comments resolved in Word stay out of an import.** They came back as open
+  comments. The message says how many were left out. (#27)
 
 ## [1.0.5] - 2026-12-22
 

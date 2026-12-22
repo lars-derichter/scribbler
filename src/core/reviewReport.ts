@@ -139,6 +139,13 @@ export function alreadyText(already: number): string {
   return `${count(already, 'insertion or comment', 'insertions or comments')} ${already === 1 ? 'is' : 'are'} in the scribbles already, from reading this document before, and ${already === 1 ? 'is' : 'are'} left out.`;
 }
 
+/** "2 comments resolved in Word were left out." */
+export function resolvedText(resolved: number): string {
+  return resolved === 1
+    ? '1 comment resolved in Word was left out.'
+    : `${resolved} comments resolved in Word were left out.`;
+}
+
 /** "2 of your changes were accepted or rejected in Word; …". */
 export function goneText(gone: number): string {
   return gone === 1

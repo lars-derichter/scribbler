@@ -108,6 +108,7 @@ The marks work like the ones you write yourself:
 - Fonts, styles and other formatting stay in Word.
 - Suggestions of your own that the editor accepted or rejected in Word stay open
   in your scribbles. The message says how many, and you decide.
+- Comments the editor resolved in Word are left out. The message says how many.
 
 Scribbler can only read back documents it exported itself, as long as
 `.scribbler/exports` still has the

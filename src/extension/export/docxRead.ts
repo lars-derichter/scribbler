@@ -4,13 +4,15 @@ import {
   parseReviewedDocument,
   type ReviewedDocument,
 } from '../../core/docxReview';
+import { resolvedComments, withoutResolved } from '../../core/docxResolved';
 import { displaySafe } from '../../core/util';
 import type { Project } from '../project/project';
 import type { Services } from '../services';
 import { findPandoc, type PandocResult, runPandoc } from './pandoc';
 
 export type DocxRead =
-  | { kind: 'ok'; document: ReviewedDocument }
+  /** Without the comments resolved in Word; `resolved` counts them. */
+  | { kind: 'ok'; document: ReviewedDocument; resolved: number }
   | { kind: 'cancelled' }
   /** What went wrong, as a message, with buttons that help. */
   | {
@@ -98,9 +100,15 @@ export async function readDocx(
       break;
   }
   try {
+    const document = parseReviewedDocument(result.stdout ?? '');
+    // Pandoc reads a resolved comment as an open one.
+    const bytes = await vscode.workspace.fs.readFile(file).then(
+      (read) => read,
+      () => new Uint8Array(),
+    );
     return {
       kind: 'ok',
-      document: parseReviewedDocument(result.stdout ?? ''),
+      ...withoutResolved(document, resolvedComments(bytes)),
     };
   } catch (error) {
     if (error instanceof NotADocument) {

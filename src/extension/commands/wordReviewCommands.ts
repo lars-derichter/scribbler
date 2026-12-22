@@ -24,6 +24,7 @@ import {
   alreadyText,
   doneMessage,
   goneText,
+  resolvedText,
   type ReviewSummary,
   reviewReport,
   reviewTotals,
@@ -247,7 +248,7 @@ async function importReviewedWord(
   // What went in is in the Review view; what didn't, or may be wrong, is
   // only in the report.
   const needsReport = totals.unplaced > 0 || summary.fallback !== undefined;
-  const gone = totals.gone > 0 ? ` ${goneText(totals.gone)}` : '';
+  const gone = `${totals.gone > 0 ? ` ${goneText(totals.gone)}` : ''}${doc.resolved > 0 ? ` ${resolvedText(doc.resolved)}` : ''}`;
   if (planned.length === 0) {
     showInfo(
       `There is nothing to add from ${displaySafe(name)}: Scribbler found no change or comment it can place.${totals.already > 0 ? ` ${alreadyText(totals.already)}` : ''}${gone}${open}`,
@@ -389,7 +390,10 @@ async function planReview(
 
 /** The document read, and how well it matches the records. */
 interface ReadDocument {
+  /** Without the comments resolved in Word. */
   document: ReviewedDocument;
+  /** The comments resolved in Word, left out. */
+  resolved: number;
   /** The SHA-256 of the file, hex. */
   hash: string;
   /** `quickScore` of every record, by record. */
@@ -467,9 +471,9 @@ async function readDocument(
   if (read.kind === 'problem') {
     throw new UserError(read.message, read.actions);
   }
-  const { document } = read;
+  const { document, resolved } = read;
   const hash = await hashFile(file);
-  return { document, hash, quick: new Map(), full: new Map() };
+  return { document, resolved, hash, quick: new Map(), full: new Map() };
 }
 
 /**
