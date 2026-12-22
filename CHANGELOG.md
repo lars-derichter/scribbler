@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-22
+
 ### Fixed
 
 - **A heading's pandoc attribute block is no longer part of the title.** The
@@ -17,7 +19,6 @@ and this project adheres to
 - **Commands from the Command Palette act on the scribble you're typing in, in
   the Scroll too.** With the Scroll active they acted on the Outline's
   selection, which could be another scribble. (#22)
-
 - **Wikilinks in TeX math no longer break the export.** `$[[B]]$` became a link
   on export, which broke the math in pandoc; math now stays as written.
   `[[A]][ref]` is a reference link when `ref` is defined, as markdown reads it.
