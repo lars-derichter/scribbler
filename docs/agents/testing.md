@@ -113,7 +113,10 @@ What the Windows runners showed, and how the tests deal with it:
 - **Timeouts that explain.** `waitFor(predicate, { explain })` adds what
   `explain` returns to the timeout error. Give waits on things only the CI
   platform shows (a watcher event, a reload) an `explain` with the state behind
-  them, such as `api.scroll.activity(uri)`, so one CI run says why.
+  them, such as `api.scroll.activity(uri)`, so one CI run says why. Every
+  `waitFor` timeout also says when the test window lost focus during the wait:
+  then someone used the machine while the suite ran (the windows open on the
+  active macOS Space), and a rerun hands off comes first.
 
 The product handles what Windows does differently in `src/extension/fsUtil.ts`
 (atomic renames retried while the file is busy, through `src/core/retry.ts`;

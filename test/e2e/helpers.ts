@@ -12,6 +12,9 @@ import * as vscode from 'vscode';
  * the timeout error. Use this instead of fixed sleeps. `explain` (in place
  * of the timeout, with `timeoutMs` in it) adds what it returns to the
  * timeout error: the state that tells why the condition never came.
+ * The error also says when the test window lost focus during the wait:
+ * someone working at the machine makes editor and auto-save tests fail,
+ * and that is no bug in the extension.
  */
 export async function waitFor(
   predicate: () => boolean | Promise<boolean>,
@@ -22,23 +25,41 @@ export async function waitFor(
     typeof timeout === 'number' ? { timeoutMs: timeout } : timeout;
   const deadline = Date.now() + timeoutMs;
   let lastError: unknown;
-  for (;;) {
-    try {
-      if (await predicate()) {
-        return;
+  let unfocused = !vscode.window.state.focused;
+  const watch = vscode.window.onDidChangeWindowState((state) => {
+    unfocused ||= !state.focused;
+  });
+  try {
+    for (;;) {
+      try {
+        if (await predicate()) {
+          return;
+        }
+      } catch (error) {
+        lastError = error;
       }
-    } catch (error) {
-      lastError = error;
+      if (Date.now() >= deadline) {
+        const why = explain ? `: ${JSON.stringify(explain(), null, 1)}` : '';
+        throw new Error(
+          `waitFor: condition not met within ${timeoutMs} ms${focusNote(unfocused)}${why}`,
+          { cause: lastError },
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
     }
-    if (Date.now() >= deadline) {
-      const why = explain ? `: ${JSON.stringify(explain(), null, 1)}` : '';
-      throw new Error(
-        `waitFor: condition not met within ${timeoutMs} ms${why}`,
-        { cause: lastError },
-      );
-    }
-    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  } finally {
+    watch.dispose();
   }
+}
+
+/** Says when the window had no focus at some point during a wait. */
+function focusNote(unfocused: boolean): string {
+  if (!unfocused) {
+    return '';
+  }
+  return vscode.window.state.focused
+    ? ' (the test window lost focus during the wait: was someone using the machine?)'
+    : ' (the test window has no focus: was someone using the machine?)';
 }
 
 // ---------------------------------------------------------------------------
