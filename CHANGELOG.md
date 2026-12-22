@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-22
+
+### Changed
+
+- **Updated dependencies**, among them markdown-it 15.2.0, which reads your
+  scribbles for word counts, links and review marks. Nothing changes in how
+  Scribbler works.
+
 ## [1.0.2] - 2026-12-22
 
 ### Added
