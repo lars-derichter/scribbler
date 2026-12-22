@@ -9,6 +9,13 @@ export interface ExecutableLookup {
   isExecutable(file: string): Promise<boolean>;
 }
 
+/** What `findProgram` found on `PATH`. */
+export type ProgramLookup =
+  | { kind: 'found'; file: string }
+  /** Only a `.cmd` or `.bat` (Windows), which Scribbler doesn't run. */
+  | { kind: 'script'; file: string }
+  | { kind: 'missing' };
+
 /**
  * The absolute path of program `name`, searched in the `PATH` folders only.
  *
@@ -24,21 +31,47 @@ export async function findExecutable(
   name: string,
   lookup: ExecutableLookup,
 ): Promise<string | undefined> {
+  const found = await findProgram(name, lookup);
+  return found.kind === 'found' ? found.file : undefined;
+}
+
+/**
+ * As `findExecutable`, and when that finds nothing on Windows, the first
+ * `.cmd` or `.bat` of that name on `PATH` (a package manager's shim), so
+ * the message can say why it isn't run. A `name` that ends in `.exe` or
+ * `.com` is looked for as it is.
+ */
+export async function findProgram(
+  name: string,
+  lookup: ExecutableLookup,
+): Promise<ProgramLookup> {
   const windows = lookup.platform === 'win32';
   const p = windows ? path.win32 : path.posix;
-  const names = windows ? [`${name}.com`, `${name}.exe`] : [name];
-  for (const raw of (lookup.pathVariable ?? '').split(p.delimiter)) {
+  const named = windows && /\.(?:com|exe)$/i.test(name);
+  const programs = !windows || named ? [name] : [`${name}.com`, `${name}.exe`];
+  const scripts = !windows || named ? [] : [`${name}.cmd`, `${name}.bat`];
+  const dirs = (lookup.pathVariable ?? '')
+    .split(p.delimiter)
     // Windows allows quotes around a PATH folder.
-    const dir = windows ? raw.replace(/^"(.*)"$/, '$1') : raw;
-    if (dir === '' || !p.isAbsolute(dir)) {
-      continue;
-    }
-    for (const candidate of names) {
-      const file = p.join(dir, candidate);
-      if (await lookup.isExecutable(file)) {
-        return file;
+    .map((raw) => (windows ? raw.replace(/^"(.*)"$/, '$1') : raw))
+    .filter((dir) => dir !== '' && p.isAbsolute(dir));
+  const first = async (names: readonly string[]) => {
+    for (const dir of dirs) {
+      for (const candidate of names) {
+        const file = p.join(dir, candidate);
+        if (await lookup.isExecutable(file)) {
+          return file;
+        }
       }
     }
+    return undefined;
+  };
+  const program = await first(programs);
+  if (program !== undefined) {
+    return { kind: 'found', file: program };
   }
-  return undefined;
+  const script = await first(scripts);
+  return script === undefined
+    ? { kind: 'missing' }
+    : { kind: 'script', file: script };
 }

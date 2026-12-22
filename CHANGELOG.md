@@ -14,6 +14,10 @@ and this project adheres to
   scribbles kept pointing at the Trash and the merged scribble until you also
   clicked the Undo of the links message. Text merged from another section keeps
   its relative links and images working. (#26)
+- **Pandoc is looked for on the `PATH` only, as git is.** On Windows a
+  `pandoc.exe` in the project folder could run on export instead. A pandoc found
+  only as a `.cmd` or `.bat` now gets the message that asks for `pandoc.exe`,
+  not "Pandoc was not found". (#23)
 
 ## [1.0.4] - 2026-12-22
 

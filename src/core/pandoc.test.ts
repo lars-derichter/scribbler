@@ -5,6 +5,7 @@ import {
   pandocArgs,
   pandocArgWrites,
   pandocExecutableProblem,
+  pandocScriptProblem,
   pandocOutput,
   pandocOutputProblem,
   pandocOutputs,
@@ -288,6 +289,14 @@ describe('defaultsFileWrites', () => {
     expect(invalid.ok ? '' : invalid.error).toMatch(/^it is not valid YAML/);
     const alias = defaultsFileWrites('a: *nope\n', 'd.yaml');
     expect(alias.ok ? '' : alias.error).toMatch(/^it can't be read: /);
+  });
+});
+
+describe('pandocScriptProblem', () => {
+  it('names the script on PATH and asks for pandoc.exe', () => {
+    expect(pandocScriptProblem('C:\\Users\\a\\scoop\\shims\\pandoc.cmd')).toBe(
+      "The pandoc on your PATH is pandoc.cmd. Scribbler doesn't run pandoc through a .cmd or .bat file: the command prompt would read pandoc's arguments again. Set scribbler.pandoc.path to pandoc.exe itself.",
+    );
   });
 });
 

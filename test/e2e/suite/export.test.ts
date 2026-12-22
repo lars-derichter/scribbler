@@ -989,6 +989,32 @@ suite('Export', () => {
       assert.ok(fs.existsSync(file('exports', 'manuscript-docx.md')));
     });
 
+    test('a pandoc named without a folder is looked for on PATH only', async () => {
+      // A program of that name in the project folder doesn't count.
+      fs.writeFileSync(file('no-such-pandoc'), '#!/bin/sh\nexit 0\n', {
+        mode: 0o755,
+      });
+      try {
+        await setPandoc('no-such-pandoc');
+        clearExports();
+        await exportWith('preset:Manuscript docx');
+        assert.equal(
+          lastMessage()?.text,
+          'Pandoc was not found. Install it or set scribbler.pandoc.path.',
+        );
+        assert.ok(
+          api
+            .log()
+            .includes(
+              "error: Pandoc was not found at 'no-such-pandoc' on the PATH",
+            ),
+          api.log().slice(-5).join('\n'),
+        );
+      } finally {
+        fs.rmSync(file('no-such-pandoc'), { force: true });
+      }
+    });
+
     test('a .cmd or .bat pandoc is refused on Windows before it runs', async () => {
       // Elsewhere .CMD is a name like any other, and this file is missing.
       await setPandoc(path.join(dir, 'tools', 'pandoc.CMD'));

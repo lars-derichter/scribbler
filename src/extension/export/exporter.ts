@@ -35,7 +35,6 @@ import {
 import {
   commandLine,
   pandocArgs,
-  pandocExecutableProblem,
   pandocOutputProblem,
   pandocStep,
   writesDocx,
@@ -72,7 +71,7 @@ import { openManifest } from '../project/projectManager';
 import { applyEdit } from '../project/transaction';
 import type { Services } from '../services';
 import { hasWord, openExport, openInWord } from './openers';
-import { pandocExecutable, runPandoc } from './pandoc';
+import { findPandoc, type PandocResult, runPandoc } from './pandoc';
 import { hashFile, readRecords, recordsOf, writeRecord } from './exportRecords';
 import { checkPandocWrites } from './pandocPaths';
 
@@ -950,7 +949,7 @@ async function pandoc(
   args: readonly string[],
   token: vscode.CancellationToken,
 ): Promise<boolean> {
-  const executable = pandocExecutable(project.folder.uri);
+  const program = await findPandoc(project.folder.uri);
   const openSettings = {
     title: 'Open Settings',
     run: () =>
@@ -959,21 +958,25 @@ async function pandoc(
         'scribbler.pandoc.path',
       ),
   };
-  const refused = pandocExecutableProblem(executable, process.platform);
-  if (refused) {
-    services.log.error(`Pandoc not run: ${refused}`);
-    showError(`${refused} The markdown is in ${input}.`, [openSettings]);
+  if (program.kind === 'refused') {
+    services.log.error(`Pandoc not run: ${program.message}`);
+    showError(`${program.message} The markdown is in ${input}.`, [
+      openSettings,
+    ]);
     return false;
   }
-  const fullArgs = pandocArgs(input, args, path.delimiter);
-  services.log.info(`Running ${commandLine(executable, fullArgs)}`);
-  const result = await runPandoc({
-    executable,
-    args: fullArgs,
-    cwd: project.folder.uri.fsPath,
-    token,
-    log: services.log,
-  });
+  let result: PandocResult = { kind: 'notFound' };
+  if (program.kind === 'run') {
+    const fullArgs = pandocArgs(input, args, path.delimiter);
+    services.log.info(`Running ${commandLine(program.executable, fullArgs)}`);
+    result = await runPandoc({
+      executable: program.executable,
+      args: fullArgs,
+      cwd: project.folder.uri.fsPath,
+      token,
+      log: services.log,
+    });
+  }
   const showOutput = {
     title: 'Show Output',
     run: () => services.log.show(true),
@@ -983,7 +986,9 @@ async function pandoc(
       services.log.info('Pandoc finished');
       return true;
     case 'notFound':
-      services.log.error(`Pandoc was not found at '${executable}'`);
+      services.log.error(
+        `Pandoc was not found at ${program.kind === 'run' ? `'${program.executable}'` : program.where}`,
+      );
       showError(
         'Pandoc was not found. Install it or set scribbler.pandoc.path.',
         [

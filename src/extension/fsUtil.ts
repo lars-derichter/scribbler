@@ -1,4 +1,4 @@
-import { promises as fs } from 'node:fs';
+import { constants as fsConstants, promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { decodeUtf8, type Utf8Text } from '../core/encoding';
@@ -507,4 +507,17 @@ async function landing(
 /** `target` relative to `root` as declared, links not resolved. */
 function relativePath(target: vscode.Uri, root: vscode.Uri): string {
   return path.posix.relative(root.path, target.path);
+}
+
+/** True when `file` is a regular file this user may run. */
+export async function isExecutable(file: string): Promise<boolean> {
+  try {
+    if (!(await fs.stat(file)).isFile()) {
+      return false;
+    }
+    await fs.access(file, fsConstants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }

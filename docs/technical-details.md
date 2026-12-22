@@ -217,6 +217,13 @@ each as one argument. Spaces, quotes and `*` arrive as you wrote them. This is
 also why Scribbler refuses a `.cmd` or `.bat` file as pandoc on Windows: those
 run in the command prompt, which reads the arguments a second time.
 
+Unless `scribbler.pandoc.path` names a folder, Scribbler looks for pandoc in the
+folders on your `PATH`, as it does for git, and starts it by its full path.
+Windows would otherwise look in the project folder first, so a `pandoc.exe`
+inside a project would run on export. When the `PATH` has pandoc only as a
+`.cmd` or `.bat` (as some package managers install it), the message asks for
+`pandoc.exe`.
+
 Before pandoc runs, Scribbler works out which files it will write, from `-o`,
 `--log`, `--extract-media` and any defaults file. The document has to go into
 `exports`. The log and the media folder may go elsewhere in the project, but not

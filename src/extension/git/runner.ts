@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { constants as fsConstants, promises as fs } from 'node:fs';
+import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type * as vscode from 'vscode';
@@ -9,6 +9,7 @@ import { gitEnvironment, gitSubcommand, signInEnv } from '../../core/git/env';
 import { parseVersion } from '../../core/git/parse';
 import { commandLine } from '../../core/pandoc';
 import { findExecutable } from '../../core/executable';
+import { isExecutable } from '../fsUtil';
 
 /** Local commands; a lock or a huge repository can make them slow. */
 const LOCAL_TIMEOUT_MS = 60_000;
@@ -44,19 +45,6 @@ export interface SignInSource {
   token(): Promise<string | undefined>;
   /** An empty folder that stays empty: hooks are looked up there. */
   hooksPath(): Promise<string>;
-}
-
-/** True when `file` is a regular file this user may run. */
-async function isExecutable(file: string): Promise<boolean> {
-  try {
-    if (!(await fs.stat(file)).isFile()) {
-      return false;
-    }
-    await fs.access(file, fsConstants.X_OK);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /**

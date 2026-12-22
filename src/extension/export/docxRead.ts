@@ -4,11 +4,10 @@ import {
   parseReviewedDocument,
   type ReviewedDocument,
 } from '../../core/docxReview';
-import { pandocExecutableProblem } from '../../core/pandoc';
 import { displaySafe } from '../../core/util';
 import type { Project } from '../project/project';
 import type { Services } from '../services';
-import { pandocExecutable, runPandoc } from './pandoc';
+import { findPandoc, type PandocResult, runPandoc } from './pandoc';
 
 export type DocxRead =
   | { kind: 'ok'; document: ReviewedDocument }
@@ -34,7 +33,7 @@ export async function readDocx(
   name: string,
   token: vscode.CancellationToken,
 ): Promise<DocxRead> {
-  const executable = pandocExecutable(project.folder.uri);
+  const program = await findPandoc(project.folder.uri);
   const openSettings = {
     title: 'Open Settings',
     run: () =>
@@ -43,19 +42,32 @@ export async function readDocx(
         'scribbler.pandoc.path',
       ),
   };
-  const refused = pandocExecutableProblem(executable, process.platform);
-  if (refused) {
-    return { kind: 'problem', message: refused, actions: [openSettings] };
+  if (program.kind === 'refused') {
+    return {
+      kind: 'problem',
+      message: program.message,
+      actions: [openSettings],
+    };
   }
   services.log.info(`Reading ${name} with pandoc`);
-  const result = await runPandoc({
-    executable,
-    args: ['-f', 'docx', '--track-changes=all', '-t', 'json', file.fsPath],
-    cwd: project.folder.uri.fsPath,
-    token,
-    log: services.log,
-    capture: true,
-  });
+  const result: PandocResult =
+    program.kind === 'notFound'
+      ? { kind: 'notFound' }
+      : await runPandoc({
+          executable: program.executable,
+          args: [
+            '-f',
+            'docx',
+            '--track-changes=all',
+            '-t',
+            'json',
+            file.fsPath,
+          ],
+          cwd: project.folder.uri.fsPath,
+          token,
+          log: services.log,
+          capture: true,
+        });
   switch (result.kind) {
     case 'cancelled':
       return { kind: 'cancelled' };

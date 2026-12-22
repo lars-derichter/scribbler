@@ -25,8 +25,20 @@ export function pandocExecutableProblem(
     return undefined;
   }
   const file = name.split(/[\\/]/).pop() ?? name;
-  return `scribbler.pandoc.path points to ${displaySafe(file)}. Scribbler doesn't run pandoc through a .cmd or .bat file: the command prompt would read pandoc's arguments again. Set scribbler.pandoc.path to pandoc.exe itself.`;
+  return `scribbler.pandoc.path points to ${displaySafe(file)}. ${NO_SCRIPTS}`;
 }
+
+/**
+ * Why Scribbler won't run `file`, the only pandoc found on `PATH`: a `.cmd`
+ * or `.bat` (Windows), as a package manager installs.
+ */
+export function pandocScriptProblem(file: string): string {
+  const name = file.split(/[\\/]/).pop() ?? file;
+  return `The pandoc on your PATH is ${displaySafe(name)}. ${NO_SCRIPTS}`;
+}
+
+const NO_SCRIPTS =
+  "Scribbler doesn't run pandoc through a .cmd or .bat file: the command prompt would read pandoc's arguments again. Set scribbler.pandoc.path to pandoc.exe itself.";
 
 export type PandocStep =
   | { kind: 'none' }

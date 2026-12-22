@@ -1,5 +1,11 @@
 import { execFile } from 'node:child_process';
 import * as vscode from 'vscode';
+import { findProgram } from '../../core/executable';
+import {
+  pandocExecutableProblem,
+  pandocScriptProblem,
+} from '../../core/pandoc';
+import { isExecutable } from '../fsUtil';
 
 export type PandocResult =
   /** `stdout`: what pandoc wrote to standard output, when captured. */
@@ -8,16 +14,46 @@ export type PandocResult =
   | { kind: 'failed'; code: number | null; message: string }
   | { kind: 'cancelled' };
 
+/** The pandoc to run, or why there is none. */
+export type PandocProgram =
+  | { kind: 'run'; executable: string }
+  /** Found, but Scribbler won't run it: `message` says why. */
+  | { kind: 'refused'; message: string }
+  /** `where` says where it was looked for, for the log. */
+  | { kind: 'notFound'; where: string };
+
 /**
- * The pandoc to run for the project in `folder`: `scribbler.pandoc.path`,
- * else `pandoc` on the PATH.
+ * The pandoc to run for the project in `folder`: `scribbler.pandoc.path`
+ * when it is a path, else the program of that name (`pandoc` by default)
+ * found on `PATH` the way git is (`findProgram`): never in the project
+ * folder, and never a `.cmd` or `.bat`.
  */
-export function pandocExecutable(folder: vscode.Uri): string {
-  const configured = vscode.workspace
-    .getConfiguration('scribbler', folder)
-    .get<string>('pandoc.path', 'pandoc')
-    .trim();
-  return configured === '' ? 'pandoc' : configured;
+export async function findPandoc(folder: vscode.Uri): Promise<PandocProgram> {
+  const configured =
+    vscode.workspace
+      .getConfiguration('scribbler', folder)
+      .get<string>('pandoc.path', 'pandoc')
+      .trim() || 'pandoc';
+  const refused = pandocExecutableProblem(configured, process.platform);
+  if (refused) {
+    return { kind: 'refused', message: refused };
+  }
+  if (/[\\/]/.test(configured)) {
+    return { kind: 'run', executable: configured };
+  }
+  const found = await findProgram(configured, {
+    platform: process.platform,
+    pathVariable: process.env.PATH,
+    isExecutable,
+  });
+  switch (found.kind) {
+    case 'found':
+      return { kind: 'run', executable: found.file };
+    case 'script':
+      return { kind: 'refused', message: pandocScriptProblem(found.file) };
+    case 'missing':
+      return { kind: 'notFound', where: `'${configured}' on the PATH` };
+  }
 }
 
 /**
