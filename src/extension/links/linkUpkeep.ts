@@ -564,22 +564,53 @@ async function readText(uri: vscode.Uri): Promise<ReadText | undefined> {
   }
 }
 
+/** How long a clean document may take to show what is on disk, in ms. */
+const CATCH_UP_MS = 2000;
+
 /**
- * Opens the files of `uris` that no editor has open (no editor is shown),
- * so the text checked before an edit is the text VS Code edits: a file
- * read from disk can change on disk before the edit.
+ * Makes the documents of `uris` hold the text on disk, so the text checked
+ * before an edit is the text VS Code edits. A file no editor has open is
+ * opened (no editor is shown): read from disk, it can change on disk before
+ * the edit. A clean document VS Code already has is waited for, a moment
+ * at most, when its file was written outside it (as a merge or a split
+ * writes): VS Code reloads it a little later, and saving it before that
+ * fails.
  */
 async function openReadFromDisk(uris: readonly vscode.Uri[]): Promise<void> {
   await Promise.all(
-    uris
-      .filter((uri) => !openDocument(uri))
-      .map((uri) =>
-        vscode.workspace.openTextDocument(uri).then(
+    uris.map(async (uri) => {
+      const open = openDocument(uri);
+      if (!open) {
+        await vscode.workspace.openTextDocument(uri).then(
           () => undefined,
           () => undefined,
-        ),
-      ),
+        );
+      } else if (!open.isDirty) {
+        await caughtUp(open);
+      }
+    }),
   );
+}
+
+/** Waits until a clean document holds its file's text, or the time is up. */
+async function caughtUp(document: vscode.TextDocument): Promise<void> {
+  const deadline = Date.now() + CATCH_UP_MS;
+  for (;;) {
+    let disk: string;
+    try {
+      ({ text: disk } = await readTextToRewrite(document.uri));
+    } catch {
+      return;
+    }
+    if (
+      document.isDirty ||
+      document.getText() === disk ||
+      Date.now() > deadline
+    ) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
 }
 
 /**

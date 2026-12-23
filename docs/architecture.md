@@ -288,11 +288,13 @@ them as one `vscode.WorkspaceEdit`: unsaved editors keep their state, files that
 were clean are saved. Just before applying, the files it read from disk are
 opened as documents, and a file whose text is no longer what was read (typed
 into, or changed on disk) gets its edits planned again on its text now; VS Code
-refuses the edit if a document changes after that. Undo does the same. Scribbles
-shown by an open Scroll with unsaved changes are left alone and named in the
-report. The report carries an Undo that applies `inverseEdits` only where the
-text is still what the update wrote. It never throws. The rename and move paths
-call it: `renameScribbleTo` (also the Inspector's),
+refuses the edit if a document changes after that. A clean document whose file
+was written outside VS Code (by a merge or a split) is waited for, two seconds
+at most, until VS Code has reloaded it: saving it before that fails. Undo does
+the same. Scribbles shown by an open Scroll with unsaved changes are left alone
+and named in the report. The report carries an Undo that applies `inverseEdits`
+only where the text is still what the update wrote. It never throws. The rename
+and move paths call it: `renameScribbleTo` (also the Inspector's),
 `TitleTracker.renameAfterSave`, the Scroll's save, Move to Trash and Restore,
 drag and drop, Locate File, and merge. `update` returns a `LinkUpdate` whose
 `undo` is the report's Undo (each runs once); merge hands it to its undo
