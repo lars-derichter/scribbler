@@ -12,18 +12,18 @@ Option key and Backspace is the key marked delete.
 
 In a scribble or the Scroll:
 
-| Action                          | macOS             | Windows            | Linux              |
-| ------------------------------- | ----------------- | ------------------ | ------------------ |
-| Split at the cursor             | Cmd+Alt+K         | Alt+K              | Ctrl+Alt+K         |
-| Add a comment                   | Cmd+Alt+M         | Alt+M              | Ctrl+Alt+M         |
-| Suggest an insertion            | Cmd+Alt+A         | Alt+A              | Ctrl+Alt+A         |
-| Suggest a deletion              | Cmd+Alt+Backspace | Ctrl+Alt+Backspace | Ctrl+Alt+Backspace |
-| Suggest a replacement           | Cmd+Alt+X         | Alt+X              | Ctrl+Alt+X         |
-| Accept the change at the cursor | Cmd+Alt+Y         | Alt+Y              | Ctrl+Alt+Y         |
-| Reject the change at the cursor | Cmd+Alt+J         | Alt+J              | Ctrl+Alt+J         |
-| Zen mode on or off              | Cmd+K Z           | Ctrl+K Z           | Ctrl+K Z           |
-| Leave Zen mode                  | Esc Esc           | Esc Esc            | Esc Esc            |
-| Typewriter scrolling on or off  | Cmd+K T           | Ctrl+K T           | Ctrl+K T           |
+| Action                          | macOS                | Windows            | Linux              |
+| ------------------------------- | -------------------- | ------------------ | ------------------ |
+| Split at the cursor             | Cmd+Alt+K            | Alt+K              | Ctrl+Alt+K         |
+| Add a comment                   | Cmd+Alt+M            | Alt+M              | Ctrl+Alt+M         |
+| Suggest an insertion            | Cmd+Alt+A            | Alt+A              | Ctrl+Alt+A         |
+| Suggest a deletion              | Cmd+Alt+Backspace    | Ctrl+Alt+Backspace | Ctrl+Alt+Backspace |
+| Suggest a replacement           | Cmd+Alt+X            | Alt+X              | Ctrl+Alt+X         |
+| Accept the change at the cursor | Cmd+Alt+Y            | Alt+Y              | Ctrl+Alt+Y         |
+| Reject the change at the cursor | Cmd+Alt+J            | Alt+J              | Ctrl+Alt+J         |
+| Zen mode on or off              | Cmd+K Z or Cmd+Alt+Z | Ctrl+K Z           | Ctrl+K Z           |
+| Leave Zen mode                  | Esc Esc              | Esc Esc            | Esc Esc            |
+| Typewriter scrolling on or off  | Cmd+K T or Cmd+Alt+W | Ctrl+K T           | Ctrl+K T           |
 
 ### In the outline
 

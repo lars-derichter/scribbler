@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import {
   addFolder,
   closeAllEditors,
+  EXTENSION_ID,
   emptyFolder,
   getApi,
   projectAt,
@@ -102,6 +103,32 @@ suite('Zen mode', () => {
     await vscode.commands.executeCommand('workbench.action.exitZenMode');
     await closeAllEditors();
     await removeFolder(dir);
+  });
+
+  test('Zen and Typewriter have Cmd+Alt keys on the Mac only', () => {
+    const extension = vscode.extensions.getExtension(EXTENSION_ID);
+    const bindings = (
+      extension?.packageJSON as {
+        contributes: {
+          keybindings: { command: string; key: string; when: string }[];
+        };
+      }
+    ).contributes.keybindings.filter((binding) =>
+      binding.key.startsWith('cmd+alt+'),
+    );
+    assert.deepEqual(
+      bindings.map((binding) => [binding.command, binding.key]),
+      [
+        ['scribbler.toggleTypewriterScrolling', 'cmd+alt+w'],
+        ['scribbler.toggleZenMode', 'cmd+alt+z'],
+        ['scribbler.toggleZenMode', 'cmd+alt+z'],
+      ],
+    );
+    for (const binding of bindings) {
+      assert.ok(binding.when.startsWith('isMac && '), binding.when);
+    }
+    // With a Find box open, Cmd+Alt+W is VS Code's Match Whole Word.
+    assert.match(bindings[0]?.when ?? '', /!findWidgetVisible/);
   });
 
   test('enters and leaves Zen mode, with and without arguments', async () => {

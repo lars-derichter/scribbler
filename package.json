@@ -1906,6 +1906,27 @@
         }
       },
       {
+        "command": "scribbler.toggleTypewriterScrolling",
+        "key": "cmd+alt+w",
+        "when": "isMac && scribbler.hasProject && !notebookCellListFocused && !findWidgetVisible"
+      },
+      {
+        "command": "scribbler.toggleZenMode",
+        "key": "cmd+alt+z",
+        "when": "isMac && scribbler.hasProject && !inZenMode",
+        "args": {
+          "zen": true
+        }
+      },
+      {
+        "command": "scribbler.toggleZenMode",
+        "key": "cmd+alt+z",
+        "when": "isMac && scribbler.hasProject && inZenMode",
+        "args": {
+          "zen": false
+        }
+      },
+      {
         "command": "scribbler.toggleZenMode",
         "key": "escape escape",
         "when": "scribbler.hasProject && inZenMode",

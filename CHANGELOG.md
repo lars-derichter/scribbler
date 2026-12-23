@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Cmd+Alt+Z and Cmd+Alt+W on the Mac.** They turn Zen mode and typewriter
+  scrolling on and off, next to Cmd+K Z and Cmd+K T. With a Find box open,
+  Cmd+Alt+W stays VS Code's Match Whole Word.
+
 ### Changed
 
 - **On Windows, the letter shortcuts use Alt instead of Ctrl+Alt.** On many

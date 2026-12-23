@@ -45,8 +45,8 @@ isn't so.
 
 ## Zen mode
 
-**Scribbler: Toggle Zen Mode** (Cmd+K Z, or Ctrl+K Z on Windows and Linux) shows
-nothing but the page. The same keys, or Esc twice, take you back.
+**Scribbler: Toggle Zen Mode** (Cmd+K Z or Cmd+Alt+Z, Ctrl+K Z on Windows and
+Linux) shows nothing but the page. The same keys, or Esc twice, take you back.
 
 ![A scene in Zen mode: the page centred in Courier Prime, with nothing beside it](images/zen.webp)
 
@@ -58,9 +58,10 @@ menu, details such as the scrollbar are not hidden or put back.
 
 ## Typewriter scrolling
 
-**Scribbler: Toggle Typewriter Scrolling** (Cmd+K T, or Ctrl+K T on Windows and
-Linux) keeps the line you type on in the middle of the editor. The space above
-the first line stays empty, so a new scribble starts in the middle too.
+**Scribbler: Toggle Typewriter Scrolling** (Cmd+K T or Cmd+Alt+W, Ctrl+K T on
+Windows and Linux) keeps the line you type on in the middle of the editor. The
+space above the first line stays empty, so a new scribble starts in the middle
+too.
 
 The setting `scribbler.typewriter.default` says how the project opens:
 

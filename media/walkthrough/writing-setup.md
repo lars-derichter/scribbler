@@ -16,6 +16,6 @@ project, and only there: other folders keep working as before.
 Everything goes into the project's own files, so it travels with the project.
 **Remove Writing Setup** takes it out again.
 
-**Toggle Zen Mode** (Cmd+K Z, Ctrl+K Z) hides everything but the text. **Toggle
-Typewriter Scrolling** (Cmd+K T, Ctrl+K T) keeps the line you type on in the
-middle of the editor.
+**Toggle Zen Mode** (Cmd+K Z or Cmd+Alt+Z, Ctrl+K Z) hides everything but the
+text. **Toggle Typewriter Scrolling** (Cmd+K T or Cmd+Alt+W, Ctrl+K T) keeps the
+line you type on in the middle of the editor.
