@@ -77,6 +77,11 @@ and this project adheres to
   again on the text on disk, as they already were for text typed in an editor.
   (#31)
 
+- **Text an editor types in Word stays text.** A `*`, `[`, `@` or a `#` at the
+  start of a paragraph became italics, a link, a citation or a heading once you
+  accepted the mark. Import Reviewed Word File now escapes such characters where
+  markdown would act on them. (#27)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

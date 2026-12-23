@@ -103,8 +103,9 @@ The marks work like the ones you write yourself:
 - If something doesn't fit, a report opens with the editor's text, so you can
   make that change by hand. This happens when you rewrote the sentence since, or
   when the editor split or joined paragraphs.
-- What an editor typed is read as markdown: a `*` can start italics. Check such
-  marks before you accept them.
+- What an editor typed stays text: a `*`, a `[` or a `#` at the start of a
+  paragraph gets a backslash in the mark (`\*`), so accepting it doesn't make
+  italics, a link or a heading.
 - Fonts, styles and other formatting stay in Word.
 - Suggestions of your own that the editor accepted or rejected in Word stay open
   in your scribbles. The message says how many, and you decide.

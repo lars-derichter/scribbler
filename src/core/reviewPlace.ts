@@ -21,6 +21,8 @@ import {
   findMarks,
   formatNote,
   markTextProblem,
+  atLineStart,
+  escapeTyped,
 } from './critic';
 import type { CriticExport } from './manifest/types';
 import { type MdWord, markdownWords } from './markdownWords';
@@ -253,11 +255,16 @@ export function placeReview(
     }
   }
 
-  /** An insertion mark of `text` the scribble has where `at` says. */
+  /**
+   * An insertion mark of `text` the scribble has where `at` says: as
+   * typed, or escaped as this import writes it.
+   */
   function inserted(text: string, at: (mark: CriticMark) => boolean): boolean {
     return scan.marks.some(
       (mark) =>
-        mark.kind === 'insertion' && mark.text.trim() === text && at(mark),
+        mark.kind === 'insertion' &&
+        sameTyped(mark.text.trim(), text) &&
+        at(mark),
     );
   }
 
@@ -331,14 +338,24 @@ export function placeReview(
         ? current.slice(snap(previous.end, true), at)
         : ' ';
       if (/^[ \t]+$/.test(gap) || !sameBlock(previous)) {
-        piece = point(at, `{++${text} ++}`, 'insertion', 0);
+        const typed = escapeTyped(text, atLineStart(current, at));
+        piece = point(at, `{++${typed} ++}`, 'insertion', 0);
       }
     }
     if (!piece && sameBlock(previous)) {
-      piece = point(snap(previous.end, true), `{++ ${text}++}`, 'insertion', 0);
+      const typed = escapeTyped(text, false);
+      piece = point(
+        snap(previous.end, true),
+        `{++ ${typed}++}`,
+        'insertion',
+        0,
+      );
     }
     if (!piece) {
       return 'changed';
+    }
+    if (markTextProblem(piece.mark.slice(3, -3), 'insertion')) {
+      return 'characters';
     }
     if (touchesMark(piece.start, piece.end)) {
       return 'mark';
@@ -376,7 +393,7 @@ export function placeReview(
         if (!next) {
           break;
         }
-        if (next.text.trim() === text) {
+        if (sameTyped(next.text.trim(), text)) {
           return 'already';
         }
         at = next.end;
@@ -386,12 +403,17 @@ export function placeReview(
     const order = sources.filter(
       (source) => source.kind === 'edit' && source.edit.paragraph,
     ).length;
+    // A new paragraph starts a line.
+    const typed = escapeTyped(text, true);
+    if (markTextProblem(typed, 'insertion')) {
+      return 'characters';
+    }
     return edit.from > 0
       ? {
           start: block.end,
           end: block.end,
           before: paragraphBreak,
-          mark: `{++${text}++}`,
+          mark: `{++${typed}++}`,
           after: '',
           kind: 'insertion',
           order,
@@ -400,7 +422,7 @@ export function placeReview(
           start: block.start,
           end: block.start,
           before: '',
-          mark: `{++${text}++}`,
+          mark: `{++${typed}++}`,
           after: paragraphBreak,
           kind: 'insertion',
           order,
@@ -425,18 +447,20 @@ export function placeReview(
     if (!trimmed) {
       return undefined;
     }
-    const { start, end, insert, forward } = trimmed;
+    const { start, end, insert: typed, forward } = trimmed;
     if (start === end) {
+      const at = snap(start, forward);
+      const insert = escapeTyped(typed, atLineStart(current, at));
       if (markTextProblem(insert, 'insertion')) {
         return 'characters';
       }
-      const at = snap(start, forward);
       if (touchesMark(at, at)) {
         return 'mark';
       }
       return point(at, `{++${insert}++}`, 'insertion', 0);
     }
-    const kind: CriticKind = insert === '' ? 'deletion' : 'substitution';
+    const kind: CriticKind = typed === '' ? 'deletion' : 'substitution';
+    const insert = escapeTyped(typed, atLineStart(current, start));
     if (markTextProblem(insert, kind)) {
       return 'characters';
     }
@@ -782,6 +806,18 @@ function point(
  * The editor's text as a mark can hold it: soft hyphens and zero-width
  * characters left out, every run of whitespace one space.
  */
+/**
+ * True when a mark's text is `typed`, as typed or as `escapeTyped` wrote
+ * it at a line start or elsewhere: an import read twice finds its marks.
+ */
+function sameTyped(markText: string, typed: string): boolean {
+  return (
+    markText === typed ||
+    markText === escapeTyped(typed, false) ||
+    markText === escapeTyped(typed, true)
+  );
+}
+
 function cleanText(text: string): string {
   return text
     .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, '')

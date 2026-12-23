@@ -265,6 +265,15 @@ the best two in full. A complete comparison of a long manuscript takes seconds.
 an editor's changes the same way as your own. Scribbler writes the marks without
 asking first, because a mark changes nothing until you accept it.
 
+**Typed text stays text.** Pandoc gives the words the editor typed as plain
+text, so Scribbler escapes what markdown would act on once the mark is accepted
+(`escapeTyped` in `src/core/critic.ts`): a backslash, a backtick,
+`* [ ] < $ ^ ~`, `_` at the edge of a word, `@` at the start of one, `&` before
+an entity, and where the text starts a line also `#`, `-` and `+` before a
+space, `1.`, `>`, `|`, `:` and a line of `-` or `=`. Ordinary prose gets no
+backslashes. A second import of the same document finds the escaped marks it
+wrote.
+
 **Not everything can be placed.** A change is listed in the report, with its
 text, when the words around it are gone from your scribble, when it would cut
 through a link, a citation, code or another mark, when a paragraph was split or

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  atLineStart,
+  escapeTyped,
   actionResult,
   applyMarks,
   countMarks,
@@ -828,5 +830,59 @@ describe('wordMarkSpans', () => {
       'insertion:c',
       'deletion:b',
     ]);
+  });
+});
+
+describe('escapeTyped', () => {
+  it('escapes inline markup everywhere', () => {
+    expect(escapeTyped('*very* `code` [x] <b> $x$ x^2^ H~2~O \\', false)).toBe(
+      '\\*very\\* \\`code\\` \\[x\\] \\<b> \\$x\\$ x\\^2\\^ H\\~2\\~O \\\\',
+    );
+  });
+
+  it('escapes _ at a word edge only, @ at a word start, & before an entity', () => {
+    expect(escapeTyped('snake_case _x_ x_', false)).toBe(
+      'snake_case \\_x\\_ x\\_',
+    );
+    expect(escapeTyped('@smith2020 a@b.com @{key}', false)).toBe(
+      '\\@smith2020 a@b.com \\@{key}',
+    );
+    expect(escapeTyped('&amp; &#38; & AT&T', false)).toBe(
+      '\\&amp; \\&#38; & AT&T',
+    );
+  });
+
+  it('escapes what starts a block only at a line start', () => {
+    for (const [typed, escaped] of [
+      ['# Title', '\\# Title'],
+      ['- item', '\\- item'],
+      ['+ item', '\\+ item'],
+      ['1984. A year', '1984\\. A year'],
+      ['3) third', '3\\) third'],
+      ['> quote', '\\> quote'],
+      ['| a | b |', '\\| a | b |'],
+      [': def', '\\: def'],
+      ['::: note', '\\::: note'],
+      ['---', '\\---'],
+      ['===', '\\==='],
+    ]) {
+      expect(escapeTyped(typed as string, true), typed).toBe(escaped);
+      expect(escapeTyped(typed as string, false), typed).toBe(typed);
+    }
+    // What only looks like a block start stays.
+    expect(escapeTyped('-5 degrees', true)).toBe('-5 degrees');
+    expect(escapeTyped('1984 was a year', true)).toBe('1984 was a year');
+  });
+});
+
+describe('atLineStart', () => {
+  it('is true at a line start or right after its block markers', () => {
+    const text = 'One line.\n> Quoted\n- item\n  indented';
+    expect(atLineStart(text, 0)).toBe(true);
+    expect(atLineStart(text, 4)).toBe(false);
+    expect(atLineStart(text, text.indexOf('Quoted'))).toBe(true);
+    expect(atLineStart(text, text.indexOf('item'))).toBe(true);
+    expect(atLineStart(text, text.indexOf('indented'))).toBe(true);
+    expect(atLineStart(text, text.indexOf('uoted'))).toBe(false);
   });
 });

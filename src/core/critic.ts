@@ -1190,6 +1190,64 @@ function blockPrefixLength(text: string, lineStart: number): number {
 }
 
 /**
+ * True when `at` in `text` is where a line's text starts: at the start of
+ * the line or right after its block markers (`> `, `- `, `1. `), so that
+ * text put there starts a line once a mark around it is accepted.
+ */
+export function atLineStart(text: string, at: number): boolean {
+  const lineStart = at === 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1;
+  return at - lineStart <= blockPrefixLength(text, lineStart);
+}
+
+/** Characters that act as markdown wherever they are. */
+const INLINE_MARKUP = new Set(['\\', '`', '*', '[', ']', '<', '$', '^', '~']);
+
+const isWordChar = (char: string | undefined): boolean =>
+  char !== undefined && /[\p{L}\p{N}]/u.test(char);
+
+/**
+ * Text an editor typed in Word, escaped where markdown would act on it once
+ * the mark that holds it is accepted: `*very*` stays two asterisks, not
+ * italics. Escaped everywhere: backslash, backtick, `* [ ] < $ ^ ~`; `_` at the edge of a
+ * word (inside one it is a letter); `@` at the start of a word (a
+ * citation); `&` that starts an entity. At the start of a line
+ * (`lineStart`), also what would make the line a heading, a list item, a
+ * quote, a table row, a definition, a fence or a rule: `#`, `-` and `+`
+ * before a space, `1.` and `1)` before a space, `>`, `|`, `:`, and a line
+ * of only `-` or `=`. Pandoc and markdown-it differ at the edges, so this
+ * covers what a writer's prose is likely to hold, not every extension.
+ */
+export function escapeTyped(text: string, lineStart: boolean): string {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i] as string;
+    const before = text[i - 1];
+    const after = text[i + 1];
+    let escape = INLINE_MARKUP.has(char);
+    if (char === '_') {
+      escape = !(isWordChar(before) && isWordChar(after));
+    } else if (char === '@') {
+      escape =
+        !isWordChar(before) &&
+        (isWordChar(after) || after === '{' || after === '[');
+    } else if (char === '&') {
+      escape = /^&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);/i.test(text.slice(i));
+    }
+    out += escape ? `\\${char}` : char;
+  }
+  if (!lineStart) {
+    return out;
+  }
+  const number = /^(\d{1,9})([.)])(?=[ \t]|$)/.exec(out);
+  if (number) {
+    return `${number[1]}\\${number[2]}${out.slice(number[0].length)}`;
+  }
+  return /^(?:[#>|:]|[-+](?=[ \t]|$)|-{3,}[ \t]*$|=+[ \t]*$)/.test(out)
+    ? `\\${out}`
+    : out;
+}
+
+/**
  * The part of a selection that a suggested deletion can hold: without the
  * block markers (`- `, `> `, `# `) it starts in, which must stay for the
  * line to stay a list item, quote or heading, and without a line break and

@@ -264,6 +264,55 @@ describe('placeReview', () => {
     expect(placed.text).toBe(A);
   });
 
+  it('escapes typed text where markdown would act on it once accepted', () => {
+    const inserted = place(A, edit(A, 'was dark', 'was +*very* dark'));
+    expect(inserted.text).toContain('was {++\\*very\\* ++}dark');
+    expect(
+      place(A, edit(A, 'was dark', 'was +[see](http://x) dark')).text,
+    ).toContain('was {++\\[see\\](http://x) ++}dark');
+    expect(
+      place(A, edit(A, 'was dark', 'was +@smith2020 dark')).text,
+    ).toContain('was {++\\@smith2020 ++}dark');
+    // Accepted, the characters stay characters: no emphasis.
+    const accepted = applyMarks(
+      inserted.text,
+      findMarks(inserted.text).marks,
+      (mark) => (mark.kind === 'insertion' ? mark.text : undefined),
+    );
+    expect(accepted).toContain('was \\*very\\* dark');
+    expect(
+      markdownWords(accepted, { critic: 'accept' }).words.map(
+        (word) => word.text,
+      ),
+    ).toContain('*very*');
+  });
+
+  it('escapes what would start a block in a new paragraph or at a line start', () => {
+    const heading = place(A, edit(A, 'The keeper', '+# +Title\nThe keeper'));
+    expect(heading.text).toContain('cold.\n\n{++\\# Title++}\n\nThe keeper');
+    const year = place(
+      A,
+      edit(A, 'The keeper', '+1984. +was +a +year.\nThe keeper'),
+    );
+    expect(year.text).toContain('{++1984\\. was a year.++}');
+    const quote = place(A, edit(A, 'The keeper', '+> +Quoted.\nThe keeper'));
+    expect(quote.text).toContain('{++\\> Quoted.++}');
+    // At the start of a paragraph a substitution's new text starts the line.
+    const swapped = place(A, edit(A, 'The keeper', '-The +# keeper'));
+    expect(swapped.text).toContain('{~~The~>\\#~~} keeper');
+    // In the middle of a line, `#` and `-` are only characters.
+    const middle = place(A, edit(A, 'was dark', 'was +#1 +- dark'));
+    expect(middle.text).toContain('was {++#1 - ++}dark');
+  });
+
+  it('finds an escaped insertion it wrote before', () => {
+    const now =
+      '# A\n\nThe night was {++\\*very\\* ++}dark and cold.\n\nThe keeper climbed the stairs.\n';
+    const again = place(A, edit(A, 'was dark', 'was +*very* dark'), { now });
+    expect(again.text).toBe(now);
+    expect(again.already).toBe(1);
+  });
+
   it('leaves soft hyphens out of the text it writes', () => {
     const placed = place(A, edit(A, 'was dark', 'was +ve­ry dark'));
     expect(placed.text).toContain('was {++very ++}dark');
