@@ -261,7 +261,8 @@ export function baseName(uri: vscode.Uri): string {
 
 /**
  * True when `child` is `parent` or lies inside it, as spelled: on Windows
- * letter case and long paths aside (see `comparableUri`). Links and short
+ * and macOS letter case aside, on Windows long paths too (see
+ * `comparableUri`). Links and short
  * 8.3 names are not resolved; `isInsideOnDisk` does that for a real file.
  */
 export function isInside(child: vscode.Uri, parent: vscode.Uri): boolean {

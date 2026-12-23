@@ -105,7 +105,32 @@ describe('uriInside on Windows', () => {
   });
 });
 
-describe('uriInside elsewhere', () => {
+describe('uriInside on macOS', () => {
+  const folder = { scheme: 'file', authority: '', path: '/Users/ann/Novel' };
+
+  it('ignores case, as APFS does by default', () => {
+    expect(
+      uriInside({ ...folder, path: '/users/ann/novel/a.md' }, folder, 'darwin'),
+    ).toBe(true);
+    expect(comparableUri(folder, 'darwin')).toEqual({
+      ...folder,
+      path: '/users/ann/novel',
+    });
+  });
+
+  it('keeps a sibling with a longer name outside', () => {
+    expect(
+      uriInside({ ...folder, path: '/Users/ann/Novel two' }, folder, 'darwin'),
+    ).toBe(false);
+  });
+
+  it('reads no long path: that is Windows only', () => {
+    const odd = { scheme: 'file', authority: '?', path: '/C:/x' };
+    expect(comparableUri(odd, 'darwin')).toEqual({ ...odd, path: '/c:/x' });
+  });
+});
+
+describe('uriInside on Linux', () => {
   it('compares file paths as written', () => {
     const folder = { scheme: 'file', authority: '', path: '/Users/ann/Novel' };
     expect(
@@ -114,18 +139,37 @@ describe('uriInside elsewhere', () => {
     expect(
       uriInside({ ...folder, path: '/users/ann/novel/a.md' }, folder, 'linux'),
     ).toBe(false);
-    expect(comparableUri(folder, 'darwin')).toEqual(folder);
+    expect(comparableUri(folder, 'linux')).toEqual(folder);
   });
 });
 
 describe('uriKey', () => {
-  it('is one key for two spellings of a file on Windows only', () => {
+  it('is one key for two spellings of a file on Windows and macOS', () => {
     const typed = fileUri('C:\\Users\\Ann\\Novel\\a.md');
     const listed = roundTripped(typed);
     expect(uriKey(typed, 'win32')).toBe(uriKey(listed, 'win32'));
     expect(uriKey(typed, 'win32')).toBe('file:///c:/users/ann/novel/a.md');
     expect(uriKey(typed, 'linux')).not.toBe(uriKey(listed, 'linux'));
+    const manifest = { scheme: 'file', authority: '', path: '/n/Draft/a.md' };
+    const disk = { ...manifest, path: '/n/draft/a.md' };
+    expect(uriKey(manifest, 'darwin')).toBe(uriKey(disk, 'darwin'));
+    expect(uriKey(manifest, 'linux')).not.toBe(uriKey(disk, 'linux'));
     const share = fileUri('\\\\NAS\\Share\\a.md');
     expect(uriKey(share, 'win32')).toBe('file://nas/share/a.md');
+  });
+
+  it('keeps the query of another scheme, so two Scrolls stay apart', () => {
+    const scroll = {
+      scheme: 'scribbler-scroll',
+      authority: '',
+      path: '/Draft',
+    };
+    const one = uriKey({ ...scroll, query: 'project=a' }, 'darwin');
+    const two = uriKey({ ...scroll, query: 'project=b' }, 'darwin');
+    expect(one).toBe('scribbler-scroll:///Draft?project=a');
+    expect(one).not.toBe(two);
+    expect(uriKey({ ...scroll, query: 'x' }, 'win32')).toBe(
+      'scribbler-scroll:///Draft?x',
+    );
   });
 });
