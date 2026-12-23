@@ -398,3 +398,29 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   actionlint, met shellcheck, vanuit een image vastgepind op digest (#31). Het
   escapen van getypte tekst uit #27 wacht op een beslissing van Lars. Lars was
   weg; de e2e-run was groen.
+
+- **#27 en #31 afgewerkt.** Lars vroeg: "fix #27 and #31, start by asking me
+  questions if anything would not be clear". Claude legde vijf vragen voor.
+  Getypte tekst uit Word wordt nu ge-escaped waar markdown erop zou reageren,
+  wat B166 vervangt. Bij codeblokken meldt Scribbler zowel de gewijzigde blokken
+  als de tracked changes en commentaren die pandoc erin laat vallen. Een
+  bestandsnaam die met een punt begint, is een fout, zoals bij mappen. Voor de
+  toetsen onder Windows vroeg Lars: "would windows+alt work or ctrl+shift or????
+  I would want to add command+opt+z and command+opt+t as alternatives for
+  zen-mode and typewriter mode. I don't like the chords and I am afraid that non
+  technical users would have difficulty understanding them." Claude zocht in de
+  bundel van VS Code welke toetsen vrij zijn: Cmd+Opt+T sluit daar de andere
+  editors, dus werd het op voorstel van Lars Cmd+Opt+W, dat Match Whole Word
+  alleen laat staan als de zoekbalk open is. Onder Windows werden de zeven
+  Ctrl+Alt-lettertoetsen Alt+letter, omdat AltGr daar Ctrl+Alt is en dus botst
+  met typen. Een vertaald menu (Duits Auswahl = A) wint wel zolang de mnemonics
+  aanstaan; de docs zeggen hoe dat uit te zetten. Eén keuze van Claude week af
+  van het plan: codeblokken worden als geheel vergeleken met de kopie in het
+  record in plaats van als woorden, omdat pandoc aangrenzende blokken samenvoegt
+  en tabs vervangt, en een record zonder die kopie meldt niets in code. Lars was
+  weg tijdens de e2e-run. Die vond één fout: sinds de linkupdate de bestanden
+  die ze van schijf las als document opent, blijven er meer documenten open, en
+  een schoon document liep na de schrijfactie van een merge even achter op de
+  schijf, zodat opslaan mislukte. De update wacht nu tot zo'n document
+  bijgewerkt is, hoogstens twee seconden. Negentien commits, elk met eigen
+  tests.
