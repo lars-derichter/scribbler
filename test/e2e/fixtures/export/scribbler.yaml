@@ -72,6 +72,10 @@ exports:
     select: [draft]
     output: exports/log.md
     pandoc: { args: [-so, exports/log.html, --log=.git/pandoc.json] }
+  - name: Pandoc media
+    select: [draft]
+    output: exports/media.md
+    pandoc: { args: [-so, exports/media.html, --extract-media=exports/media] }
   - name: Pandoc to standard output
     select: [draft]
     output: exports/stdout.md

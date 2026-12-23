@@ -763,6 +763,27 @@ suite('Export', () => {
       );
     });
 
+    test('a media folder may hold no link, which pandoc would write through', async function () {
+      skipWithoutLinks(this);
+      clearExports();
+      fs.mkdirSync(file('exports', 'media', 'img'), { recursive: true });
+      fs.writeFileSync(file('exports', 'media', 'img', 'plain.png'), 'png');
+      fs.symlinkSync(
+        path.join('..', '..', '..', 'scribbler.yaml'),
+        file('exports', 'media', 'img', 'cover.png'),
+      );
+      try {
+        await exportWith('preset:Pandoc media');
+        assert.equal(
+          lastMessage()?.text,
+          "Pandoc's media folder exports/media (--extract-media) holds a link, img/cover.png, and pandoc would write through it. Remove the link or choose another folder (export preset 'Pandoc media').",
+        );
+        assert.equal(fs.existsSync(file('exports', 'media.md')), false);
+      } finally {
+        clearExports();
+      }
+    });
+
     test('a failed built-in format step leaves the previous document', async function () {
       skipOnWindows(
         this,

@@ -1,3 +1,5 @@
+import type { Dirent } from 'node:fs';
+import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { normalizeOutput, outputProblem } from '../../core/exportPaths';
@@ -18,6 +20,9 @@ import { openManifest } from '../project/projectManager';
 /** Defaults files pulling in defaults files, deeper than this, are refused. */
 const MAX_DEFAULTS_DEPTH = 10;
 
+/** Entries a media folder may hold before Scribbler stops checking it. */
+const MAX_MEDIA_ENTRIES = 10_000;
+
 /**
  * Checks every file and folder a pandoc step writes before it runs: `-o`,
  * `--log` and `--extract-media` in every spelling pandoc accepts, and the
@@ -26,8 +31,9 @@ const MAX_DEFAULTS_DEPTH = 10;
  * preset's output (any file type): inside the project folder, no folder or
  * file whose name starts with a dot, not over the manifest or a scribble,
  * not in a section folder; and the same once links are resolved, the final
- * path included, since pandoc writes through a link there. Refuses a
- * defaults file it can't read. Returns the file pandoc's output ends up in,
+ * path included, since pandoc writes through a link there. Pandoc also
+ * writes through any link already inside a media folder, so a media folder
+ * may hold none. Refuses a defaults file it can't read. Returns the file pandoc's output ends up in,
  * if it names one.
  */
 export async function checkPandocWrites(
@@ -66,6 +72,19 @@ export async function checkPandocWrites(
       throw refuse(
         `${describeWrite(write)} leads to ${linked} through a link. ${linkedProblem}`,
       );
+    }
+    if (write.kind === 'extract-media' && uri.scheme === 'file') {
+      const found = await linkInside(uri.fsPath);
+      if (found === 'too many') {
+        throw refuse(
+          `${describeWrite(write)} holds more than ${MAX_MEDIA_ENTRIES.toLocaleString('en')} files, too many for Scribbler to check. Choose another folder`,
+        );
+      }
+      if (found !== undefined) {
+        throw refuse(
+          `${describeWrite(write)} holds a link, ${found}, and pandoc would write through it. Remove the link or choose another folder`,
+        );
+      }
     }
   }
   return {
@@ -135,6 +154,41 @@ async function readDefaults(
     } catch {
       // Not there: the next name.
     }
+  }
+  return undefined;
+}
+
+/**
+ * The first link inside `folder`, as a path relative to it, links never
+ * followed; 'too many' past MAX_MEDIA_ENTRIES entries. Undefined when there
+ * is none, or no folder yet (pandoc makes it).
+ */
+async function linkInside(folder: string): Promise<string | undefined> {
+  let seen = 0;
+  const pending = [''];
+  for (let relative = pending.pop(); relative !== undefined;) {
+    let entries: Dirent[] = [];
+    try {
+      entries = await fs.readdir(path.join(folder, relative), {
+        withFileTypes: true,
+      });
+    } catch {
+      // Not there, or not a folder: nothing pandoc would write through.
+    }
+    for (const entry of entries) {
+      seen += 1;
+      if (seen > MAX_MEDIA_ENTRIES) {
+        return 'too many';
+      }
+      const name = relative ? `${relative}/${entry.name}` : entry.name;
+      if (entry.isSymbolicLink()) {
+        return name;
+      }
+      if (entry.isDirectory()) {
+        pending.push(name);
+      }
+    }
+    relative = pending.pop();
   }
   return undefined;
 }

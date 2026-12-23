@@ -16,6 +16,10 @@ and this project adheres to
   renamed. Hidden files (macOS `._` files, say) no longer show as unlisted, and
   Locate File and dropping files refuse them. (#31)
 
+- **An export refuses a pandoc media folder that holds a link.** Scribbler
+  checked the `--extract-media` folder itself but not what was already in it,
+  and pandoc writes through a link there. (#31)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

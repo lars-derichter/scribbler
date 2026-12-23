@@ -227,9 +227,10 @@ inside a project would run on export. When the `PATH` has pandoc only as a
 Before pandoc runs, Scribbler works out which files it will write, from `-o`,
 `--log`, `--extract-media` and any defaults file. The document has to go into
 `exports`. The log and the media folder may go elsewhere in the project, but not
-over a scribble, into a section or into a hidden folder. A step Scribbler made
-itself writes to a temporary file first, so a failed run leaves the previous
-document in place.
+over a scribble, into a section or into a hidden folder. Pandoc writes through a
+link it meets, so a link already inside the media folder stops the export too. A
+step Scribbler made itself writes to a temporary file first, so a failed run
+leaves the previous document in place.
 
 ## The Word round trip
 
