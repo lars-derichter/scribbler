@@ -284,7 +284,11 @@ rendered citation, for example, would replace the citation key with its output.
 a code block as text only. So Scribbler compares each code block of the document
 with the same block as the export wrote it, which the record keeps next to the
 words, and lists the lines that changed. Records written before version 1.1.0
-have no copy of the code blocks: there, changes in code are not found.
+have no copy of the code blocks: there, changes in code are not found. Of a
+tracked change inside a code block pandoc keeps neither the deleted nor the
+inserted text, and a comment there is gone. Scribbler counts them from the Word
+file's own XML (`src/core/docxCode.ts`): the paragraphs in pandoc's code style,
+`Source Code` or a style based on it, in the text and the notes.
 
 As a last check, Scribbler rejects all the new marks in a copy. If that doesn't
 give back the scribble byte for byte, it places nothing in that scribble.

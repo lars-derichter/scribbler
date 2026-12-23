@@ -41,6 +41,8 @@ export interface ReviewSummary {
   outside: Unplaced[];
   /** Compared with the exported markdown, and why (see `alignReview`). */
   fallback?: 'old' | 'problem';
+  /** Tracked changes and comments in code blocks, which pandoc drops. */
+  codeMarks?: number;
 }
 
 export interface ReviewTotals {
@@ -147,6 +149,13 @@ export function resolvedText(resolved: number): string {
     : `${resolved} comments resolved in Word were left out.`;
 }
 
+/** "2 tracked changes or comments inside code blocks could not be read …". */
+export function codeMarksText(n: number): string {
+  return n === 1
+    ? '1 tracked change or comment inside a code block could not be read: pandoc leaves it out. Look for it in the Word file.'
+    : `${n} tracked changes or comments inside code blocks could not be read: pandoc leaves them out. Look for them in the Word file.`;
+}
+
 /** "2 of your changes were accepted or rejected in Word; …". */
 export function goneText(gone: number): string {
   return gone === 1
@@ -192,6 +201,7 @@ export function reviewReport(summary: ReviewSummary): string {
       ? `${doneMessage(totals)} Accept, reject or resolve them there, or from the Review view.`
       : 'Scribbler found no change or comment it can place, so it changed nothing.',
     ...(totals.already > 0 ? ['', alreadyText(totals.already)] : []),
+    ...(summary.codeMarks ? ['', codeMarksText(summary.codeMarks)] : []),
   ];
   if (unplaced > 0) {
     lines.push(

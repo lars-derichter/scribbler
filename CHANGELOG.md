@@ -92,6 +92,10 @@ and this project adheres to
   lists the lines that changed, under their scribble, to make by hand. This
   works for Word files exported from this version on. (#27)
 
+- **Tracked changes and comments inside a Word code block are counted.** Pandoc
+  can't read them, so they were lost without a word. The message and the report
+  now say how many there are, to look for in the Word file. (#27)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

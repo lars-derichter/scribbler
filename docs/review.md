@@ -111,6 +111,9 @@ The marks work like the ones you write yourself:
 - Suggestions of your own that the editor accepted or rejected in Word stay open
   in your scribbles. The message says how many, and you decide.
 - Comments the editor resolved in Word are left out. The message says how many.
+- Pandoc can't read tracked changes or comments inside a code block, so they
+  don't come back. The message says how many there are: look for them in the
+  Word file.
 
 Scribbler can only read back documents it exported itself, as long as
 `.scribbler/exports` still has the

@@ -4,6 +4,7 @@ import {
   parseReviewedDocument,
   type ReviewedDocument,
 } from '../../core/docxReview';
+import { codeMarks } from '../../core/docxCode';
 import { resolvedComments, withoutResolved } from '../../core/docxResolved';
 import { displaySafe } from '../../core/util';
 import type { Project } from '../project/project';
@@ -11,8 +12,17 @@ import type { Services } from '../services';
 import { findPandoc, type PandocResult, runPandoc } from './pandoc';
 
 export type DocxRead =
-  /** Without the comments resolved in Word; `resolved` counts them. */
-  | { kind: 'ok'; document: ReviewedDocument; resolved: number }
+  /**
+   * Without the comments resolved in Word; `resolved` counts them.
+   * `codeMarks`: the tracked changes and comments in code blocks, which
+   * pandoc leaves out.
+   */
+  | {
+      kind: 'ok';
+      document: ReviewedDocument;
+      resolved: number;
+      codeMarks: number;
+    }
   | { kind: 'cancelled' }
   /** What went wrong, as a message, with buttons that help. */
   | {
@@ -106,9 +116,11 @@ export async function readDocx(
       (read) => read,
       () => new Uint8Array(),
     );
+    const resolved = resolvedComments(bytes);
     return {
       kind: 'ok',
-      ...withoutResolved(document, resolvedComments(bytes)),
+      ...withoutResolved(document, resolved),
+      codeMarks: codeMarks(bytes, resolved),
     };
   } catch (error) {
     if (error instanceof NotADocument) {

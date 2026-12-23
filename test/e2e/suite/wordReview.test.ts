@@ -621,6 +621,49 @@ suite('Import Reviewed Word File', () => {
     );
     assert.match(report, /can't put a mark in code/);
   });
+
+  test('tracked changes in a Word code block are counted, as pandoc drops them', async () => {
+    const calm = file('draft', 'calm.md');
+    fs.writeFileSync(
+      calm,
+      read(calm).replace(
+        '## Morning',
+        '```\nlet tide = low;\n```\n\n## Morning',
+      ),
+    );
+    await api.idle();
+    await exportWith('Editor');
+    const uri = reviewed();
+    // The editor changes `low` to `high` in the code, tracked.
+    const xml = zipText(uri.fsPath, 'word/document.xml');
+    const run =
+      /<w:r>(<w:rPr><w:rStyle w:val="VerbatimChar" \/><\/w:rPr>)<w:t xml:space="preserve">let tide = low;<\/w:t><\/w:r>/;
+    const found = run.exec(xml);
+    assert.ok(found, 'no code run');
+    const style = found[1] ?? '';
+    const tracked = (tag: string, text: string, id: number) =>
+      `<w:${tag} w:id="${id}" ${ED}><w:r>${style}<w:${tag === 'del' ? 'delText' : 't'}>${text}</w:${tag === 'del' ? 'delText' : 't'}></w:r></w:${tag}>`;
+    rewriteZip(uri.fsPath, {
+      'word/document.xml': xml.replace(
+        run,
+        `<w:r>${style}<w:t xml:space="preserve">let tide = </w:t></w:r>${tracked('del', 'low', 901)}${tracked('ins', 'high', 902)}<w:r>${style}<w:t>;</w:t></w:r>`,
+      ),
+    });
+    api.prompter.queue(uri, recordName());
+    await vscode.window.showTextDocument(
+      vscode.Uri.file(file('draft', 'harbour.md')),
+    );
+    await vscode.commands.executeCommand('scribbler.importReviewedWord');
+    assert.equal(api.prompter.pending(), 0);
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      / 2 tracked changes or comments inside code blocks could not be read: pandoc leaves them out\. Look for them in the Word file\.$/,
+    );
+    assert.match(
+      api.wordReview().report ?? '',
+      /2 tracked changes or comments inside code blocks could not be read/,
+    );
+  });
 });
 
 suite('Import Reviewed Word File: what pandoc renders', () => {

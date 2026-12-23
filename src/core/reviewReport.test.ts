@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Unplaced } from './reviewAlign';
 import {
   changesAndComments,
+  codeMarksText,
   doneMessage,
   reasonText,
   type ReviewSummary,
@@ -167,6 +168,16 @@ describe('reviewReport', () => {
     expect(report).not.toContain('already');
   });
 
+  it('says how many marks in code blocks pandoc left out', () => {
+    expect(reviewReport({ ...summary, codeMarks: 2 })).toContain(
+      '\n\n2 tracked changes or comments inside code blocks could not be read: pandoc leaves them out. Look for them in the Word file.\n',
+    );
+    expect(codeMarksText(1)).toBe(
+      '1 tracked change or comment inside a code block could not be read: pandoc leaves it out. Look for it in the Word file.',
+    );
+    expect(report).not.toContain('code block');
+  });
+
   it('says when there is nothing to add', () => {
     const empty = reviewReport({
       ...summary,
@@ -189,6 +200,7 @@ describe('reviewReport', () => {
       'mark',
       'markup',
       'place',
+      'code',
       'characters',
       'missing',
       'trash',

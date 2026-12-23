@@ -25,6 +25,7 @@ import {
   doneMessage,
   goneText,
   resolvedText,
+  codeMarksText,
   type ReviewSummary,
   reviewReport,
   reviewTotals,
@@ -231,6 +232,7 @@ async function importReviewedWord(
     scribbles: outcomes,
     outside: aligned.unplaced,
     ...(aligned.fallback ? { fallback: aligned.fallback } : {}),
+    ...(doc.codeMarks > 0 ? { codeMarks: doc.codeMarks } : {}),
   };
   const totals = reviewTotals(summary);
   services.log.info(
@@ -248,7 +250,7 @@ async function importReviewedWord(
   // What went in is in the Review view; what didn't, or may be wrong, is
   // only in the report.
   const needsReport = totals.unplaced > 0 || summary.fallback !== undefined;
-  const gone = `${totals.gone > 0 ? ` ${goneText(totals.gone)}` : ''}${doc.resolved > 0 ? ` ${resolvedText(doc.resolved)}` : ''}`;
+  const gone = `${totals.gone > 0 ? ` ${goneText(totals.gone)}` : ''}${doc.resolved > 0 ? ` ${resolvedText(doc.resolved)}` : ''}${doc.codeMarks > 0 ? ` ${codeMarksText(doc.codeMarks)}` : ''}`;
   if (planned.length === 0) {
     showInfo(
       `There is nothing to add from ${displaySafe(name)}: Scribbler found no change or comment it can place.${totals.already > 0 ? ` ${alreadyText(totals.already)}` : ''}${gone}${open}`,
@@ -394,6 +396,8 @@ interface ReadDocument {
   document: ReviewedDocument;
   /** The comments resolved in Word, left out. */
   resolved: number;
+  /** The tracked changes and comments in code blocks, which pandoc drops. */
+  codeMarks: number;
   /** The SHA-256 of the file, hex. */
   hash: string;
   /** `quickScore` of every record, by record. */
@@ -471,9 +475,16 @@ async function readDocument(
   if (read.kind === 'problem') {
     throw new UserError(read.message, read.actions);
   }
-  const { document, resolved } = read;
+  const { document, resolved, codeMarks } = read;
   const hash = await hashFile(file);
-  return { document, resolved, hash, quick: new Map(), full: new Map() };
+  return {
+    document,
+    resolved,
+    codeMarks,
+    hash,
+    quick: new Map(),
+    full: new Map(),
+  };
 }
 
 /**
