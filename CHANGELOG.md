@@ -50,6 +50,11 @@ and this project adheres to
   span with a run of backticks inside (`` `x``y [` ``) was read too short, so a
   bracket in it got a backslash that showed in the Word document. (#31)
 
+- **A link written just before a rename is updated too.** Rename looked for
+  links to the old title in what Scribbler had read of each scribble, so a link
+  another program wrote a moment before, or one typed less than a moment before,
+  kept the old title. (#31)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

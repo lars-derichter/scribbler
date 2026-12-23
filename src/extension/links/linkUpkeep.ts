@@ -169,24 +169,28 @@ export class LinkUpkeep {
     const unreadable: ScribbleFile[] = [];
     const unlocated: { scribble: ScribbleFile; count: number }[] = [];
     let planned: FileEdits[] = [];
-    const retitled = (scribble: ScribbleFile) =>
-      titles.length > 0 && scribble.links.some((target) => wanted.has(target));
-    // After a move any scribble may link to the moved file: read them all,
-    // a few at a time.
+    // What the model knows a scribble links to: only to say which
+    // unreadable files matter.
+    const knownToLink = (scribble: ScribbleFile) =>
+      scribble.links.some((target) => wanted.has(target));
+    // Any scribble may link to a moved file or a renamed title, also by
+    // text the model has not read yet (another program wrote it a moment
+    // ago, or it was typed within the typing delay): read them all, a few
+    // at a time, and decide from the text.
+    const retitle = titles.length > 0;
     const candidates = [...project.scribbles.values()].filter(
-      (scribble) => scribble.exists && (moves.length > 0 || retitled(scribble)),
+      (scribble) => scribble.exists,
     );
     const texts = await mapLimited(candidates, READ_LIMIT, (scribble) =>
       readText(scribble.uri),
     );
     for (const [index, scribble] of candidates.entries()) {
-      const retitle = retitled(scribble);
       const path = projectPath(project, scribble.uri);
       const from = path === undefined ? undefined : movedFrom.get(fold(path));
       const read = texts[index];
       if (read === undefined) {
-        // Any file might link to a moved one; only these are known to.
-        if (retitle || from !== undefined) {
+        // Any file might link to them; only these are known to.
+        if ((retitle && knownToLink(scribble)) || from !== undefined) {
           unreadable.push(scribble);
         }
         continue;

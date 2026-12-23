@@ -170,6 +170,33 @@ suite('Links follow renamed scribbles', () => {
     assert.ok(fs.existsSync(file('draft', 'the-storm.md')));
   });
 
+  test('a link written on disk just before a rename follows it', async () => {
+    const twin = file('draft', 'twin.md');
+    const before = read(twin);
+    // Written by another program, and renamed at once: the watcher has not
+    // told Scribbler about the link yet.
+    fs.writeFileSync(twin, `${before.trimEnd()}\n\nSee [[The Storm]].\n`);
+    try {
+      api.prompter.queue('The Tempest');
+      await vscode.commands.executeCommand(
+        'scribbler.renameScribble',
+        api.element(dir, 'stor'),
+      );
+      await api.idle();
+      assert.match(read(twin), /See \[\[The Tempest\]\]\./);
+    } finally {
+      api.prompter.queue('The Storm');
+      await vscode.commands.executeCommand(
+        'scribbler.renameScribble',
+        api.element(dir, 'stor'),
+      );
+      await api.idle();
+      fs.writeFileSync(twin, before);
+      await api.idle();
+    }
+    assert.ok(fs.existsSync(file('draft', 'the-storm.md')));
+  });
+
   test('a title typed in the heading and saved rewrites links', async () => {
     const editor = await open('draft', 'opening.md');
     await replace(editor, '# Opening', '# The Opening');

@@ -272,22 +272,23 @@ operation has committed, never inside `applyEdit`, whose disk rewrites refuse
 files with unsaved changes. It handles title changes (wikilinks, with
 `retitleEdits`) and file moves (relative links, with `relinkEdits` in
 `src/core/links.ts`, every move of the operation known at once; callers get the
-moves from `applyEditWithMoves`). It reads each affected scribble (its editor's
-text, else the file), plans line edits, the wikilinks against the titles as they
-were before, and applies them as one `vscode.WorkspaceEdit`: unsaved editors
-keep their state, files that were clean are saved. Scribbles shown by an open
-Scroll with unsaved changes are left alone and named in the report. The report
-carries an Undo that applies `inverseEdits` only where the text is still what
-the update wrote. It never throws. The rename and move paths call it:
-`renameScribbleTo` (also the Inspector's), `TitleTracker.renameAfterSave`, the
-Scroll's save, Move to Trash and Restore, drag and drop, Locate File, and merge.
-`update` returns a `LinkUpdate` whose `undo` is the report's Undo (each runs
-once); merge hands it to its undo snapshot (`UndoStore.refresh`), which takes
-the files it changed as the merge's result and, after undoing the merge, calls
-`undo` for the files the snapshot did not rewrite, at the place each moved back
-to. Before merging, text from a scribble in another folder gets its relative
-links rebased onto the target's folder (`rebaseFileText`, `relinkEdits` with no
-moves).
+moves from `applyEditWithMoves`). It reads every scribble (its editor's text,
+else the file), not only those the model says link there: a link another program
+wrote, or one typed within the typing delay, is not in the model yet. It plans
+line edits, the wikilinks against the titles as they were before, and applies
+them as one `vscode.WorkspaceEdit`: unsaved editors keep their state, files that
+were clean are saved. Scribbles shown by an open Scroll with unsaved changes are
+left alone and named in the report. The report carries an Undo that applies
+`inverseEdits` only where the text is still what the update wrote. It never
+throws. The rename and move paths call it: `renameScribbleTo` (also the
+Inspector's), `TitleTracker.renameAfterSave`, the Scroll's save, Move to Trash
+and Restore, drag and drop, Locate File, and merge. `update` returns a
+`LinkUpdate` whose `undo` is the report's Undo (each runs once); merge hands it
+to its undo snapshot (`UndoStore.refresh`), which takes the files it changed as
+the merge's result and, after undoing the merge, calls `undo` for the files the
+snapshot did not rewrite, at the place each moved back to. Before merging, text
+from a scribble in another folder gets its relative links rebased onto the
+target's folder (`rebaseFileText`, `relinkEdits` with no moves).
 
 ## CriticMarkup in editors
 
