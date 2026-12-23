@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
 ### Added
 
 - **Cmd+Alt+Z and Cmd+Alt+W on the Mac.** They turn Zen mode and typewriter
