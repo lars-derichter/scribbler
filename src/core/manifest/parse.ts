@@ -695,6 +695,13 @@ class Reader {
       );
       return undefined;
     }
+    if (value.startsWith('.')) {
+      this.fail(
+        [...path, 'file'],
+        `Scribble '${id}' has an invalid file name '${value}'; a file whose name starts with a dot is hidden, and Scribbler won't write there`,
+      );
+      return undefined;
+    }
     return value;
   }
 

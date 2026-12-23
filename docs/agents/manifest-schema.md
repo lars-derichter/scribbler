@@ -82,7 +82,10 @@ so a manifest from a newer minor version survives a round trip.
   (export presets select by section or node id). Plain numeric ids keep their
   source text, so `0012` stays `"0012"`.
 - `file` is a file name inside the section's folder (sections are flat, so no
-  `/`). Unique within the section, compared case-insensitively.
+  `/`). Unique within the section, compared case-insensitively. It may not start
+  with `.`, for the same reason as a folder segment, and because writes to
+  hidden names are refused (`writePolicy.ts`). Hidden files never show as
+  unlisted, and Locate File and dropping files refuse them.
 - New ids come from `newId` (`src/core/ids.ts`): 4 lowercase base-36 characters,
   growing to 6 after repeated collisions. New file names come from `slugify` +
   `uniqueFileName` (`src/core/slug.ts`): ASCII slug of the title, at most 60

@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **A scribble's file name may not start with a dot.** The manifest refused such
+  folders but not such files, and writes to them were refused in some places
+  only. A project that lists one now shows a manifest error until the file is
+  renamed. Hidden files (macOS `._` files, say) no longer show as unlisted, and
+  Locate File and dropping files refuse them. (#31)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

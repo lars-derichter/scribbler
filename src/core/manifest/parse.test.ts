@@ -687,6 +687,14 @@ sections:
         "Scribble 'n1' has an invalid file name 'x/y.md'; files live directly in the section folder",
       ],
       [
+        "sections: [{ id: a, folder: a, children: [{ id: n1, file: '.notes.md' }] }]",
+        "Scribble 'n1' has an invalid file name '.notes.md'; a file whose name starts with a dot is hidden, and Scribbler won't write there",
+      ],
+      [
+        "sections: [{ id: a, folder: a, children: [{ id: n1, file: '._chapter.md' }] }]",
+        "Scribble 'n1' has an invalid file name '._chapter.md'; a file whose name starts with a dot is hidden, and Scribbler won't write there",
+      ],
+      [
         'sections: [{ id: a, folder: a, children: [{ id: n1, file: x.md }, { id: n2, file: X.md }] }]',
         "Duplicate file 'X.md' in section 'a'",
       ],

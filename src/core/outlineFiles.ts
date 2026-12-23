@@ -9,6 +9,8 @@ import { isMarkdownName } from './util';
 /**
  * Markdown files in a section's folder that the section does not list,
  * sorted by name. Names are compared ignoring case, as on macOS and Windows.
+ * Hidden names (a leading dot, like macOS's `._chapter.md`) are left out:
+ * the manifest can't list them.
  */
 export function unlistedFiles(
   section: Section,
@@ -18,7 +20,12 @@ export function unlistedFiles(
     [...sectionFiles(section)].map((name) => name.toLowerCase()),
   );
   return fileNames
-    .filter((name) => isMarkdownName(name) && !listed.has(name.toLowerCase()))
+    .filter(
+      (name) =>
+        isMarkdownName(name) &&
+        !name.startsWith('.') &&
+        !listed.has(name.toLowerCase()),
+    )
     .sort((a, b) => a.localeCompare(b));
 }
 

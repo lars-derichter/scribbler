@@ -115,6 +115,11 @@ async function locateFile(services: Services, arg: unknown): Promise<void> {
   if (!picked) {
     return;
   }
+  if (baseName(picked).startsWith('.')) {
+    throw new UserError(
+      `${baseName(picked)} is hidden (its name starts with a dot), and Scribbler can't list it in the outline. Rename it first.`,
+    );
+  }
   const other = project.findByUri(picked);
   if (other && other.id !== element.nodeId) {
     throw new UserError(

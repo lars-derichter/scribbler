@@ -168,12 +168,18 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
     target: DropTarget,
     uris: readonly vscode.Uri[],
   ): Promise<void> {
+    const nameOf = (uri: vscode.Uri) => uri.path.split('/').pop() ?? '';
+    const markdownFiles = uris.filter((uri) => isMarkdownName(nameOf(uri)));
+    // A hidden name can't be listed in the manifest.
+    const hidden = markdownFiles.filter((uri) => nameOf(uri).startsWith('.'));
     const markdown = dedupe(
-      uris.filter((uri) => isMarkdownName(uri.path.split('/').pop() ?? '')),
+      markdownFiles.filter((uri) => !nameOf(uri).startsWith('.')),
     );
     if (markdown.length === 0) {
       throw new UserError(
-        'Only markdown (.md or .markdown) files can be added to the outline.',
+        hidden.length > 0
+          ? "A file whose name starts with a dot is hidden, and Scribbler can't add it to the outline."
+          : 'Only markdown (.md or .markdown) files can be added to the outline.',
       );
     }
     // Read files from outside the project before touching anything.
@@ -243,10 +249,15 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
       );
       await this.links.update(project, { moves });
     });
-    const skipped = uris.length - markdown.length;
+    const skipped = uris.length - markdownFiles.length;
     if (skipped > 0) {
       showWarning(
         `Skipped ${skipped} file${skipped === 1 ? '' : 's'} that ${skipped === 1 ? 'is' : 'are'} not markdown.`,
+      );
+    }
+    if (hidden.length > 0) {
+      showWarning(
+        `Skipped ${hidden.length} hidden file${hidden.length === 1 ? '' : 's'}: a name that starts with a dot can't be listed in the outline.`,
       );
     }
   }

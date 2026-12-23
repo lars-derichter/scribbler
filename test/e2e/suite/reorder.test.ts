@@ -252,6 +252,30 @@ suite('Reordering', () => {
       vscode.Uri.file(path.join(elsewhere, 'list.txt')),
     ]);
     assert.match(api.messages[before]?.text ?? '', /Only markdown/);
+
+    // A hidden file (a leading dot, as macOS's ._ files) can't be listed.
+    fs.writeFileSync(path.join(elsewhere, '._calm.md'), 'resource fork\n');
+    fs.writeFileSync(path.join(elsewhere, 'quiet.md'), '# Quiet\n');
+    await api.drop(element('notes'), [
+      vscode.Uri.file(path.join(elsewhere, '._calm.md')),
+      vscode.Uri.file(path.join(elsewhere, 'quiet.md')),
+    ]);
+    assert.deepEqual(
+      notes()
+        .map((node) => node.file)
+        .filter((name) => name.includes('calm') || name.includes('quiet')),
+      ['quiet.md'],
+    );
+    assert.match(api.messages.at(-1)?.text ?? '', /Skipped 1 hidden file/);
+    const hiddenOnly = api.messages.length;
+    await api.drop(element('notes'), [
+      vscode.Uri.file(path.join(elsewhere, '._calm.md')),
+    ]);
+    assert.match(
+      api.messages[hiddenOnly]?.text ?? '',
+      /starts with a dot is hidden/,
+    );
+    assert.equal(fs.existsSync(file('notes', '._calm.md')), false);
   });
 
   test('a file dropped through another name of the project folder moves', async function () {

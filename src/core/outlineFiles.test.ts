@@ -34,6 +34,12 @@ describe('unlistedFiles', () => {
     ).toEqual(['Alpha.MD', 'beta.markdown', 'zeta.md']);
   });
 
+  it('leaves out hidden files, which the manifest cannot list', () => {
+    expect(
+      unlistedFiles(draft, ['._b.md', '.notes.md', '._zeta.md', 'zeta.md']),
+    ).toEqual(['zeta.md']);
+  });
+
   it('is empty when everything is listed', () => {
     expect(unlistedFiles(draft, ['a.md', 'b.md'])).toEqual([]);
   });

@@ -86,10 +86,11 @@ Research section out of every export. The Trash has `kind: trash`.
 
 ### Scribbles
 
-Each scribble has an `id`, the `file` it lives in and, optionally, `children`.
-The id never changes, even when the file is renamed. Scribbles in the Trash also
-remember where they came from. Reorder in the outline rather than by hand, so
-ids and files stay together.
+Each scribble has an `id`, the `file` it lives in (directly in the section's
+folder, without a leading dot) and, optionally, `children`. The id never
+changes, even when the file is renamed. Scribbles in the Trash also remember
+where they came from. Reorder in the outline rather than by hand, so ids and
+files stay together.
 
 ### Save points (`git`)
 
