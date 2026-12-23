@@ -19,6 +19,7 @@ import { BOM } from '../../core/encoding';
 import { saveAction, UserError } from '../notify';
 import { MANIFEST_FILE, type Project } from './project';
 import { openManifest, type ProjectManager } from './projectManager';
+import { sameFile } from '../openDocuments';
 
 /** A file to move or rename; `to` must not exist. */
 export interface FileMove {
@@ -89,8 +90,7 @@ export async function readManifestForEdit(
 ): Promise<{ text: string; bom: string; parsed: ParseSuccess }> {
   const dirty = vscode.workspace.textDocuments.find(
     (document) =>
-      document.isDirty &&
-      document.uri.toString() === project.manifestUri.toString(),
+      document.isDirty && sameFile(document.uri, project.manifestUri),
   );
   if (dirty) {
     throw new UserError(

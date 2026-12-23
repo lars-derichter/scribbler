@@ -14,7 +14,8 @@ import {
   trashNodes,
   walk,
 } from '../../core/tree';
-import { baseName, isInsideOnDisk, readForCopy } from '../fsUtil';
+import { baseName, fileKey, isInsideOnDisk, readForCopy } from '../fsUtil';
+import { sameFile } from '../openDocuments';
 import { guard, showWarning, UserError } from '../notify';
 import type { LinkUpkeep } from '../links/linkUpkeep';
 import type { Project } from '../project/project';
@@ -202,18 +203,16 @@ export class OutlineDragAndDrop implements vscode.TreeDragAndDropController<Outl
             const section = findSection(sections, sectionId);
             if (section) {
               nodeByUri.set(
-                project.fileUri(section, node.file).toString(),
+                fileKey(project.fileUri(section, node.file)),
                 node.id,
               );
             }
           });
           const listed = markdown.flatMap((uri) => {
-            const id = nodeByUri.get(uri.toString());
+            const id = nodeByUri.get(fileKey(uri));
             return id ? [id] : [];
           });
-          const others = markdown.filter(
-            (uri) => !nodeByUri.has(uri.toString()),
-          );
+          const others = markdown.filter((uri) => !nodeByUri.has(fileKey(uri)));
           const plan: EditPlan = { manifest: state.manifest };
           if (listed.length > 0) {
             const drop = planDrop(sections, listed, target);
@@ -295,8 +294,7 @@ function addFiles(
     const name = baseName(uri);
     const id = newId(ids);
     ids.add(id);
-    const alreadyThere =
-      vscode.Uri.joinPath(uri, '..').toString() === folder.toString();
+    const alreadyThere = sameFile(vscode.Uri.joinPath(uri, '..'), folder);
     if (alreadyThere) {
       // A file in the target folder: list it as it is, unless the section
       // lists it already under another case (one file on macOS and

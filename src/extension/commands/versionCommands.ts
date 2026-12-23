@@ -20,6 +20,7 @@ import { showInfo, showStatus, UserError } from '../notify';
 import { type Project, unsavedText } from '../project/project';
 import { registerCommand, type Services } from '../services';
 import { readyGit } from './gitCommands';
+import { documentFor } from '../openDocuments';
 
 export function registerVersionCommands(services: Services): void {
   registerCommand(services, 'scribbler.showEarlierVersions', (arg, args) =>
@@ -184,9 +185,7 @@ async function restoreThisVersion(services: Services): Promise<void> {
     );
   }
   const text = version.text;
-  const document = vscode.workspace.textDocuments.find(
-    (candidate) => candidate.uri.toString() === modified.toString(),
-  );
+  const document = documentFor(modified);
   if (document) {
     await assertWritable(modified, project.folder.uri, 'follow');
     const change = minimalChange(document.getText(), text);
@@ -226,10 +225,7 @@ async function restoreThisVersion(services: Services): Promise<void> {
       {
         title: 'Save',
         run: async () => {
-          const current = vscode.workspace.textDocuments.find(
-            (candidate) => candidate.uri.toString() === modified.toString(),
-          );
-          await current?.save();
+          await documentFor(modified)?.save();
         },
       },
     ],

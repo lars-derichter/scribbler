@@ -31,6 +31,12 @@ and this project adheres to
   stayed in the temp folder for good. Scribbler now removes such folders when
   they are a day old. (#31)
 
+- **Letter case in file names no longer matters on macOS and Windows.** When
+  `scribbler.yaml` spelled a folder or a file unlike the disk (`Draft` for
+  `draft`), a scribble opened from the Explorer was not recognised, changes made
+  outside VS Code were missed, and unsaved text could be passed over when
+  Scribbler wrote the file. (#31)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

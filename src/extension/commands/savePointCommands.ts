@@ -24,6 +24,7 @@ import { gitProject, readyGit } from './gitCommands';
 import { afterSavePoint } from './remoteCommands';
 import { parseCompositeUri } from '../composite/compositeUri';
 import { saveFirst } from './structure';
+import { isInside } from '../fsUtil';
 
 export function registerSavePointCommands(services: Services): void {
   registerCommand(services, 'scribbler.createSavePoint', (arg) =>
@@ -377,12 +378,11 @@ async function restoreSavePoint(
  * Scrolls with unsaved changes (saving one writes its files).
  */
 export function unsavedInProject(project: Project): vscode.Uri[] {
-  const folder = `${project.folder.uri.toString()}/`;
   return vscode.workspace.textDocuments
     .filter(
       (document) =>
         document.isDirty &&
-        (document.uri.toString().startsWith(folder) ||
+        (isInside(document.uri, project.folder.uri) ||
           parseCompositeUri(document.uri)?.projectKey === project.key),
     )
     .map((document) => document.uri);

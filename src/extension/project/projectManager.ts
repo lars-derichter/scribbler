@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { confirmAbsent } from '../../core/absence';
-import { baseName, exists, isTempFile } from '../fsUtil';
+import { baseName, exists, fileKey, isTempFile } from '../fsUtil';
+import { sameFile } from '../openDocuments';
 import { showError } from '../notify';
 import { MANIFEST_FILE, type ManifestState, Project } from './project';
 
@@ -351,7 +352,7 @@ export class ProjectManager implements vscode.Disposable {
     const key = folder.uri.toString();
     const manifestUri = vscode.Uri.joinPath(folder.uri, MANIFEST_FILE);
     const project = this.projects.get(key);
-    if (uris.some((uri) => uri.toString() === manifestUri.toString())) {
+    if (uris.some((uri) => sameFile(uri, manifestUri))) {
       // A manifest that is being rewritten can be gone for a moment.
       if (await confirmAbsent(() => exists(manifestUri))) {
         this.removeFolder(folder);
@@ -368,16 +369,18 @@ export class ProjectManager implements vscode.Disposable {
       }
       return;
     }
+    // The watcher spells paths as the disk does, the manifest as the
+    // writer typed them: on macOS and Windows they may differ in case.
     const sectionFolders = new Set(
       project.manifest.sections.map((section) =>
-        project.sectionUri(section).toString(),
+        fileKey(project.sectionUri(section)),
       ),
     );
     const relevant = uris.filter(
       (uri) =>
-        uri.toString() === manifestUri.toString() ||
-        sectionFolders.has(uri.toString()) ||
-        sectionFolders.has(vscode.Uri.joinPath(uri, '..').toString()),
+        sameFile(uri, manifestUri) ||
+        sectionFolders.has(fileKey(uri)) ||
+        sectionFolders.has(fileKey(vscode.Uri.joinPath(uri, '..'))),
     );
     if (relevant.length > 0) {
       await this.reload(project, {

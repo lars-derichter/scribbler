@@ -22,7 +22,8 @@ import { deepEqual, mapLimited } from '../../core/util';
 import { findWikilinks, linkTargets, TitleIndex } from '../../core/wikilinks';
 import { countWords } from '../../core/wordcount';
 import { projectWords, wordTotals } from '../../core/words';
-import { listFiles, readText } from '../fsUtil';
+import { fileKey, listFiles, readText } from '../fsUtil';
+import { documentFor } from '../openDocuments';
 
 export const MANIFEST_FILE = 'scribbler.yaml';
 
@@ -64,10 +65,8 @@ export interface ScribbleFile {
 
 /** The text of an editor with unsaved changes to `uri`, if any. */
 export function unsavedText(uri: vscode.Uri): string | undefined {
-  const key = uri.toString();
-  return vscode.workspace.textDocuments
-    .find((document) => document.isDirty && document.uri.toString() === key)
-    ?.getText();
+  const document = documentFor(uri);
+  return document?.isDirty ? document.getText() : undefined;
 }
 
 export type ManifestState = 'unchanged' | 'loaded' | 'error';
@@ -299,10 +298,11 @@ export class Project implements vscode.Disposable {
       : [];
   }
 
+  /** The scribble of `uri`, letter case aside where the disk ignores it. */
   findByUri(uri: vscode.Uri): ScribbleFile | undefined {
-    const wanted = uri.toString();
+    const wanted = fileKey(uri);
     for (const scribble of this.scribbles.values()) {
-      if (scribble.uri.toString() === wanted) {
+      if (fileKey(scribble.uri) === wanted) {
         return scribble;
       }
     }
@@ -372,6 +372,13 @@ export class Project implements vscode.Disposable {
     if (!manifest) {
       return 'none';
     }
+    // The uris as `fileKey` spells them: the watcher and the manifest may
+    // differ in letter case.
+    const changedKeys =
+      options.changed &&
+      new Set(
+        [...options.changed].map((key) => fileKey(vscode.Uri.parse(key))),
+      );
     let changed = false;
     const words: string[] = [];
     const listings = await Promise.all(
@@ -410,7 +417,7 @@ export class Project implements vscode.Disposable {
       const fresh =
         cached !== undefined &&
         !options.all &&
-        !options.changed?.has(uri.toString()) &&
+        !changedKeys?.has(fileKey(uri)) &&
         cached.fileName === node.file &&
         cached.sectionId === sectionId &&
         cached.exists === exists;

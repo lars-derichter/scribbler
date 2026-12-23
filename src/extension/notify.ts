@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { documentFor } from './openDocuments';
 
 /** An expected problem: shown to the user, never rethrown. */
 export class UserError extends Error {
@@ -151,9 +152,7 @@ export function saveAction(uris: readonly vscode.Uri[]): {
     title: uris.length === 1 ? 'Save' : 'Save All',
     run: async () => {
       for (const uri of uris) {
-        await vscode.workspace.textDocuments
-          .find((document) => document.uri.toString() === uri.toString())
-          ?.save();
+        await documentFor(uri)?.save();
       }
     },
   };

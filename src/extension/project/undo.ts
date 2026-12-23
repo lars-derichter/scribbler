@@ -11,6 +11,7 @@ import {
   type FileMove,
   type FileRewrite,
 } from './transaction';
+import { isDirtyAt } from '../openDocuments';
 
 const encoder = new TextEncoder();
 
@@ -66,10 +67,7 @@ export async function hashFile(uri: vscode.Uri): Promise<string | undefined> {
 }
 
 function isDirty(uri: vscode.Uri): boolean {
-  return vscode.workspace.textDocuments.some(
-    (document) =>
-      document.isDirty && document.uri.toString() === uri.toString(),
-  );
+  return isDirtyAt(uri);
 }
 
 function name(uri: vscode.Uri): string {

@@ -47,6 +47,7 @@ import {
   takenNames,
 } from '../project/transaction';
 import { pickProject, registerCommand, type Services } from '../services';
+import { isDirtyAt } from '../openDocuments';
 
 /** What other parts of the extension use from the scribble commands. */
 export interface ScribbleActions {
@@ -843,13 +844,7 @@ function refuseUnsaved(
 ): void {
   const dirty = files
     .map(({ id }) => project.scribbles.get(id))
-    .filter((scribble) =>
-      vscode.workspace.textDocuments.some(
-        (document) =>
-          document.isDirty &&
-          document.uri.toString() === scribble?.uri.toString(),
-      ),
-    );
+    .filter((scribble) => scribble !== undefined && isDirtyAt(scribble.uri));
   if (dirty.length > 0) {
     throw new UserError(
       `${dirty.map((scribble) => `'${scribble?.title ?? ''}'`).join(', ')} ${dirty.length === 1 ? 'has' : 'have'} unsaved changes. Save or revert ${dirty.length === 1 ? 'it' : 'them'}, then delete again; Scribbler changed nothing.`,

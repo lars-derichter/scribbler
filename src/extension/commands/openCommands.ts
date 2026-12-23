@@ -8,6 +8,7 @@ import { OUTLINE_KEY } from '../outline/outlineView';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import { registerCommand, type Services } from '../services';
+import { sameFile } from '../openDocuments';
 
 export function registerOpenCommands(
   services: Services,
@@ -107,7 +108,8 @@ export function registerOpenCommands(
       const editor = vscode.window.activeTextEditor;
       if (
         pendingFollow &&
-        editor?.document.uri.toString() === pendingFollow.toString()
+        editor &&
+        sameFile(editor.document.uri, pendingFollow)
       ) {
         void followEditor(services, editor);
       }

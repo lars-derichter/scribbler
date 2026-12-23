@@ -11,6 +11,7 @@ import {
 import { UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
+import { documentFor } from '../openDocuments';
 
 /** Front matter keys to set on one scribble; `undefined` removes a key. */
 export interface FrontMatterEdit {
@@ -55,10 +56,7 @@ export function writeFrontMatter(
           `The file ${scribble.fileName} is missing, so its metadata cannot be changed.`,
         );
       }
-      const key = scribble.uri.toString();
-      const document = vscode.workspace.textDocuments.find(
-        (candidate) => candidate.uri.toString() === key,
-      );
+      const document = documentFor(scribble.uri);
       let before: string;
       let bom = '';
       let target = document;

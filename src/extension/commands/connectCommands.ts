@@ -26,6 +26,7 @@ import {
   network,
   withProgress,
 } from './remoteCommands';
+import { isDirtyAt } from '../openDocuments';
 
 export function registerConnectCommands(services: Services): void {
   registerCommand(services, 'scribbler.connectToServer', async (arg) => {
@@ -279,12 +280,7 @@ export function alreadyConnected(project: Project, git: ProjectGit): boolean {
  * front when the writer has unsaved changes to it.
  */
 export function refuseUnsavedManifest(project: Project): void {
-  const dirty = vscode.workspace.textDocuments.some(
-    (document) =>
-      document.isDirty &&
-      document.uri.toString() === project.manifestUri.toString(),
-  );
-  if (dirty) {
+  if (isDirtyAt(project.manifestUri)) {
     throw new UserError(
       `Save or revert your changes to ${MANIFEST_FILE} first: connecting turns on sending and getting save points in that file.`,
     );

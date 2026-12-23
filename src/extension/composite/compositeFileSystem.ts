@@ -42,6 +42,7 @@ import {
   isCompositeFolder,
   parseCompositeUri,
 } from './compositeUri';
+import { documentFor, isDirtyAt } from '../openDocuments';
 
 const encoder = new TextEncoder();
 const lossy = new TextDecoder('utf-8');
@@ -972,9 +973,7 @@ export class CompositeFileSystem
 export async function bodyStartLine(uri: vscode.Uri): Promise<number> {
   try {
     // The text of its editor, if open: that is where the line is shown.
-    const open = vscode.workspace.textDocuments.find(
-      (document) => document.uri.toString() === uri.toString(),
-    );
+    const open = documentFor(uri);
     const text =
       open?.getText() ?? lossy.decode(await vscode.workspace.fs.readFile(uri));
     return splitFrontMatter(text.startsWith(BOM) ? text.slice(1) : text)
@@ -1058,10 +1057,7 @@ function titleIn(manifest: Manifest, text: string): string | undefined {
 }
 
 function isDirty(uri: vscode.Uri): boolean {
-  const key = uri.toString();
-  return vscode.workspace.textDocuments.some(
-    (document) => document.isDirty && document.uri.toString() === key,
-  );
+  return isDirtyAt(uri);
 }
 
 /**

@@ -20,7 +20,7 @@ import {
 import { quotedNames } from '../../core/linkReport';
 import { walk } from '../../core/tree';
 import { parseCompositeUri } from '../composite/compositeUri';
-import { fileKey, readTextToRewrite } from '../fsUtil';
+import { readTextToRewrite } from '../fsUtil';
 import { linkProject } from '../links/linkDocuments';
 import { saveAction, showInfo, showStatus, UserError } from '../notify';
 import type { OutlineElement } from '../outline/outlineProvider';
@@ -39,6 +39,7 @@ import {
 } from '../review/reviewView';
 import { registerCommand, type Services } from '../services';
 import { plural, UNDO_COMMAND } from './structure';
+import { isDirtyAt } from '../openDocuments';
 
 /** An editor whose text can be reviewed: a scribble or a Scroll. */
 interface ReviewEditor {
@@ -544,9 +545,7 @@ export async function reviewScribbles(
 }
 
 export function isDirty(uri: vscode.Uri): boolean {
-  return vscode.workspace.textDocuments.some(
-    (document) => document.isDirty && fileKey(document.uri) === fileKey(uri),
-  );
+  return isDirtyAt(uri);
 }
 
 /**

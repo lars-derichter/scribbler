@@ -11,6 +11,7 @@ import { baseName, isInside } from '../fsUtil';
 import { escapeMarkdown } from '../outline/outlineProvider';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
+import { sameFile } from '../openDocuments';
 
 export const EXPORTS_VIEW = 'scribbler.exports';
 
@@ -152,8 +153,7 @@ export class ExportsProvider
   ): Promise<ExportElement | undefined> {
     await this.refresh(project);
     return this.filesOf(project).find(
-      (element) =>
-        element.kind === 'file' && element.uri.toString() === uri.toString(),
+      (element) => element.kind === 'file' && sameFile(element.uri, uri),
     );
   }
 

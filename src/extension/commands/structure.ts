@@ -5,6 +5,7 @@ import { readTextToRewrite } from '../fsUtil';
 import { showInfo, UserError } from '../notify';
 import type { Project } from '../project/project';
 import type { Services } from '../services';
+import { sameFile } from '../openDocuments';
 
 /** The command that undoes the last split, merge, import or review. */
 export const UNDO_COMMAND = 'scribbler.undoSplitOrMerge';
@@ -16,9 +17,9 @@ export const UNDO_COMMAND = 'scribbler.undoSplitOrMerge';
  * operation before it changes anything.
  */
 export async function saveFirst(uris: readonly vscode.Uri[]): Promise<void> {
-  const keys = new Set(uris.map((uri) => uri.toString()));
   const dirty = vscode.workspace.textDocuments.filter(
-    (document) => document.isDirty && keys.has(document.uri.toString()),
+    (document) =>
+      document.isDirty && uris.some((uri) => sameFile(document.uri, uri)),
   );
   for (const document of dirty) {
     await readTextToRewrite(document.uri);

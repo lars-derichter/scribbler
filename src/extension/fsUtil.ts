@@ -13,6 +13,7 @@ import {
 } from '../core/writePolicy';
 import { openFile } from './editors';
 import { saveAction, UserError } from './notify';
+import { isDirtyAt } from './openDocuments';
 
 const decoder = new TextDecoder('utf-8');
 const encoder = new TextEncoder();
@@ -112,11 +113,7 @@ function appeared(uri: vscode.Uri): UserError {
  * drop them.
  */
 export async function readForCopy(uri: vscode.Uri): Promise<Uint8Array> {
-  const dirty = vscode.workspace.textDocuments.some(
-    (document) =>
-      document.isDirty && document.uri.toString() === uri.toString(),
-  );
-  if (dirty) {
+  if (isDirtyAt(uri)) {
     throw new UserError(
       `${baseName(uri)} has unsaved changes. Save it, then try again; Scribbler changed nothing.`,
       [saveAction([uri])],

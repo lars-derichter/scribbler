@@ -5,6 +5,7 @@ import { escapeMarkdown } from '../outline/outlineProvider';
 import type { Project } from '../project/project';
 import type { ProjectManager } from '../project/projectManager';
 import type { GitFeature } from './gitFeature';
+import { isInside } from '../fsUtil';
 
 /** How often the "Save point: 4 min ago" text is brought up to date. */
 const TICK_MS = 30_000;
@@ -121,10 +122,11 @@ export class GitStatusBar implements vscode.Disposable {
         `'${escapeMarkdown(nested)}' has a history of its own, which Scribbler doesn't keep.`,
       );
     }
-    const folder = project.folder.uri.toString();
     this.dirtyShown = vscode.workspace.textDocuments.some(
       (document) =>
-        document.isDirty && document.uri.toString().startsWith(`${folder}/`),
+        document.isDirty &&
+        document.uri.scheme === 'file' &&
+        isInside(document.uri, project.folder.uri),
     );
     if (this.dirtyShown) {
       lines.push(

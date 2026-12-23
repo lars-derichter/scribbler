@@ -1,4 +1,3 @@
-import * as vscode from 'vscode';
 import { splitFrontMatter } from '../../core/frontmatter';
 import type { Manifest } from '../../core/manifest';
 import { quotedNames } from '../../core/linkReport';
@@ -14,6 +13,7 @@ import { applyEdit, type FileMove, movesFor } from '../project/transaction';
 import { hashFile } from '../project/undo';
 import { registerCommand, type Services } from '../services';
 import { offerUndo, plural, saveFirst, selectQuietly } from './structure';
+import { isDirtyAt } from '../openDocuments';
 
 export function registerMergeCommands(services: Services): void {
   registerCommand(services, 'scribbler.mergeScribbles', (arg, args) =>
@@ -160,12 +160,7 @@ async function mergeScribbles(
       const lost: typeof unlocated = [];
       for (const id of otherIds) {
         const other = locate(id);
-        const dirty = vscode.workspace.textDocuments.some(
-          (document) =>
-            document.isDirty &&
-            document.uri.toString() === other.uri.toString(),
-        );
-        if (dirty) {
+        if (isDirtyAt(other.uri)) {
           const title = project.scribbles.get(id)?.title ?? other.file;
           throw new UserError(
             `'${title}' has unsaved changes. Save it, then merge again; Scribbler changed nothing.`,
