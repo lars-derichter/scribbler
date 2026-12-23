@@ -42,6 +42,10 @@ and this project adheres to
   their own Markdown files and the same `-o` could run pandoc at once over one
   document. (#31)
 
+- **An export that asks about review marks compiles once.** It compiled the
+  whole project a second time only to count the marks, even when the answer (or
+  no marks at all) left the export as it was. (#31)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

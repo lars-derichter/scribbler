@@ -131,6 +131,8 @@ export interface TestApi {
    * compiles; undefined removes it.
    */
   exportHook(hook: (() => Promise<void>) | undefined): void;
+  /** How many times exports have compiled the project so far. */
+  compiles(): number;
   /**
    * Runs `hook` in every link update and its Undo after the edits are
    * planned and before they are applied; undefined removes it.
@@ -463,6 +465,10 @@ export function createTestApi(
         return node;
       }),
     );
+  let compiles = 0;
+  exportHooks.compiled = () => {
+    compiles += 1;
+  };
   return {
     prompter,
     github,
@@ -476,6 +482,7 @@ export function createTestApi(
     exportHook: (hook) => {
       exportHooks.afterSnapshot = hook;
     },
+    compiles: () => compiles,
     linkHook: (hook) => {
       linkHooks.beforeApply = hook;
     },

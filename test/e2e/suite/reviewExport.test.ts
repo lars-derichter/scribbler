@@ -69,7 +69,10 @@ suite('Export CriticMarkup', () => {
       .update(key, value, vscode.ConfigurationTarget.Global);
 
   test('a preset without critic asks, and Keep the marks keeps them', async () => {
+    const compiles = api.compiles();
     await exportWith('preset:Book', 'keep', 'once');
+    // The compile that counted the marks was the export.
+    assert.equal(api.compiles() - compiles, 1);
     const question = api.prompter.picks.at(-2);
     assert.equal(question?.title, "Export 'Book'");
     assert.deepEqual(
@@ -92,8 +95,11 @@ suite('Export CriticMarkup', () => {
         ),
     );
 
-    // Only this time: the next export asks again.
+    // Only this time: the next export asks again, and compiles again for
+    // the answer.
+    const again = api.compiles();
     await exportWith('preset:Book', 'reject', 'once');
+    assert.equal(api.compiles() - again, 2);
     assert.match(book(), /The night was dark and quite cold\./);
     assert.match(book(), /A line to cut here and there\./);
     assert.doesNotMatch(book(), /\{>>|\{==/);
@@ -136,7 +142,9 @@ suite('Export CriticMarkup', () => {
   });
 
   test('an export without marks asks nothing', async () => {
+    const compiles = api.compiles();
     await exportWith('preset:Plain');
+    assert.equal(api.compiles() - compiles, 1);
     assert.match(read(file('exports', 'plain.md')), /Nothing to review/);
     assert.equal(asked().length, 1);
   });

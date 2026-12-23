@@ -191,6 +191,7 @@ export interface TestApi {
   /** Every line written to the Scribbler output channel, as `level: text`. */
   log(): string[];
   exportHook(hook: (() => Promise<void>) | undefined): void;
+  compiles(): number;
   linkHook(hook: (() => Promise<void>) | undefined): void;
   /** Mirrors `fontHooks` in src/extension/fonts/fontInstaller.ts. */
   fonts(

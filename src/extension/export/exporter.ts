@@ -103,7 +103,11 @@ export const exportOutcomes: { last?: ExportOutcome } = {};
  * Test hook (e2e only): `afterSnapshot` runs after an export has read the
  * project and before it compiles, to change the project in between.
  */
-export const exportHooks: { afterSnapshot?: () => Promise<void> } = {};
+export const exportHooks: {
+  afterSnapshot?: () => Promise<void>;
+  /** Runs at every compile of the project, to count them. */
+  compiled?: () => void;
+} = {};
 
 /**
  * Compiles the request's selection from the scribbles' current text (an
@@ -184,13 +188,25 @@ async function checkAndPublish(
   await checkReallyInside(project, manifest, request);
   await checkPandocOutputs(project, request);
   await checkNotAFolder(request);
+  // The compile that counts the marks is the export itself, unless the
+  // answer changes what the marks become.
+  let compiled: CompileResult | undefined;
   if (request.options.critic === undefined) {
-    const critic = await askCritic(services, project, request, snapshot);
+    const counted = compileSnapshot(project, request, snapshot);
+    const critic = await askCritic(
+      services,
+      project,
+      request,
+      counted.stats.critic,
+    );
     if (critic === 'cancel') {
       return undefined;
     }
     if (critic !== undefined) {
       request.options = { ...request.options, critic };
+    }
+    if (critic === undefined || critic === 'keep') {
+      compiled = counted;
     }
   }
   if (
@@ -221,7 +237,7 @@ async function checkAndPublish(
       }
     }
   }
-  return publish(services, project, request, snapshot, step, review);
+  return publish(services, project, request, snapshot, step, review, compiled);
 }
 
 const IMPORT_FIRST = 'Import Review First';
@@ -284,6 +300,7 @@ function publish(
   { manifest, titles, files, warnings }: Snapshot,
   step: ReturnType<typeof pandocStep>,
   review: WordReview | undefined,
+  compiled?: CompileResult,
 ): Thenable<ExportOutcome | undefined> {
   return vscode.window.withProgress(
     {
@@ -293,12 +310,14 @@ function publish(
       cancellable: step.kind === 'run',
     },
     async (progress, token) => {
-      const result = compileSnapshot(
-        project,
-        request,
-        { manifest, titles, files, warnings },
-        review,
-      );
+      const result =
+        compiled ??
+        compileSnapshot(
+          project,
+          request,
+          { manifest, titles, files, warnings },
+          review,
+        );
       result.warnings.unshift(...warnings);
       const shownPath = request.relative;
       const empty = emptyExportReason(
@@ -534,6 +553,7 @@ function compileSnapshot(
   { manifest, titles, files }: Snapshot,
   review?: WordReview,
 ): CompileResult {
+  exportHooks.compiled?.();
   return compile({
     manifest,
     files,
@@ -635,9 +655,8 @@ async function askCritic(
   services: Services,
   project: Project,
   request: ExportRequest,
-  snapshot: Snapshot,
+  found: CompileResult['stats']['critic'],
 ): Promise<CriticExport | 'cancel' | undefined> {
-  const { critic: found } = compileSnapshot(project, request, snapshot).stats;
   if (found.changes + found.comments === 0) {
     return undefined;
   }
