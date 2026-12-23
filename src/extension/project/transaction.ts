@@ -166,15 +166,17 @@ export async function applyEdit(
   // Nothing is written when any target leads, links resolved, out of the
   // project or where Scribbler never writes (a hidden folder, the
   // manifest), so a refused edit leaves no half-done state behind. Moves,
-  // deletes and atomic writes replace a link at the path itself; creating a
-  // folder follows it.
+  // deletes and new files replace a link at the path itself; creating a
+  // folder and rewriting a scribble follow it.
   const root = project.folder.uri;
-  for (const folder of plan.folders ?? []) {
-    await assertWritable(folder, root, 'follow');
+  for (const uri of [
+    ...(plan.folders ?? []),
+    ...(plan.rewrites ?? []).map((rewrite) => rewrite.uri),
+  ]) {
+    await assertWritable(uri, root, 'follow');
   }
   for (const uri of [
     ...(plan.creates ?? []).map((create) => create.uri),
-    ...(plan.rewrites ?? []).map((rewrite) => rewrite.uri),
     ...(plan.moves ?? []).flatMap((move) => [move.from, move.to]),
     ...(plan.deletes ?? []),
   ]) {
@@ -212,7 +214,9 @@ export async function applyEdit(
         continue;
       }
       try {
-        await writeTextAtomic(rewrite.uri, rewrite.before, root);
+        await writeTextAtomic(rewrite.uri, rewrite.before, root, {
+          links: 'follow',
+        });
       } catch {
         restored = false;
         problems.push(`${relative(rewrite.uri)} keeps its new text`);
@@ -243,7 +247,9 @@ export async function applyEdit(
     }
     for (const rewrite of plan.rewrites ?? []) {
       await checkUnchanged(rewrite);
-      await writeTextAtomic(rewrite.uri, rewrite.after, root);
+      await writeTextAtomic(rewrite.uri, rewrite.after, root, {
+        links: 'follow',
+      });
       rewritten.push(rewrite);
     }
     for (const move of plan.moves ?? []) {

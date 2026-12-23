@@ -140,7 +140,7 @@ async function apply(
   root: vscode.Uri,
 ): Promise<void> {
   if (!document) {
-    await writeTextAtomic(uri, bom + after, root);
+    await writeTextAtomic(uri, bom + after, root, { links: 'follow' });
     return;
   }
   // Saving the editor writes through a link at the file, too.

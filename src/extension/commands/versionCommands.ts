@@ -208,7 +208,9 @@ async function restoreThisVersion(services: Services): Promise<void> {
     }
   } else {
     const { bom } = await readTextToRewrite(modified);
-    await writeTextAtomic(modified, bom + text, project.folder.uri);
+    await writeTextAtomic(modified, bom + text, project.folder.uri, {
+      links: 'follow',
+    });
   }
   const restored = `Restored '${scribble.title}' as it was in '${ref.label ?? 'the save point'}'.`;
   if (!document) {

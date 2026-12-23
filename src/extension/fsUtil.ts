@@ -148,14 +148,35 @@ export const writeFaults: { check?: (uri: vscode.Uri) => boolean } = {};
  * before every overwriting move), which leaves a moment without the file.
  * `root` is the project folder the file must stay in (see
  * `assertWritable`).
+ *
+ * A link at `uri` is replaced by a regular file, unless `links` is
+ * 'follow': then the text goes to the file the link leads to (temporary
+ * file next to it, renamed over it), which must itself be a place Scribbler
+ * writes. Scribbles use 'follow', so a scribble that is a link stays one, as
+ * when its editor saves it; exports and settings files replace the link.
  */
 export async function writeTextAtomic(
   uri: vscode.Uri,
   text: string,
   root: vscode.Uri,
+  options: { links?: 'replace' | 'follow' } = {},
 ): Promise<void> {
+  if (options.links === 'follow' && (await isLink(uri))) {
+    await assertWritable(uri, root, 'follow');
+    await writeViaTemp(vscode.Uri.file(await realPathOf(uri.fsPath)), text);
+    return;
+  }
   await assertWritable(uri, root);
   await writeViaTemp(uri, text);
+}
+
+/** True when `uri` is a file on disk that is itself a link. */
+async function isLink(uri: vscode.Uri): Promise<boolean> {
+  if (uri.scheme !== 'file') {
+    return false;
+  }
+  const stat = await fs.lstat(uri.fsPath).catch(() => undefined);
+  return stat?.isSymbolicLink() ?? false;
 }
 
 /**

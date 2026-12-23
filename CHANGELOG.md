@@ -20,6 +20,12 @@ and this project adheres to
   checked the `--extract-media` folder itself but not what was already in it,
   and pandoc writes through a link there. (#31)
 
+- **A scribble that is a link stays a link.** When its editor was closed, Set
+  Status, Accept All, a Scroll save, a merge, a split and the other rewrites
+  replaced the link with a regular file; when it was open, they wrote through
+  it. They now always write through, and refuse a link that leads out of the
+  project. (#31)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

@@ -225,11 +225,16 @@ defaults) as `excludedVia`.
   replaces a directory entry (atomic rename, exclusive create, move, delete:
   mode `replace`) resolves only the folders on the way, so a link at the path
   itself is replaced, not followed; one that follows it (saving an editor,
-  creating a folder: mode `follow`) resolves the whole path. A link whose
-  destination does not exist yet counts as that destination. When a link cannot
-  be resolved (a loop, no permission) the write is refused with the error code.
-  The one exception to the dot rule is the record of a Word export: a JSON file
-  right in `.scribbler/exports`, reached without a link on the way
+  creating a folder: mode `follow`) resolves the whole path. Rewriting a
+  scribble (`applyEdit` rewrites and their undo, metadata and a restored version
+  on a closed file) passes `links: 'follow'` to `writeTextAtomic`: a scribble
+  that is itself a link is checked in `follow` mode and written through, temp
+  file and rename next to its destination, so it stays a link as when its editor
+  saves it. Exports and settings files still replace a link at their path. A
+  link whose destination does not exist yet counts as that destination. When a
+  link cannot be resolved (a loop, no permission) the write is refused with the
+  error code. The one exception to the dot rule is the record of a Word export:
+  a JSON file right in `.scribbler/exports`, reached without a link on the way
   (`recordWriteProblem`, `assertRecordWritable`).
 
 ## Settings that touch scribble text

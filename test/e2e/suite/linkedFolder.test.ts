@@ -241,3 +241,93 @@ suite('A section folder linked to a hidden folder in the project', () => {
     assert.match(read(file('draft', 'scene-1.md')), /status: final/);
   });
 });
+
+// A scribble file that is itself a link: Scribbler writes through it, as an
+// editor's save does, and the link stays a link. One leads elsewhere in the
+// project, one out of it.
+suite('A scribble that is a link', () => {
+  let api: TestApi;
+  let dir: string;
+  let outside: string;
+
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+  const element = (id: string) => api.element(dir, id);
+  const run = (command: string, ...args: unknown[]) =>
+    vscode.commands.executeCommand(`scribbler.${command}`, ...args);
+  const lastMessage = () => api.messages[api.messages.length - 1];
+  const isLink = (...parts: string[]) =>
+    fs.lstatSync(file(...parts)).isSymbolicLink();
+  const away = '# Scene 3\n\nBen arrives{++ late++}.\n';
+
+  suiteSetup(async function () {
+    skipWithoutLinks(this);
+    api = await getApi();
+    dir = copyFixture('metadata');
+    fs.mkdirSync(file('shared'));
+    fs.writeFileSync(
+      file('shared', 'scene-2.md'),
+      read(file('draft', 'scene-2.md')).replace(
+        'harbour.',
+        'harbour{++ at dawn++}.',
+      ),
+    );
+    fs.rmSync(file('draft', 'scene-2.md'));
+    fs.symlinkSync(
+      path.join('..', 'shared', 'scene-2.md'),
+      file('draft', 'scene-2.md'),
+    );
+    outside = fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-outside-'));
+    fs.writeFileSync(path.join(outside, 'scene-3.md'), away);
+    fs.rmSync(file('draft', 'scene-3.md'));
+    fs.symlinkSync(
+      path.join(outside, 'scene-3.md'),
+      file('draft', 'scene-3.md'),
+    );
+    await addFolder(dir);
+  });
+
+  suiteTeardown(async () => {
+    if (dir === undefined) {
+      return;
+    }
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  setup(() => {
+    api.messages.length = 0;
+  });
+
+  teardown(() => {
+    assert.equal(api.prompter.pending(), 0, 'unused test answers');
+    assert.ok(isLink('draft', 'scene-2.md'), 'still a link');
+    assert.ok(isLink('draft', 'scene-3.md'), 'still a link');
+    assert.equal(read(path.join(outside, 'scene-3.md')), away);
+  });
+
+  test('Set Status on a closed scribble writes through its link', async () => {
+    api.prompter.queue('final');
+    await run('setStatus', element('sc2'), [element('sc2')]);
+    assert.match(read(file('shared', 'scene-2.md')), /status: final/);
+  });
+
+  test('Accept All on a closed scribble writes through its link', async () => {
+    await run('acceptAllChanges', element('sc2'), [element('sc2')]);
+    assert.match(read(file('shared', 'scene-2.md')), /harbour at dawn\./);
+  });
+
+  test('a scribble linked out of the project is refused on both paths', async () => {
+    const refused = () => {
+      assert.equal(lastMessage()?.level, 'error');
+      assert.match(
+        lastMessage()?.text ?? '',
+        /^Scribbler won't write draft\/scene-3\.md: it leads outside the project folder through a link\.$/,
+      );
+    };
+    api.prompter.queue('final');
+    await run('setStatus', element('sc3'), [element('sc3')]);
+    refused();
+    await run('acceptAllChanges', element('sc3'), [element('sc3')]);
+    refused();
+  });
+});
