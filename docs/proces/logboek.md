@@ -424,3 +424,12 @@ Chronologisch overzicht. Details per mijlpaal staan in [mijlpalen/](mijlpalen/).
   schijf, zodat opslaan mislukte. De update wacht nu tot zo'n document
   bijgewerkt is, hoogstens twee seconden. Negentien commits, elk met eigen
   tests.
+
+- **Release 1.1.0.** Lars had bij het plan gezegd: "release at the end". Een
+  minor release, omdat de toetsen onder Windows en op de Mac veranderen en de
+  Word-import nieuwe meldingen geeft. De CI was groen op Linux, Windows en
+  macOS; de release-workflow bouwde de VSIX en publiceerde hem op de Marketplace
+  en Open VSX. #27 en #31 kregen een afsluitende reactie met wat per punt
+  veranderde, en bij #31 twee punten die blijven zoals ze zijn: de
+  menuvoorwaarde die VS Code niet hoofdletterongevoelig kan maken, en een
+  vertaalde menuletter die onder Windows voor een Alt-toets gaat.
