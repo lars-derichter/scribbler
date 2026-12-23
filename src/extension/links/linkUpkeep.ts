@@ -368,16 +368,24 @@ export class LinkUpkeep {
     notes: readonly string[],
   ): Promise<LinkUpdate | undefined> {
     await linkHooks.beforeApply?.();
-    // No await from here to applyEdit: an editor typed into since its text
-    // was read gets its edits planned again on its text now, so no range
-    // lands on other characters.
+    await openReadFromDisk(planned.map((file) => file.scribble.uri));
+    // No await from here to applyEdit: a file whose text may have changed
+    // since it was read (typed into, or changed on disk) gets its edits
+    // planned again on its text now, so no range lands on other
+    // characters. VS Code refuses the edit if the text changes after this.
     const files = planned
       .map((file) => {
         const document = openDocument(file.scribble.uri);
-        if (!document || document.version === file.version) {
+        if (
+          !document ||
+          (file.version !== undefined && document.version === file.version)
+        ) {
           return file;
         }
         const text = document.getText();
+        if (changedEncoding(text, file.lines)) {
+          return { ...file, edits: [] };
+        }
         return { ...file, lines: splitLines(text), edits: file.plan(text) };
       })
       .filter((file) => file.edits.length > 0);
@@ -481,7 +489,9 @@ export class LinkUpkeep {
       readText(file.uri),
     );
     await linkHooks.beforeApply?.();
-    // No await from here to applyEdit, as in `apply`.
+    await openReadFromDisk(applied.map((file) => file.uri));
+    // No await from here to applyEdit, as in `apply`: an open document's
+    // text is the one to undo on.
     const edit = new vscode.WorkspaceEdit();
     const uris: vscode.Uri[] = [];
     let undone = 0;
@@ -552,6 +562,35 @@ async function readText(uri: vscode.Uri): Promise<ReadText | undefined> {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Opens the files of `uris` that no editor has open (no editor is shown),
+ * so the text checked before an edit is the text VS Code edits: a file
+ * read from disk can change on disk before the edit.
+ */
+async function openReadFromDisk(uris: readonly vscode.Uri[]): Promise<void> {
+  await Promise.all(
+    uris
+      .filter((uri) => !openDocument(uri))
+      .map((uri) =>
+        vscode.workspace.openTextDocument(uri).then(
+          () => undefined,
+          () => undefined,
+        ),
+      ),
+  );
+}
+
+/**
+ * True when `text` has characters that could not be read where the text
+ * read before had none: the file is no longer UTF-8, and saving it would
+ * lose them. Its links are left as they are.
+ */
+function changedEncoding(text: string, before: readonly string[]): boolean {
+  return (
+    text.includes('\uFFFD') && !before.some((line) => line.includes('\uFFFD'))
+  );
 }
 
 function splitLines(text: string): string[] {

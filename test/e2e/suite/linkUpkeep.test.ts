@@ -858,3 +858,49 @@ suite('Links after a merge', () => {
     assert.equal(read(file('notes', 'twin.md')), other);
   });
 });
+
+// A closed file is read from disk; another program can change it before
+// the edit lands. Its own copy of the project: no editor has its files open.
+suite('Links in a file changed on disk during an update', () => {
+  let api: TestApi;
+  let dir: string;
+  const file = (...parts: string[]) => path.join(dir, ...parts);
+
+  suiteSetup(async () => {
+    api = await getApi();
+    dir = copyFixture('links');
+    await addFolder(dir);
+  });
+
+  suiteTeardown(async () => {
+    api.linkHook(undefined);
+    await closeAllEditors();
+    await removeFolder(dir);
+  });
+
+  test('the edit is planned again on the text now on disk', async () => {
+    const opening = file('draft', 'opening.md');
+    const original = read(opening);
+    api.linkHook(() => {
+      fs.writeFileSync(opening, `Written elsewhere.\n${original}`);
+      return Promise.resolve();
+    });
+    try {
+      api.prompter.queue('The Tempest');
+      await vscode.commands.executeCommand(
+        'scribbler.renameScribble',
+        api.element(dir, 'stor'),
+      );
+      await api.idle();
+    } finally {
+      api.linkHook(undefined);
+    }
+    assert.equal(
+      read(opening),
+      `Written elsewhere.\n${original.replace('[[The Storm]]', '[[The Tempest]]')}`,
+    );
+    await api.pressMessageButton('Undo');
+    await api.idle();
+    assert.equal(read(opening), `Written elsewhere.\n${original}`);
+  });
+});

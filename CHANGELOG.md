@@ -55,6 +55,12 @@ and this project adheres to
   another program wrote a moment before, or one typed less than a moment before,
   kept the old title. (#31)
 
+- **Link updates follow a file changed on disk meanwhile.** When another program
+  changed a closed scribble while Scribbler updated its links, the edits were
+  made on the old text and could land on the wrong words. They are now planned
+  again on the text on disk, as they already were for text typed in an editor.
+  (#31)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added
