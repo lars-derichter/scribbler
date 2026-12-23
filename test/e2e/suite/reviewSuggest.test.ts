@@ -100,6 +100,8 @@ suite('Comment and suggest changes', () => {
         command,
         key: `ctrl+alt+${key}`,
         mac: `cmd+alt+${key}`,
+        // On Windows Ctrl+Alt is AltGr on many keyboards, which types.
+        ...(key === 'backspace' ? {} : { win: `alt+${key}` }),
         when: 'editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly',
       })),
     );

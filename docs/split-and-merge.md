@@ -7,8 +7,8 @@ save the scribbles involved first, and each can be undone in one step.
 ## Split at the cursor
 
 Put the cursor where the new scribble should start and press **Cmd+Alt+K**
-(**Ctrl+Alt+K** on Windows and Linux), or right-click and choose **Split at
-Cursor**.
+(**Alt+K** on Windows, **Ctrl+Alt+K** on Linux), or right-click and choose
+**Split at Cursor**.
 
 ![Split at Cursor: the cursor sits before a heading, the second half becomes a new scribble right after the first in the outline, and the notification offers Undo](images/split.webp)
 

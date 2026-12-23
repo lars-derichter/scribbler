@@ -19,14 +19,14 @@ travel with the scribble, and any editor can read them.
 Type the marks yourself, or let Scribbler write them. Right-click the text in a
 scribble or the Scroll and choose **Review**, or use a shortcut:
 
-| Command              | What it does                                       | macOS             | Windows and Linux  |
-| -------------------- | -------------------------------------------------- | ----------------- | ------------------ |
-| Add Comment…         | comments on the selected text, or at the cursor    | Cmd+Alt+M         | Ctrl+Alt+M         |
-| Suggest Insertion…   | asks for text and puts it at the cursor            | Cmd+Alt+A         | Ctrl+Alt+A         |
-| Suggest Deletion     | marks the selected text for deletion               | Cmd+Alt+Backspace | Ctrl+Alt+Backspace |
-| Suggest Replacement… | asks for text to put in place of the selected text | Cmd+Alt+X         | Ctrl+Alt+X         |
-| Accept Change        | accepts the change at the cursor                   | Cmd+Alt+Y         | Ctrl+Alt+Y         |
-| Reject Change        | rejects the change at the cursor                   | Cmd+Alt+J         | Ctrl+Alt+J         |
+| Command              | What it does                                       | macOS             | Windows            | Linux              |
+| -------------------- | -------------------------------------------------- | ----------------- | ------------------ | ------------------ |
+| Add Comment…         | comments on the selected text, or at the cursor    | Cmd+Alt+M         | Alt+M              | Ctrl+Alt+M         |
+| Suggest Insertion…   | asks for text and puts it at the cursor            | Cmd+Alt+A         | Alt+A              | Ctrl+Alt+A         |
+| Suggest Deletion     | marks the selected text for deletion               | Cmd+Alt+Backspace | Ctrl+Alt+Backspace | Ctrl+Alt+Backspace |
+| Suggest Replacement… | asks for text to put in place of the selected text | Cmd+Alt+X         | Alt+X              | Ctrl+Alt+X         |
+| Accept Change        | accepts the change at the cursor                   | Cmd+Alt+Y         | Alt+Y              | Ctrl+Alt+Y         |
+| Reject Change        | rejects the change at the cursor                   | Cmd+Alt+J         | Alt+J              | Ctrl+Alt+J         |
 
 To sign a comment, start it with your name: `{>>@Anna: Cut this?<<}`.
 

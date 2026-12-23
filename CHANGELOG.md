@@ -8,6 +8,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **On Windows, the letter shortcuts use Alt instead of Ctrl+Alt.** On many
+  Windows keyboards Ctrl+Alt is AltGr, which types characters: Polish AltGr+A is
+  ą, and it ran Suggest Insertion instead. New Child Scribble is now Alt+N,
+  Split at Cursor Alt+K, and the review commands Alt+M, Alt+A, Alt+X, Alt+Y and
+  Alt+J. Mac and Linux keep theirs. If VS Code is in another language and a menu
+  uses the same Alt+letter, the menu wins: Keyboard Shortcuts says how to change
+  them. (#31)
+
 ### Fixed
 
 - **A scribble's file name may not start with a dot.** The manifest refused such

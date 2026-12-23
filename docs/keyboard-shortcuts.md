@@ -14,13 +14,13 @@ In a scribble or the Scroll:
 
 | Action                          | macOS             | Windows            | Linux              |
 | ------------------------------- | ----------------- | ------------------ | ------------------ |
-| Split at the cursor             | Cmd+Alt+K         | Ctrl+Alt+K         | Ctrl+Alt+K         |
-| Add a comment                   | Cmd+Alt+M         | Ctrl+Alt+M         | Ctrl+Alt+M         |
-| Suggest an insertion            | Cmd+Alt+A         | Ctrl+Alt+A         | Ctrl+Alt+A         |
+| Split at the cursor             | Cmd+Alt+K         | Alt+K              | Ctrl+Alt+K         |
+| Add a comment                   | Cmd+Alt+M         | Alt+M              | Ctrl+Alt+M         |
+| Suggest an insertion            | Cmd+Alt+A         | Alt+A              | Ctrl+Alt+A         |
 | Suggest a deletion              | Cmd+Alt+Backspace | Ctrl+Alt+Backspace | Ctrl+Alt+Backspace |
-| Suggest a replacement           | Cmd+Alt+X         | Ctrl+Alt+X         | Ctrl+Alt+X         |
-| Accept the change at the cursor | Cmd+Alt+Y         | Ctrl+Alt+Y         | Ctrl+Alt+Y         |
-| Reject the change at the cursor | Cmd+Alt+J         | Ctrl+Alt+J         | Ctrl+Alt+J         |
+| Suggest a replacement           | Cmd+Alt+X         | Alt+X              | Ctrl+Alt+X         |
+| Accept the change at the cursor | Cmd+Alt+Y         | Alt+Y              | Ctrl+Alt+Y         |
+| Reject the change at the cursor | Cmd+Alt+J         | Alt+J              | Ctrl+Alt+J         |
 | Zen mode on or off              | Cmd+K Z           | Ctrl+K Z           | Ctrl+K Z           |
 | Leave Zen mode                  | Esc Esc           | Esc Esc            | Esc Esc            |
 | Typewriter scrolling on or off  | Cmd+K T           | Ctrl+K T           | Ctrl+K T           |
@@ -34,7 +34,7 @@ while you write in a scribble.
 | --------------------------------- | ------------- | -------------- | -------------- |
 | Open the scribble and write in it | Enter         | Enter          | Enter          |
 | New scribble                      | Cmd+N         | Ctrl+N         | Ctrl+N         |
-| New child scribble                | Cmd+Alt+N     | Ctrl+Alt+N     | Ctrl+Alt+N     |
+| New child scribble                | Cmd+Alt+N     | Alt+N          | Ctrl+Alt+N     |
 | Rename                            | F2            | F2             | F2             |
 | Move up                           | Cmd+Alt+Up    | Ctrl+Alt+Up    | Ctrl+Alt+Up    |
 | Move down                         | Cmd+Alt+Down  | Ctrl+Alt+Down  | Ctrl+Alt+Down  |
@@ -123,8 +123,11 @@ without a shortcut: search for `scribbler`.
 
 If a shortcut does nothing or something else:
 
-- On many Windows keyboards, Ctrl+Alt is AltGr and types a character. Choose
-  other keys for the commands you use.
+- On Windows, Scribbler's letter shortcuts use Alt alone: on many keyboards
+  Ctrl+Alt is AltGr, which types a character. In VS Code in another language, a
+  menu can use the same letter (Alt+A opens **Auswahl** in German) and wins.
+  Turn off **Window: Enable Menu Bar Mnemonics** in the settings, or choose
+  other keys.
 - Some graphics drivers and Linux desktops use Ctrl+Alt with the arrow keys
   themselves. In the outline, Alt with the arrow keys does the same.
 - Another extension may use the same keys. Right-click the shortcut in

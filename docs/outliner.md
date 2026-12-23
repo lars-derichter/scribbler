@@ -124,15 +124,15 @@ The outline updates by itself when you change files in the Explorer, edit
 These work while the outline has the focus, on what is selected there. The arrow
 keys also work while you write in a scribble.
 
-| Action                                          | macOS                   | Windows and Linux        |
-| ----------------------------------------------- | ----------------------- | ------------------------ |
-| Open the scribble and write in it               | Enter                   | Enter                    |
-| New Scribble…                                   | Cmd+N                   | Ctrl+N                   |
-| New Child Scribble…                             | Cmd+Alt+N               | Ctrl+Alt+N               |
-| Move Up, Move Down (also sections)              | Cmd+Alt+Up, Down        | Ctrl+Alt+Up, Down        |
-| Indent, Outdent                                 | Cmd+Alt+Right, Left     | Ctrl+Alt+Right, Left     |
-| Rename (also sections)                          | F2                      | F2                       |
-| Move to Trash; in the Trash, Delete Permanently | Delete or Cmd+Backspace | Delete or Ctrl+Backspace |
+| Action                                          | macOS                   | Windows and Linux                     |
+| ----------------------------------------------- | ----------------------- | ------------------------------------- |
+| Open the scribble and write in it               | Enter                   | Enter                                 |
+| New Scribble…                                   | Cmd+N                   | Ctrl+N                                |
+| New Child Scribble…                             | Cmd+Alt+N               | Alt+N on Windows, Ctrl+Alt+N on Linux |
+| Move Up, Move Down (also sections)              | Cmd+Alt+Up, Down        | Ctrl+Alt+Up, Down                     |
+| Indent, Outdent                                 | Cmd+Alt+Right, Left     | Ctrl+Alt+Right, Left                  |
+| Rename (also sections)                          | F2                      | F2                                    |
+| Move to Trash; in the Trash, Delete Permanently | Delete or Cmd+Backspace | Delete or Ctrl+Backspace              |
 
 On some computers Ctrl+Alt with the arrow keys rotates the screen or switches
 workspaces. Use Alt with the arrow keys in the outline instead.

@@ -61,9 +61,9 @@ Word document, EPUB or PDF you export. [Links](docs/links.md)
 
 ### Split and merge
 
-Split a scribble at the cursor (Cmd+Alt+K, Ctrl+Alt+K on Windows and Linux), at
-a selected title or at every heading. Merge selected scribbles into one. Each
-can be undone in one step. [Split and merge](docs/split-and-merge.md)
+Split a scribble at the cursor (Cmd+Alt+K; Alt+K on Windows, Ctrl+Alt+K on
+Linux), at a selected title or at every heading. Merge selected scribbles into
+one. Each can be undone in one step. [Split and merge](docs/split-and-merge.md)
 
 ![Split at Cursor: the cursor sits before a heading, the second half becomes a new scribble right after the first in the outline, and the notification offers Undo](docs/images/split.webp)
 

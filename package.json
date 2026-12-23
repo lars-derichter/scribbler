@@ -1924,6 +1924,7 @@
         "command": "scribbler.newChildScribble",
         "key": "ctrl+alt+n",
         "mac": "cmd+alt+n",
+        "win": "alt+n",
         "when": "focusedView == scribbler.outline && !inputFocus",
         "args": "outlineKey"
       },
@@ -2049,18 +2050,21 @@
         "command": "scribbler.splitAtCursor",
         "key": "ctrl+alt+k",
         "mac": "cmd+alt+k",
+        "win": "alt+k",
         "when": "editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
       },
       {
         "command": "scribbler.addComment",
         "key": "ctrl+alt+m",
         "mac": "cmd+alt+m",
+        "win": "alt+m",
         "when": "editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
       },
       {
         "command": "scribbler.suggestInsertion",
         "key": "ctrl+alt+a",
         "mac": "cmd+alt+a",
+        "win": "alt+a",
         "when": "editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
       },
       {
@@ -2073,18 +2077,21 @@
         "command": "scribbler.suggestReplacement",
         "key": "ctrl+alt+x",
         "mac": "cmd+alt+x",
+        "win": "alt+x",
         "when": "editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
       },
       {
         "command": "scribbler.acceptChange",
         "key": "ctrl+alt+y",
         "mac": "cmd+alt+y",
+        "win": "alt+y",
         "when": "editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
       },
       {
         "command": "scribbler.rejectChange",
         "key": "ctrl+alt+j",
         "mac": "cmd+alt+j",
+        "win": "alt+j",
         "when": "editorTextFocus && (scribbler.activeEditorIsScribble || resourceScheme == scribbler-scroll) && !editorReadonly"
       }
     ],
