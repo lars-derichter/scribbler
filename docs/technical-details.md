@@ -316,11 +316,13 @@ and its text is in no save point. Scribbler stops and names the file instead.
 
 Commits carry a trailer with the project's path: `Scribbler-Save-Point`,
 `Scribbler-Autosave` or `Scribbler-Before-Delete`. They are built in a temporary
-index (`read-tree`, `add -A`, `write-tree`, `commit-tree`), and the branch moves
-with `update-ref` and its expected old value. A branch that moved meanwhile
-refuses the write, and your own index is reset only for the project's paths.
-Scribbler refuses to write during a merge, rebase or cherry-pick, and on a
-detached HEAD.
+index (`read-tree`, `add -A`, `write-tree`, `commit-tree`) in a
+`scribbler-index-*` folder in the system's temp folder. When one can't be
+removed (Windows can keep a file in it locked for a moment), the next session
+removes it once it is a day old. The branch moves with `update-ref` and its
+expected old value. A branch that moved meanwhile refuses the write, and your
+own index is reset only for the project's paths. Scribbler refuses to write
+during a merge, rebase or cherry-pick, and on a detached HEAD.
 
 | In Scribbler              | In git                                                                                         |
 | ------------------------- | ---------------------------------------------------------------------------------------------- |

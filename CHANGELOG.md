@@ -26,6 +26,11 @@ and this project adheres to
   it. They now always write through, and refuse a link that leads out of the
   project. (#31)
 
+- **Temp folders left by save points are cleaned up.** When Windows kept one
+  locked, or VS Code stopped during a save point, a `scribbler-index-*` folder
+  stayed in the temp folder for good. Scribbler now removes such folders when
+  they are a day old. (#31)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

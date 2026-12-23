@@ -7,6 +7,11 @@ import type { GitHost } from '../../core/git/project';
 import { type GitRunner, GitSpawnError } from '../../core/git/runner';
 import { gitEnvironment, gitSubcommand, signInEnv } from '../../core/git/env';
 import { parseVersion } from '../../core/git/parse';
+import {
+  isTempFolderName,
+  staleTempFolders,
+  type TempEntry,
+} from '../../core/git/tempFolders';
 import { commandLine } from '../../core/pandoc';
 import { findExecutable } from '../../core/executable';
 import { isExecutable } from '../fsUtil';
@@ -230,4 +235,42 @@ export function gitHost(
       };
     },
   };
+}
+
+/**
+ * Deletes Scribbler's own temp folders that earlier sessions left in the
+ * temp directory and that are more than a day old (see `staleTempFolders`).
+ * Links are never followed; anything that fails is left for the next time.
+ */
+export async function sweepTempFolders(
+  log: vscode.LogOutputChannel,
+  now = Date.now(),
+): Promise<void> {
+  const tmp = os.tmpdir();
+  let names: string[];
+  try {
+    names = (await fs.readdir(tmp)).filter(isTempFolderName);
+  } catch {
+    return;
+  }
+  const entries: TempEntry[] = [];
+  for (const name of names) {
+    const stat = await fs.lstat(path.join(tmp, name)).catch(() => undefined);
+    if (stat) {
+      entries.push({
+        name,
+        directory: stat.isDirectory(),
+        modified: stat.mtimeMs,
+      });
+    }
+  }
+  for (const name of staleTempFolders(entries, now)) {
+    const dir = path.join(tmp, name);
+    try {
+      await fs.rm(dir, { recursive: true, force: true });
+      log.info(`Removed ${dir}, left by an earlier session.`);
+    } catch {
+      // In use, or not ours to remove (a shared /tmp): leave it.
+    }
+  }
 }

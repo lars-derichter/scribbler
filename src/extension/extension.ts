@@ -36,7 +36,7 @@ import { registerUndoCommands } from './commands/undoCommands';
 import { registerVersionCommands } from './commands/versionCommands';
 import { GitFeature } from './git/gitFeature';
 import { GitStatusBar } from './git/gitStatusBar';
-import { gitHost } from './git/runner';
+import { gitHost, sweepTempFolders } from './git/runner';
 import { TEST_GIT_ENV } from '../core/git/env';
 import { outerRepositories } from './git/outerRepository';
 import { ExportsView } from './export/exportsView';
@@ -78,6 +78,8 @@ export async function activate(
     log: true,
   });
   const log = testMode ? recordingLog(channel) : channel;
+  // Folders that earlier sessions' save points could not remove.
+  void sweepTempFolders(log);
   const github: GitHubClient = testMode ? new FakeGitHub() : vscodeGitHub;
   const git = new GitFeature(
     manager,
