@@ -96,6 +96,11 @@ and this project adheres to
   can't read them, so they were lost without a word. The message and the report
   now say how many there are, to look for in the Word file. (#27)
 
+- **Cancel stops Import Reviewed Word File while it places the review.** Lining
+  the document up with the export was one long step, which Cancel could only
+  stop before or after. It now stops between its steps, and the progress message
+  says which step it is on. (#27)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

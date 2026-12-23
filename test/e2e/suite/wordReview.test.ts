@@ -123,6 +123,7 @@ suite('Import Reviewed Word File', () => {
 
   teardown(async () => {
     api.review.hook(undefined);
+    api.review.planHook(undefined);
     await closeAllEditors();
     await removeFolder(dir);
   });
@@ -584,6 +585,43 @@ suite('Import Reviewed Word File', () => {
     await run();
     assert.match(api.prompter.asked.at(-1) ?? '', /^Only \d+% of the words/);
     assert.equal(api.prompter.pending(), 0);
+    assert.deepEqual(snapshot(), before);
+    assert.equal(api.messages.length, count);
+  });
+
+  test('Cancel stops the planning between its steps', async () => {
+    await exportWith('Editor');
+    const uri = reviewed();
+    const before = snapshot();
+    const count = api.messages.length;
+    const steps: string[] = [];
+    api.review.planHook((step) => {
+      steps.push(step);
+      return step === 'Lining up scribble 2 of 4';
+    });
+    api.prompter.queue(uri, recordName());
+    await run();
+    assert.deepEqual(steps, [
+      'Reading the export',
+      'Lining up the words with the export',
+      'Comparing the document with the export',
+      'Lining up scribble 1 of 4',
+      'Lining up scribble 2 of 4',
+    ]);
+    assert.deepEqual(snapshot(), before);
+    assert.equal(api.messages.length, count);
+    // Cancelled while placing, too.
+    steps.length = 0;
+    api.review.planHook((step) => {
+      steps.push(step);
+      return step === 'Placing scribble 3 of 4';
+    });
+    api.prompter.queue(uri, recordName());
+    await run();
+    assert.equal(steps.at(-1), 'Placing scribble 3 of 4');
+    assert.ok(
+      steps.includes('Sorting the changes and comments into the scribbles'),
+    );
     assert.deepEqual(snapshot(), before);
     assert.equal(api.messages.length, count);
   });

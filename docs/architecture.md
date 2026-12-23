@@ -124,21 +124,23 @@ index of the word after each), the baseline keeps them as `code`, and
 `codeChanges` compares them whole, each one that differs listed with the reason
 `code` in the scribble of the words around it. **`docxCode.ts`** counts what
 pandoc drops from code blocks, tracked changes and comments, from the .docx's
-XML (`zipTexts` of `docxResolved.ts`). **`reviewPlace.ts`** lines those words up
-with the scribble as it is now (a third alignment) and writes CriticMarkup:
-insertions next to words still side by side, deletions and substitutions over
-words still there in a row, comments as highlights or at a point (a reply right
-after the comment it answers). A mark is kept out of code, links and existing
-marks, widened to formatting it cuts when that takes in no other words, or
-listed with a reason (`Unplaced`). Before anything is given back, rejecting the
-new marks as `findMarks` reads them must give the scribble's text byte for byte,
-with no mark broken that wasn't; otherwise nothing in the scribble is placed.
-**`reviewReport.ts`** turns the outcome into the report and the message.
-**`exportPaths.ts`** decides where an export may write: in the `exports` folder
-(`EXPORTS_FOLDER`) and, links resolved, not over the manifest or a scribble and
-not into a section folder. **`exportPresets.ts`** turns a preset from the
-manifest into compile options and back, describes what a preset selects, adds a
-preset to the manifest and points older presets at `exports/`
+XML (`zipTexts` of `docxResolved.ts`). `alignSteps` is `alignReview` in steps,
+stopping between its phases and per scribble; the import drives it, so Cancel
+works and the progress says what it is doing. **`reviewPlace.ts`** lines those
+words up with the scribble as it is now (a third alignment) and writes
+CriticMarkup: insertions next to words still side by side, deletions and
+substitutions over words still there in a row, comments as highlights or at a
+point (a reply right after the comment it answers). A mark is kept out of code,
+links and existing marks, widened to formatting it cuts when that takes in no
+other words, or listed with a reason (`Unplaced`). Before anything is given
+back, rejecting the new marks as `findMarks` reads them must give the scribble's
+text byte for byte, with no mark broken that wasn't; otherwise nothing in the
+scribble is placed. **`reviewReport.ts`** turns the outcome into the report and
+the message. **`exportPaths.ts`** decides where an export may write: in the
+`exports` folder (`EXPORTS_FOLDER`) and, links resolved, not over the manifest
+or a scribble and not into a section folder. **`exportPresets.ts`** turns a
+preset from the manifest into compile options and back, describes what a preset
+selects, adds a preset to the manifest and points older presets at `exports/`
 (`movePresetsToExports`); `PANDOC_FORMATS` and `formatStep` are the Word, EPUB
 and PDF steps that Save as Preset offers.
 

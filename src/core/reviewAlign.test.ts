@@ -16,6 +16,7 @@ import {
   type AlignedReview,
   type ScribbleReview,
   alignReview,
+  alignSteps,
   codeChanges,
   diffBlocks,
   matchScore,
@@ -814,5 +815,27 @@ describe('code blocks', () => {
       { doc: code('new'), base: ['four', 0] },
       { base: ['five', 0] },
     ]);
+  });
+});
+
+describe('alignSteps', () => {
+  it('stops between its steps and gives what alignReview gives', () => {
+    const document = doc(CLEAN.replace('dark', '-dark +black'));
+    const steps = alignSteps(document, BOOK);
+    const said: string[] = [];
+    let step = steps.next();
+    while (!step.done) {
+      said.push(step.value);
+      step = steps.next();
+    }
+    expect(said).toEqual([
+      'Lining up the words with the export',
+      'Comparing the document with the export',
+      'Lining up scribble 1 of 2',
+      'Lining up scribble 2 of 2',
+      'Sorting the changes and comments into the scribbles',
+    ]);
+    expect(step.value).toEqual(alignReview(document, BOOK));
+    expect(edits(scribble(step.value, 'a'))).not.toEqual([]);
   });
 });

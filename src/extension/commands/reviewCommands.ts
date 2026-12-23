@@ -86,7 +86,14 @@ export function registerReviewCommands(services: Services): void {
  * For tests: runs after Accept All (and the others) on scribbles from the
  * outline has read and planned them, and before it writes anything.
  */
-export const reviewHooks: { beforeApply?: () => Promise<void> } = {};
+export const reviewHooks: {
+  beforeApply?: () => Promise<void>;
+  /**
+   * Called at each step of planning an import of a reviewed Word file:
+   * true stops it, as Cancel does.
+   */
+  planStep?: (step: string) => boolean;
+} = {};
 
 /** How messages say what an action did. */
 const DONE: Record<ReviewAction, string> = {

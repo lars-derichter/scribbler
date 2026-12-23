@@ -296,6 +296,11 @@ export interface TestApi {
      */
     hook(hook: (() => Promise<void>) | undefined): void;
     /**
+     * Runs `hook` at each step of planning an import of a reviewed Word
+     * file, with what comes next: true stops it, as Cancel does.
+     */
+    planHook(hook: ((step: string) => boolean) | undefined): void;
+    /**
      * The Review view, as `getChildren` and `getTreeItem` return it; each
      * node's id is its element's key.
      */
@@ -647,6 +652,9 @@ export function createTestApi(
       },
       hook: (hook) => {
         reviewHooks.beforeApply = hook;
+      },
+      planHook: (hook) => {
+        reviewHooks.planStep = hook;
       },
       tree: () => plainTreeOf(review.provider),
       refreshes: () => review.provider.refreshes,

@@ -11,7 +11,7 @@ import { quotedNames } from '../../core/linkReport';
 import type { Manifest } from '../../core/manifest';
 import {
   type AlignedReview,
-  alignReview,
+  alignSteps,
   matchScore,
   quickScore,
 } from '../../core/reviewAlign';
@@ -218,7 +218,8 @@ async function importReviewedWord(
       title: `Placing the review of ${displaySafe(name)}`,
       cancellable: true,
     },
-    (_progress, token) => planReview(project, manifest, doc, record, token),
+    (progress, token) =>
+      planReview(project, manifest, doc, record, progress, token),
   );
   if (!planning) {
     return;
@@ -324,6 +325,7 @@ async function planReview(
   manifest: Manifest,
   doc: ReadDocument,
   record: ExportRecord,
+  progress: vscode.Progress<{ message?: string }>,
   token: vscode.CancellationToken,
 ): Promise<
   | {
@@ -333,16 +335,35 @@ async function planReview(
     }
   | undefined
 > {
-  await breathe();
-  if (token.isCancellationRequested) {
+  /** Lets Cancel and other work in between; false when cancelled. */
+  const step = async (message: string): Promise<boolean> => {
+    progress.report({ message });
+    await breathe();
+    return !(
+      token.isCancellationRequested || reviewHooks.planStep?.(message) === true
+    );
+  };
+  if (!(await step('Reading the export'))) {
     return undefined;
   }
-  const aligned = alignReview(doc.document, record);
+  const steps = alignSteps(doc.document, record);
+  let aligned: AlignedReview;
+  for (;;) {
+    const next = steps.next();
+    if (next.done) {
+      aligned = next.value;
+      break;
+    }
+    if (!(await step(next.value))) {
+      return undefined;
+    }
+  }
   const planned: PlannedScribble[] = [];
   const outcomes: ScribbleOutcome[] = [];
-  for (const review of aligned.scribbles) {
-    await breathe();
-    if (token.isCancellationRequested) {
+  for (const [i, review] of aligned.scribbles.entries()) {
+    if (
+      !(await step(`Placing scribble ${i + 1} of ${aligned.scribbles.length}`))
+    ) {
       return undefined;
     }
     const { id } = review.scribble;

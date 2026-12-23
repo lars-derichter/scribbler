@@ -312,6 +312,11 @@ export interface TestApi {
      * outline after it planned and before it writes; undefined removes it.
      */
     hook(hook: (() => Promise<void>) | undefined): void;
+    /**
+     * Runs `hook` at each step of planning an import of a reviewed Word
+     * file, with what comes next: true stops it, as Cancel does.
+     */
+    planHook(hook: ((step: string) => boolean) | undefined): void;
     /** The Review view; each node's id is its element's key. */
     tree(): OutlineNode[];
     /** The element of a Review view node, by key, to pass to commands. */

@@ -416,6 +416,23 @@ export function alignReview(
   doc: ReviewedDocument,
   record: ExportRecord,
 ): AlignedReview {
+  const steps = alignSteps(doc, record);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) {
+      return step.value;
+    }
+  }
+}
+
+/**
+ * `alignReview` in steps: it stops between them, saying what comes next,
+ * so a caller can let other work run, show progress, or stop.
+ */
+export function* alignSteps(
+  doc: ReviewedDocument,
+  record: ExportRecord,
+): Generator<string, AlignedReview, void> {
   // `C`: the words the document is compared with (see `baseWords`); `K`:
   // the exported markdown's, which `toC` maps them to.
   let compiledRead: MarkdownWords | undefined;
@@ -424,10 +441,12 @@ export function alignReview(
   const base = baseWords(record, compiled);
   const C = base.words;
   const K = compiled().words;
+  yield 'Lining up the words with the export';
   const { toC, loose } = base.fallback
     ? { toC: Int32Array.from(C, (_, i) => i), loose: new Uint8Array(C.length) }
     : lineUpBaseline(C, compiled());
   const kOf = (c: number): number => toC[c] ?? -1;
+  yield 'Comparing the document with the export';
   const D = doc.words;
   const dOriginal = D.flatMap((word, i) => (word.inserted ? [] : [i]));
   const cOriginal = C.flatMap((word, i) =>
@@ -694,22 +713,25 @@ export function alignReview(
    */
   const missReason = (c: number): UnplacedReason =>
     c >= 0 && c < C.length && kOf(c) < 0 ? 'generated' : 'outside';
-  const reviews: ScribbleReview[] = record.scribbles.map((scribble) => ({
-    scribble,
-    body: markdownWords(scribble.body, {
-      critic: criticReading(record.critic),
-      frontMatter: false,
-    }),
-    edits: [],
-    comments: [],
-    unplaced: [],
-    gone: 0,
-  }));
   // The exported words of each scribble, lined up with its recorded text.
+  const reviews: ScribbleReview[] = [];
   const bOfK = new Map<number, number>();
-  const perScribble = reviews.map((): number[] => []);
+  const perScribble = record.scribbles.map((): number[] => []);
   K.forEach((_, k) => perScribble[kScribble[k] ?? -1]?.push(k));
-  reviews.forEach((review, s) => {
+  for (const [s, scribble] of record.scribbles.entries()) {
+    yield `Lining up scribble ${s + 1} of ${record.scribbles.length}`;
+    const review: ScribbleReview = {
+      scribble,
+      body: markdownWords(scribble.body, {
+        critic: criticReading(record.critic),
+        frontMatter: false,
+      }),
+      edits: [],
+      comments: [],
+      unplaced: [],
+      gone: 0,
+    };
+    reviews.push(review);
     const ks = perScribble[s] ?? [];
     const found = diffWords(
       ks.map((k) => norm(K[k]?.text ?? '')),
@@ -718,7 +740,8 @@ export function alignReview(
     for (const [i, b] of found) {
       bOfK.set(ks[i] as number, b);
     }
-  });
+  }
+  yield 'Sorting the changes and comments into the scribbles';
   /** A compared word's word in its scribble's recorded text. */
   const bOf = {
     get: (c: number): number | undefined => bOfK.get(kOf(c)),
