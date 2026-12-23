@@ -869,14 +869,11 @@ function bracketSafe(text: string): string {
       continue;
     }
     if (char === '`') {
-      const run = /^`+/.exec(text.slice(i))?.[0] ?? '`';
-      const close = text.indexOf(run, i + run.length);
-      // A run without a partner is plain backticks.
-      if (close >= 0 && text[close + run.length] !== '`') {
-        i = close + run.length - 1;
-      } else {
-        i += run.length - 1;
-      }
+      // A code span ends at the next run of exactly as many backticks; a
+      // run without one is plain backticks.
+      const run = /^`+/.exec(text.slice(i))?.[0].length ?? 1;
+      const end = codeSpanEnd(text, i + run, text.length, run);
+      i = (end ?? i + run) - 1;
       continue;
     }
     if (char === '[') {

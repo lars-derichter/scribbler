@@ -576,6 +576,14 @@ describe('Word tracked changes', () => {
     );
     expect(spanText('ends in \\')).toBe('ends in \\\\');
     expect(spanText('`` a ` ] ``')).toBe('`` a ` ] ``');
+    // A code span closes at a run of exactly its length: longer or
+    // shorter runs on the way are code too, and nothing in it is escaped.
+    expect(spanText('use `x``y [` here')).toBe('use `x``y [` here');
+    expect(spanText('`a ``b`` [c` d')).toBe('`a ``b`` [c` d');
+    expect(spanText('`` a ``` ] `` b')).toBe('`` a ``` ] `` b');
+    // A run with no partner is plain backticks: the bracket after it is not
+    // in code.
+    expect(spanText('a `` b ] c')).toBe('a `` b \\] c');
     // The highlighted text of a comment too.
     expect(
       word('{==see [1] and ]==}{>>n<<} {==C:\\dir\\==}{>>m<<}', {

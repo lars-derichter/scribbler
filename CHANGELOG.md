@@ -46,6 +46,10 @@ and this project adheres to
   whole project a second time only to count the marks, even when the answer (or
   no marks at all) left the export as it was. (#31)
 
+- **Code in a suggested change reaches Word without a stray backslash.** A code
+  span with a run of backticks inside (`` `x``y [` ``) was read too short, so a
+  bracket in it got a backslash that showed in the Word document. (#31)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added
