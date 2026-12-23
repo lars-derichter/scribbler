@@ -64,10 +64,36 @@ export interface DocBlock {
   breakDeleted?: Revision;
 }
 
+/**
+ * A code block of the document. Its words are not among the document's:
+ * nothing in code can be marked, and pandoc reads no tracked change or
+ * comment there.
+ */
+export interface DocCode {
+  /** Its text, as `codeText` gives it. */
+  text: string;
+  /** Where it is: the index of the first word after it. */
+  at: number;
+}
+
 export interface ReviewedDocument {
   words: DocWord[];
   comments: DocComment[];
   blocks: DocBlock[];
+  /** Its code blocks, in order; unset in a document read without them. */
+  code?: DocCode[];
+}
+
+/**
+ * A code block's text as it is compared: line endings as `\n`, without
+ * the spaces at the end of a line or the empty lines at the end, which
+ * Word may add or drop.
+ */
+export function codeText(text: string): string {
+  return text
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t\u00a0]+$/gm, '')
+    .replace(/\n+$/, '');
 }
 
 /** Thrown for JSON that is not a pandoc document. */
@@ -176,6 +202,7 @@ class Reader {
   private readonly words: DocWord[] = [];
   private readonly blocks: DocBlock[] = [];
   private readonly comments = new Map<string, DocComment>();
+  private readonly code: DocCode[] = [];
   /** Where each comment starts and ends, as word indices. */
   private readonly bounds = new Map<string, { start?: number; end?: number }>();
   private pending: Pending | undefined;
@@ -191,7 +218,12 @@ class Reader {
         found?.end !== undefined && found.end >= start ? found.end : start;
       comments.push({ ...comment, start, end });
     }
-    return { words: this.words, comments, blocks: this.blocks };
+    return {
+      words: this.words,
+      comments,
+      blocks: this.blocks,
+      code: this.code,
+    };
   }
 
   // -------------------------------------------------------------------------
@@ -244,6 +276,10 @@ class Reader {
         }
         return;
       case 'CodeBlock':
+        if (Array.isArray(c) && typeof c[1] === 'string') {
+          this.code.push({ text: codeText(c[1]), at: this.words.length });
+        }
+        return;
       case 'RawBlock':
       case 'HorizontalRule':
       case 'Null':

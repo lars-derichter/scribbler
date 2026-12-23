@@ -16,6 +16,7 @@ import {
   type AlignedReview,
   type ScribbleReview,
   alignReview,
+  codeChanges,
   diffBlocks,
   matchScore,
   quickScore,
@@ -688,5 +689,130 @@ describe('inline notes', () => {
         unplaced: [],
       });
     }
+  });
+});
+
+describe('code blocks', () => {
+  const a = '# A\n\nThe night ends.\n\n```\nlet x = 1;\nlet y = 2;\n```\n';
+  const b = '# B\n\n```\nfirst\n```\n\nShe saw the light.\n';
+  const WORDS = 'A\nThe night ends.\nB\nShe saw the light.';
+  const X = 'let x = 1;\nlet y = 2;';
+  /** The document of `WORDS` with code blocks: text, index of the next word. */
+  const withCode = (code: [string, number][], words = WORDS) => ({
+    ...doc(words),
+    code: code.map(([text, at]) => ({ text, at })),
+  });
+  const record = exported(
+    a,
+    b,
+    'accept',
+    {},
+    baselineOf(
+      withCode([
+        [X, 4],
+        ['first', 5],
+      ]),
+    ),
+  );
+  /** What is not placed, per scribble: kind, reason and text. */
+  const unplaced = (aligned: AlignedReview) =>
+    Object.fromEntries(
+      [
+        ...aligned.scribbles.map(
+          (review) => [review.scribble.id, review.unplaced] as const,
+        ),
+        ['outside', aligned.unplaced] as const,
+      ].map(([id, items]) => [
+        id,
+        items.map((item) => `${item.kind} ${item.reason}: ${item.text}`),
+      ]),
+    );
+
+  it('finds nothing in code as it was exported', () => {
+    const aligned = alignReview(
+      withCode([
+        [X, 4],
+        ['first', 5],
+      ]),
+      record,
+    );
+    expect(unplaced(aligned)).toEqual({ a: [], b: [], outside: [] });
+  });
+
+  it('reports a changed code block, with the lines that changed', () => {
+    const aligned = alignReview(
+      withCode([
+        ['let x = 1;\nlet y = 3;', 4],
+        ['first', 5],
+      ]),
+      record,
+    );
+    expect(unplaced(aligned)).toEqual({
+      a: ['substitution code: let y = 2; → let y = 3;'],
+      b: [],
+      outside: [],
+    });
+    expect(scribble(aligned, 'a')?.unplaced[0]?.context).toEqual({
+      before: 'A The night ends.',
+      text: '',
+      after: 'B She saw the light.',
+    });
+  });
+
+  it('reports a code block removed or added, in its scribble', () => {
+    expect(unplaced(alignReview(withCode([[X, 4]]), record))).toEqual({
+      a: [],
+      b: ['deletion code: first'],
+      outside: [],
+    });
+    expect(
+      unplaced(
+        alignReview(
+          withCode([
+            [X, 4],
+            ['first', 5],
+            ['more', 9],
+          ]),
+          record,
+        ),
+      ),
+    ).toEqual({ a: [], b: ['insertion code: more'], outside: [] });
+  });
+
+  it('compares no code with a record that has none', () => {
+    const changed = withCode([['other', 4]]);
+    expect(
+      unplaced(
+        alignReview(
+          changed,
+          exported(a, b, 'accept', {}, baselineOf(doc(WORDS))),
+        ),
+      ),
+    ).toEqual({ a: [], b: [], outside: [] });
+    expect(unplaced(alignReview(changed, exported(a, b)))).toEqual({
+      a: [],
+      b: [],
+      outside: [],
+    });
+  });
+
+  it('pairs the code blocks that differ, in order', () => {
+    const code = (text: string, at = 0) => ({ text, at });
+    expect(
+      codeChanges(
+        [code('one'), code('two!'), code('three'), code('new')],
+        [
+          ['one', 0],
+          ['two', 0],
+          ['three', 0],
+          ['four', 0],
+          ['five', 0],
+        ],
+      ),
+    ).toEqual([
+      { doc: code('two!'), base: ['two', 0] },
+      { doc: code('new'), base: ['four', 0] },
+      { base: ['five', 0] },
+    ]);
   });
 });

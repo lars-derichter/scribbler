@@ -48,6 +48,17 @@ describe('baselineOf', () => {
       ],
     });
   });
+
+  it('keeps the code blocks too, when the document has them read', () => {
+    expect(
+      baselineOf({
+        words: [{ text: 'After.', block: 0 }],
+        comments: [],
+        blocks: [{}],
+        code: [{ text: 'let x;', at: 0 }],
+      }),
+    ).toEqual({ words: [['After.', 0]], code: [['let x;', 0]] });
+  });
 });
 
 describe('buildRecord', () => {
@@ -178,6 +189,11 @@ describe('parseRecord', () => {
       JSON.stringify({ ...good, version: 2, baseline: { words } }),
     );
     expect(parsed.ok && parsed.record.baseline).toEqual({ words });
+    const code = [['let x;', 2]];
+    const withCode = parseRecord(
+      JSON.stringify({ ...good, version: 2, baseline: { words, code } }),
+    );
+    expect(withCode.ok && withCode.record.baseline).toEqual({ words, code });
     const problem = parseRecord(
       JSON.stringify({ ...good, version: 2, baseline: { problem: 'No.' } }),
     );
@@ -188,6 +204,9 @@ describe('parseRecord', () => {
       { words: [['The', 0, 'x']] },
       { words: [[1, 0]] },
       { words: [['The', 0.5]] },
+      { words, code: [['x']] },
+      { words, code: [[0, 0]] },
+      { words, code: {} },
       {},
     ]) {
       expect(

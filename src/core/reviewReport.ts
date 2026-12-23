@@ -67,6 +67,7 @@ const REASONS: Record<UnplacedReason, string> = {
   markup: 'It cuts through a link, citation, code or formatting.',
   place:
     "A mark can't go there: in code, across paragraphs, or as a new paragraph inside a list, quote or footnote.",
+  code: "It changes a code block, and Scribbler can't put a mark in code. Make the change in the scribble yourself.",
   characters: 'Its text holds characters CriticMarkup uses for its marks.',
   missing: 'The scribble is no longer in the project.',
   trash: 'The scribble is in the Trash.',

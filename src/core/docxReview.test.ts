@@ -193,6 +193,22 @@ describe('reading the AST defensively', () => {
     ).toEqual(['0:a', '1:b', '2:c', '3:term', '4:def', '5:one', '5:two']);
   });
 
+  it('keeps code blocks apart from the words, with where they are', () => {
+    const read = readReviewedDocument({
+      blocks: [
+        { t: 'Para', c: [str('Before'), space, str('it.')] },
+        { t: 'CodeBlock', c: [['', ['js'], []], 'let x = 1;  \r\nlet y;\n\n'] },
+        { t: 'Para', c: [str('After.')] },
+        { t: 'CodeBlock', c: [['', [], []], 'last'] },
+        { t: 'CodeBlock', c: 'not a code block' },
+      ],
+    });
+    expect(read.code).toEqual([
+      { text: 'let x = 1;\nlet y;', at: 2 },
+      { text: 'last', at: 3 },
+    ]);
+  });
+
   it('finds the text of tables and figures of any shape', () => {
     // A table as pandoc before 2.10 wrote it, and a block it does not know.
     expect(

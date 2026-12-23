@@ -101,8 +101,9 @@ The marks work like the ones you write yourself:
 - An editor's comment starts with their name: `{>>@Ed: Cut this?<<}`. The report
   says who made the tracked changes.
 - If something doesn't fit, a report opens with the editor's text, so you can
-  make that change by hand. This happens when you rewrote the sentence since, or
-  when the editor split or joined paragraphs.
+  make that change by hand. This happens when you rewrote the sentence since,
+  when the editor split or joined paragraphs, or when they changed a code block,
+  where a mark can't go.
 - What an editor typed stays text: a `*`, a `[` or a `#` at the start of a
   paragraph gets a backslash in the mark (`\*`), so accepting it doesn't make
   italics, a link or a heading.

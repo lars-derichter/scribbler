@@ -50,10 +50,18 @@ export interface RecordScribble {
 export type BaselineWord = [string, number] | [string, number, 'i' | 'd'];
 
 /**
- * What the Word document said right after the export: its words, or why
- * it could not be read back.
+ * A code block of the Word document as the export wrote it: its text and
+ * the index of the first word after it (see `DocCode`).
  */
-export type Baseline = { words: BaselineWord[] } | { problem: string };
+export type BaselineCode = [string, number];
+
+/**
+ * What the Word document said right after the export: its words and code
+ * blocks, or why it could not be read back. Records of Scribbler 1.0 have
+ * no `code`; versions that don't know it read the record without it.
+ */
+export type Baseline =
+  { words: BaselineWord[]; code?: BaselineCode[] } | { problem: string };
 
 export interface ExportRecord {
   /** The version it was written with: 1 has no `baseline`. */
@@ -139,6 +147,9 @@ export function baselineOf(document: ReviewedDocument): Baseline {
           ? [word.text, word.block, 'd']
           : [word.text, word.block],
     ),
+    ...(document.code
+      ? { code: document.code.map(({ text, at }): BaselineCode => [text, at]) }
+      : {}),
   };
 }
 
@@ -307,7 +318,16 @@ function isBaseline(value: unknown): boolean {
         typeof word[0] === 'string' &&
         Number.isInteger(word[1]) &&
         (word.length === 2 || word[2] === 'i' || word[2] === 'd'),
-    )
+    ) &&
+    (value.code === undefined ||
+      (Array.isArray(value.code) &&
+        value.code.every(
+          (code) =>
+            Array.isArray(code) &&
+            code.length === 2 &&
+            typeof code[0] === 'string' &&
+            Number.isInteger(code[1]),
+        )))
   );
 }
 

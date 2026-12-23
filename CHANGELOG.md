@@ -87,6 +87,11 @@ and this project adheres to
   scribble, or placed with the wrong reason. They now go into the note, as
   changes to a `[^1]` footnote already did. (#27)
 
+- **A code block the editor changed in Word is in the report.** Scribbler can't
+  put a mark in code, so a change there was lost without a word. The report now
+  lists the lines that changed, under their scribble, to make by hand. This
+  works for Word files exported from this version on. (#27)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

@@ -17,8 +17,17 @@
  * What comes out is in words of that recorded text; `reviewPlace.ts`
  * maps it into the scribble as it is now.
  */
-import type { DocWord, Revision, ReviewedDocument } from './docxReview';
-import type { ExportRecord, RecordScribble } from './exportRecord';
+import type {
+  DocCode,
+  DocWord,
+  Revision,
+  ReviewedDocument,
+} from './docxReview';
+import type {
+  BaselineCode,
+  ExportRecord,
+  RecordScribble,
+} from './exportRecord';
 import {
   type CriticReading,
   type MarkdownWords,
@@ -31,6 +40,12 @@ import { UNKNOWN_AUTHOR } from './critic';
 
 /** How many words of context a report shows on each side. */
 const CONTEXT_WORDS = 8;
+
+/** How much of a code block a report shows, in characters. */
+const CODE_SHOWN = 300;
+
+/** A line of markdown that starts a code block: a fence, or indented. */
+const CODE_LINE = /^(?: {0,3}(?:`{3}|~{3})| {4,}\S|\t)/m;
 
 /** A change in a scribble's recorded text, in its words. */
 export interface BodyEdit {
@@ -98,6 +113,8 @@ export type UnplacedReason =
   | 'markup'
   /** It is in code, a heading's markers or another place a mark can't go. */
   | 'place'
+  /** It changes a code block, where pandoc reads no mark. */
+  | 'code'
   /** Its text holds the characters of a CriticMarkup mark. */
   | 'characters'
   /** The scribble is no longer in the project. */
@@ -1033,6 +1050,74 @@ export function alignReview(
     }
   }
 
+  // Code blocks, compared whole with the baseline's: pandoc reads them as
+  // text only. A record without them has none to compare with.
+  const baseCode =
+    !base.fallback && record.baseline && 'words' in record.baseline
+      ? record.baseline.code
+      : undefined;
+  /** The compared word a document word `d` comes after, plus one. */
+  const cAfter = (d: number): number => {
+    for (let i = d - 1; i >= 0; i--) {
+      const c = cOfD.get(i);
+      if (c !== undefined) {
+        return c + 1;
+      }
+    }
+    return 0;
+  };
+  /** The document word a compared word `c` comes after, plus one. */
+  const dAfter = (c: number): number => {
+    for (let i = c - 1; i >= 0; i--) {
+      const d = dOfC.get(i);
+      if (d !== undefined) {
+        return d + 1;
+      }
+    }
+    return 0;
+  };
+  /**
+   * The scribble of a code block before compared word `c`: the one of the
+   * words around it. Between two scribbles, the first when its text has a
+   * code block after its last word.
+   */
+  const scribbleAt = (c: number): number => {
+    const before = c > 0 ? scribbleOf(c - 1) : -1;
+    const after = c < C.length ? scribbleOf(c) : -1;
+    if (before < 0 || after < 0 || before === after) {
+      return before >= 0 ? before : after;
+    }
+    const scribble = record.scribbles[before] as RecordScribble;
+    const last = K[perScribble[before]?.at(-1) ?? -1];
+    const tail = record.markdown.slice(
+      last ? last.end : scribble.start,
+      scribble.end,
+    );
+    return CODE_LINE.test(tail) ? before : after;
+  };
+  if (baseCode && doc.code) {
+    for (const change of codeChanges(doc.code, baseCode)) {
+      const c = change.base ? change.base[1] : cAfter(change.doc?.at ?? 0);
+      const d = change.doc ? change.doc.at : dAfter(c);
+      const old = change.base?.[0];
+      const now = change.doc?.text;
+      unplace(scribbleAt(c), {
+        kind:
+          old === undefined
+            ? 'insertion'
+            : now === undefined
+              ? 'deletion'
+              : 'substitution',
+        reason: 'code',
+        text:
+          old !== undefined && now !== undefined
+            ? changedLines(old, now)
+            : shortCode(old ?? now ?? ''),
+        context: context(d, d),
+      });
+    }
+  }
+
   for (const review of reviews) {
     review.edits.sort((x, y) => x.from - y.from || x.to - y.to);
     review.comments.sort((x, y) => x.from - y.from || x.to - y.to);
@@ -1125,6 +1210,67 @@ export function diffBlocks(
     }
   }
   return result;
+}
+
+/**
+ * The code blocks of the document that differ from the baseline's: each
+ * pair that differs, or one the editor added (`doc` only) or removed
+ * (`base` only).
+ */
+export function codeChanges(
+  doc: readonly DocCode[],
+  base: readonly BaselineCode[],
+): { doc?: DocCode; base?: BaselineCode }[] {
+  const changes: { doc?: DocCode; base?: BaselineCode }[] = [];
+  const pairs: (readonly [number, number])[] = [
+    [-1, -1],
+    ...diffWords(
+      doc.map((code) => code.text),
+      base.map(([text]) => text),
+    ),
+    [doc.length, base.length],
+  ];
+  for (let k = 0; k + 1 < pairs.length; k++) {
+    const [d0, b0] = pairs[k] as readonly [number, number];
+    const [d1, b1] = pairs[k + 1] as readonly [number, number];
+    for (let i = 1; i < Math.max(d1 - d0, b1 - b0); i++) {
+      const now = d0 + i < d1 ? doc[d0 + i] : undefined;
+      const old = b0 + i < b1 ? base[b0 + i] : undefined;
+      changes.push({
+        ...(now ? { doc: now } : {}),
+        ...(old ? { base: old } : {}),
+      });
+    }
+  }
+  return changes;
+}
+
+/** The lines of two code blocks that differ, as `old → new`. */
+function changedLines(old: string, now: string): string {
+  const a = old.split('\n');
+  const b = now.split('\n');
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) {
+    start++;
+  }
+  let end = 0;
+  while (
+    end < a.length - start &&
+    end < b.length - start &&
+    a[a.length - 1 - end] === b[b.length - 1 - end]
+  ) {
+    end++;
+  }
+  const lines = (all: string[]) =>
+    shortCode(all.slice(start, all.length - end).join('\n'));
+  return `${lines(a)} → ${lines(b)}`;
+}
+
+/** A code block's text as a report shows it: its start, if it is long. */
+function shortCode(text: string): string {
+  return text.length > CODE_SHOWN
+    ? `${text.slice(0, CODE_SHOWN).trimEnd()}…`
+    : text;
 }
 
 function count<T>(items: readonly T[]): Map<T, number> {

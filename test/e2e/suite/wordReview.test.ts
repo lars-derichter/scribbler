@@ -587,6 +587,40 @@ suite('Import Reviewed Word File', () => {
     assert.deepEqual(snapshot(), before);
     assert.equal(api.messages.length, count);
   });
+
+  test('a code block changed in Word goes in the report', async () => {
+    const calm = file('draft', 'calm.md');
+    fs.writeFileSync(
+      calm,
+      read(calm).replace(
+        '## Morning',
+        '```\nlet tide = low;\n```\n\n## Morning',
+      ),
+    );
+    await api.idle();
+    await exportWith('Editor');
+    const before = snapshot();
+    const markdown = read(file('exports', 'editor.md'));
+    assert.ok(markdown.includes('let tide = low;'), 'no code exported');
+    api.prompter.queue(
+      docx('reviewed', markdown.replace('tide = low', 'tide = high')),
+      recordName(),
+    );
+    await run();
+    assert.equal(api.prompter.pending(), 0);
+    assert.deepEqual(snapshot(), before);
+    assert.match(
+      api.messages.at(-1)?.text ?? '',
+      /^There is nothing to add from reviewed\.docx/,
+    );
+    const report = api.wordReview().report ?? '';
+    assert.match(report, /### Calm \(draft\/calm\.md\)/);
+    assert.ok(
+      report.includes('**Substitution**: "let tide = low; → let tide = high;"'),
+      report,
+    );
+    assert.match(report, /can't put a mark in code/);
+  });
 });
 
 suite('Import Reviewed Word File: what pandoc renders', () => {

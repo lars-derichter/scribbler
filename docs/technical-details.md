@@ -280,6 +280,12 @@ through a link, a citation, code or another mark, when a paragraph was split or
 joined, or when it is about text that pandoc made. Accepting a change to a
 rendered citation, for example, would replace the citation key with its output.
 
+**Code blocks are compared whole.** A mark can't go into code, and pandoc reads
+a code block as text only. So Scribbler compares each code block of the document
+with the same block as the export wrote it, which the record keeps next to the
+words, and lists the lines that changed. Records written before version 1.1.0
+have no copy of the code blocks: there, changes in code are not found.
+
 As a last check, Scribbler rejects all the new marks in a copy. If that doesn't
 give back the scribble byte for byte, it places nothing in that scribble.
 
