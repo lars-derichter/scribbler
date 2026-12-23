@@ -82,6 +82,11 @@ and this project adheres to
   accepted the mark. Import Reviewed Word File now escapes such characters where
   markdown would act on them. (#27)
 
+- **Edits inside an inline note come back in the note.** Changes the editor made
+  in a note written as `^[…]` were listed in the report as outside every
+  scribble, or placed with the wrong reason. They now go into the note, as
+  changes to a `[^1]` footnote already did. (#27)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

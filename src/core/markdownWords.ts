@@ -99,6 +99,7 @@ function makeParser(critic: boolean): Parser {
   footnotePlugin(md, { wrap: true });
   md.inline.ruler.before('link', 'wikilink', wikilinkRule);
   md.inline.ruler.before('link', 'pandoc_span', spanRule);
+  md.inline.ruler.before('link', 'inline_note', inlineNoteRule);
   md.inline.ruler.before('link', 'footnote_ref', footnoteRefRule);
   md.inline.ruler.before('emphasis', 'pandoc_attributes', attributesRule);
   if (critic) {
@@ -266,6 +267,36 @@ function spanRule(state: StateInline, silent: boolean): boolean {
 }
 
 /**
+ * A pandoc inline note, `^[text]`: an `inline_note_open` token for `^[`,
+ * the note's tokens, an `inline_note_close` for `]`. Pandoc makes it a
+ * footnote, so its words are a block of their own, as a document's are.
+ */
+function inlineNoteRule(state: StateInline, silent: boolean): boolean {
+  if (silent) {
+    return false;
+  }
+  const { src, pos } = state;
+  if (src.charCodeAt(pos) !== 0x5e || src.charCodeAt(pos + 1) !== 0x5b) {
+    return false;
+  }
+  const labelEnd = state.md.helpers.parseLinkLabel(state, pos + 1, false);
+  if (labelEnd < 0) {
+    return false;
+  }
+  const open = state.push('inline_note_open', '', 1);
+  ranges.set(open, [pos, pos + 2]);
+  const max = state.posMax;
+  state.pos = pos + 2;
+  state.posMax = labelEnd;
+  state.md.inline.tokenize(state);
+  state.posMax = max;
+  const close = state.push('inline_note_close', '', -1);
+  ranges.set(close, [labelEnd, labelEnd + 1]);
+  state.pos = labelEnd + 1;
+  return true;
+}
+
+/**
  * An attribute block after a link, an image, code or a span, or at the
  * end of a heading's text (`{#id}`): pandoc's, no text.
  */
@@ -424,6 +455,17 @@ export function markdownWords(
       {
         split,
         sideAt,
+        // An inline note's words: a block in a footnote, inside this one.
+        noteBlock: (start, end) => {
+          result.blocks.push({
+            start,
+            end,
+            heading: false,
+            top: false,
+            note: true,
+          });
+          return result.blocks.length - 1;
+        },
       },
     );
     if (label !== undefined) {
@@ -449,6 +491,23 @@ export function markdownWords(
   return result;
 }
 
+/** The `inline_note_close` that ends the note `open` starts. */
+function closingNote(
+  children: readonly Token[],
+  open: Token,
+): Token | undefined {
+  let depth = 0;
+  for (let i = children.indexOf(open); i < children.length; i++) {
+    const token = children[i];
+    if (token?.type === 'inline_note_open') {
+      depth++;
+    } else if (token?.type === 'inline_note_close' && --depth === 0) {
+      return token;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Reads one block's inline tokens into words (and footnote references,
  * where a note's words go), noting the constructs in it.
@@ -464,8 +523,11 @@ function readInline(
   words: {
     split: boolean;
     sideAt: (offset: number) => 'insertion' | 'deletion' | undefined;
+    noteBlock: (start: number, end: number) => number;
   },
 ): void {
+  /** The block words go to: `block`, or an inline note's. */
+  const blocks = [block];
   let chars: Char[] = [];
   const flush = (): void => {
     if (words.split) {
@@ -473,7 +535,7 @@ function readInline(
         char.side ??= words.sideAt(char.start);
       }
     }
-    out.push(...charsToWords(chars, block, words.split));
+    out.push(...charsToWords(chars, blocks.at(-1) ?? block, words.split));
     chars = [];
   };
   const range = (token: Token): [number, number] | undefined => {
@@ -570,6 +632,23 @@ function readInline(
         }
         break;
       }
+      case 'inline_note_open': {
+        flush();
+        const close = closingNote(children, token);
+        const end = close && range(close);
+        if (where && end) {
+          constructs.push({ start: where[0], end: where[1], atomic: true });
+          constructs.push({ start: end[0], end: end[1], atomic: true });
+          blocks.push(words.noteBlock(where[1], end[0]));
+        } else {
+          blocks.push(block);
+        }
+        break;
+      }
+      case 'inline_note_close':
+        flush();
+        blocks.pop();
+        break;
       case 'footnote_ref':
         if (where) {
           constructs.push({ start: where[0], end: where[1], atomic: true });

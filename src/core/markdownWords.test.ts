@@ -111,6 +111,33 @@ describe('markdownWords', () => {
     ]);
   });
 
+  it('reads an inline note as a block of its own, where it stands', () => {
+    const text = 'It ends.^[See *the* book.] Then more.\n';
+    const read = markdownWords(text, { critic: 'literal' });
+    expect(words(read)).toEqual([
+      '0:It',
+      '0:ends.',
+      '1:See',
+      '1:the',
+      '1:book.',
+      '0:Then',
+      '0:more.',
+    ]);
+    expect(read.blocks[1]).toEqual({
+      start: text.indexOf('See'),
+      end: text.indexOf('] Then'),
+      heading: false,
+      top: false,
+      note: true,
+    });
+    // The delimiters are atomic: nothing goes between ^ and [.
+    expect(read.constructs).toContainEqual({
+      start: text.indexOf('^['),
+      end: text.indexOf('^[') + 2,
+      atomic: true,
+    });
+  });
+
   it('reads wikilinks as the text the export shows', () => {
     const text = 'To [[Calm|the quiet shore]] and [[Harbour]].\n';
     const read = markdownWords(text, { critic: 'literal' });

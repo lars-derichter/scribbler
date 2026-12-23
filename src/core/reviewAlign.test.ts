@@ -600,3 +600,93 @@ describe('diffBlocks', () => {
     ).toEqual([[0, 0]]);
   });
 });
+
+describe('inline notes', () => {
+  const note = (text: string) =>
+    `# A\n\nThe night ends.^[${text}] Then more.\n`;
+  const clean = (text: string) =>
+    [
+      'A',
+      'The night ends.',
+      `^ ${text}`,
+      '1| Then more.',
+      'B',
+      'She saw the light at last.',
+      '^ A note here.',
+    ].join('\n');
+  /** What placing `edited` in scribble a gives, with and without a baseline. */
+  const placedIn = (a: string, edited: string, unchanged: string) =>
+    [
+      exported(a, B, 'accept', {}, baselineOf(doc(unchanged))),
+      exported(a, B),
+    ].map((record) => {
+      const review = scribble(alignReview(doc(edited), record), 'a');
+      const result = placeReview(
+        review as ScribbleReview,
+        review?.scribble.body ?? '',
+        'accept',
+      );
+      return {
+        text: result.text,
+        unplaced: result.unplaced.map((item) => `${item.kind} ${item.reason}`),
+      };
+    });
+
+  it('finds nothing in a note as it was exported', () => {
+    const a = note('See the other book.');
+    for (const placed of placedIn(
+      a,
+      clean('See the other book.'),
+      clean('See the other book.'),
+    )) {
+      expect(placed).toEqual({ text: a, unplaced: [] });
+    }
+  });
+
+  it.each([
+    [
+      'its first word',
+      'See the other book.',
+      '-See +Read the other book.',
+      '{~~See~>Read~~} the other book.',
+    ],
+    [
+      'a middle word',
+      'See the other book.',
+      'See the -other +first book.',
+      'See the {~~other~>first~~} book.',
+    ],
+    [
+      'its last word',
+      'See the other book.',
+      'See the other -book. +volume.',
+      'See the other {~~book~>volume~~}.',
+    ],
+    ['a one-word note', 'Ibid.', '-Ibid. +Idem.', '{~~Ibid~>Idem~~}.'],
+    [
+      'an insertion',
+      'See the other book.',
+      'See +also the other book.',
+      'See {++also ++}the other book.',
+    ],
+  ])('places an edit in a note: %s', (_, text, edited, expected) => {
+    const a = note(text);
+    for (const placed of placedIn(a, clean(edited), clean(text))) {
+      expect(placed).toEqual({ text: note(expected), unplaced: [] });
+    }
+  });
+
+  it('places an edit to the word before the note outside it', () => {
+    const a = note('Ibid.');
+    const edited = clean('Ibid.').replace(
+      'The night ends.',
+      'The night -ends. +stops.',
+    );
+    for (const placed of placedIn(a, edited, clean('Ibid.'))) {
+      expect(placed).toEqual({
+        text: a.replace('ends.^', '{~~ends~>stops~~}.^'),
+        unplaced: [],
+      });
+    }
+  });
+});
