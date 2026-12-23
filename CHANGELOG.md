@@ -37,6 +37,11 @@ and this project adheres to
   outside VS Code were missed, and unsaved text could be passed over when
   Scribbler wrote the file. (#31)
 
+- **Two presets that write one Word document take turns.** Exports waited for
+  each other only when they shared the Markdown output, so two presets with
+  their own Markdown files and the same `-o` could run pandoc at once over one
+  document. (#31)
+
 ## [1.0.6] - 2026-12-23
 
 ### Added

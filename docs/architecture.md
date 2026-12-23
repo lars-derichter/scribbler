@@ -416,21 +416,22 @@ is read again for them.
 Export (`src/extension/export/exporter.ts`, commands in
 `src/extension/commands/exportCommands.ts`) reads the manifest and the text of
 every scribble in the sections the selection touches, unsaved editor text first,
-in one `project.run`, so an outline edit can't land between the two. Exports to
-the same output (by real path) publish one at a time, in the order they started
-(`oneAtATime`). Each hands its snapshot to `compile` and writes the result with
-`writeTextAtomic`. Warnings go to the **Scribbler** output channel, which
-`activate` creates once and passes to every feature through `Services.log`. A
-preset's pandoc step (`src/core/pandoc.ts` decides whether it runs,
-`src/extension/export/pandoc.ts` runs it) goes through `execFile` without a
-shell, in the project folder, only in a trusted workspace. Before it runs,
-`checkPandocWrites` (`src/extension/export/pandocPaths.ts`) checks every file it
-writes: `pandocArgWrites` parses the arguments the way pandoc's getopt does
-(abbreviated long options, bundled short ones), `defaultsFileWrites` reads `-d`
-defaults files, and each path goes through the preset output rules and
-`checkWrite` in `follow` mode. A step that `formatStep` made (`builtInFormat`)
-writes to a temporary file that `renameOver` moves into place. When the step
-wrote a `.docx`, `keepRecord` reads it back with `readDocx`
+in one `project.run`, so an outline edit can't land between the two. Exports
+that write one file (by real path), as their Markdown output or through their
+pandoc step (`-o`, `--log`, `--extract-media`, defaults files read), publish one
+at a time, in the order they started (`queueFor`). Each hands its snapshot to
+`compile` and writes the result with `writeTextAtomic`. Warnings go to the
+**Scribbler** output channel, which `activate` creates once and passes to every
+feature through `Services.log`. A preset's pandoc step (`src/core/pandoc.ts`
+decides whether it runs, `src/extension/export/pandoc.ts` runs it) goes through
+`execFile` without a shell, in the project folder, only in a trusted workspace.
+Before it runs, `checkPandocWrites` (`src/extension/export/pandocPaths.ts`)
+checks every file it writes: `pandocArgWrites` parses the arguments the way
+pandoc's getopt does (abbreviated long options, bundled short ones),
+`defaultsFileWrites` reads `-d` defaults files, and each path goes through the
+preset output rules and `checkWrite` in `follow` mode. A step that `formatStep`
+made (`builtInFormat`) writes to a temporary file that `renameOver` moves into
+place. When the step wrote a `.docx`, `keepRecord` reads it back with `readDocx`
 (`src/extension/export/docxRead.ts`, shared with Import Reviewed Word File) for
 the record's `baseline`, the document's own words, then writes the record into
 `.scribbler/exports` (`src/extension/export/exportRecords.ts`): the one place

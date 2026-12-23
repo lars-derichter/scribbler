@@ -954,6 +954,54 @@ suite('Export', () => {
       }
     });
 
+    test('two presets that share only a pandoc output publish one after the other', async function () {
+      skipOnWindows(
+        this,
+        'needs a pandoc that takes its time over one input: a script, which Windows does not run as a program',
+      );
+      // The same slow pandoc as above, reading --output= too.
+      const fake = path.join(
+        fs.mkdtempSync(path.join(os.tmpdir(), 'scribbler-pandoc-')),
+        'pandoc',
+      );
+      fs.writeFileSync(
+        fake,
+        [
+          '#!/bin/sh',
+          'out=; in=',
+          'while [ $# -gt 0 ]; do',
+          '  case "$1" in -o) out="$2"; shift ;; --output=*) out="${1#--output=}" ;; *.md) in="$1" ;; esac',
+          '  shift',
+          'done',
+          'text=$(cat "$in")',
+          'case "$text" in *SLOW*) touch "$0.slow"; sleep 3 ;; esac',
+          'printf \'%s\' "$text" > "$out"',
+          '',
+        ].join('\n'),
+        { mode: 0o755 },
+      );
+      await setPandoc(fake);
+      clearExports();
+      const storm = file('draft', 'the-storm.md');
+      const before = read(storm);
+      try {
+        fs.writeFileSync(storm, before.replace('Three days', 'SLOW days'));
+        api.prompter.queue('preset:Book docx');
+        const first = run('export');
+        await waitFor(() => fs.existsSync(`${fake}.slow`));
+        fs.writeFileSync(storm, before);
+        // Another Markdown output, the same document: it waits its turn.
+        await exportWith('preset:Also book docx');
+        await first;
+        const docx = read(file('exports', 'book.docx'));
+        assert.ok(!docx.includes('SLOW'), 'the later export is published');
+        assert.equal(docx, read(file('exports', 'also.md')).trimEnd());
+      } finally {
+        fs.writeFileSync(storm, before);
+        fs.rmSync(path.dirname(fake), { recursive: true, force: true });
+      }
+    });
+
     test("pandoc's standard output is logged as a size, not as text", async function () {
       // A shell script can't stand in for pandoc on Windows: there the
       // real one writes the manuscript as plain text.

@@ -73,7 +73,7 @@ import type { Services } from '../services';
 import { hasWord, openExport, openInWord } from './openers';
 import { findPandoc, type PandocResult, runPandoc } from './pandoc';
 import { hashFile, readRecords, recordsOf, writeRecord } from './exportRecords';
-import { checkPandocWrites } from './pandocPaths';
+import { checkPandocWrites, pandocWriteUris } from './pandocPaths';
 
 /** One export to run: what, where and how. */
 export interface ExportRequest {
@@ -121,7 +121,9 @@ export async function runExport(
 ): Promise<ExportOutcome | undefined> {
   // Its place among exports to the same file, taken before anything else:
   // the export started last is published last, whichever checks first.
-  const queued = queueFor(request.output);
+  const queued = queueFor(request.output, async () =>
+    request.pandoc ? pandocWriteUris(project, request.pandoc.args) : [],
+  );
   let done: ExportOutcome | ReviewFirst | undefined;
   try {
     done = await checkAndPublish(services, project, request, queued.turn);
@@ -712,12 +714,19 @@ const publishing = new Map<string, Promise<void>>();
 let admitting: Promise<unknown> = Promise.resolve();
 
 /**
- * Takes an export's place in the queue of `output`, at once: two exports
- * to one file (and its pandoc step) never interleave, and the one started
- * last is published last. `turn` gives what to wait for before publishing;
- * `done` must run when the export ends, failed or not.
+ * Takes an export's place in the queues of `output` and of what its pandoc
+ * step writes (`others`: the document, a log, a media folder), at once:
+ * two exports that write one file never interleave, whether they share the
+ * Markdown output or only a hand-written `-o`, and the one started last is
+ * published last. An export waits for every queue it is in; since places
+ * are taken one export at a time, it only ever waits for exports started
+ * before it. `turn` gives what to wait for before publishing; `done` must
+ * run when the export ends, failed or not.
  */
-function queueFor(output: vscode.Uri): {
+function queueFor(
+  output: vscode.Uri,
+  others: () => Promise<readonly vscode.Uri[]>,
+): {
   turn: Promise<{ ahead: Promise<void> }>;
   done: () => void;
 } {
@@ -726,15 +735,20 @@ function queueFor(output: vscode.Uri): {
     done = resolve;
   });
   const turn = admitting.then(async () => {
-    const key = await outputKey(output);
-    const ahead = publishing.get(key) ?? Promise.resolve();
+    const uris = [output, ...(await others().catch(() => []))];
+    const keys = [...new Set(await Promise.all(uris.map(outputKey)))];
+    const ahead = Promise.all(
+      keys.map((key) => publishing.get(key) ?? Promise.resolve()),
+    ).then(() => undefined);
     const mine = ahead.then(() => finished);
-    publishing.set(key, mine);
-    void mine.then(() => {
-      if (publishing.get(key) === mine) {
-        publishing.delete(key);
-      }
-    });
+    for (const key of keys) {
+      publishing.set(key, mine);
+      void mine.then(() => {
+        if (publishing.get(key) === mine) {
+          publishing.delete(key);
+        }
+      });
+    }
     // Wrapped: a promise returned as is would make `turn` wait for it.
     return { ahead };
   });

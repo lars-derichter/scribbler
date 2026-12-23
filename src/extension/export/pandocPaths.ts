@@ -93,6 +93,38 @@ export async function checkPandocWrites(
 }
 
 /**
+ * Every file and folder pandoc writes for `args`, defaults files read, as
+ * uris in the project folder: what the export queue keys an export by,
+ * before anything is checked. Never refuses: when a defaults file can't be
+ * read, only the arguments themselves count, and a path that leaves the
+ * project folder is left out, since the checks refuse both before pandoc
+ * runs.
+ */
+export async function pandocWriteUris(
+  project: Project,
+  args: readonly string[],
+): Promise<vscode.Uri[]> {
+  let writes: readonly PandocArg[];
+  try {
+    writes = await expand(
+      project,
+      pandocArgWrites(args),
+      0,
+      (message) => new UserError(message),
+    );
+  } catch {
+    writes = pandocArgWrites(args);
+  }
+  return writes.flatMap((write) => {
+    const normalized =
+      write.kind === 'defaults' ? undefined : normalizeOutput(write.path);
+    return normalized
+      ? [vscode.Uri.joinPath(project.folder.uri, ...normalized.split('/'))]
+      : [];
+  });
+}
+
+/**
  * The writes of `args` with every defaults file read and put in its place,
  * in the order pandoc applies them.
  */

@@ -56,6 +56,10 @@ exports:
     select: [draft]
     output: exports/book.md
     pandoc: { args: [-o, exports/book.docx] }
+  - name: Also book docx
+    select: [draft]
+    output: exports/also.md
+    pandoc: { args: [--output=exports/book.docx] }
   - name: Pandoc defaults into the draft
     select: [draft]
     output: exports/defaults.md
