@@ -10,13 +10,13 @@
     "check": "node lib/check-links.js _site"
   },
   "devDependencies": {
-    "@11ty/eleventy": "^3.1.8",
+    "@11ty/eleventy": "^3.2.0",
     "@11ty/eleventy-plugin-rss": "^3.1.0",
     "@fontsource/courier-prime": "^5.3.1",
     "@fontsource/reenie-beanie": "^5.3.1",
     "@fontsource/special-elite": "^5.3.1",
     "github-slugger": "^2.0.0",
-    "markdown-it": "^15.2.0",
+    "markdown-it": "^15.2.1",
     "markdown-it-anchor": "^10.1.0",
     "subset-font": "^2.10.0"
   }
