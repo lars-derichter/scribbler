@@ -12,7 +12,7 @@
   "devDependencies": {
     "@11ty/eleventy": "^3.1.8",
     "@11ty/eleventy-plugin-rss": "^3.1.0",
-    "@fontsource/courier-prime": "^5.3.1",
+    "@fontsource/courier-prime": "^6.0.0",
     "@fontsource/reenie-beanie": "^5.3.1",
     "@fontsource/special-elite": "^5.3.1",
     "github-slugger": "^2.0.0",
